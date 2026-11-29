@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -254,6 +255,26 @@ export function createServer(opts = {}) {
     if (all.length === 1 && all[0].active) return all[0].id;
     throw bad('হোটেল কোড দিন (টিভি-অ্যাডমিন মেনুতে)');
   }
+
+  app.use(compression()); // gzip: smaller pages, faster loads (WebSockets are not affected)
+
+  // ---------- landing page (atithitv.com) ----------
+  // Requests for the bare domain get the marketing site; the admin panel and TVs live on app.atithitv.com.
+  const SITE_DIR = path.join(PUBLIC_DIR, 'site');
+  const SITE_HOSTS = String(opts.siteHosts ?? process.env.SITE_HOSTS ?? 'atithitv.com,www.atithitv.com')
+    .split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const APP_URL = String(opts.appUrl ?? process.env.APP_URL ?? 'https://app.atithitv.com').replace(/\/+$/, '');
+  const siteStatic = express.static(SITE_DIR, {
+    setHeaders: (res, file) => res.set('Cache-Control', file.endsWith('.html') ? 'no-cache' : 'public, max-age=2592000')
+  });
+  app.use((req, res, next) => {
+    const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (!SITE_HOSTS.includes(host)) return next();
+    if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
+    if (/^\/(admin|api|tv|ws|apk|uploads)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
+    siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
+  });
+  app.use('/site', siteStatic); // preview on any address: /site/
 
   // ---------- static ----------
   const noCache = { setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
