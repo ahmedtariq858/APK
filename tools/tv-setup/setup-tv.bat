@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Rangs Hotel TV - setup
+title Atithi TV - setup
 cd /d "%~dp0"
-set PKG=com.rangs.hotellauncher
+set PKG=com.atithitv.launcher
 
 where adb >nul 2>nul
 if errorlevel 1 (
@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 
 echo ============================================================
-echo   Rangs Hotel TV - TV setup
+echo   Atithi TV - TV setup
 echo   TV-te: Developer options ^> Wireless debugging chalu rakhun
 echo ============================================================
 echo.
@@ -30,7 +30,7 @@ if errorlevel 1 (
 echo [OK] Connected: %TV%
 
 set APK=
-for %%f in (hotel*.apk) do set "APK=%%f"
+for %%f in (atithi*.apk hotel*.apk) do set "APK=%%f"
 if defined APK (
   echo [..] Install: !APK!
   adb -s %TV% install -r "!APK!"
@@ -40,7 +40,14 @@ if defined APK (
     adb -s %TV% install "!APK!" || ( echo [X] Install hoyni & pause & exit /b 1 )
   )
 ) else (
-  echo [i] Kono hotel*.apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
+  echo [i] Kono atithi*.apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
+)
+
+rem Older test installs used another package name: remove it (the new app is already installed)
+adb -s %TV% shell pm list packages com.rangs.hotellauncher | findstr hotellauncher >nul
+if not errorlevel 1 (
+  echo [..] Puraton app ^(com.rangs.hotellauncher^) muchhi
+  adb -s %TV% uninstall com.rangs.hotellauncher
 )
 
 echo [..] Permission dicchi

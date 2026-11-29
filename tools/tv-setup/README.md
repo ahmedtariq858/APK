@@ -4,7 +4,7 @@
 
 ## যা লাগবে
 - ল্যাপটপে Google-এর **platform-tools** (adb): https://developer.android.com/tools/releases/platform-tools
-- এই ফোল্ডারের `setup-tv.bat` আর `restore-tv.bat`, আর সর্বশেষ APK (নাম `hotel` দিয়ে শুরু, যেমন `hotel-launcher-1.1.0.apk`) — সব **platform-tools ফোল্ডারে** রাখুন।
+- এই ফোল্ডারের `setup-tv.bat` আর `restore-tv.bat`, আর সর্বশেষ APK (নাম `atithi` দিয়ে শুরু, যেমন `atithi-tv-2.0.0.apk`) — সব **platform-tools ফোল্ডারে** রাখুন।
 - টিভি আর ল্যাপটপ একই Wi-Fi-তে।
 
 ## টিভিতে

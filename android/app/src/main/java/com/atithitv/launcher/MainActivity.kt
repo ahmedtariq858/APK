@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.annotation.SuppressLint
 import android.app.Activity

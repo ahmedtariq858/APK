@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -73,10 +73,10 @@ class KeepAliveService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hotel Launcher", NotificationManager.IMPORTANCE_MIN))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Atithi TV", NotificationManager.IMPORTANCE_MIN))
         }
         val n: Notification = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this))
-            .setContentTitle("Hotel Launcher")
+            .setContentTitle("Atithi TV")
             .setContentText("চালু আছে")
             .setSmallIcon(R.drawable.ic_launcher)
             .setOngoing(true)

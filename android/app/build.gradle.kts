@@ -19,15 +19,15 @@ val signing = Properties().apply {
 val hasReleaseKey = signing.getProperty("storeFile")?.let { file(it).exists() } == true
 
 android {
-    namespace = "com.rangs.hotellauncher"
+    namespace = "com.atithitv.launcher"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.rangs.hotellauncher"
+        applicationId = "com.atithitv.launcher"
         minSdk = 24
         targetSdk = 34
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 9
-        versionName = (project.findProperty("versionName") as String?) ?: "1.5.1"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 10
+        versionName = (project.findProperty("versionName") as String?) ?: "2.0.0"
         // Server the TV talks to before anyone sets it in the TV-admin menu.
         buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("defaultServer") ?: ""}\"")
     }
@@ -63,7 +63,7 @@ android {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "hotel-launcher-${variant.versionName}-${variant.buildType.name}.apk"
+                "atithi-tv-${variant.versionName}-${variant.buildType.name}.apk"
         }
     }
 }

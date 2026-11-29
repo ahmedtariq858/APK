@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
@@ -25,7 +25,7 @@ class HomeGuardService : AccessibilityService() {
         /**
          * Some TVs (e.g. TCL Google TV) switch accessibility services off on every reboot.
          * If the setup script granted WRITE_SECURE_SETTINGS
-         * (adb shell pm grant com.rangs.hotellauncher android.permission.WRITE_SECURE_SETTINGS),
+         * (adb shell pm grant com.atithitv.launcher android.permission.WRITE_SECURE_SETTINGS),
          * switch this service back on without touching any other enabled service.
          */
         fun ensureEnabled(c: Context) {

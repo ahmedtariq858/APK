@@ -1,4 +1,4 @@
-# হোটেল টিভি লঞ্চার
+# অতিথি টিভি · Atithi TV
 
 Android TV-র জন্য হোটেল লঞ্চার: টিভি চালু হলেই অতিথিকে নাম ধরে স্বাগত জানায়, আর রিসেপশনের অ্যাডমিন প্যানেল থেকে সব রুমের টিভি নিয়ন্ত্রণ করা যায়।
 
@@ -112,7 +112,7 @@ keytool -genkeypair -v -keystore hotel.jks -alias hotel -keyalg RSA -keysize 204
 ## ৩. টিভিতে বসানো
 
 1. টিভিতে Settings → Device Preferences → Security → **Unknown sources** চালু করুন।
-2. APK পেনড্রাইভে এনে File Manager দিয়ে ইনস্টল করুন, অথবা `adb install hotel-launcher-*.apk`।
+2. APK পেনড্রাইভে এনে File Manager দিয়ে ইনস্টল করুন, অথবা `adb install atithi-tv-*.apk`।
 3. Home চাপলে কোন লঞ্চার চান জিজ্ঞেস করলে **Hotel Launcher → Always** বাছুন।
 4. প্রথমবার খুললে টিভি-অ্যাডমিন মেনু সরাসরি আসে: রুম নম্বর আর সার্ভারের ঠিকানা দিয়ে **সেভ ও সংযোগ পরীক্ষা** চাপুন।
 5. টিভি রিস্টার্ট করে দেখুন লঞ্চার নিজে খোলে কি না, আর অ্যাডমিন ড্যাশবোর্ডে রুমটা সবুজ হয় কি না।
@@ -139,8 +139,8 @@ TCL Google TV-তে (Android 16) পরীক্ষায় দেখা গ�
 কোনো টিভিতে সেটিংসের বোতাম কাজ না করলে, ADB দিয়ে একবার:
 
 ```bash
-adb shell appops set com.rangs.hotellauncher SYSTEM_ALERT_WINDOW allow
-adb shell cmd package set-home-activity com.rangs.hotellauncher/.HomeAlias
+adb shell appops set com.atithitv.launcher SYSTEM_ALERT_WINDOW allow
+adb shell cmd package set-home-activity com.atithitv.launcher/.HomeAlias
 ```
 
 Google TV-র কিছু মডেলে Home বোতাম সবসময় Google-এর নিজের হোমে যায়। সেখানে নির্ভরযোগ্য উপায় হলো নিচের Device Owner।
@@ -151,8 +151,8 @@ Google TV-র কিছু মডেলে Home বোতাম সবসময�
 
 ```bash
 adb connect 192.168.1.55
-adb install hotel-launcher.apk
-adb shell dpm set-device-owner com.rangs.hotellauncher/.AdminReceiver
+adb install atithi-tv.apk
+adb shell dpm set-device-owner com.atithitv.launcher/.AdminReceiver
 ```
 
 পরে সরাতে চাইলে: টিভি-অ্যাডমিন মেনু → স্থায়ীভাবে লঞ্চার বন্ধ, তারপর ফ্যাক্টরি রিসেট।
@@ -165,9 +165,9 @@ adb shell dpm set-device-owner com.rangs.hotellauncher/.AdminReceiver
 - **জরুরি (ADB):**
 
 ```bash
-adb shell am force-stop com.rangs.hotellauncher
+adb shell am force-stop com.atithitv.launcher
 adb shell am start -a android.settings.SETTINGS
-adb uninstall com.rangs.hotellauncher   # Device Owner হলে আগে: adb shell dpm remove-active-admin com.rangs.hotellauncher/.AdminReceiver (শুধু test-only বিল্ডে কাজ করে; নইলে ফ্যাক্টরি রিসেট)
+adb uninstall com.atithitv.launcher   # Device Owner হলে আগে: adb shell dpm remove-active-admin com.atithitv.launcher/.AdminReceiver (শুধু test-only বিল্ডে কাজ করে; নইলে ফ্যাক্টরি রিসেট)
 ```
 
 ## JavaScript ব্রিজ (`window.Android`)

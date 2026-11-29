@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.app.admin.DeviceAdminReceiver
 import android.content.BroadcastReceiver
@@ -32,7 +32,7 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 /** Device Owner receiver. Enable once per TV with:
- *  adb shell dpm set-device-owner com.rangs.hotellauncher/.AdminReceiver */
+ *  adb shell dpm set-device-owner com.atithitv.launcher/.AdminReceiver */
 class AdminReceiver : DeviceAdminReceiver()
 
 /** Result of a PackageInstaller session started by [Updater]. */

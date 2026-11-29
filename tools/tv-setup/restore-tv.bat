@@ -1,14 +1,14 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Rangs Hotel TV - restore
+title Atithi TV - restore
 cd /d "%~dp0"
-set PKG=com.rangs.hotellauncher
+set PKG=com.atithitv.launcher
 where adb >nul 2>nul || if exist "%~dp0adb.exe" set "PATH=%~dp0;%PATH%"
 where adb >nul 2>nul || if exist "%~dp0..\adb.exe" set "PATH=%~dp0..;%PATH%"
 
 echo ============================================================
-echo   Rangs Hotel TV - TV-ke shadharon obosthay ferano
+echo   Atithi TV - TV-ke shadharon obosthay ferano
 echo ============================================================
 set /p TV=TV-r IP:port likhun (jemon 192.168.1.107:41043): 
 adb connect %TV% >nul
@@ -31,6 +31,7 @@ set /p U=Hotel Launcher app-o muche felbo? (y/n):
 if /i "%U%"=="y" (
   adb -s %TV% shell settings delete secure enabled_accessibility_services
   adb -s %TV% uninstall %PKG%
+  adb -s %TV% uninstall com.rangs.hotellauncher >nul 2>nul
 )
 adb -s %TV% reboot
 echo Shesh. TV restart hole shadharon Google TV / Android TV home ashbe.

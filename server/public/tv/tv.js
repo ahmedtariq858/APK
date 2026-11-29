@@ -688,7 +688,7 @@ var __async = (__this, __arguments, generator) => {
       ${st.homeGuard ? "" : row(st.isDefaultHome, "Home \u0985\u09CD\u09AF\u09BE\u09AA (\u0995\u09BF\u099B\u09C1 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u098F\u099F\u09BE \u0995\u09BE\u099C \u0995\u09B0\u09C7 \u09A8\u09BE, \u09A4\u0996\u09A8 \u0989\u09AA\u09B0\u09C7\u09B0\u099F\u09BE \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "sethome", "Home \u0985\u09CD\u09AF\u09BE\u09AA \u09AC\u09BE\u09A8\u09BE\u09A8")}
       ${all ? "" : `<div style="color:var(--muted);margin-top:1vh;line-height:1.6">Accessibility-\u09A4\u09C7 Hotel Launcher \u09A7\u09C2\u09B8\u09B0 (\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09BE) \u09A6\u09C7\u0996\u09BE\u09B2\u09C7: Settings \u2192 Apps \u2192 Hotel Launcher \u2192 \u22EE \u2192 <b>Allow restricted settings</b>, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964<br>
         \u09B8\u09AC\u099A\u09C7\u09AF\u09BC\u09C7 \u09B8\u09B9\u099C: \u09B2\u09CD\u09AF\u09BE\u09AA\u099F\u09AA \u09A5\u09C7\u0995\u09C7 <b>tools/tv-setup/setup-tv.bat</b> \u099A\u09BE\u09B2\u09BE\u09A8 \u2014 \u09B8\u09AC \u09A8\u09BF\u099C\u09C7 \u0995\u09B0\u09C7 \u09A6\u09C7\u09AC\u09C7\u0964 \u0985\u09A5\u09AC\u09BE \u09B9\u09BE\u09A4\u09C7:<br>
-        <code>adb shell settings put secure enabled_accessibility_services com.rangs.hotellauncher/.HomeGuardService</code><br>
+        <code>adb shell settings put secure enabled_accessibility_services com.atithitv.launcher/.HomeGuardService</code><br>
         <code>adb shell settings put secure accessibility_enabled 1</code></div>`}
     </div>`;
   }

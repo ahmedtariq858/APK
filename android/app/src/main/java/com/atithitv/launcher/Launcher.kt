@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.app.Activity
 import android.app.admin.DevicePolicyManager

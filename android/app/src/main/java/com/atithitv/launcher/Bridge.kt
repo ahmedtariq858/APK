@@ -1,4 +1,4 @@
-package com.rangs.hotellauncher
+package com.atithitv.launcher
 
 import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
@@ -167,7 +167,7 @@ class Bridge(private val a: MainActivity) {
 
     /**
      * Wipes YouTube / Netflix sign-ins at check-out. Needs Device Owner (Android 9+):
-     *   adb shell dpm set-device-owner com.rangs.hotellauncher/.AdminReceiver
+     *   adb shell dpm set-device-owner com.atithitv.launcher/.AdminReceiver
      * Returns "ok" or the reason it could not.
      */
     @JavascriptInterface

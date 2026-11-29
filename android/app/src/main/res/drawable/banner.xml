@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Atithi TV banner for the Android TV app row -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="320dp" android:height="180dp"
     android:viewportWidth="320" android:viewportHeight="180">
     <path android:fillColor="#0D1420" android:pathData="M0,0h320v180h-320z" />
-    <path android:fillColor="#D9B26A" android:pathData="M0,150h320v30h-320z" />
-    <path android:fillColor="#D9B26A" android:pathData="M120,40h80a6,6 0 0 1 6,6v50a6,6 0 0 1 -6,6h-80a6,6 0 0 1 -6,-6v-50a6,6 0 0 1 6,-6z" />
-    <path android:fillColor="#141E2F" android:pathData="M124,45h72v52h-72z" />
-    <path android:fillColor="#F4F1EA" android:pathData="M144,56h7v12h18v-12h7v30h-7v-12h-18v12h-7z" />
-    <path android:fillColor="#D9B26A" android:pathData="M145,112h30v5h-30z" />
+    <path android:fillColor="#D9B26A" android:pathData="M0,156h320v24h-320z" />
+    <path android:fillColor="#D9B26A" android:pathData="M112,34h96a7,7 0 0 1 7,7v62a7,7 0 0 1 -7,7h-96a7,7 0 0 1 -7,-7v-62a7,7 0 0 1 7,-7z" />
+    <path android:fillColor="#141E2F" android:pathData="M117,40h86v64h-86z" />
+    <path android:fillColor="#F4F1EA" android:fillType="evenOdd"
+        android:pathData="M143,98 L155,52 L165,52 L177,98 L168,98 L165.5,88 L154.5,88 L152,98 Z M156.2,80.5 L163.8,80.5 L160,65 Z" />
+    <path android:fillColor="#D9B26A" android:pathData="M142,120h36v6h-36z" />
 </vector>
