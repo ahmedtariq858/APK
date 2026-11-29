@@ -522,7 +522,6 @@
         <button class="btn f" data-key="set" data-act="settings">টিভির সেটিংস</button>
         <button class="btn f" data-key="reload" data-act="reload">পেজ রিলোড</button>
         <button class="btn danger f" data-key="exit" data-act="exit">অ্যাপ থেকে বের হন</button>
-        <button class="btn danger f" data-key="disable" data-act="disable">স্থায়ীভাবে লঞ্চার বন্ধ</button>
         ${info.homeEnabled === false ? '<button class="btn f" data-key="enable" data-act="enable">লঞ্চার আবার চালু</button>' : ''}
       </div>
       ${setupBox()}

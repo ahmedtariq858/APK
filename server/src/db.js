@@ -119,6 +119,23 @@ const SCHEMA = `
     message TEXT NOT NULL,
     seen INTEGER NOT NULL DEFAULT 0
   );
+  CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    room TEXT NOT NULL,
+    guest_name TEXT NOT NULL DEFAULT '',
+    period_from INTEGER,
+    period_to INTEGER,
+    lines TEXT NOT NULL,
+    subtotal INTEGER NOT NULL,
+    discount INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    UNIQUE (hotel_id, number)
+  );
   CREATE INDEX IF NOT EXISTS idx_orders_hotel ON orders(hotel_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_devices_hotel ON devices(hotel_id, room);
   CREATE INDEX IF NOT EXISTS idx_notices_hotel ON notices(hotel_id);
@@ -213,7 +230,10 @@ export const DEFAULT_CONTENT = {
     { icon: '🌳', name: { bn: 'রমনা পার্ক', en: 'Ramna Park' }, distance: '3.0 km' }
   ],
   liveTv: { mode: 'tuner', package: '', channels: [] },
-  weather: { city: { bn: 'ঢাকা', en: 'Dhaka' }, lat: 23.8103, lon: 90.4125 }
+  weather: { city: { bn: 'ঢাকা', en: 'Dhaka' }, lat: 23.8103, lon: 90.4125 },
+  address: '',
+  email: '',
+  invoiceFooter: 'আমাদের সাথে থাকার জন্য ধন্যবাদ · Thank you for staying with us'
 };
 
 export const DEFAULT_TV_SETTINGS = {

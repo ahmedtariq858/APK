@@ -221,3 +221,43 @@ test('an old single-hotel database is migrated into hotel #1', async () => {
   await s3.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('invoices: created at check-out and by hand, numbered per hotel', async () => {
+  // back to the demo hotel as the super admin
+  const hotels = (await call('GET', '/api/hotels')).body.hotels;
+  const demo = hotels.find((h) => h.name === 'ডেমো হোটেল');
+  await call('POST', `/api/hotels/${demo.id}/enter`);
+  await call('POST', '/api/checkin', { room: '102', guestName: 'Nusrat' });
+  const st = srv.roomState(demo.id, '102');
+  const dish = st.menu[0];
+  await fetch(`${base}/api/tv/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hotel: demo.code, room: '102', items: [{ id: dish.id, qty: 3 }], clientId: 'inv-1' }) });
+
+  const draft = await call('GET', '/api/invoice-draft?room=102');
+  assert.equal(draft.body.lines[0].qty, 3);
+
+  const manual = await call('POST', '/api/invoices', { room: '102', extra: [{ desc: 'রুম ভাড়া', qty: 2, price: 3500 }], discount: 500, note: 'test' });
+  assert.equal(manual.status, 200);
+  const inv = manual.body.invoice;
+  assert.equal(inv.subtotal, dish.price * 3 + 7000);
+  assert.equal(inv.total, inv.subtotal - 500);
+  assert.match(inv.label, /^INV-\d{4}-\d{4}$/);
+  assert.equal(inv.guest_name, 'Nusrat');
+
+  // orders put on an invoice are billed, so check-out has nothing left and makes no second invoice
+  const co = await call('POST', '/api/checkout', { room: '102' });
+  assert.equal(co.body.invoice, null);
+
+  // a fresh order then check-out → automatic invoice with the next number
+  await call('POST', '/api/checkin', { room: '102', guestName: 'Tanvir' });
+  await fetch(`${base}/api/tv/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hotel: demo.code, room: '102', items: [{ id: dish.id, qty: 1 }], clientId: 'inv-2' }) });
+  const co2 = await call('POST', '/api/checkout', { room: '102' });
+  assert.equal(co2.body.invoice.total, dish.price);
+  assert.equal(co2.body.invoice.number, inv.number + 1);
+
+  const list = (await call('GET', '/api/invoices')).body.invoices;
+  assert.ok(list.length >= 2);
+  assert.ok(list.every((i) => i.hotel_id === demo.id));
+  assert.equal((await call('POST', '/api/invoices', { room: '103' })).status, 400); // nothing to bill
+});

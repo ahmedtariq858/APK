@@ -20,6 +20,8 @@ html, body {
   font-family: "Noto Sans Bengali", "Hind Siliguri", "Roboto", system-ui, sans-serif;
   -webkit-user-select: none; user-select: none; cursor: none;
 }
+/* Only <html> paints the base colour: a body background would cover the photo layer (#bg, z-index -1). */
+body { background: transparent; }
 #bg {
   position: fixed; inset: 0; z-index: -1;
   background: radial-gradient(ellipse at 20% 10%, #23324d 0%, #0d1420 60%) center / cover no-repeat;

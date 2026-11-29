@@ -71,6 +71,33 @@ export function createServer(opts = {}) {
   };
 
   const mapOrder = (o) => ({ ...o, items: JSON.parse(o.items), billed: !!o.billed });
+  const mapInvoice = (i) => ({ ...i, lines: JSON.parse(i.lines), label: invoiceLabel(i) });
+  const invoiceLabel = (i) => `INV-${new Date(i.created_at).getFullYear()}-${String(i.number).padStart(4, '0')}`;
+
+  /** Room-service orders as invoice lines: same dish at the same price is added up. */
+  function orderLines(orders) {
+    const lines = new Map();
+    for (const o of orders) for (const it of o.items) {
+      const k = `${it.name_bn}|${it.price}`;
+      const l = lines.get(k) || { desc: it.name_bn + (it.name_en ? ` (${it.name_en})` : ''), qty: 0, price: it.price, kind: 'order' };
+      l.qty += it.qty;
+      lines.set(k, l);
+    }
+    return [...lines.values()].map((l) => ({ ...l, amount: l.qty * l.price }));
+  }
+
+  /** Saves an invoice (number counts up per hotel) and returns it. */
+  function createInvoice(hid, user, { room, guestName = '', from = null, to = null, lines, discount = 0, note = '' }) {
+    const subtotal = lines.reduce((s, l) => s + l.amount, 0);
+    const disc = Math.max(0, Math.min(subtotal, Math.round(Number(discount) || 0)));
+    const number = db.prepare('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM invoices WHERE hotel_id = ?').get(hid).n;
+    const info = db.prepare(`INSERT INTO invoices (hotel_id, number, room, guest_name, period_from, period_to, lines, subtotal, discount, total, note, created_by, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(hid, number, String(room), String(guestName).slice(0, 80), from, to, JSON.stringify(lines),
+      subtotal, disc, subtotal - disc, String(note).slice(0, 300), user?.username ?? null, Date.now());
+    const inv = mapInvoice(db.prepare('SELECT * FROM invoices WHERE id = ?').get(info.lastInsertRowid));
+    audit(hid, user, 'invoice.create', { id: inv.id, label: inv.label, room, total: inv.total });
+    return inv;
+  }
 
   function roomOrders(hid, room) {
     if (!room?.checkin_at) return [];
@@ -513,10 +540,13 @@ export function createServer(opts = {}) {
     db.prepare("UPDATE rooms SET guest_name = NULL, checkin_at = NULL, checkout_at = NULL, language = 'bn' WHERE hotel_id = ? AND number = ?")
       .run(hid, r.number);
     const delivery = sendCommand(hid, [r.number], 'clearGuestData', { packages: tvSettings(hid).clearPackages });
+    const invoice = orders.length ? createInvoice(hid, req.user, {
+      room: r.number, guestName: r.guest_name || '', from: r.checkin_at, to: Date.now(), lines: orderLines(orders), note: 'চেক-আউট'
+    }) : null;
     audit(hid, req.user, 'checkout', { room: r.number, guest: r.guest_name, billed: orders.map((o) => o.id) });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
-    res.json({ ok: true, billedOrders: orders, total: orders.reduce((s, o) => s + o.total, 0), delivery });
+    res.json({ ok: true, billedOrders: orders, total: orders.reduce((s, o) => s + o.total, 0), delivery, invoice });
   }));
 
   // Notices
@@ -691,6 +721,52 @@ export function createServer(opts = {}) {
     res.json({ apk: meta });
   }));
 
+  // Invoices
+  api.get('/invoices', auth('checkin'), wrap((req, res) => {
+    res.json({ invoices: db.prepare('SELECT * FROM invoices WHERE hotel_id = ? ORDER BY id DESC LIMIT 300').all(req.hid).map(mapInvoice) });
+  }));
+  api.get('/invoices/:id', auth('checkin'), wrap((req, res) => {
+    const inv = db.prepare('SELECT * FROM invoices WHERE id = ? AND hotel_id = ?').get(Number(req.params.id), req.hid);
+    if (!inv) return res.status(404).json({ error: 'ইনভয়েস নেই' });
+    res.json({ invoice: mapInvoice(inv) });
+  }));
+  /** What a new invoice for a room would contain: unbilled room-service orders in the period (default: current stay). */
+  api.get('/invoice-draft', auth('checkin'), wrap((req, res) => {
+    const r = getRoom(req.hid, req.query.room);
+    if (!r) throw bad('অজানা রুম');
+    const from = req.query.from ? Number(req.query.from) : (r.checkin_at || Date.now() - 86400000);
+    const to = req.query.to ? Number(req.query.to) : Date.now();
+    const orders = db.prepare(`SELECT * FROM orders WHERE hotel_id = ? AND room = ? AND billed = 0 AND status != 'cancelled'
+      AND created_at >= ? AND created_at <= ? ORDER BY id`).all(req.hid, r.number, from, to).map(mapOrder);
+    res.json({ room: r.number, guestName: r.guest_name || '', from, to, orders, lines: orderLines(orders) });
+  }));
+  api.post('/invoices', auth('checkin'), wrap((req, res) => {
+    const hid = req.hid;
+    const { room, guestName = '', from, to, extra = [], discount = 0, note = '', includeOrders = true } = req.body || {};
+    const r = getRoom(hid, room);
+    if (!r) throw bad('অজানা রুম');
+    const f = from ? Number(new Date(from)) : (r.checkin_at || Date.now() - 86400000);
+    const t = to ? Number(new Date(to)) : Date.now();
+    if (!Number.isFinite(f) || !Number.isFinite(t) || t < f) throw bad('সময়সীমা ঠিক নয়');
+    const orders = includeOrders ? db.prepare(`SELECT * FROM orders WHERE hotel_id = ? AND room = ? AND billed = 0 AND status != 'cancelled'
+      AND created_at >= ? AND created_at <= ?`).all(hid, r.number, f, t).map(mapOrder) : [];
+    const lines = orderLines(orders);
+    if (!Array.isArray(extra)) throw bad('অতিরিক্ত লাইন ঠিক নয়');
+    for (const x of extra.slice(0, 30)) {
+      const desc = String(x.desc || '').trim().slice(0, 120);
+      const qty = Number(x.qty) || 1;
+      const price = Math.round(Number(x.price));
+      if (!desc) continue;
+      if (!(qty > 0) || !Number.isFinite(price)) throw bad(`লাইন ঠিক নয়: ${desc}`);
+      lines.push({ desc, qty, price, amount: Math.round(qty * price), kind: 'extra' });
+    }
+    if (!lines.length) throw bad('ইনভয়েসে কিছু নেই — অর্ডার নেই, অতিরিক্ত লাইনও দেওয়া হয়নি');
+    const inv = createInvoice(hid, req.user, { room: r.number, guestName: guestName || r.guest_name || '', from: f, to: t, lines, discount, note });
+    if (orders.length) db.prepare(`UPDATE orders SET billed = 1, updated_at = ? WHERE hotel_id = ? AND id IN (${orders.map(() => '?').join(',')})`)
+      .run(Date.now(), hid, ...orders.map((o) => o.id));
+    res.json({ invoice: inv });
+  }));
+
   // Reports
   api.get('/reports', auth('reports'), wrap((req, res) => {
     const hid = req.hid;
@@ -712,8 +788,10 @@ export function createServer(opts = {}) {
     }
     const offline = db.prepare('SELECT room, SUM(minutes) AS minutes FROM offline_minutes WHERE hotel_id = ? AND day >= ? GROUP BY room ORDER BY minutes DESC')
       .all(hid, todayKey(since));
+    const inv = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS total FROM invoices WHERE hotel_id = ? AND created_at >= ?').get(hid, since);
     res.json({
       days,
+      invoices: { count: inv.n, total: inv.total },
       byDay: Object.values(byDay).sort((a, b) => a.day.localeCompare(b.day)),
       offline,
       topItems: Object.values(top).sort((a, b) => b.qty - a.qty).slice(0, 10)

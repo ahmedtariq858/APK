@@ -138,3 +138,29 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
 .checks label { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--text); cursor: pointer; }
 .checks input { width: auto; }
+
+/* printable invoice / report */
+#print-area { display: none; }
+@media print {
+  body > *:not(#print-area) { display: none !important; }
+  #print-area { display: block; }
+  body { background: #fff; color: #000; }
+  @page { margin: 14mm; }
+}
+.doc { font-size: 13px; color: #000; }
+.doc-head { display: flex; gap: 16px; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; }
+.doc-logo { max-height: 70px; max-width: 160px; object-fit: contain; }
+.doc-hotel { flex: 1; line-height: 1.5; }
+.doc-name { font-size: 20px; font-weight: 700; }
+.doc-title { font-size: 18px; font-weight: 700; text-align: right; }
+.doc table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.doc td, .doc th { border: 1px solid #999; padding: 6px 8px; color: #000; }
+.doc th { background: #eee; }
+.doc .num { text-align: right; }
+.doc-meta td:nth-child(odd) { background: #f5f5f5; width: 18%; }
+.doc-lines .sum td { font-weight: 600; }
+.doc-lines .total td { font-size: 15px; font-weight: 800; }
+.doc h3 { margin: 16px 0 6px; font-size: 15px; }
+.doc-sign { display: flex; justify-content: space-between; margin-top: 50px; }
+.doc-sign div { border-top: 1px solid #000; padding-top: 4px; width: 40%; text-align: center; }
+.doc-foot { margin-top: 24px; text-align: center; border-top: 1px solid #999; padding-top: 8px; }
