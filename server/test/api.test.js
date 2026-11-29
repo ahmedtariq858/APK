@@ -261,3 +261,17 @@ test('invoices: created at check-out and by hand, numbered per hotel', async () 
   assert.ok(list.every((i) => i.hotel_id === demo.id));
   assert.equal((await call('POST', '/api/invoices', { room: '103' })).status, 400); // nothing to bill
 });
+
+test('the guest screen is built for old TV WebViews (Chrome 51) and up to date', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const acorn = await import('acorn');
+  const built = fs.readFileSync(new URL('../public/tv/tv.js', import.meta.url), 'utf8');
+  // plain ES2015 syntax only: no async/await, object spread, optional chaining …
+  assert.doesNotThrow(() => acorn.parse(built, { ecmaVersion: 2015 }));
+  const css = fs.readFileSync(new URL('../public/tv/tv.css', import.meta.url), 'utf8');
+  assert.ok(!/\binset\s*:/.test(css), 'inset is not supported before Chrome 87');
+  // public/tv must be the output of tv-src (run "npm run build:tv" after editing tv-src)
+  const esbuild = new URL('../node_modules/.bin/esbuild', import.meta.url).pathname;
+  const fresh = execFileSync(esbuild, [new URL('../tv-src/tv.js', import.meta.url).pathname, '--target=chrome51', '--log-level=error'], { encoding: 'utf8' });
+  assert.equal(built.slice(built.indexOf('\n') + 1).trim(), fresh.trim(), 'public/tv/tv.js is stale: run npm run build:tv');
+});
