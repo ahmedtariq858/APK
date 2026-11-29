@@ -674,7 +674,11 @@
     else if (act === 'setguard') { if (!A.requestHomeGuard()) toast('এই টিভিতে সেটিংস খোলা যায়নি — নিচের adb কমান্ড দিন'); }
     else if (act === 'setauto') { if (!A.requestAutoStart()) toast('এই টিভিতে সেটিংস খোলা যায়নি — নিচের adb কমান্ড দিন'); }
     else if (act === 'exit') { reportAlert('exit', 'অ্যাপ থেকে বের হওয়া (টিভি রিস্টার্টে ফিরবে)'); if (!(A && A.exitLauncher())) toast('শুধু টিভিতে কাজ করে'); }
-    else if (act === 'disable') { reportAlert('exit', 'লঞ্চার স্থায়ীভাবে বন্ধ করা হয়েছে'); if (!(A && A.disableLauncherPermanently())) toast('শুধু টিভিতে কাজ করে'); }
+    else if (act === 'disable') {
+      if (!A) toast('শুধু টিভিতে কাজ করে');
+      else if (A.disableLauncherPermanently()) reportAlert('exit', 'লঞ্চার স্থায়ীভাবে বন্ধ করা হয়েছে');
+      else { viewRender = () => renderTvAdmin('✖ টিভির নিজের হোম স্ক্রিন বন্ধ আছে, তাই হোটেল লঞ্চার বন্ধ করলে স্ক্রিন কালো হয়ে যাবে। আগে ল্যাপটপ থেকে restore-tv.bat চালান, তারপর এটা চাপুন।'); rerenderView('[data-key="disable"]'); }
+    }
     else if (act === 'enable') { if (A) A.enableLauncher(); viewRender = () => renderTvAdmin('লঞ্চার আবার Home অ্যাপ হিসেবে চালু হয়েছে'); rerenderView(); }
   }
 

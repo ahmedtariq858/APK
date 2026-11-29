@@ -12,6 +12,11 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = Prefs(context)
+        if (prefs.permanentlyDisabled && Launcher.otherHomeIntent(context) == null) {
+            // Turned off while no other Home app was enabled → black screen. Undo that.
+            Log.w("HotelLauncher", "no Home app left on the TV: switching the hotel launcher back on")
+            prefs.permanentlyDisabled = false
+        }
         if (prefs.permanentlyDisabled) return
         // A temporary exit ("অ্যাপ থেকে বের হন") lasts only until the TV restarts.
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) prefs.exitedOnBoot = ""

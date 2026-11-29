@@ -126,7 +126,13 @@ class Bridge(private val a: MainActivity) {
     fun exitLauncher(): Boolean { a.runOnUiThread { a.leave(permanent = false) }; return true }
 
     @JavascriptInterface
-    fun disableLauncherPermanently(): Boolean { a.runOnUiThread { a.leave(permanent = true) }; return true }
+    fun disableLauncherPermanently(): Boolean {
+        // If setup-tv.bat turned the TV's own launcher off, this is the only Home app:
+        // turning it off too would leave a black screen. restore-tv.bat must run first.
+        if (Launcher.otherHomeIntent(a) == null) return false
+        a.runOnUiThread { a.leave(permanent = true) }
+        return true
+    }
 
     @JavascriptInterface
     fun enableLauncher(): Boolean { a.runOnUiThread { a.reenable() }; return true }
