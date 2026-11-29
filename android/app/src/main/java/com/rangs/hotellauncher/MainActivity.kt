@@ -150,7 +150,10 @@ class MainActivity : Activity() {
         val server = prefs.effectiveServer
         pageFinished = false
         usingFallback = false
-        if (server.isBlank()) {
+        if (server.isBlank() || !prefs.standalone) {
+            // Cloud server: show the built-in hotel screen at once (with the last saved guest data).
+            // A sleeping server can take a minute to answer, which used to leave a black screen.
+            // The page moves itself to the server's live copy as soon as the server answers.
             loadFallback()
             return
         }
@@ -188,9 +191,11 @@ class MainActivity : Activity() {
             // Only the hotel's own pages may open inside the launcher.
             val server = prefs.effectiveServer
             val allowed = url.startsWith("file:///android_asset/") || (server.isNotBlank() && url.startsWith(server))
-            if (allowed) {
+            if (allowed && !url.startsWith("file:")) {
+                // Moving to the server's live page: if it doesn't load in time, go back to the built-in one.
                 usingFallback = false
                 pageFinished = false
+                main.postDelayed({ if (!pageFinished && !usingFallback) loadFallback() }, LOAD_TIMEOUT_MS)
             }
             return !allowed
         }
