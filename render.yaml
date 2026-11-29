@@ -1,26 +1,28 @@
-# One-click cloud demo on Render (https://render.com): New → Blueprint → pick this repository.
-# Free plan: the service sleeps after ~15 minutes without visitors (first visit then takes ~1 minute)
-# and its data is reset whenever it restarts or redeploys — hotels, accounts, orders and uploaded
-# images disappear. Fine for a demo, not for real hotels.
+# Atithi TV server on Render (https://render.com) — Blueprint: New → Blueprint → pick this repository.
 #
-# To keep data: use a paid instance with a persistent disk. In the Render dashboard
-# (hotel-tv → Settings) change the instance type to Starter, add a Disk (mount path /var/data,
-# 1 GB is plenty) and add the environment variable DATA_DIR=/var/data. Or in this file:
-#     plan: starter
-#     disk: { name: hotel-data, mountPath: /var/data, sizeGB: 1 }
-#   and under envVars:  - key: DATA_DIR  value: /var/data
+# Starter plan ($7/month) with a persistent disk: hotels, accounts, orders, invoices and uploaded
+# images are kept in /var/data across restarts and deploys. (The free plan cannot keep data:
+# everything was wiped whenever the service slept or redeployed.)
+# The admin panel and the TVs use the custom domain app.atithitv.com (added in the Render
+# dashboard: hotel-tv → Settings → Custom Domains); https://hotel-tv.onrender.com keeps working too.
 services:
   - type: web
     name: hotel-tv
     runtime: node
-    plan: free
+    plan: starter
     region: singapore
     rootDir: server
     buildCommand: npm install --no-audit --no-fund
     startCommand: npm start
     healthCheckPath: /health
+    disk:
+      name: hotel-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 22.14.0
+      - key: DATA_DIR
+        value: /var/data
       - key: ADMIN_PASSWORD
-        sync: false   # Render asks for it when you create the service
+        sync: false   # set in the Render dashboard; only used when the database is first created
