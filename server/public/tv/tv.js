@@ -451,7 +451,7 @@
 
   function openPin() {
     // Before the TV is set up (no room or never synced) staff get straight in.
-    if (!cfg.room || !state || !state.tv) return openTvAdmin();
+    if (!cfg.room || !state || !state.tv || (cfg.serverLocked && !cfg.hotelCode)) return openTvAdmin();
     pinEntry = '';
     openView('pin', renderPin);
     resetPinIdle();
@@ -510,8 +510,9 @@
       <div class="form">
         <div class="field"><label>হোটেল কোড · Hotel code <span style="color:var(--gold)">(অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || '')}" placeholder="যেমন K7Q2MX" style="text-transform:uppercase"></div>
         <div class="field"><label>রুম নম্বর · Room</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || '')}" inputmode="numeric"></div>
-        <div class="field"><label>সার্ভারের ঠিকানা · Server <span style="color:var(--gold)">(খালি = এই টিভিতেই সার্ভার)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? '' : (cfg.serverUrl || ''))}" placeholder="খালি রাখুন · or http://192.168.1.10:8080"></div>
+        ${cfg.serverLocked ? '' : `<div class="field"><label>সার্ভারের ঠিকানা · Server <span style="color:var(--gold)">(খালি = এই টিভিতেই সার্ভার)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? '' : (cfg.serverUrl || ''))}" placeholder="খালি রাখুন · or http://192.168.1.10:8080"></div>`}
       </div>
+      ${cfg.serverLocked ? `<div style="color:var(--muted);margin-top:1.5vh">সার্ভার: ${esc(cfg.serverUrl)} (অ্যাপে বসানো) — শুধু হোটেল কোড আর রুম নম্বর দিন, তারপর “সেভ ও সংযোগ পরীক্ষা”।</div>` : ''}
       ${cfg.standalone ? `<div class="box" style="margin-top:2.5vh;max-width:70vw"><div style="color:var(--muted)">অ্যাডমিন প্যানেল — একই Wi-Fi-তে ফোনের ব্রাউজারে খুলুন · Admin panel (same Wi-Fi):</div>
         <div style="font-size:2rem;font-weight:700;color:var(--gold);margin-top:1vh">${esc(cfg.adminUrl || '')}</div>
         <div style="color:var(--muted);margin-top:0.6vh">লগইন: admin / admin123 (প্রথমবার) — পরে পাসওয়ার্ড বদলান</div></div>` : ''}
@@ -559,7 +560,15 @@
   async function saveTvConfig() {
     const room = $('#in-room').value.trim();
     const hotelCode = $('#in-hotel').value.trim().toUpperCase();
-    let srv = $('#in-srv').value.trim().replace(/\/+$/, '');
+    if (cfg.serverLocked && !hotelCode) {
+      viewRender = () => renderTvAdmin('✖ হোটেল কোড দিন — অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ পাতায় আছে');
+      return rerenderView('[data-key="hcode"]');
+    }
+    if (!room) {
+      viewRender = () => renderTvAdmin('✖ রুম নম্বর দিন');
+      return rerenderView('[data-key="room"]');
+    }
+    let srv = cfg.serverLocked ? cfg.serverUrl : $('#in-srv').value.trim().replace(/\/+$/, '');
     if (srv && !/^https?:\/\//.test(srv)) srv = 'http://' + srv;
     // A bare local IP ("192.168.1.10") means the server's default port; names and https URLs are kept as typed.
     if (/^http:\/\/\d+\.\d+\.\d+\.\d+$/.test(srv)) srv += ':8080';
@@ -583,7 +592,11 @@
       const hn = s.hotelName ? ` (${s.hotelName})` : '';
       msg = r.ok ? (s.known ? `✔ সংযোগ ঠিক আছে — ${hn ? 'হোটেল' + hn + ', ' : ''}রুম ${room}` : `⚠ সংযোগ ঠিক আছে${hn}, কিন্তু রুম ${room} এই হোটেলের তালিকায় নেই`) : '✖ সার্ভার উত্তর দিয়েছে: ' + (s.error || r.status);
       if (r.ok && cfg.standalone) msg += ' (এই টিভিই সার্ভার)';
-    } catch (e) { msg = '✖ সার্ভারে পৌঁছানো যায়নি: ' + target + ' — সার্ভারের ঘর খালি রাখলে এই টিভিই সার্ভার হবে'; }
+    } catch (e) {
+      msg = cfg.serverLocked
+        ? '✖ সার্ভারে পৌঁছানো যায়নি — টিভির ইন্টারনেট দেখুন। সার্ভার ঘুমিয়ে থাকলে ১ মিনিট পর আবার চাপুন।'
+        : '✖ সার্ভারে পৌঁছানো যায়নি: ' + target + ' — সার্ভারের ঘর খালি রাখলে এই টিভিই সার্ভার হবে';
+    }
     reconnect();
     viewRender = () => renderTvAdmin(msg);
     rerenderView('[data-key="save"]');
@@ -871,7 +884,7 @@
   renderAll();
   loadWeather();
   setInterval(loadWeather, 15 * 60 * 1000);
-  if (!cfg.room || !apiBase()) openTvAdmin();
+  if (!cfg.room || !apiBase() || (cfg.serverLocked && !cfg.hotelCode)) openTvAdmin();
   else {
     const st = setupStatus();
     if (st && !((st.isDefaultHome || st.homeGuard) && st.canAutoStart) && !store.get('setupShown2', false)) {

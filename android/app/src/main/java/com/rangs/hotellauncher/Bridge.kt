@@ -31,6 +31,7 @@ class Bridge(private val a: MainActivity) {
     fun getConfig(): String = JSONObject().apply {
         put("serverUrl", prefs.effectiveServer)
         put("standalone", prefs.standalone)
+        put("serverLocked", prefs.serverLocked)
         put("adminUrl", if (prefs.standalone) "http://${ipAddress()}:${LocalServer.PORT}/admin/" else "${prefs.serverUrl}/admin/")
         put("room", prefs.room)
         put("hotelCode", prefs.hotelCode)

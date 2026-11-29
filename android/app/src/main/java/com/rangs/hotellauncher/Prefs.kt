@@ -21,9 +21,12 @@ class Prefs(context: Context) {
         get() = sp.getString("hotelCode", "") ?: ""
         set(v) = sp.edit().putString("hotelCode", v.trim().uppercase()).apply()
 
+    /** True when the server address is built into the APK (gradle property `defaultServer`): staff only enter the hotel code. */
+    val serverLocked: Boolean get() = BuildConfig.DEFAULT_SERVER.isNotBlank()
+
     var serverUrl: String
-        get() = sp.getString("serverUrl", BuildConfig.DEFAULT_SERVER) ?: ""
-        set(v) = sp.edit().putString("serverUrl", v.trimEnd('/')).apply()
+        get() = if (serverLocked) BuildConfig.DEFAULT_SERVER.trimEnd('/') else sp.getString("serverUrl", "") ?: ""
+        set(v) { if (!serverLocked) sp.edit().putString("serverUrl", v.trimEnd('/')).apply() }
 
     /** No hotel server configured: this TV runs the server itself (admin panel at http://<tv-ip>:8080/admin/). */
     val standalone: Boolean get() = serverUrl.isBlank() || serverUrl == "local" || isOwnAddress(serverUrl)
