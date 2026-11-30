@@ -26,8 +26,18 @@ Only needs Coqui TTS and a downloaded checkpoint; no training setup.
 
 ```bash
 sudo apt-get install -y libsndfile1-dev
-pip3 install TTS
+# Coqui TTS does not install on Python 3.12+; use a 3.11 env (tested with TTS 0.22.0, torch 2.5.1)
+uv venv -p 3.11 tts-env
+VIRTUAL_ENV=tts-env uv pip install "torch<2.6" "torchaudio<2.6" "transformers<4.50" TTS
+# then run with tts-env/bin/python
 ```
+
+Checkpoints download directly (~1.5 GB per language):
+`curl -L -O https://github.com/AI4Bharat/Indic-TTS/releases/download/v1-checkpoints-release/<LANG>.zip`
+
+The shipped `fastpitch/config.json` points `speakers_file` at `models/v1/<LANG>/fastpitch/speakers.pth`;
+fix it before synthesizing:
+`sed -i "s#models/v1/<LANG>/fastpitch/speakers.pth#$PWD/<LANG>/fastpitch/speakers.pth#g" <LANG>/fastpitch/config.json`
 
 Download and unzip the checkpoint for the language (e.g. `hi.zip`) from the
 release page above. Each one has this layout:
