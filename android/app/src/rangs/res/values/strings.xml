@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rangs Hotel TV</string>
+    <string name="admin_label">Rangs Hotel TV (Device Owner)</string>
+    <string name="guard_label">Rangs Hotel TV — Home বোতাম</string>
+</resources>

@@ -1815,11 +1815,20 @@
         model: navigator.userAgent.slice(0, 60),
         isDeviceOwner: false,
         ip: "",
-        standalone: q.get("standalone") === "1"
+        standalone: q.get("standalone") === "1",
         // browser test of a TV that is its own server
+        brand: q.get("brand") || store.get("browserBrand", "")
       };
     }
     let cfg = loadConfig();
+    const BRAND = cfg.brand === "rangs" ? "rangs" : "atithi";
+    const APP_NAME = cfg.appName || (BRAND === "rangs" ? "Rangs Hotel TV" : "Atithi TV");
+    const PKG = cfg.packageName || (BRAND === "rangs" ? "com.rangs.hotelmode" : "com.atithitv.launcher");
+    try {
+      document.documentElement.classList.add("brand-" + BRAND);
+      document.title = APP_NAME;
+    } catch (e) {
+    }
     const apiBase = () => (cfg.serverUrl || "").replace(/\/+$/, "");
     const T = {
       bn: {
@@ -1887,7 +1896,10 @@
         castSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "YouTube, Chrome \u09AC\u09BE \u0985\u09A8\u09CD\u09AF \u0985\u09CD\u09AF\u09BE\u09AA\u09C7 Cast \u0986\u0987\u0995\u09A8 \u099A\u09BE\u09AA\u09C1\u09A8", "\u09A4\u09BE\u09B2\u09BF\u0995\u09BE \u09A5\u09C7\u0995\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8 \u2014 \u09AD\u09BF\u09A1\u09BF\u0993 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u099A\u09B2\u09AC\u09C7"],
         mirrorSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "\u09A8\u09BF\u099A\u09C7\u09B0 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09AE\u09BF\u09B0\u09B0 \u0985\u09CD\u09AF\u09BE\u09AA\u099F\u09BF \u0996\u09C1\u09B2\u09C1\u09A8", "\u09AB\u09CB\u09A8\u09C7 Screen Mirroring / Smart View / Cast \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8"],
         castPrivacy: "\u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 \u0995\u09CB\u09A8\u09CB \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09AC\u09BE \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09A4\u09C7 \u09B9\u09AF\u09BC \u09A8\u09BE\u0964",
-        anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8"
+        anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8",
+        rowWatch: "\u09AC\u09BF\u09A8\u09CB\u09A6\u09A8",
+        rowStay: "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A5\u09BE\u0995\u09BE",
+        offers: "\u0985\u09AB\u09BE\u09B0"
       },
       en: {
         welcome: "Welcome",
@@ -1954,7 +1966,10 @@
         castSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Tap the Cast icon in YouTube, Chrome or another app", "Pick this TV from the list \u2014 the video plays on the TV"],
         mirrorSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Open the screen-mirroring app below", "On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV"],
         castPrivacy: "No account or password is needed on the TV.",
-        anyKey: "Press any button"
+        anyKey: "Press any button",
+        rowWatch: "Watch",
+        rowStay: "Your stay",
+        offers: "Offers"
       }
     };
     let lang = store.get("lang", "bn");
@@ -2161,7 +2176,7 @@
       const g = state && state.guest;
       const active = (state && state.orders || []).filter((o) => o.status === "new" || o.status === "preparing").length + outbox.length;
       const checkout = g && g.checkoutAt ? fmtDate(g.checkoutAt, true) : c.checkoutTime ? num(c.checkoutTime) : "\u2014";
-      homeEl.innerHTML = `
+      homeEl.innerHTML = BRAND === "rangs" ? rangsHome(c, g, active, checkout) : `
       <div class="top">
         <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<div class="name">${esc(tr(c.hotelName) || "Hotel")}</div></div>
         <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
@@ -2197,6 +2212,44 @@
       const prev = focused && focused.dataset && focused.dataset.tile;
       focused = null;
       if (activeLayer() === homeEl) ensureFocus(prev ? `[data-tile="${prev}"]` : '[data-tile="livetv"]');
+    }
+    const ROWS = [
+      { k: "rowWatch", ids: ["livetv", "youtube", "netflix", "prime", "cast"] },
+      { k: "rowStay", ids: ["roomservice", "bill", "services", "nearby", "lang", "settings"] }
+    ];
+    function rangsHome(c, g, active, checkout) {
+      const on = homeTiles().map((x) => x.id);
+      const card = (x) => `<button class="g-card f app-${x.id}" data-tile="${x.id}">
+      ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}
+      <span class="ic">${x.ic}</span><span class="lb">${esc(x.label || t(x.k))}</span></button>`;
+      const wifi = c.wifi && c.wifi.ssid;
+      return `
+      <div class="g-top">
+        <div class="g-brand"><span class="rlogo">RANGS</span><span class="g-sep"></span>
+          ${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<span class="g-hotel">${esc(tr(c.hotelName) || "Hotel")}</span></div>
+        <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
+      </div>
+      <div class="g-hero">
+        <div class="g-hero-text">
+          <div class="hello">${esc(t("welcome"))}</div>
+          <h1>${esc(g ? g.name : t("guestDefault"))}</h1>
+          <p>${esc(tr(c.welcome))}</p>
+          <div class="g-facts">
+            <span>${t("room")}<b>${esc(num(cfg.room || "\u2014"))}</b></span>
+            ${wifi ? `<span>${t("wifi")}<b>${esc(c.wifi.ssid)}</b></span><span>${t("password")}<b>${esc(c.wifi.password || "\u2014")}</b></span>` : ""}
+            <span>${t("checkout")}<b>${esc(checkout)}</b></span>
+          </div>
+          ${qrCards()}
+        </div>
+        ${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : ""}
+      </div>
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
+      <div class="g-rows">
+        ${ROWS.map((row) => {
+        const items = row.ids.filter((id) => on.includes(id)).map((id) => TILES.find((x) => x.id === id));
+        return `<div class="g-row"><div class="g-row-t">${t(row.k)}</div><div class="g-cards">${items.map(card).join("")}</div></div>`;
+      }).join("")}
+      </div>`;
     }
     function tickClock() {
       const tEl = $("#clk-t"), dEl = $("#clk-d");
@@ -2607,12 +2660,12 @@
       const all = homeOk && st.canAutoStart;
       return `<div class="box" style="margin-top:2.5vh;max-width:86vw">
       <h3>${all ? "\u2714 \u09B9\u09CB\u099F\u09C7\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09AE\u09C2\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8" : "\u099F\u09BF\u09AD\u09BF\u09B0 \u09AE\u09C2\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09AC\u09BE\u09A8\u09BE\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF \u0986\u099B\u09C7"}</h3>
-      ${row(st.homeGuard, "Home \u09AC\u09CB\u09A4\u09BE\u09AE \u2192 \u09B9\u09CB\u099F\u09C7\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 (Accessibility \u2192 Hotel Launcher \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "setguard", "Accessibility \u0996\u09C1\u09B2\u09C1\u09A8")}
+      ${row(st.homeGuard, "Home \u09AC\u09CB\u09A4\u09BE\u09AE \u2192 \u09B9\u09CB\u099F\u09C7\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 (Accessibility \u2192 ${esc(APP_NAME)} \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "setguard", "Accessibility \u0996\u09C1\u09B2\u09C1\u09A8")}
       ${row(st.canAutoStart, "\u099F\u09BF\u09AD\u09BF \u099A\u09BE\u09B2\u09C1 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u0996\u09C1\u09B2\u09AC\u09C7", "setauto", "\u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BF\u09A8")}
       ${st.homeGuard ? "" : row(st.isDefaultHome, "Home \u0985\u09CD\u09AF\u09BE\u09AA (\u0995\u09BF\u099B\u09C1 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u098F\u099F\u09BE \u0995\u09BE\u099C \u0995\u09B0\u09C7 \u09A8\u09BE, \u09A4\u0996\u09A8 \u0989\u09AA\u09B0\u09C7\u09B0\u099F\u09BE \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "sethome", "Home \u0985\u09CD\u09AF\u09BE\u09AA \u09AC\u09BE\u09A8\u09BE\u09A8")}
-      ${all ? "" : `<div style="color:var(--muted);margin-top:1vh;line-height:1.6">Accessibility-\u09A4\u09C7 Hotel Launcher \u09A7\u09C2\u09B8\u09B0 (\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09BE) \u09A6\u09C7\u0996\u09BE\u09B2\u09C7: Settings \u2192 Apps \u2192 Hotel Launcher \u2192 \u22EE \u2192 <b>Allow restricted settings</b>, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964<br>
+      ${all ? "" : `<div style="color:var(--muted);margin-top:1vh;line-height:1.6">Accessibility-\u09A4\u09C7 ${esc(APP_NAME)} \u09A7\u09C2\u09B8\u09B0 (\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09BE) \u09A6\u09C7\u0996\u09BE\u09B2\u09C7: Settings \u2192 Apps \u2192 ${esc(APP_NAME)} \u2192 \u22EE \u2192 <b>Allow restricted settings</b>, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964<br>
         \u09B8\u09AC\u099A\u09C7\u09AF\u09BC\u09C7 \u09B8\u09B9\u099C: \u09B2\u09CD\u09AF\u09BE\u09AA\u099F\u09AA \u09A5\u09C7\u0995\u09C7 <b>tools/tv-setup/setup-tv.bat</b> \u099A\u09BE\u09B2\u09BE\u09A8 \u2014 \u09B8\u09AC \u09A8\u09BF\u099C\u09C7 \u0995\u09B0\u09C7 \u09A6\u09C7\u09AC\u09C7\u0964 \u0985\u09A5\u09AC\u09BE \u09B9\u09BE\u09A4\u09C7:<br>
-        <code>adb shell settings put secure enabled_accessibility_services com.atithitv.launcher/.HomeGuardService</code><br>
+        <code>adb shell settings put secure enabled_accessibility_services ${PKG}/com.atithitv.launcher.HomeGuardService</code><br>
         <code>adb shell settings put secure accessibility_enabled 1</code></div>`}
     </div>`;
     }

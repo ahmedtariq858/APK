@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Atithi TV - setup
+title Hotel TV setup - Atithi TV / Rangs Hotel TV
 cd /d "%~dp0"
 set PKG=com.atithitv.launcher
 
@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 
 echo ============================================================
-echo   Atithi TV - TV setup
+echo   Atithi TV / Rangs Hotel TV - TV setup
 echo   TV-te: Developer options ^> Wireless debugging chalu rakhun
 echo ============================================================
 echo.
@@ -29,8 +29,18 @@ if errorlevel 1 (
 )
 echo [OK] Connected: %TV%
 
+rem Which app: rangs*.apk = Rangs Hotel TV, atithi*.apk = Atithi TV (one per folder).
+rem Activity/service class names stay com.atithitv.launcher.* in both apps; only the package differs.
 set APK=
+set OTHER=com.rangs.hotelmode
 for %%f in (atithi*.apk hotel*.apk) do set "APK=%%f"
+for %%f in (rangs*.apk) do ( set "APK=%%f" & set PKG=com.rangs.hotelmode& set OTHER=com.atithitv.launcher)
+if not defined APK (
+  adb -s %TV% shell pm list packages com.rangs.hotelmode | findstr hotelmode >nul
+  if not errorlevel 1 ( set PKG=com.rangs.hotelmode& set OTHER=com.atithitv.launcher)
+)
+set CLS=com.atithitv.launcher
+echo [i] App: %PKG%
 if defined APK (
   echo [..] Install: !APK!
   adb -s %TV% install -r "!APK!"
@@ -40,9 +50,15 @@ if defined APK (
     adb -s %TV% install "!APK!" || ( echo [X] Install hoyni & pause & exit /b 1 )
   )
 ) else (
-  echo [i] Kono atithi*.apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
+  echo [i] Kono atithi*.apk / rangs*.apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
 )
 
+rem Only one hotel app per TV: remove the other brand if it is there
+adb -s %TV% shell pm list packages %OTHER% | findstr %OTHER% >nul
+if not errorlevel 1 (
+  echo [..] Onno hotel app ^(%OTHER%^) muchhi
+  adb -s %TV% uninstall %OTHER%
+)
 rem Older test installs used another package name: remove it (the new app is already installed)
 adb -s %TV% shell pm list packages com.rangs.hotellauncher | findstr hotellauncher >nul
 if not errorlevel 1 (
@@ -75,12 +91,12 @@ if not errorlevel 1 (
 )
 
 echo [..] Hotel Launcher-ke Home app banachhi
-adb -s %TV% shell cmd package set-home-activity %PKG%/.HomeAlias
-adb -s %TV% shell am start -n %PKG%/.MainActivity >nul
+adb -s %TV% shell cmd package set-home-activity %PKG%/%CLS%.HomeAlias
+adb -s %TV% shell am start -n %PKG%/%CLS%.MainActivity >nul
 timeout /t 3 >nul
 adb -s %TV% shell settings get secure enabled_accessibility_services | findstr HomeGuardService >nul
 if errorlevel 1 (
-  adb -s %TV% shell settings put secure enabled_accessibility_services %PKG%/.HomeGuardService
+  adb -s %TV% shell settings put secure enabled_accessibility_services %PKG%/%CLS%.HomeGuardService
   adb -s %TV% shell settings put secure accessibility_enabled 1
 )
 

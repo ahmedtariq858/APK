@@ -24,7 +24,8 @@ object Launcher {
         "com.android.launcher3"
     )
 
-    fun homeAlias(c: Context) = ComponentName(c.packageName, "${c.packageName}.HomeAlias")
+    // Class names keep the code package (com.atithitv.launcher) in every brand; only the app id differs.
+    fun homeAlias(c: Context) = ComponentName(c.packageName, Launcher::class.java.name.substringBeforeLast('.') + ".HomeAlias")
     fun admin(c: Context) = ComponentName(c, AdminReceiver::class.java)
     private fun dpm(c: Context) = c.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
 

@@ -1,14 +1,14 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Atithi TV - restore
+title Hotel TV restore - Atithi TV / Rangs Hotel TV
 cd /d "%~dp0"
 set PKG=com.atithitv.launcher
 where adb >nul 2>nul || if exist "%~dp0adb.exe" set "PATH=%~dp0;%PATH%"
 where adb >nul 2>nul || if exist "%~dp0..\adb.exe" set "PATH=%~dp0..;%PATH%"
 
 echo ============================================================
-echo   Atithi TV - TV-ke shadharon obosthay ferano
+echo   Atithi TV / Rangs Hotel TV - TV-ke shadharon obosthay ferano
 echo ============================================================
 set /p TV=TV-r IP:port likhun (jemon 192.168.1.107:41043): 
 adb connect %TV% >nul
@@ -30,7 +30,8 @@ for %%p in (com.google.android.apps.tv.launcherx com.google.android.tungsten.set
 set /p U=Hotel Launcher app-o muche felbo? (y/n): 
 if /i "%U%"=="y" (
   adb -s %TV% shell settings delete secure enabled_accessibility_services
-  adb -s %TV% uninstall %PKG%
+  adb -s %TV% uninstall com.atithitv.launcher >nul 2>nul
+  adb -s %TV% uninstall com.rangs.hotelmode >nul 2>nul
   adb -s %TV% uninstall com.rangs.hotellauncher >nul 2>nul
 )
 adb -s %TV% reboot

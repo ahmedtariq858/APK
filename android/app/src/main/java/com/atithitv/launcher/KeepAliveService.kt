@@ -73,10 +73,10 @@ class KeepAliveService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Atithi TV", NotificationManager.IMPORTANCE_MIN))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.app_name), NotificationManager.IMPORTANCE_MIN))
         }
         val n: Notification = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this))
-            .setContentTitle("Atithi TV")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText("চালু আছে")
             .setSmallIcon(R.drawable.ic_launcher)
             .setOngoing(true)

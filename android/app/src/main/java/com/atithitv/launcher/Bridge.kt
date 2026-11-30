@@ -41,6 +41,9 @@ class Bridge(private val a: MainActivity) {
         put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
         put("isDeviceOwner", Launcher.isDeviceOwner(a))
         put("ip", ipAddress())
+        put("brand", BuildConfig.BRAND)
+        put("appName", a.getString(R.string.app_name))
+        put("packageName", a.packageName)
     }.toString()
 
     @JavascriptInterface

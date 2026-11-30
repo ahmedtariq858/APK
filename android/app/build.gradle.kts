@@ -5,9 +5,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Optional release signing: create android/keystore.properties with
-//   storeFile=/path/to/hotel.jks  storePassword=…  keyAlias=…  keyPassword=…
-// (or set the same names as HOTEL_* environment variables in CI).
+// Two brands from one code base (product flavors):
+//   atithi → com.atithitv.launcher  "Atithi TV"       (gradle property defaultServer)
+//   rangs  → com.rangs.hotelmode    "Rangs Hotel TV"  (gradle property rangsServer; empty = typed in the TV-admin menu)
+// Each brand has its own signing key. Optional release signing: android/keystore.properties with
+//   storeFile=…  storePassword=…  keyAlias=…  keyPassword=…                       (Atithi)
+//   rangs.storeFile=…  rangs.storePassword=…  rangs.keyAlias=…  rangs.keyPassword=…  (Rangs)
+// (or the same names as HOTEL_* / RANGS_* environment variables in CI).
 val signing = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -15,31 +19,51 @@ val signing = Properties().apply {
     System.getenv("HOTEL_STORE_PASSWORD")?.let { setProperty("storePassword", it) }
     System.getenv("HOTEL_KEY_ALIAS")?.let { setProperty("keyAlias", it) }
     System.getenv("HOTEL_KEY_PASSWORD")?.let { setProperty("keyPassword", it) }
+    System.getenv("RANGS_STORE_FILE")?.let { setProperty("rangs.storeFile", it) }
+    System.getenv("RANGS_STORE_PASSWORD")?.let { setProperty("rangs.storePassword", it) }
+    System.getenv("RANGS_KEY_ALIAS")?.let { setProperty("rangs.keyAlias", it) }
+    System.getenv("RANGS_KEY_PASSWORD")?.let { setProperty("rangs.keyPassword", it) }
 }
-val hasReleaseKey = signing.getProperty("storeFile")?.let { file(it).exists() } == true
+fun hasKey(prefix: String) = signing.getProperty("${prefix}storeFile")?.let { file(it).exists() } == true
 
 android {
     namespace = "com.atithitv.launcher"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.atithitv.launcher"
         minSdk = 24
         targetSdk = 34
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 14
-        versionName = (project.findProperty("versionName") as String?) ?: "2.2.0"
-        // Server the TV talks to before anyone sets it in the TV-admin menu.
-        buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("defaultServer") ?: ""}\"")
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 15
+        versionName = (project.findProperty("versionName") as String?) ?: "2.3.0"
     }
 
     signingConfigs {
-        if (hasReleaseKey) {
-            create("release") {
-                storeFile = file(signing.getProperty("storeFile"))
-                storePassword = signing.getProperty("storePassword")
-                keyAlias = signing.getProperty("keyAlias")
-                keyPassword = signing.getProperty("keyPassword")
+        for ((name, prefix) in listOf("atithi" to "", "rangs" to "rangs.")) {
+            if (hasKey(prefix)) create(name) {
+                storeFile = file(signing.getProperty("${prefix}storeFile"))
+                storePassword = signing.getProperty("${prefix}storePassword")
+                keyAlias = signing.getProperty("${prefix}keyAlias")
+                keyPassword = signing.getProperty("${prefix}keyPassword")
             }
+        }
+    }
+
+    flavorDimensions += "brand"
+    productFlavors {
+        create("atithi") {
+            dimension = "brand"
+            applicationId = "com.atithitv.launcher"
+            // Server the TV talks to before anyone sets it in the TV-admin menu.
+            buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("defaultServer") ?: ""}\"")
+            buildConfigField("String", "BRAND", "\"atithi\"")
+            signingConfig = signingConfigs.findByName("atithi") ?: signingConfigs.getByName("debug")
+        }
+        create("rangs") {
+            dimension = "brand"
+            applicationId = "com.rangs.hotelmode"
+            buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("rangsServer") ?: ""}\"")
+            buildConfigField("String", "BRAND", "\"rangs\"")
+            signingConfig = signingConfigs.findByName("rangs") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -47,7 +71,6 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 
@@ -63,7 +86,7 @@ android {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "atithi-tv-${variant.versionName}-${variant.buildType.name}.apk"
+                "${if (variant.flavorName == "rangs") "rangs-hotel-tv" else "atithi-tv"}-${variant.versionName}-${variant.buildType.name}.apk"
         }
     }
 }
