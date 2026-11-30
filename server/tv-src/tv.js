@@ -67,7 +67,7 @@
       pinTitle: 'টিভি-অ্যাডমিন', pinHint: '৪ অঙ্কের পিন দিন', pinWrong: 'পিন ভুল — আর {n} বার চেষ্টা করা যাবে',
       pinLocked: '৫ বার ভুল হয়েছে। {m} মিনিট পরে আবার চেষ্টা করুন', channels: 'চ্যানেল', noChannels: 'কোনো চ্যানেল যোগ করা হয়নি',
       chooseInput: 'ইনপুট বাছুন', tvChannels: 'টিভি চ্যানেল', sourceMenu: 'টিভির Source মেনু', moreInputs: 'আরও ইনপুট (HDMI, AV)',
-      inputHint: 'ডিশ বা সেট-টপ বক্স সাধারণত HDMI-তে থাকে', noInputs: 'এই টিভি ইনপুটের তালিকা দেয় না — Source মেনু থেকে বাছুন',
+      inputHint: 'ডিশ বা সেট-টপ বক্স সাধারণত HDMI-তে থাকে', noInputs: 'এই টিভি ইনপুটের তালিকা দেয় না — Source মেনু থেকে বাছুন', oldApp: 'টিভির অ্যাপ পুরনো (২.১.০-এর আগের) — নতুন APK ইনস্টল করলে সব ইনপুট দেখাবে',
       clearItem: 'বাদ'
     },
     en: {
@@ -82,7 +82,7 @@
       pinTitle: 'TV admin', pinHint: 'Enter the 4-digit PIN', pinWrong: 'Wrong PIN — {n} tries left',
       pinLocked: 'Locked after 5 wrong tries. Try again in {m} min', channels: 'Channels', noChannels: 'No channels added',
       chooseInput: 'Choose input', tvChannels: 'TV channels', sourceMenu: 'TV Source menu', moreInputs: 'More inputs (HDMI, AV)',
-      inputHint: 'Satellite / set-top boxes are usually on HDMI', noInputs: 'This TV does not list its inputs — pick one in the Source menu',
+      inputHint: 'Satellite / set-top boxes are usually on HDMI', noInputs: 'This TV does not list its inputs — pick one in the Source menu', oldApp: 'The TV app is older than 2.1.0 — install the new APK to list every input',
       clearItem: 'Remove'
     }
   };
@@ -342,7 +342,7 @@
       cards.push(`<button class="card f" data-key="in-menu" data-act="inputmenu">
         <span class="ic">☰</span><span><div class="t">${t(list.length ? 'sourceMenu' : 'moreInputs')}</div><div class="s">${t('sourceMenu')}</div></span></button>`);
       viewEl.innerHTML = head(t('chooseInput')) + `<div class="view-body"><div class="scroll">
-        <div class="empty" style="padding-top:0">${t(list.length ? 'inputHint' : 'noInputs')}</div>
+        <div class="empty" style="padding-top:0">${t(list.length ? 'inputHint' : (A && !A.getTvInputs) ? 'oldApp' : 'noInputs')}</div>
         <div class="cards">${cards.join('')}</div></div></div>`;
     });
   }
