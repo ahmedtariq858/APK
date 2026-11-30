@@ -26,8 +26,8 @@ android {
         applicationId = "com.atithitv.launcher"
         minSdk = 24
         targetSdk = 34
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 11
-        versionName = (project.findProperty("versionName") as String?) ?: "2.0.1"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 12
+        versionName = (project.findProperty("versionName") as String?) ?: "2.0.2"
         // Server the TV talks to before anyone sets it in the TV-admin menu.
         buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("defaultServer") ?: ""}\"")
     }

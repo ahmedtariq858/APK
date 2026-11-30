@@ -89,6 +89,8 @@ object Launcher {
 
     /** Tuner / live-TV apps found on common Android TV boards (MediaTek, Amlogic, Realtek, CVTE…). */
     val LIVE_TV_PACKAGES = listOf(
+        // Toptech / Realtek RTK2851-2853 boards (Zeasn TitanOS launcher), e.g. some Rangs AOSP TVs
+        "com.toptech.tv",
         // MediaTek
         "com.mediatek.wwtv.tvcenter", "com.mediatek.tv", "com.mediatek.tvinput",
         // MStar (common in Bangladeshi / Chinese AOSP TVs)
@@ -106,6 +108,7 @@ object Launcher {
     private val NOT_LIVE_TV = setOf(
         "com.google.android.youtube.tv", "com.google.android.youtube.tvmusic", "com.netflix.ninja",
         "com.amazon.amazonvideo.livingroom", "com.android.vending", "com.android.tv.settings", "com.android.settings",
+        "com.toptech.tvmenu", "com.toptech.quickmenu", "com.toptech.factorytools", "com.toptech.tvfactory", "com.toptech.setupwizard",
         "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx", "com.google.android.leanbacklauncher"
     )
 
