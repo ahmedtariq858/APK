@@ -181,6 +181,13 @@ export function createServer(opts = {}) {
     return { lines, total: lines.reduce((t, l) => t + l.amount, 0), orders };
   }
 
+  // One APK per brand on the server (Atithi TV and Rangs Hotel TV can share a server).
+  const APKS = { atithi: { kv: 'apk', file: 'hotel-launcher.apk' }, rangs: { kv: 'apk:rangs', file: 'rangs-hotel-tv.apk' } };
+  const apkInfo = (brand) => {
+    const a = getKv(db, APKS[brand].kv);
+    return a ? { ...a, url: `/apk/${APKS[brand].file}` } : null;
+  };
+
   function tvPublicSettings(hid) {
     const tv = tvSettings(hid);
     const apk = getKv(db, 'apk');
@@ -913,7 +920,8 @@ export function createServer(opts = {}) {
   // TV control
   api.get('/tv/settings', auth('tv'), wrap((req, res) => {
     const { pinHash, pinSalt, ...rest } = tvSettings(req.hid);
-    res.json({ settings: rest, apk: getKv(db, 'apk'), hotelCode: getHotel(req.hid).code, canUploadApk: can(req.user, 'apk') });
+    res.json({ settings: rest, apk: getKv(db, 'apk'), apks: { atithi: apkInfo('atithi'), rangs: apkInfo('rangs') },
+      hotelCode: getHotel(req.hid).code, canUploadApk: can(req.user, 'apk') });
   }));
   api.put('/tv/settings', auth('tv'), wrap((req, res) => {
     const cur = tvSettings(req.hid);
@@ -956,9 +964,11 @@ export function createServer(opts = {}) {
     targets = targets.map(String);
     const args = {};
     if (command === 'update') {
-      const apk = getKv(db, 'apk');
-      if (!apk) throw bad('সার্ভারে এখনো নতুন APK আপলোড হয়নি');
-      Object.assign(args, { url: '/apk/hotel-launcher.apk', versionCode: apk.versionCode, sha256: apk.sha256 });
+      // Each TV installs the APK of its own app: Atithi TVs read the top-level fields, Rangs TVs args.rangs.
+      const a = apkInfo('atithi'), r = apkInfo('rangs');
+      if (!a && !r) throw bad('সার্ভারে এখনো নতুন APK আপলোড হয়নি');
+      if (a) Object.assign(args, { url: a.url, versionCode: a.versionCode, sha256: a.sha256 });
+      if (r) args.rangs = { url: r.url, versionCode: r.versionCode, sha256: r.sha256 };
     }
     if (command === 'clearGuestData') args.packages = tvSettings(req.hid).clearPackages;
     const result = sendCommand(req.hid, targets, command, args);
@@ -968,15 +978,16 @@ export function createServer(opts = {}) {
 
   // One APK for every hotel: only the platform owner uploads it.
   api.post('/tv/apk', auth('apk', { platform: true }), express.raw({ type: '*/*', limit: '200mb' }), wrap((req, res) => {
+    const brand = req.query.brand === 'rangs' ? 'rangs' : 'atithi';
     const versionCode = Number(req.query.versionCode);
     const versionName = String(req.query.versionName || '');
     if (!Number.isInteger(versionCode) || versionCode < 1) throw bad('versionCode দিন');
     const buf = req.body;
     if (!Buffer.isBuffer(buf) || buf.length < 1000 || buf[0] !== 0x50 || buf[1] !== 0x4b) throw bad('এটা APK ফাইল নয়');
-    fs.writeFileSync(path.join(apkDir, 'hotel-launcher.apk'), buf);
+    fs.writeFileSync(path.join(apkDir, APKS[brand].file), buf);
     const meta = { versionCode, versionName, size: buf.length, sha256: sha256(buf), uploadedAt: Date.now() };
-    setKv(db, 'apk', meta);
-    audit(null, req.user, 'tv.apk.upload', { versionCode, versionName, size: buf.length });
+    setKv(db, APKS[brand].kv, meta);
+    audit(null, req.user, 'tv.apk.upload', { brand, versionCode, versionName, size: buf.length });
     res.json({ apk: meta });
   }));
 

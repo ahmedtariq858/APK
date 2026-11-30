@@ -789,7 +789,8 @@
 
   const KEYN = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'OK' };
   async function pageTv(el) {
-    const [{ settings: s, apk, hotelCode, canUploadApk }, d] = await Promise.all([api('/tv/settings'), api('/dashboard')]);
+    const [{ settings: s, apk, apks = {}, hotelCode, canUploadApk }, d] = await Promise.all([api('/tv/settings'), api('/dashboard')]);
+    const apkLine = (a) => (a ? `ভার্সন ${esc(a.versionName)} (code ${a.versionCode}) · ${(a.size / 1048576).toFixed(1)} MB · ${dt(a.uploadedAt)}` : 'এখনো আপলোড হয়নি');
     el.innerHTML = `<h2>টিভি নিয়ন্ত্রণ</h2>
       ${hotelCode ? `<div class="card"><h3>এই হোটেলের টিভি কোড</h3>
         <div style="font-size:34px;font-weight:800;letter-spacing:.15em;color:var(--accent)">${esc(hotelCode)}</div>
@@ -815,8 +816,10 @@
       </div><div style="margin-top:12px"><button class="btn primary">সেভ</button></div></form>
       ${canUploadApk === false ? `<div class="card"><h3>অ্যাপ আপডেট</h3><p class="muted">সার্ভারের বর্তমান APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode})` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।</p></div>` : `
       <form class="card" id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
-        <p class="muted">বর্তমান সার্ভার APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode}) · ${(apk.size / 1048576).toFixed(1)} MB · ${dt(apk.uploadedAt)}` : 'এখনো আপলোড হয়নি'}</p>
-        <div class="row"><label>APK ফাইল<input type="file" name="file" accept=".apk" required></label>
+        <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Rangs Hotel TV: ${apkLine(apks.rangs)}<br>
+          প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” দুই ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
+        <div class="row"><label>কোন অ্যাপ<select name="brand"><option value="atithi">Atithi TV (atithi-tv-….apk)</option><option value="rangs">Rangs Hotel TV (rangs-hotel-tv-….apk)</option></select></label>
+        <label>APK ফাইল<input type="file" name="file" accept=".apk" required></label>
         <label>versionCode<input name="versionCode" type="number" min="1" required value="${apk ? apk.versionCode + 1 : 2}"></label>
         <label>versionName<input name="versionName" placeholder="1.0.1"></label><button class="btn primary">আপলোড</button></div>
         <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
@@ -854,7 +857,9 @@
       const file = f.get('file');
       toast('আপলোড হচ্ছে…', 20000);
       const buf = await file.arrayBuffer();
-      await api(`/tv/apk?versionCode=${encodeURIComponent(f.get('versionCode'))}&versionName=${encodeURIComponent(f.get('versionName') || '')}`, { method: 'POST', body: buf, raw: true });
+      const brand = f.get('brand');
+      if (brand === 'rangs' ? /atithi/i.test(file.name) : /rangs/i.test(file.name)) throw new Error('ফাইলের নাম আর বাছাই করা অ্যাপ মিলছে না — ঠিক অ্যাপ বাছুন');
+      await api(`/tv/apk?brand=${brand}&versionCode=${encodeURIComponent(f.get('versionCode'))}&versionName=${encodeURIComponent(f.get('versionName') || '')}`, { method: 'POST', body: buf, raw: true });
       toast('✔ APK আপলোড হয়েছে');
       go('tv');
     });

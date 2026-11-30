@@ -379,3 +379,20 @@ test('super admin can download a full backup (database + images) while the serve
   assert.equal((await fetch(base + '/api/backup', { headers: { cookie } })).status, 403, 'hotel owners cannot download everyone\'s data');
   cookie = saved;
 });
+
+test('each app has its own APK slot; the update command carries both', async () => {
+  const zip = Buffer.concat([Buffer.from('PK'), Buffer.alloc(2000, 1)]);
+  const up = (brand, code) => fetch(`${base}/api/tv/apk?brand=${brand}&versionCode=${code}&versionName=x`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' }, body: zip });
+  assert.equal((await up('rangs', 15)).status, 200);
+  let s = (await call('GET', '/api/tv/settings')).body;
+  assert.equal(s.apks.rangs.versionCode, 15);
+  assert.equal(s.apks.rangs.url, '/apk/rangs-hotel-tv.apk');
+  assert.equal(s.apks.atithi, null, 'uploading the Rangs APK leaves the Atithi slot alone');
+  assert.equal((await up('atithi', 16)).status, 200);
+  s = (await call('GET', '/api/tv/settings')).body;
+  assert.equal(s.apks.atithi.versionCode, 16);
+  assert.equal(s.apks.rangs.versionCode, 15);
+  assert.equal((await fetch(base + '/apk/rangs-hotel-tv.apk')).status, 200);
+  const r = await call('POST', '/api/tv/command', { rooms: ['101'], command: 'update' });
+  assert.equal(r.status, 200);
+});

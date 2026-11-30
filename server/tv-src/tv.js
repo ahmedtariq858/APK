@@ -1092,8 +1092,12 @@ import qrcode from 'qrcode-generator';
       else if (c.command === 'restart') { if (A) setTimeout(() => A.restartApp(), 300); else setTimeout(() => location.reload(), 300); }
       else if (c.command === 'update') {
         if (!A) { ok = false; message = 'browser'; }
-        else if (Number(c.args.versionCode) <= Number(cfg.versionCode)) { message = 'already up to date'; }
-        else message = A.installUpdate(abs(c.args.url), Number(c.args.versionCode), c.args.sha256 || '');
+        else {
+          const u = BRAND === 'rangs' ? c.args.rangs : (c.args.url ? c.args : null); // this app's own APK
+          if (!u) { ok = false; message = 'no APK for this app on the server'; }
+          else if (Number(u.versionCode) <= Number(cfg.versionCode)) { message = 'already up to date'; }
+          else message = A.installUpdate(abs(u.url), Number(u.versionCode), u.sha256 || '');
+        }
       } else if (c.command === 'clearGuestData') {
         cart = {}; dismissed = []; store.set('dismissed', dismissed);
         outbox = outbox.filter((o) => o.room !== cfg.room); store.set('outbox', outbox);

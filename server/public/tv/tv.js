@@ -3063,9 +3063,15 @@
           if (!A) {
             ok = false;
             message = "browser";
-          } else if (Number(c.args.versionCode) <= Number(cfg.versionCode)) {
-            message = "already up to date";
-          } else message = A.installUpdate(abs(c.args.url), Number(c.args.versionCode), c.args.sha256 || "");
+          } else {
+            const u = BRAND === "rangs" ? c.args.rangs : c.args.url ? c.args : null;
+            if (!u) {
+              ok = false;
+              message = "no APK for this app on the server";
+            } else if (Number(u.versionCode) <= Number(cfg.versionCode)) {
+              message = "already up to date";
+            } else message = A.installUpdate(abs(u.url), Number(u.versionCode), u.sha256 || "");
+          }
         } else if (c.command === "clearGuestData") {
           cart = {};
           dismissed = [];
