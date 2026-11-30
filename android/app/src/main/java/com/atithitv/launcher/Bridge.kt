@@ -87,6 +87,63 @@ class Bridge(private val a: MainActivity) {
         return start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI))
     }
 
+    // ---------------------------------------------------------------- TV inputs (HDMI, tuner, AV)
+
+    /**
+     * The TV's inputs from the Android TV Input Framework, e.g.
+     * [{"id":"…HDMI1","label":"HDMI 1","type":"hdmi"},{"id":"…","label":"TV","type":"tuner"}].
+     * Old AOSP boards that do not use the framework return [] (the page then offers the Source menu).
+     */
+    @JavascriptInterface
+    fun getTvInputs(): String {
+        val out = JSONArray()
+        try {
+            val tim = a.getSystemService(Context.TV_INPUT_SERVICE) as? android.media.tv.TvInputManager ?: return "[]"
+            for (info in tim.tvInputList) {
+                if (info.isHidden(a)) continue
+                val type = when (info.type) {
+                    android.media.tv.TvInputInfo.TYPE_TUNER -> "tuner"
+                    android.media.tv.TvInputInfo.TYPE_HDMI -> "hdmi"
+                    android.media.tv.TvInputInfo.TYPE_COMPOSITE, android.media.tv.TvInputInfo.TYPE_SVIDEO, android.media.tv.TvInputInfo.TYPE_SCART -> "av"
+                    android.media.tv.TvInputInfo.TYPE_COMPONENT -> "component"
+                    android.media.tv.TvInputInfo.TYPE_VGA, android.media.tv.TvInputInfo.TYPE_DVI -> "pc"
+                    else -> "other"
+                }
+                val label = (info.loadCustomLabel(a) ?: info.loadLabel(a)).toString()
+                out.put(JSONObject().put("id", info.id).put("label", label).put("type", type).put("passthrough", info.isPassthroughInput))
+            }
+        } catch (e: Exception) {
+            Log.w(tag, "tv inputs", e)
+        }
+        return out.toString()
+    }
+
+    /** Switch the TV to an input: HDMI/AV via the passthrough channel, the tuner via the live-TV app. */
+    @JavascriptInterface
+    fun openTvInput(id: String, tunerPkg: String): Boolean {
+        try {
+            val tim = a.getSystemService(Context.TV_INPUT_SERVICE) as? android.media.tv.TvInputManager
+            val info = tim?.getTvInputInfo(id)
+            if (info != null && info.isPassthroughInput) {
+                if (start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(id)))) return true
+            } else if (info != null) {
+                if (start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelsUriForInput(id)))) return true
+            }
+        } catch (e: Exception) {
+            Log.w(tag, "open input $id", e)
+        }
+        return openLiveTv(tunerPkg)
+    }
+
+    /** The TV's own Source / Input menu, for boards whose inputs are not listed by Android. */
+    @JavascriptInterface
+    fun openInputMenu(): Boolean {
+        for (p in listOf("com.toptech.tvmenu", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui", "com.droidlogic.tvsource")) {
+            if (Launcher.installed(a, p) && (launchApp(p) || launchMainActivity(p))) return true
+        }
+        return openLiveTv("")
+    }
+
     /** Tuner apps often have no launcher entry: start the package's MAIN activity directly. */
     private fun launchMainActivity(pkg: String): Boolean {
         val pm = a.packageManager

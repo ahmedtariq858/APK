@@ -147,6 +147,12 @@ var __async = (__this, __arguments, generator) => {
       pinLocked: "\u09EB \u09AC\u09BE\u09B0 \u09AD\u09C1\u09B2 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u0964 {m} \u09AE\u09BF\u09A8\u09BF\u099F \u09AA\u09B0\u09C7 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8",
       channels: "\u099A\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2",
       noChannels: "\u0995\u09CB\u09A8\u09CB \u099A\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF",
+      chooseInput: "\u0987\u09A8\u09AA\u09C1\u099F \u09AC\u09BE\u099B\u09C1\u09A8",
+      tvChannels: "\u099F\u09BF\u09AD\u09BF \u099A\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2",
+      sourceMenu: "\u099F\u09BF\u09AD\u09BF\u09B0 Source \u09AE\u09C7\u09A8\u09C1",
+      moreInputs: "\u0986\u09B0\u0993 \u0987\u09A8\u09AA\u09C1\u099F (HDMI, AV)",
+      inputHint: "\u09A1\u09BF\u09B6 \u09AC\u09BE \u09B8\u09C7\u099F-\u099F\u09AA \u09AC\u0995\u09CD\u09B8 \u09B8\u09BE\u09A7\u09BE\u09B0\u09A3\u09A4 HDMI-\u09A4\u09C7 \u09A5\u09BE\u0995\u09C7",
+      noInputs: "\u098F\u0987 \u099F\u09BF\u09AD\u09BF \u0987\u09A8\u09AA\u09C1\u099F\u09C7\u09B0 \u09A4\u09BE\u09B2\u09BF\u0995\u09BE \u09A6\u09C7\u09AF\u09BC \u09A8\u09BE \u2014 Source \u09AE\u09C7\u09A8\u09C1 \u09A5\u09C7\u0995\u09C7 \u09AC\u09BE\u099B\u09C1\u09A8",
       clearItem: "\u09AC\u09BE\u09A6"
     },
     en: {
@@ -188,6 +194,12 @@ var __async = (__this, __arguments, generator) => {
       pinLocked: "Locked after 5 wrong tries. Try again in {m} min",
       channels: "Channels",
       noChannels: "No channels added",
+      chooseInput: "Choose input",
+      tvChannels: "TV channels",
+      sourceMenu: "TV Source menu",
+      moreInputs: "More inputs (HDMI, AV)",
+      inputHint: "Satellite / set-top boxes are usually on HDMI",
+      noInputs: "This TV does not list its inputs \u2014 pick one in the Source menu",
       clearItem: "Remove"
     }
   };
@@ -428,8 +440,38 @@ var __async = (__this, __arguments, generator) => {
       });
       return;
     }
-    if (A && A.openLiveTv(lt.package || "")) return;
-    toast(t("noApp"));
+    if (lt.mode === "direct") {
+      if (A && A.openLiveTv(lt.package || "")) return;
+      toast(t("noApp"));
+      return;
+    }
+    openInputs(lt);
+  }
+  const INPUT_ICON = { hdmi: "\u{1F50C}", tuner: "\u{1F4E1}", av: "\u{1F39B}", component: "\u{1F39B}", pc: "\u{1F5A5}", other: "\u{1F4FA}" };
+  function tvInputs() {
+    if (!A || !A.getTvInputs) return [];
+    try {
+      return JSON.parse(A.getTvInputs()) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function openInputs(lt) {
+    openView("inputs", () => {
+      const list = tvInputs();
+      const hasTuner = list.some((i) => i.type === "tuner");
+      const cards = [];
+      if (!hasTuner) cards.push(`<button class="card f" data-key="in-tuner" data-act="tuner">
+        <span class="ic">\u{1F4E1}</span><span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
+      list.forEach((inp, i) => cards.push(`<button class="card f" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
+        <span class="ic">${INPUT_ICON[inp.type] || "\u{1F4FA}"}</span><span><div class="t">${esc(inp.label)}</div>
+        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}</div></span></button>`));
+      cards.push(`<button class="card f" data-key="in-menu" data-act="inputmenu">
+        <span class="ic">\u2630</span><span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
+      viewEl.innerHTML = head(t("chooseInput")) + `<div class="view-body"><div class="scroll">
+        <div class="empty" style="padding-top:0">${t(list.length ? "inputHint" : "noInputs")}</div>
+        <div class="cards">${cards.join("")}</div></div></div>`;
+    });
   }
   function playChannel(i) {
     const ch = state.content.liveTv.channels[i];
@@ -809,7 +851,15 @@ var __async = (__this, __arguments, generator) => {
     else if (act === "pin") pinKey(el.dataset.k);
     else if (act === "dismiss") dismissPopup(el.dataset.id);
     else if (act === "play") playChannel(Number(el.dataset.i));
-    else if (act === "save") saveTvConfig();
+    else if (act === "tuner") {
+      const lt = state && state.content && state.content.liveTv || {};
+      if (!(A && A.openLiveTv(lt.package || ""))) toast(t("noApp"));
+    } else if (act === "input") {
+      const lt = state && state.content && state.content.liveTv || {};
+      if (!(A && A.openTvInput(el.dataset.id, lt.package || ""))) toast(t("noApp"));
+    } else if (act === "inputmenu") {
+      if (!(A && A.openInputMenu && A.openInputMenu())) toast(t("noApp"));
+    } else if (act === "save") saveTvConfig();
     else if (act === "net") {
       if (!(A && A.openNetworkSettings())) toast("\u09B6\u09C1\u09A7\u09C1 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u0995\u09BE\u099C \u0995\u09B0\u09C7");
     } else if (act === "settings") {

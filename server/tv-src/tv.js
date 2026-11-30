@@ -66,6 +66,8 @@
       reception: 'রিসেপশন', distance: 'দূরত্ব', noApp: 'এই টিভিতে অ্যাপটি পাওয়া যায়নি',
       pinTitle: 'টিভি-অ্যাডমিন', pinHint: '৪ অঙ্কের পিন দিন', pinWrong: 'পিন ভুল — আর {n} বার চেষ্টা করা যাবে',
       pinLocked: '৫ বার ভুল হয়েছে। {m} মিনিট পরে আবার চেষ্টা করুন', channels: 'চ্যানেল', noChannels: 'কোনো চ্যানেল যোগ করা হয়নি',
+      chooseInput: 'ইনপুট বাছুন', tvChannels: 'টিভি চ্যানেল', sourceMenu: 'টিভির Source মেনু', moreInputs: 'আরও ইনপুট (HDMI, AV)',
+      inputHint: 'ডিশ বা সেট-টপ বক্স সাধারণত HDMI-তে থাকে', noInputs: 'এই টিভি ইনপুটের তালিকা দেয় না — Source মেনু থেকে বাছুন',
       clearItem: 'বাদ'
     },
     en: {
@@ -79,6 +81,8 @@
       reception: 'Reception', distance: 'Distance', noApp: 'This app is not installed on the TV',
       pinTitle: 'TV admin', pinHint: 'Enter the 4-digit PIN', pinWrong: 'Wrong PIN — {n} tries left',
       pinLocked: 'Locked after 5 wrong tries. Try again in {m} min', channels: 'Channels', noChannels: 'No channels added',
+      chooseInput: 'Choose input', tvChannels: 'TV channels', sourceMenu: 'TV Source menu', moreInputs: 'More inputs (HDMI, AV)',
+      inputHint: 'Satellite / set-top boxes are usually on HDMI', noInputs: 'This TV does not list its inputs — pick one in the Source menu',
       clearItem: 'Remove'
     }
   };
@@ -311,8 +315,36 @@
       });
       return;
     }
-    if (A && A.openLiveTv(lt.package || '')) return;
-    toast(t('noApp'));
+    if (lt.mode === 'direct') {
+      if (A && A.openLiveTv(lt.package || '')) return;
+      toast(t('noApp'));
+      return;
+    }
+    openInputs(lt);
+  }
+
+  // ---- input picker: HDMI boxes, the TV tuner, AV … (whatever the TV reports) ----
+  const INPUT_ICON = { hdmi: '🔌', tuner: '📡', av: '🎛', component: '🎛', pc: '🖥', other: '📺' };
+  function tvInputs() {
+    if (!A || !A.getTvInputs) return [];
+    try { return JSON.parse(A.getTvInputs()) || []; } catch (e) { return []; }
+  }
+  function openInputs(lt) {
+    openView('inputs', () => {
+      const list = tvInputs();
+      const hasTuner = list.some((i) => i.type === 'tuner');
+      const cards = [];
+      if (!hasTuner) cards.push(`<button class="card f" data-key="in-tuner" data-act="tuner">
+        <span class="ic">📡</span><span><div class="t">${t('tvChannels')}</div><div class="s">TV / ATV / DTV</div></span></button>`);
+      list.forEach((inp, i) => cards.push(`<button class="card f" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
+        <span class="ic">${INPUT_ICON[inp.type] || '📺'}</span><span><div class="t">${esc(inp.label)}</div>
+        <div class="s">${inp.type === 'hdmi' ? 'HDMI' : inp.type === 'tuner' ? 'TV' : esc(inp.type.toUpperCase())}</div></span></button>`));
+      cards.push(`<button class="card f" data-key="in-menu" data-act="inputmenu">
+        <span class="ic">☰</span><span><div class="t">${t(list.length ? 'sourceMenu' : 'moreInputs')}</div><div class="s">${t('sourceMenu')}</div></span></button>`);
+      viewEl.innerHTML = head(t('chooseInput')) + `<div class="view-body"><div class="scroll">
+        <div class="empty" style="padding-top:0">${t(list.length ? 'inputHint' : 'noInputs')}</div>
+        <div class="cards">${cards.join('')}</div></div></div>`;
+    });
   }
 
   function playChannel(i) {
@@ -676,6 +708,9 @@
     else if (act === 'pin') pinKey(el.dataset.k);
     else if (act === 'dismiss') dismissPopup(el.dataset.id);
     else if (act === 'play') playChannel(Number(el.dataset.i));
+    else if (act === 'tuner') { const lt = (state && state.content && state.content.liveTv) || {}; if (!(A && A.openLiveTv(lt.package || ''))) toast(t('noApp')); }
+    else if (act === 'input') { const lt = (state && state.content && state.content.liveTv) || {}; if (!(A && A.openTvInput(el.dataset.id, lt.package || ''))) toast(t('noApp')); }
+    else if (act === 'inputmenu') { if (!(A && A.openInputMenu && A.openInputMenu())) toast(t('noApp')); }
     else if (act === 'save') saveTvConfig();
     else if (act === 'net') { if (!(A && A.openNetworkSettings())) toast('শুধু টিভিতে কাজ করে'); }
     else if (act === 'settings') { if (!(A && A.openSettings())) toast('শুধু টিভিতে কাজ করে'); }

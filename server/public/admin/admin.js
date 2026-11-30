@@ -564,7 +564,7 @@
           <label>দ্রাঘিমাংশ (longitude)<input name="wx_lon" value="${esc(wx.lon ?? '')}" placeholder="90.4125"></label>
         </div><p class="muted">অন্য জায়গার জন্য: Google Maps-এ হোটেলের জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।</p></div>
         <div class="card"><h3>লাইভ টিভি</h3><div class="grid2">
-          <label>উৎস<select name="lt_mode"><option value="tuner" ${lt.mode === 'tuner' ? 'selected' : ''}>টিভির নিজস্ব টিউনার</option><option value="iptv" ${lt.mode === 'iptv' ? 'selected' : ''}>হোটেলের IPTV</option></select></label>
+          <label>উৎস<select name="lt_mode"><option value="tuner" ${lt.mode === 'tuner' || !lt.mode ? 'selected' : ''}>ইনপুট বাছাই পাতা (HDMI বক্স, টিভি চ্যানেল, AV)</option><option value="direct" ${lt.mode === 'direct' ? 'selected' : ''}>সরাসরি টিভির টিউনার খুলুন</option><option value="iptv" ${lt.mode === 'iptv' ? 'selected' : ''}>হোটেলের IPTV</option></select></label>
           <label>টিউনার অ্যাপের প্যাকেজ (খালি = নিজে খুঁজে নেবে)<input name="lt_package" value="${esc(lt.package)}" placeholder="com.mediatek.wwtv.tvcenter"></label>
         </div>
         <label style="margin-top:10px">IPTV চ্যানেল — প্রতি লাইনে: নাম | স্ট্রিম URL (HLS .m3u8 বা http)
