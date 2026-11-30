@@ -89,13 +89,49 @@ object Launcher {
 
     /** Tuner / live-TV apps found on common Android TV boards (MediaTek, Amlogic, Realtek, CVTE…). */
     val LIVE_TV_PACKAGES = listOf(
-        "com.mediatek.wwtv.tvcenter",
-        "com.droidlogic.tvinput",
-        "com.droidlogic.tvsource",
-        "com.realtek.tv",
-        "com.cvte.tv.tvplayer",
-        "com.tcl.tvweishi",
-        "com.google.android.tv",
-        "com.android.tv"
+        // MediaTek
+        "com.mediatek.wwtv.tvcenter", "com.mediatek.tv", "com.mediatek.tvinput",
+        // MStar (common in Bangladeshi / Chinese AOSP TVs)
+        "com.mstar.tv.tvplayer.ui", "com.mstar.android.tv.tvplayer", "com.mstar.tvplayer", "mstar.tvsetting.ui",
+        // Amlogic / Droidlogic
+        "com.droidlogic.tvinput", "com.droidlogic.tvsource", "com.amlogic.tvplayer", "com.droidlogic.dtvkit.inputsource",
+        // Realtek, HiSilicon, CVTE, Rockchip, others
+        "com.realtek.tv", "com.realtek.tvplayer", "com.hisilicon.tvui", "com.hisilicon.android.tvui",
+        "com.cvte.tv.tvplayer", "com.cvte.tvplayer", "com.rockchip.tvplayer", "com.android.tv.tvplayer",
+        "com.tcl.tvweishi", "com.tcl.tv", "com.skyworth.tv", "com.konka.tvplayer",
+        // stock Android TV
+        "com.google.android.tv", "com.android.tv"
     )
+
+    private val NOT_LIVE_TV = setOf(
+        "com.google.android.youtube.tv", "com.google.android.youtube.tvmusic", "com.netflix.ninja",
+        "com.amazon.amazonvideo.livingroom", "com.android.vending", "com.android.tv.settings", "com.android.settings",
+        "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx", "com.google.android.leanbacklauncher"
+    )
+
+    /**
+     * When the board's tuner app is not in [LIVE_TV_PACKAGES]: look through the TV's launchable apps
+     * and pick the one that looks most like a live-TV / input-source app (by package name and label).
+     */
+    fun guessLiveTvPackage(c: Context): String? {
+        val pm = c.packageManager
+        val found = LinkedHashMap<String, String>()
+        for (cat in listOf("android.intent.category.LEANBACK_LAUNCHER", Intent.CATEGORY_LAUNCHER)) {
+            for (ri in pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                val p = ri.activityInfo.packageName
+                if (p == c.packageName || p in NOT_LIVE_TV) continue
+                found[p] = ri.loadLabel(pm).toString()
+            }
+        }
+        val pkgWords = listOf("tvplayer", "tvcenter", "livetv", "tvsource", "tvinput", "dtv", "atv", "tvui", "tv.player", "tvview", "inputsource", "tvapp")
+        val labelRe = Regex("(?i)(live\\s*tv|^tv$|\\btv\\b|টিভি|source|input|tuner|channel)")
+        return found.entries.map { (p, label) ->
+            var score = 0
+            val lp = p.lowercase()
+            if (pkgWords.any { lp.contains(it) }) score += 3
+            if (lp.endsWith(".tv") || lp.contains(".tv.")) score += 1
+            if (labelRe.containsMatchIn(label)) score += 2
+            p to score
+        }.filter { it.second >= 2 }.maxByOrNull { it.second }?.first
+    }
 }

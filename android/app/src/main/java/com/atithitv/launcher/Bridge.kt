@@ -81,6 +81,8 @@ class Bridge(private val a: MainActivity) {
     fun openLiveTv(pkg: String): Boolean {
         val candidates = (if (pkg.isNotBlank()) listOf(pkg) else emptyList()) + Launcher.LIVE_TV_PACKAGES
         for (p in candidates) if (Launcher.installed(a, p) && launchApp(p)) return true
+        // Not a known board: look for an app that looks like the tuner (e.g. "TV", "Live TV", "Source").
+        Launcher.guessLiveTvPackage(a)?.let { if (launchApp(it)) return true }
         // Generic Android TV input framework entry point.
         return start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.Channels.CONTENT_URI))
     }
