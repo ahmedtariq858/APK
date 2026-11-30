@@ -310,9 +310,9 @@ export function parseRooms(spec) {
 const range = (a, b) => (b >= a && b - a < 1000 ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : []);
 
 /** New hotel with its own content, TV settings, rooms and a sample menu. Returns the hotel row. */
-export function createHotel(db, { name, rooms = '101-106, 201-206', note = '', fee = 0, plan = '', paidUntil = null }) {
+export function createHotel(db, { name, rooms = '101-106, 201-206', note = '', fee = 0, plan = '', paidUntil = null, code: fixedCode = null }) {
   const now = Date.now();
-  const code = newHotelCode(db);
+  const code = fixedCode && !db.prepare('SELECT 1 FROM hotels WHERE code = ?').get(fixedCode) ? fixedCode : newHotelCode(db);
   const id = Number(db.prepare('INSERT INTO hotels (name, code, note, fee, plan, paid_until, created_at) VALUES (?,?,?,?,?,?,?)')
     .run(name, code, note, fee, plan, paidUntil, now).lastInsertRowid);
   setKv(db, `content:${id}`, { ...DEFAULT_CONTENT, hotelName: { bn: name, en: name } });
@@ -337,8 +337,16 @@ function seed(db) {
     console.log(`[seed] সুপার অ্যাডমিন: ${username} / ${process.env.ADMIN_PASSWORD ? '(ADMIN_PASSWORD)' : 'admin123'} — প্রথম লগইনের পর পাসওয়ার্ড বদলান।`);
   }
   if (!db.prepare('SELECT 1 FROM hotels').get()) {
-    const h = createHotel(db, { name: 'ডেমো হোটেল', rooms: '101-106, 201-206, 301-306', note: 'পরীক্ষার জন্য' });
-    console.log(`[seed] ডেমো হোটেল তৈরি — টিভি কোড: ${h.code}`);
+    // SEED_HOTEL_* (optional): on a server without a disk (Render free plan) the database is new after every
+    // restart; a fixed code keeps the TVs connected to the re-created hotel without setting them up again.
+    const code = String(process.env.SEED_HOTEL_CODE || '').trim().toUpperCase();
+    const h = createHotel(db, {
+      name: String(process.env.SEED_HOTEL_NAME || '').trim() || 'ডেমো হোটেল',
+      rooms: String(process.env.SEED_ROOMS || '').trim() || '101-106, 201-206, 301-306',
+      note: 'পরীক্ষার জন্য',
+      code: /^[A-Z0-9]{4,10}$/.test(code) ? code : null
+    });
+    console.log(`[seed] হোটেল তৈরি — টিভি কোড: ${h.code}`);
   }
   // Hotels created by older versions may lack settings.
   for (const h of db.prepare('SELECT id, name FROM hotels').all()) {
