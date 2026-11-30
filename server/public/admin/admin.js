@@ -299,6 +299,7 @@
         <div style="margin-top:12px"><button class="btn primary">হোটেল খুলুন</button></div>
         <p class="muted">হোটেল খুললে নিজে থেকেই রুম, নমুনা মেনু আর একটা টিভি কোড তৈরি হয়। মালিককে ইউজারনেম, পাসওয়ার্ড আর অ্যাডমিন প্যানেলের ঠিকানা দিন; টিভি বসানোর সময় টিভি-অ্যাডমিনে টিভি কোড দিতে হবে।</p>
       </form>
+      <div class="card" id="bk"><h3>ব্যাকআপ</h3><p class="muted">লোড হচ্ছে…</p></div>
       <form class="card" id="pf"><h3>সাপোর্ট নম্বর</h3>
         <div class="row"><label>হোটেলের মেয়াদ শেষের বার্তায় এই নম্বর দেখাবে<input name="supportPhone" value="${esc(platform?.supportPhone || '')}" maxlength="40"></label>
         <button class="btn">সেভ</button></div></form>
@@ -313,6 +314,20 @@
         <div>টিভি কোড: <b style="font-size:20px;letter-spacing:.1em">${esc(r.hotel.code)}</b></div></div>`, 'ঠিক আছে');
       go('hotels');
     });
+    api('/backups').then(({ files, lastDownload }) => {
+      const days = lastDownload ? Math.floor((Date.now() - lastDownload) / 86400000) : null;
+      const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+      $('#bk', el).innerHTML = `<h3>ব্যাকআপ</h3>
+        ${days == null || days >= 7 ? `<div class="warnbox">⚠ ${days == null ? 'এখনো কখনো ব্যাকআপ ডাউনলোড করা হয়নি।' : `শেষ ব্যাকআপ ${days} দিন আগে।`} সপ্তাহে অন্তত একবার ডাউনলোড করে নিজের কম্পিউটার বা Google Drive-এ রাখুন।</div>`
+          : `<p>শেষ ডাউনলোড: <b>${fmtDT(lastDownload)}</b></p>`}
+        <a class="btn primary" href="/api/backup" id="bk-dl">⬇ পূর্ণ ব্যাকআপ ডাউনলোড (সব হোটেলের তথ্য + ছবি)</a>
+        <p class="muted">সার্ভার চালু থাকে, টিভি বা হোটেলের কাজ থামে না। ফাইলটা (.tar.gz) নিরাপদে রাখুন — এতে সব হোটেলের অতিথি, অর্ডার ও ইনভয়েসের তথ্য আছে।</p>
+        <details><summary>সার্ভারের নিজের দৈনিক ব্যাকআপ (শুধু ডাটাবেস, শেষ ১৪ দিন)</summary>
+          ${files.length ? `<div class="table-wrap"><table>${files.map((f) => `<tr><td>${esc(f.name)}</td><td>${fmtDT(f.at)}</td><td class="num">${kb(f.size)}</td>
+            <td><a class="btn sm" href="/api/backups/${encodeURIComponent(f.name)}">ডাউনলোড</a></td></tr>`).join('')}</table></div>` : '<p class="muted">এখনো নেই।</p>'}
+        </details>`;
+      $('#bk-dl', el).onclick = () => toast('ব্যাকআপ তৈরি হচ্ছে — কয়েক সেকেন্ডে ডাউনলোড শুরু হবে', 5000);
+    }).catch((e) => { $('#bk', el).innerHTML = `<h3>ব্যাকআপ</h3><div class="alert">${esc(e.message)}</div>`; });
     $('#pf', el).onsubmit = guard(async (e) => {
       e.preventDefault();
       await api('/platform', { method: 'PUT', body: Object.fromEntries(new FormData(e.target).entries()) });

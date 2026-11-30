@@ -355,3 +355,27 @@ test('guest phone: QR key works only for this stay; the bill has room rent and o
   const page = await fetch(base + '/m/');
   assert.equal(page.status, 200);
 });
+
+test('super admin can download a full backup (database + images) while the server keeps running', async () => {
+  const zlib = await import('node:zlib');
+  const r = await fetch(base + '/api/backup', { headers: { cookie } });
+  assert.equal(r.status, 200);
+  const tar = zlib.gunzipSync(Buffer.from(await r.arrayBuffer()));
+  const names = [];
+  for (let off = 0; off + 512 <= tar.length;) {
+    const name = tar.subarray(off, off + 100).toString().replace(/\0.*$/s, '');
+    if (!name) break;
+    const size = parseInt(tar.subarray(off + 124, off + 136).toString(), 8);
+    names.push(name);
+    if (name === 'hotel.db') assert.equal(tar.subarray(off + 512, off + 512 + 15).toString(), 'SQLite format 3');
+    off += 512 + Math.ceil(size / 512) * 512;
+  }
+  assert.ok(names.includes('hotel.db') && names.includes('backup.json'), names.join());
+  assert.equal((await call('GET', '/health')).status, 200);
+  const list = await call('GET', '/api/backups');
+  assert.ok(list.body.lastDownload > 0);
+  const saved = cookie; cookie = '';
+  await call('POST', '/api/login', { username: 'subowner', password: 'secret12' });
+  assert.equal((await fetch(base + '/api/backup', { headers: { cookie } })).status, 403, 'hotel owners cannot download everyone\'s data');
+  cookie = saved;
+});

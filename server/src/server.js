@@ -4,6 +4,8 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms } from './db.js';
@@ -41,6 +43,24 @@ function endOfDay(v) {
     [y, m, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
   }
   return Date.UTC(y, m - 1, d, 23, 59, 59) - BD_OFFSET;
+}
+/** 512-byte tar (ustar) header for one regular file. */
+function tarHeader(name, size, mtimeMs) {
+  const b = Buffer.alloc(512);
+  b.write(name, 0, 100, 'utf8');
+  b.write('0000644\0', 100);
+  b.write('0000000\0', 108);
+  b.write('0000000\0', 116);
+  b.write(size.toString(8).padStart(11, '0') + '\0', 124);
+  b.write(Math.floor(mtimeMs / 1000).toString(8).padStart(11, '0') + '\0', 136);
+  b.write('        ', 148);
+  b.write('0', 156);
+  b.write('ustar\0', 257);
+  b.write('00', 263);
+  let sum = 0;
+  for (const x of b) sum += x;
+  b.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+  return b;
 }
 /** paid_until moved on by whole calendar months, counted from today if the old period already ended. */
 function addMonths(from, months) {
@@ -624,6 +644,63 @@ export function createServer(opts = {}) {
     setKv(db, 'platform', next);
     res.json({ platform: next });
   }));
+
+  // ----- platform: backups (super admin only) -----
+  // Full backup = a consistent copy of the database (VACUUM INTO, takes well under a second for a
+  // database this size) + every uploaded image, streamed as .tar.gz. The server keeps running.
+  api.get('/backup', auth('hotels', { platform: true }), async (req, res) => {
+    const tmp = path.join(backupDir, `download-${Date.now()}.tmp`);
+    try {
+      db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+    } catch (e) {
+      console.error('[backup]', e.message);
+      return res.status(500).json({ error: 'ব্যাকআপ বানানো যায়নি: ' + e.message });
+    }
+    const stamp = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+    res.set('Content-Type', 'application/gzip');
+    res.set('Content-Disposition', `attachment; filename="atithi-tv-backup-${stamp}.tar.gz"`);
+    const gz = zlib.createGzip();
+    gz.pipe(res);
+    const put = async (buf) => { if (!gz.write(buf)) await once(gz, 'drain'); };
+    const addFile = async (name, file) => {
+      const st = await fs.promises.stat(file);
+      await put(tarHeader(name, st.size, st.mtimeMs));
+      for await (const chunk of fs.createReadStream(file)) await put(chunk);
+      if (st.size % 512) await put(Buffer.alloc(512 - (st.size % 512)));
+    };
+    try {
+      const meta = Buffer.from(JSON.stringify({ app: 'atithi-tv', createdAt: Date.now(), hotels: db.prepare('SELECT COUNT(*) AS n FROM hotels').get().n,
+        restore: 'Stop the server, put hotel.db and the uploads folder into DATA_DIR, start the server.' }, null, 2));
+      await put(tarHeader('backup.json', meta.length, Date.now()));
+      await put(meta);
+      if (meta.length % 512) await put(Buffer.alloc(512 - (meta.length % 512)));
+      await addFile('hotel.db', tmp);
+      for (const f of await fs.promises.readdir(uploadDir)) {
+        if (/^[\w.-]{1,90}$/.test(f)) await addFile(`uploads/${f}`, path.join(uploadDir, f));
+      }
+      await put(Buffer.alloc(1024));
+      gz.end();
+      setKv(db, 'lastBackupDownload', Date.now());
+      audit(null, req.user, 'backup.download');
+    } catch (e) {
+      console.error('[backup]', e.message);
+      res.destroy(e);
+    } finally {
+      fs.promises.unlink(tmp).catch(() => {});
+    }
+  });
+  // The automatic daily copies (database only, last 14 days).
+  api.get('/backups', auth('hotels', { platform: true }), wrap((req, res) => {
+    const files = fs.readdirSync(backupDir).filter((f) => /^hotel-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().reverse()
+      .map((f) => { const st = fs.statSync(path.join(backupDir, f)); return { name: f, size: st.size, at: st.mtimeMs }; });
+    res.json({ files, lastDownload: getKv(db, 'lastBackupDownload') });
+  }));
+  api.get('/backups/:name', auth('hotels', { platform: true }), (req, res) => {
+    if (!/^hotel-\d{4}-\d{2}-\d{2}\.db$/.test(req.params.name)) return res.status(404).json({ error: 'নেই' });
+    const file = path.join(backupDir, req.params.name);
+    if (!fs.existsSync(file)) return res.status(404).json({ error: 'নেই' });
+    res.download(file);
+  });
 
   api.post('/hotels/:id/enter', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
