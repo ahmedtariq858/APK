@@ -256,6 +256,8 @@ export function createServer(opts = {}) {
     throw bad('হোটেল কোড দিন (টিভি-অ্যাডমিন মেনুতে)');
   }
 
+  // Health check first: Render may probe it on any domain (even atithitv.com, the landing site).
+  app.get('/health', (req, res) => res.json({ ok: true, time: Date.now() }));
   app.use(compression()); // gzip: smaller pages, faster loads (WebSockets are not affected)
 
   // ---------- landing page (atithitv.com) ----------
@@ -283,7 +285,6 @@ export function createServer(opts = {}) {
   app.use('/admin', staffOnly, express.static(path.join(PUBLIC_DIR, 'admin'), noCache));
   app.use('/uploads', express.static(uploadDir, { maxAge: '7d', setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*') }));
   app.use('/apk', express.static(apkDir, noCache));
-  app.get('/health', (req, res) => res.json({ ok: true, time: Date.now() }));
 
   // ---------- TV API (used by the launcher) ----------
   const tv = express.Router();
