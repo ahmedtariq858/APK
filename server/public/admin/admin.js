@@ -267,25 +267,26 @@
     const totals = hotels.reduce((t, h) => ({ tvs: t.tvs + h.tvs, on: t.on + h.tvsOnline, guests: t.guests + h.guests }), { tvs: 0, on: 0, guests: 0 });
     const monthly = hotels.filter((h) => h.active).reduce((t, h) => t + (h.license.fee || 0), 0);
     const due = hotels.filter((h) => h.active && ['due', 'grace', 'expired'].includes(h.license.status)).length;
-    el.innerHTML = `<h2>সব হোটেল</h2>
+    el.innerHTML = `<h2>সব গ্রাহক</h2>
+      ${current ? '' : `<div class="warnbox">👉 ড্যাশবোর্ড, চেক-ইন, কনটেন্ট, সাইনেজ, টিভি নিয়ন্ত্রণ ইত্যাদি পাতা দেখতে নিচের তালিকা থেকে কোনো গ্রাহকের <b>“ঢুকুন”</b> চাপুন। তখন বাম মেনুতে (ফোনে ☰) ওই গ্রাহকের সব পাতা আসবে।</div>`}
       <div class="stats">
-        <div class="stat"><div class="v">${hotels.length}</div><div class="k">হোটেল</div></div>
+        <div class="stat"><div class="v">${hotels.length}</div><div class="k">গ্রাহক</div></div>
         <div class="stat"><div class="v">${totals.on}/${totals.tvs}</div><div class="k">টিভি অনলাইন</div></div>
         <div class="stat"><div class="v">${totals.guests}</div><div class="k">রুমে অতিথি</div></div>
-        <div class="stat"><div class="v">${taka(monthly)}</div><div class="k">মাসিক আয় (চালু হোটেল)</div></div>
+        <div class="stat"><div class="v">${taka(monthly)}</div><div class="k">মাসিক আয় (চালু গ্রাহক)</div></div>
         <div class="stat"><div class="v" style="color:${due ? 'var(--bad)' : 'inherit'}">${due}</div><div class="k">বকেয়া / মেয়াদ শেষের পথে</div></div>
       </div>
-      <div class="card table-wrap"><table>
+      <div class="card table-wrap"><table class="cust-table">
         <tr><th>গ্রাহক</th><th>টিভি কোড</th><th>ম্যানেজার</th><th class="num">রুম</th><th class="num">টিভি (অন/মোট)</th><th class="num">অতিথি</th><th>প্যাকেজ</th><th>মেয়াদ</th><th>অবস্থা</th><th></th></tr>
         ${hotels.map((h) => `<tr>
           <td><b>${esc(h.name)}</b>${h.id === current ? ' <span class="pill p-info">এখন খোলা</span>' : ''}<div style="font-size:12px">${KIND_NAMES[h.kind || 'hotel']}</div><div class="muted" style="font-size:12px">${esc(h.note || '')}</div></td>
-          <td><code style="font-size:16px;letter-spacing:.08em">${esc(h.code)}</code></td>
-          <td>${h.managers.map(esc).join(', ') || '<span class="muted">—</span>'}</td>
-          <td class="num">${h.rooms}</td><td class="num">${h.tvsOnline}/${h.tvs}</td><td class="num">${h.guests}</td>
-          <td>${esc(h.license.plan || '—')}<div class="muted" style="font-size:12px">${h.license.fee ? taka(h.license.fee) + '/মাস' : 'ফি নেই'}</div></td>
-          <td>${licensePill(h.license)}</td>
-          <td>${h.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-bad">বন্ধ</span>'}</td>
-          <td style="white-space:nowrap"><button class="btn sm primary" data-enter="${h.id}">ঢুকুন</button>
+          <td data-l="টিভি কোড"><code style="font-size:16px;letter-spacing:.08em">${esc(h.code)}</code></td>
+          <td data-l="ম্যানেজার">${h.managers.map(esc).join(', ') || '<span class="muted">—</span>'}</td>
+          <td class="num" data-l="রুম/স্ক্রিন">${h.rooms}</td><td class="num" data-l="টিভি অন/মোট">${h.tvsOnline}/${h.tvs}</td><td class="num" data-l="অতিথি">${h.guests}</td>
+          <td data-l="প্যাকেজ">${esc(h.license.plan || '—')}<div class="muted" style="font-size:12px">${h.license.fee ? taka(h.license.fee) + '/মাস' : 'ফি নেই'}</div></td>
+          <td data-l="মেয়াদ">${licensePill(h.license)}</td>
+          <td data-l="অবস্থা">${h.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-bad">বন্ধ</span>'}</td>
+          <td class="cust-actions"><button class="btn sm primary" data-enter="${h.id}">ঢুকুন</button>
             <button class="btn sm" data-pay="${h.id}">💳 পেমেন্ট</button>
             <button class="btn sm" data-hist="${h.id}">হিসাব</button>
             <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}

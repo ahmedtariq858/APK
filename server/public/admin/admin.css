@@ -193,3 +193,16 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .rule-row .days input { width: auto; }
 .sr-table input { min-width: 110px; }
 @media (max-width: 640px) { .media-row { flex-wrap: wrap; } .media-thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; } }
+
+/* customers list: one card per customer on phones (buttons always visible) */
+.cust-actions { white-space: nowrap; }
+@media (max-width: 760px) {
+  .cust-table, .cust-table tbody, .cust-table tr, .cust-table td { display: block; width: 100%; }
+  .cust-table tr:first-child { display: none; }
+  .cust-table tr { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin-bottom: 12px; }
+  .cust-table td { border: 0; padding: 3px 0; text-align: left; }
+  .cust-table td[data-l] { display: flex; justify-content: space-between; gap: 12px; }
+  .cust-table td[data-l]::before { content: attr(data-l); color: var(--muted); font-size: 13px; }
+  .cust-table .cust-actions { white-space: normal; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  .cust-table .cust-actions .btn { flex: 1 1 40%; }
+}
