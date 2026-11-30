@@ -20,6 +20,7 @@
   let hotel = null; // the hotel being managed (super admin: the one entered)
   let standalone = false; // the TV itself is the server: no WebSocket, poll instead
   let warnings = {};
+  let license = null, supportPhone = '';
   let current = 'dashboard';
   let activeOrderCount = 0;
 
@@ -34,6 +35,7 @@
     const data = await r.json().catch(() => ({}));
     if (r.status === 401 && path !== '/login') { showLogin(); throw new Error(data.error || 'লগইন করুন'); }
     if (r.status === 409 && data.needHotel) { location.hash = 'hotels'; throw new Error(data.error); }
+    if (r.status === 402 && data.expired) { showExpired(data.error); throw new Error(data.error); }
     if (!r.ok) throw new Error(data.error || `ত্রুটি ${r.status}`);
     return data;
   }
@@ -56,6 +58,30 @@
         o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.4);
       });
     } catch (e) { /* audio blocked until first click */ }
+  }
+
+  // ---------------------------------------------------------------- subscription
+  const fmtDay = (ts) => (ts ? new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+  const dayInput = (ts) => (ts ? new Date(ts + 6 * 3600000).toISOString().slice(0, 10) : ''); // Bangladesh date
+  function licensePill(l) {
+    if (!l || l.paidUntil == null) return '<span class="pill p-info">সীমাহীন</span>';
+    if (l.status === 'ok') return `<span class="pill p-ok">${fmtDay(l.paidUntil)} পর্যন্ত</span>`;
+    if (l.status === 'due') return `<span class="pill p-warn">${l.daysLeft} দিন বাকি</span>`;
+    if (l.status === 'grace') return `<span class="pill p-bad">মেয়াদ শেষ · ${fmtDay(l.graceUntil)} পর্যন্ত চালু</span>`;
+    return '<span class="pill p-bad">বন্ধ (মেয়াদ শেষ)</span>';
+  }
+  /** Banner for hotel staff when the subscription is about to end or has ended. */
+  function licenseBanner(l, phone) {
+    if (!l || l.paidUntil == null || l.status === 'ok') return '';
+    const call = phone ? ` নবায়নের জন্য যোগাযোগ: <b>${esc(phone)}</b>` : '';
+    if (l.status === 'due') return `<div class="warnbox">⏳ আপনার অতিথি টিভি সেবার মেয়াদ ${fmtDay(l.paidUntil)} তারিখে শেষ হবে (${l.daysLeft} দিন বাকি)।${call}</div>`;
+    if (l.status === 'grace') return `<div class="alert">⚠ সেবার মেয়াদ ${fmtDay(l.paidUntil)} তারিখে শেষ হয়েছে। ${fmtDay(l.graceUntil)} তারিখের পর অ্যাডমিন প্যানেল আর রুম সার্ভিস অর্ডার বন্ধ হয়ে যাবে।${call}</div>`;
+    return '';
+  }
+  function showExpired(msg) {
+    $('#page').innerHTML = `<div class="card" style="max-width:560px;margin:40px auto;text-align:center">
+      <div style="font-size:46px">⏳</div><h2>সেবার মেয়াদ শেষ</h2><p>${esc(msg)}</p>
+      <p class="muted">টিভিগুলো হোটেলের স্ক্রিন দেখাতে থাকবে, কিন্তু রুম সার্ভিস অর্ডার আর এই প্যানেল নবায়নের পর আবার চালু হবে। সব তথ্য নিরাপদে থাকবে।</p></div>`;
   }
 
   // ---------------------------------------------------------------- dialog
@@ -140,7 +166,9 @@
     const seq = ++goSeq;
     const box = document.createElement('div');
     try { await page.render(box); } catch (e) { box.innerHTML = `<div class="alert">${esc(e.message)}</div>`; }
-    if (seq === goSeq) $('#page').replaceChildren(box);
+    if (seq !== goSeq) return;
+    if (page.id !== 'hotels' && license) box.insertAdjacentHTML('afterbegin', licenseBanner(license, supportPhone));
+    if (!(license && license.status === 'expired' && !isSuper())) $('#page').replaceChildren(box);
   }
   let goSeq = 0;
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
@@ -148,6 +176,7 @@
   async function start() {
     const r = await api('/me');
     me = r.user; warnings = r.warnings || {}; standalone = !!r.standalone;
+    license = r.license || null; supportPhone = r.supportPhone || '';
     hotel = r.hotel || null;
     $('#who').textContent = `${hotel ? hotel.name + ' · ' : ''}${me.displayName || me.username} · ${roleName(me.role)}`;
     $('#login').classList.add('hidden');
@@ -228,23 +257,31 @@
 
   // ---------------------------------------------------------------- pages
   async function pageHotels(el) {
-    const { hotels, current } = await api('/hotels');
+    const { hotels, current, platform } = await api('/hotels');
     const totals = hotels.reduce((t, h) => ({ tvs: t.tvs + h.tvs, on: t.on + h.tvsOnline, guests: t.guests + h.guests }), { tvs: 0, on: 0, guests: 0 });
+    const monthly = hotels.filter((h) => h.active).reduce((t, h) => t + (h.license.fee || 0), 0);
+    const due = hotels.filter((h) => h.active && ['due', 'grace', 'expired'].includes(h.license.status)).length;
     el.innerHTML = `<h2>সব হোটেল</h2>
       <div class="stats">
         <div class="stat"><div class="v">${hotels.length}</div><div class="k">হোটেল</div></div>
         <div class="stat"><div class="v">${totals.on}/${totals.tvs}</div><div class="k">টিভি অনলাইন</div></div>
         <div class="stat"><div class="v">${totals.guests}</div><div class="k">রুমে অতিথি</div></div>
+        <div class="stat"><div class="v">${taka(monthly)}</div><div class="k">মাসিক আয় (চালু হোটেল)</div></div>
+        <div class="stat"><div class="v" style="color:${due ? 'var(--bad)' : 'inherit'}">${due}</div><div class="k">বকেয়া / মেয়াদ শেষের পথে</div></div>
       </div>
       <div class="card table-wrap"><table>
-        <tr><th>হোটেল</th><th>টিভি কোড</th><th>ম্যানেজার</th><th class="num">রুম</th><th class="num">টিভি (অন/মোট)</th><th class="num">অতিথি</th><th>অবস্থা</th><th></th></tr>
+        <tr><th>হোটেল</th><th>টিভি কোড</th><th>ম্যানেজার</th><th class="num">রুম</th><th class="num">টিভি (অন/মোট)</th><th class="num">অতিথি</th><th>প্যাকেজ</th><th>মেয়াদ</th><th>অবস্থা</th><th></th></tr>
         ${hotels.map((h) => `<tr>
           <td><b>${esc(h.name)}</b>${h.id === current ? ' <span class="pill p-info">এখন খোলা</span>' : ''}<div class="muted" style="font-size:12px">${esc(h.note || '')}</div></td>
           <td><code style="font-size:16px;letter-spacing:.08em">${esc(h.code)}</code></td>
           <td>${h.managers.map(esc).join(', ') || '<span class="muted">—</span>'}</td>
           <td class="num">${h.rooms}</td><td class="num">${h.tvsOnline}/${h.tvs}</td><td class="num">${h.guests}</td>
+          <td>${esc(h.license.plan || '—')}<div class="muted" style="font-size:12px">${h.license.fee ? taka(h.license.fee) + '/মাস' : 'ফি নেই'}</div></td>
+          <td>${licensePill(h.license)}</td>
           <td>${h.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-bad">বন্ধ</span>'}</td>
           <td style="white-space:nowrap"><button class="btn sm primary" data-enter="${h.id}">ঢুকুন</button>
+            <button class="btn sm" data-pay="${h.id}">💳 পেমেন্ট</button>
+            <button class="btn sm" data-hist="${h.id}">হিসাব</button>
             <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}
       </table></div>
       <form class="card" id="hf"><h3>নতুন হোটেল খুলুন</h3>
@@ -254,11 +291,17 @@
           <label>মালিক/ম্যানেজারের ইউজারনেম<input name="managerUsername" required pattern="[a-zA-Z0-9_.\-]{3,30}" placeholder="যেমন: seaview"></label>
           <label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="managerPassword" required minlength="6"></label>
           <label>মালিকের নাম<input name="managerName" placeholder="ঐচ্ছিক"></label>
-          <label>নোট (ফোন, ঠিকানা, প্যাকেজ)<input name="note" maxlength="200"></label>
+          <label>নোট (ফোন, ঠিকানা)<input name="note" maxlength="200"></label>
+          <label>প্যাকেজের নাম<input name="plan" maxlength="40" placeholder="যেমন: স্ট্যান্ডার্ড, ২০ টিভি"></label>
+          <label>মাসিক ফি (৳)<input name="fee" type="number" min="0" placeholder="যেমন: 3000"></label>
+          <label>প্রথম মেয়াদ (দিন) — খালি রাখলে সীমাহীন<input name="trialDays" type="number" min="1" max="3660" value="30"></label>
         </div>
         <div style="margin-top:12px"><button class="btn primary">হোটেল খুলুন</button></div>
         <p class="muted">হোটেল খুললে নিজে থেকেই রুম, নমুনা মেনু আর একটা টিভি কোড তৈরি হয়। মালিককে ইউজারনেম, পাসওয়ার্ড আর অ্যাডমিন প্যানেলের ঠিকানা দিন; টিভি বসানোর সময় টিভি-অ্যাডমিনে টিভি কোড দিতে হবে।</p>
       </form>
+      <form class="card" id="pf"><h3>সাপোর্ট নম্বর</h3>
+        <div class="row"><label>হোটেলের মেয়াদ শেষের বার্তায় এই নম্বর দেখাবে<input name="supportPhone" value="${esc(platform?.supportPhone || '')}" maxlength="40"></label>
+        <button class="btn">সেভ</button></div></form>
       ${can('apk') ? '<p class="muted">সব হোটেলের জন্য একটাই APK — নতুন ভার্সন আপলোড করতে যেকোনো হোটেলে ঢুকে “টিভি নিয়ন্ত্রণ” পাতায় যান।</p>' : ''}`;
     $('#hf', el).onsubmit = guard(async (e) => {
       e.preventDefault();
@@ -269,6 +312,49 @@
         <div>ইউজারনেম: <b>${esc(v.managerUsername)}</b></div><div>পাসওয়ার্ড: <b>${esc(v.managerPassword)}</b></div>
         <div>টিভি কোড: <b style="font-size:20px;letter-spacing:.1em">${esc(r.hotel.code)}</b></div></div>`, 'ঠিক আছে');
       go('hotels');
+    });
+    $('#pf', el).onsubmit = guard(async (e) => {
+      e.preventDefault();
+      await api('/platform', { method: 'PUT', body: Object.fromEntries(new FormData(e.target).entries()) });
+      toast('✔ সেভ হয়েছে');
+    });
+    $$('[data-pay]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        const h = hotels.find((x) => x.id === Number(b.dataset.pay));
+        const l = h.license;
+        const v = await dialog(`পেমেন্ট নিন: ${h.name}`, `
+          <p class="muted">বর্তমান মেয়াদ: ${l.paidUntil ? fmtDay(l.paidUntil) : 'সীমাহীন'} — নতুন মাস ${l.paidUntil && l.paidUntil > Date.now() ? 'এই তারিখের পর থেকে' : 'আজ থেকে'} যোগ হবে।</p>
+          <div class="grid2"><label>কত মাসের<select name="months">${[1, 2, 3, 6, 12].map((m) => `<option value="${m}">${m} মাস</option>`).join('')}<option value="0">মেয়াদ বাড়াবেন না (শুধু টাকা জমা)</option></select></label>
+          <label>টাকা (৳)<input name="amount" type="number" min="0" required value="${l.fee || ''}"></label></div>
+          <label>নোট (বিকাশ/নগদ/ব্যাংক, ট্রানজেকশন আইডি)<input name="note" maxlength="200"></label>`, 'পেমেন্ট সেভ');
+        if (!v) return;
+        const r = await api(`/hotels/${h.id}/payments`, { method: 'POST', body: { amount: Number(v.amount), months: Number(v.months), note: v.note } });
+        toast(`✔ পেমেন্ট সেভ হয়েছে — নতুন মেয়াদ ${fmtDay(r.license.paidUntil)}`, 5000);
+        go('hotels');
+      });
+    });
+    $$('[data-hist]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        const { hotel: h, payments } = await api(`/hotels/${b.dataset.hist}/payments`);
+        const total = payments.reduce((t, p) => t + p.amount, 0);
+        const rows = payments.map((p) => `<tr><td>${fmtDT(p.created_at)}</td><td class="num">${taka(p.amount)}</td><td>${p.months ? p.months + ' মাস' : '—'}</td>
+          <td>${fmtDay(p.paid_until)}</td><td>${esc(p.note)}</td><td><button type="button" class="btn sm" data-rcpt="${p.id}">রসিদ</button></td></tr>`).join('');
+        const dlgP = dialog(`হিসাব: ${h.name}`, `<p>মেয়াদ: ${licensePill(h.license)} · মোট জমা: <b>${taka(total)}</b></p>
+          ${payments.length ? `<div class="table-wrap"><table><tr><th>তারিখ</th><th class="num">টাকা</th><th>মাস</th><th>মেয়াদ পর্যন্ত</th><th>নোট</th><th></th></tr>${rows}</table></div>` : '<p class="muted">এখনো কোনো পেমেন্ট নেই।</p>'}`, 'বন্ধ করুন');
+        $$('#dlg-form [data-rcpt]').forEach((x) => {
+          x.onclick = () => {
+            const p = payments.find((y) => y.id === Number(x.dataset.rcpt));
+            $('#dlg').close();
+            printDoc(`পেমেন্ট রসিদ #${p.id}`, `<p>তারিখ: ${fmtDT(p.created_at)}</p>
+              <table class="doc-table"><tr><th>হোটেল</th><td>${esc(h.name)} (${esc(h.code)})</td></tr><tr><th>প্যাকেজ</th><td>${esc(h.plan || '—')}</td></tr>
+              <tr><th>টাকা</th><td><b>${taka(p.amount)}</b></td></tr><tr><th>মেয়াদ বাড়ানো</th><td>${p.months ? p.months + ' মাস' : '—'}</td></tr>
+              <tr><th>নতুন মেয়াদ</th><td>${fmtDay(p.paid_until)} পর্যন্ত</td></tr><tr><th>নোট</th><td>${esc(p.note || '—')}</td></tr></table>
+              <p class="muted" style="margin-top:30px">গ্রহণ করেছেন: ${esc(p.created_by || '')}</p>`,
+              { hotelName: { bn: 'অতিথি টিভি', en: 'Atithi TV' }, address: 'atithitv.com', receptionPhone: supportPhone, invoiceFooter: 'অতিথি টিভি সেবা নেওয়ার জন্য ধন্যবাদ · Thank you' });
+          };
+        });
+        await dlgP;
+      });
     });
     $$('[data-enter]', el).forEach((b) => {
       b.onclick = guard(async () => {
@@ -283,11 +369,14 @@
         const v = await dialog(`হোটেল: ${h.name}`, `
           <label>নাম<input name="name" value="${esc(h.name)}" required></label>
           <label>নোট<input name="note" value="${esc(h.note || '')}"></label>
+          <div class="grid2"><label>প্যাকেজের নাম<input name="plan" value="${esc(h.license.plan || '')}" maxlength="40"></label>
+          <label>মাসিক ফি (৳)<input name="fee" type="number" min="0" value="${esc(h.license.fee || 0)}"></label></div>
+          <label>মেয়াদ শেষের তারিখ (খালি = সীমাহীন; পেমেন্ট নিলে নিজে বাড়ে)<input name="paidUntil" type="date" value="${dayInput(h.license.paidUntil)}"></label>
           <label><span><input type="checkbox" name="active" style="width:auto" ${h.active ? 'checked' : ''}> চালু (বন্ধ করলে মালিক লগইন করতে পারবেন না, টিভি সংযোগ পাবে না)</span></label>
           <label><span><input type="checkbox" name="newCode" style="width:auto"> নতুন টিভি কোড বানান (পুরোনো কোডের টিভিগুলো আবার সেট করতে হবে)</span></label>
           <p class="muted">মালিকের পাসওয়ার্ড বদলাতে: “ঢুকুন” → ইউজার ও লগ।</p>`);
         if (!v) return;
-        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode } });
+        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode, plan: v.plan, fee: Number(v.fee) || 0, paidUntil: v.paidUntil || '' } });
         toast('✔ সেভ হয়েছে');
         go('hotels');
       });
@@ -345,6 +434,7 @@
           <label>অতিথির নাম<input name="guestName" required maxlength="80" placeholder="যেমন: জনাব রহমান"></label>
           <label>ভাষা<select name="language"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
           <label>চেক-আউটের তারিখ ও সময়<input type="datetime-local" name="checkoutAt" value="${toLocalInput(def)}"></label>
+          <label>রুম ভাড়া প্রতি রাত (৳) — ঐচ্ছিক, দিলে টিভির বিলে ও ইনভয়েসে যোগ হবে<input type="number" name="rate" min="0" placeholder="যেমন: 3500"></label>
         </div>
         <div style="margin-top:14px"><button class="btn primary">সেভ</button></div>
       </form>
@@ -374,10 +464,12 @@
       if (!sel.value) { box.innerHTML = occupied.length ? '' : '<p class="muted">এখন কোনো রুমে অতিথি নেই।</p>'; return; }
       const d = await api('/checkout/' + encodeURIComponent(sel.value));
       box.innerHTML = `<p><b>${esc(d.room.guest_name)}</b> · চেক-ইন ${dt(d.room.checkin_at)} · চেক-আউট ${dt(d.room.checkout_at)}</p>
+        ${d.lines && d.lines.some((l) => l.kind === 'room') ? `<p>${d.lines.filter((l) => l.kind === 'room').map((l) => `${esc(l.desc)}: <b>${taka(l.amount)}</b>`).join('')}</p>` : ''}
         <h3>বিলে যোগ করার মতো রুম সার্ভিস অর্ডার</h3>
         ${d.orders.length ? `<div class="table-wrap"><table><tr><th>#</th><th>সময়</th><th>খাবার</th><th>অবস্থা</th><th class="num">টাকা</th></tr>
           ${d.orders.map((o) => `<tr><td>${o.id}</td><td>${dt(o.created_at)}</td><td>${o.items.map((i) => `${i.qty}× ${esc(i.name_bn)}`).join(', ')}</td><td>${statusPill(o.status)}</td><td class="num">${taka(o.total)}</td></tr>`).join('')}
-          <tr><th colspan="4">মোট</th><th class="num">${taka(d.total)}</th></tr></table></div>` : '<p class="muted">কোনো অপরিশোধিত অর্ডার নেই।</p>'}
+          </table></div>` : '<p class="muted">কোনো অপরিশোধিত অর্ডার নেই।</p>'}
+        <p style="font-size:18px">মোট বিল: <b>${taka(d.total)}</b></p>
         <div style="margin-top:14px"><button class="btn primary" id="co-btn">রুম রিসেট (চেক-আউট)</button></div>
         <p class="muted">রিসেট করলে টিভিতে নাম মুছে “সম্মানিত অতিথি” আসবে, অর্ডারগুলো বিলে যোগ হয়েছে বলে চিহ্নিত হবে, আর YouTube ও Netflix-এর লগইন মোছা হবে।</p>`;
       $('#co-btn', box).onclick = guard(async () => {
@@ -537,6 +629,17 @@
       <input name="extra" value="${esc(s.hours ?? s.distance ?? '')}" placeholder="সময় / দূরত্ব"><input name="note_bn" value="${esc(s.note?.bn || '')}" placeholder="নোট">
       <button type="button" class="btn sm danger" data-rm>✕</button></div>`;
     const lt = c.liveTv || { mode: 'tuner', package: '', channels: [] };
+    const pc = Object.assign({ interval: 8, screensaver: 5, home: true }, c.promo || {});
+    const qr = Object.assign({ wifi: true, menu: true }, c.qr || {});
+    const promoRow = (p = {}) => `<div class="promo-row" data-image="${esc(p.image || '')}">
+      <div class="promo-img">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="muted">ছবি নেই</span>'}</div>
+      <div class="promo-fields"><div class="grid2">
+        <input name="p_title_bn" value="${esc(p.title?.bn || '')}" placeholder="শিরোনাম (বাংলা) — যেমন: আজ রাতে বুফে ডিনার">
+        <input name="p_title_en" value="${esc(p.title?.en || '')}" placeholder="Title (English)">
+        <input name="p_text_bn" value="${esc(p.text?.bn || '')}" placeholder="ছোট লেখা (বাংলা) — যেমন: রাত ৮টা, ৳১৫০০">
+        <input name="p_text_en" value="${esc(p.text?.en || '')}" placeholder="Short text (English)"></div>
+        <div class="row" style="margin-top:6px"><input type="file" accept="image/*" data-pimg><button type="button" class="btn sm" data-pup>▲</button><button type="button" class="btn sm danger" data-prm>✕ সরান</button></div>
+      </div></div>`;
     const wx = c.weather || {};
     el.innerHTML = `<h2>কনটেন্ট</h2>
       <form id="cf">
@@ -563,6 +666,22 @@
           <label>অক্ষাংশ (latitude)<input name="wx_lat" value="${esc(wx.lat ?? '')}" placeholder="23.8103"></label>
           <label>দ্রাঘিমাংশ (longitude)<input name="wx_lon" value="${esc(wx.lon ?? '')}" placeholder="90.4125"></label>
         </div><p class="muted">অন্য জায়গার জন্য: Google Maps-এ হোটেলের জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।</p></div>
+        <div class="card" id="promos"><h3>প্রোমো ও বিজ্ঞাপন স্লাইড</h3>
+          <p class="muted">হোটেলের অফার (বুফে, স্পা, প্যাকেজ) বা বাইরের কোম্পানির বিজ্ঞাপন। হোম স্ক্রিনের ডান পাশে ঘুরে ঘুরে দেখাবে, আর রিমোট কিছুক্ষণ না চাপলে পুরো স্ক্রিন জুড়ে স্লাইডশো চলবে। ছবি 16:9 (যেমন 1600×900) হলে সবচেয়ে ভালো দেখায়।</p>
+          <div id="promo-list">${(c.promos || []).map(promoRow).join('')}</div>
+          <button type="button" class="btn sm" id="padd">+ স্লাইড যোগ</button>
+          <div class="grid2" style="margin-top:12px">
+            <label>প্রতি স্লাইড কত সেকেন্ড<input name="pc_interval" type="number" min="3" max="120" value="${esc(pc.interval)}"></label>
+            <label>রিমোট না চাপলে কত মিনিট পর স্লাইডশো (০ = বন্ধ)<input name="pc_saver" type="number" min="0" max="120" value="${esc(pc.screensaver)}"></label>
+          </div>
+          <label><span><input type="checkbox" name="pc_home" style="width:auto" ${pc.home !== false ? 'checked' : ''}> হোম স্ক্রিনেও স্লাইড দেখান</span></label>
+        </div>
+        <div class="card"><h3>টিভির ফিচার</h3>
+          <label><span><input type="checkbox" name="f_qrwifi" style="width:auto" ${qr.wifi !== false ? 'checked' : ''}> Wi-Fi QR কোড — অতিথি স্ক্যান করলেই ফোন Wi-Fi-তে যুক্ত হবে</span></label>
+          <label><span><input type="checkbox" name="f_qrmenu" style="width:auto" ${qr.menu !== false ? 'checked' : ''}> মেনু QR কোড — অতিথি নিজের ফোন থেকে মেনু দেখে অর্ডার দিতে ও বিল দেখতে পারবেন (চেক-ইন থাকলে)</span></label>
+          <label><span><input type="checkbox" name="f_bill" style="width:auto" ${c.showBill !== false ? 'checked' : ''}> “আমার বিল” — টিভিতে চলতি বিল (রুম ভাড়া + রুম সার্ভিস)</span></label>
+          <label><span><input type="checkbox" name="f_cast" style="width:auto" ${c.cast !== false ? 'checked' : ''}> “ফোন থেকে টিভিতে” — ফোনের ভিডিও টিভিতে দেখানোর নির্দেশনা</span></label>
+        </div>
         <div class="card"><h3>লাইভ টিভি</h3><div class="grid2">
           <label>উৎস<select name="lt_mode"><option value="tuner" ${lt.mode === 'tuner' || !lt.mode ? 'selected' : ''}>ইনপুট বাছাই পাতা (HDMI বক্স, টিভি চ্যানেল, AV)</option><option value="direct" ${lt.mode === 'direct' ? 'selected' : ''}>সরাসরি টিভির টিউনার খুলুন</option><option value="iptv" ${lt.mode === 'iptv' ? 'selected' : ''}>হোটেলের IPTV</option></select></label>
           <label>টিউনার অ্যাপের প্যাকেজ (খালি = নিজে খুঁজে নেবে)<input name="lt_package" value="${esc(lt.package)}" placeholder="com.mediatek.wwtv.tvcenter"></label>
@@ -576,6 +695,20 @@
         <div class="checks" style="margin-top:12px">${rooms.map((r) => `<label>${esc(r.number)} <span class="muted">ফ্লোর ${esc(r.floor)}</span> <button class="btn sm ghost" data-rdel="${esc(r.number)}">✕</button></label>`).join('')}</div>
       </div>`;
     $$('[data-add]', el).forEach((b) => { b.onclick = () => b.insertAdjacentHTML('beforebegin', svcRow()); });
+    $('#padd', el).onclick = () => $('#promo-list', el).insertAdjacentHTML('beforeend', promoRow());
+    $('#promo-list', el).addEventListener('click', (e) => {
+      const row = e.target.closest('.promo-row');
+      if (e.target.matches('[data-prm]')) row.remove();
+      else if (e.target.matches('[data-pup]') && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+    });
+    $('#promo-list', el).addEventListener('change', guard(async (e) => {
+      if (!e.target.matches('[data-pimg]') || !e.target.files[0]) return;
+      const row = e.target.closest('.promo-row');
+      const url = await readImage(e.target.files[0]);
+      row.dataset.image = url;
+      $('.promo-img', row).innerHTML = `<img src="${esc(url)}" alt="">`;
+      e.target.value = '';
+    }));
     $('#wx-city', el).onchange = (e) => {
       const c = WX_CITIES[Number(e.target.value)];
       if (!c || e.target.value === '') return;
@@ -604,6 +737,14 @@
           const known = WX_CITIES.find((c) => c.bn === f.wx_city.trim());
           return { city: { bn: f.wx_city.trim(), en: known ? known.en : f.wx_city.trim() }, lat, lon };
         })(),
+        promos: $$('#promo-list .promo-row', el).map((row) => {
+          const g = (n) => $(`[name=${n}]`, row).value.trim();
+          return { image: row.dataset.image || '', title: { bn: g('p_title_bn'), en: g('p_title_en') }, text: { bn: g('p_text_bn'), en: g('p_text_en') } };
+        }).filter((p) => p.image || p.title.bn || p.title.en),
+        promo: { interval: Math.max(3, Number(f.pc_interval) || 8), screensaver: Math.max(0, Number(f.pc_saver) || 0), home: !!f.pc_home },
+        qr: { wifi: !!f.f_qrwifi, menu: !!f.f_qrmenu },
+        showBill: !!f.f_bill,
+        cast: !!f.f_cast,
         liveTv: {
           mode: f.lt_mode, package: f.lt_package.trim(),
           channels: f.lt_channels.split('\n').map((l) => l.split('|').map((s) => s.trim())).filter((p) => p[0] && p[1]).map(([name, url]) => ({ name, url }))
@@ -706,8 +847,8 @@
 
   // ---------------------------------------------------------------- printing (invoice / report)
   const fmtDT = (ts) => (ts ? new Date(ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '—');
-  async function printDoc(title, bodyHtml) {
-    const { content: c } = await api('/content');
+  async function printDoc(title, bodyHtml, issuer) {
+    const c = issuer || (await api('/content')).content;
     let area = document.getElementById('print-area');
     if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.appendChild(area); }
     const name = c.hotelName?.bn || '';

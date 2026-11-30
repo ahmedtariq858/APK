@@ -1,6 +1,7 @@
 import express from 'express';
 import compression from 'compression';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,39 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 const SESSION_TTL = 12 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 150 * 1000; // TV pings every 60 s; 2.5 min without one = offline
+const DAY = 86400000;
+const GRACE_DAYS = 5; // after the paid period ends the hotel keeps working this long, with a warning
+
+/**
+ * Subscription state of a hotel. paid_until NULL = no limit.
+ *   ok (more than 7 days left) · due (7 days or less) · grace (ended, still working) · expired (blocked)
+ */
+export function licenseOf(h, now = Date.now()) {
+  if (!h || h.paid_until == null) return { status: 'ok', paidUntil: null, daysLeft: null, fee: h?.fee || 0, plan: h?.plan || '' };
+  const daysLeft = Math.ceil((h.paid_until - now) / DAY);
+  const status = daysLeft > 7 ? 'ok' : daysLeft > 0 ? 'due' : now < h.paid_until + GRACE_DAYS * DAY ? 'grace' : 'expired';
+  return { status, paidUntil: h.paid_until, daysLeft, graceUntil: h.paid_until + GRACE_DAYS * DAY, fee: h.fee, plan: h.plan };
+}
+const BD_OFFSET = 6 * 3600000; // Bangladesh time (UTC+6, no daylight saving): subscription dates end at local midnight
+/** 23:59:59 Bangladesh time on the given day ('2026-12-31' or a timestamp). */
+function endOfDay(v) {
+  let y, m, d;
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) [y, m, d] = v.slice(0, 10).split('-').map(Number);
+  else {
+    const t = new Date(Number(v) + BD_OFFSET);
+    if (!Number.isFinite(t.getTime())) return NaN;
+    [y, m, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
+  }
+  return Date.UTC(y, m - 1, d, 23, 59, 59) - BD_OFFSET;
+}
+/** paid_until moved on by whole calendar months, counted from today if the old period already ended. */
+function addMonths(from, months) {
+  const d = new Date(from);
+  const day = d.getDate();
+  d.setMonth(d.getMonth() + months);
+  if (d.getDate() < day) d.setDate(0); // 31 Jan + 1 month = 28/29 Feb, not 3 Mar
+  return d.getTime();
+}
 
 /**
  * Roles. 'superadmin' is the platform owner: manages hotels and can enter any hotel.
@@ -60,6 +94,15 @@ export function createServer(opts = {}) {
   const getHotel = (hid) => db.prepare('SELECT * FROM hotels WHERE id = ?').get(hid);
   const getRoom = (hid, n) => db.prepare('SELECT * FROM rooms WHERE hotel_id = ? AND number = ?').get(hid, String(n));
   const content = (hid) => getKv(db, `content:${hid}`);
+  const platform = () => ({ supportPhone: '01709635358', ...(getKv(db, 'platform') || {}) });
+  let guestSecret = getKv(db, 'guestSecret');
+  if (!guestSecret) { guestSecret = crypto.randomBytes(32).toString('hex'); setKv(db, 'guestSecret', guestSecret); }
+  /** Key in the phone-menu QR: tied to hotel, room and this stay, so it stops working at check-out. */
+  const guestToken = (hid, room) => crypto.createHmac('sha256', guestSecret).update(`${hid}:${room.number}:${room.checkin_at}`).digest('hex').slice(0, 20);
+  const guestPath = (hid, room) => {
+    if (!room?.guest_name || !room.checkin_at) return null;
+    return `/m/?${new URLSearchParams({ h: getHotel(hid).code, r: room.number, k: guestToken(hid, room) })}`;
+  };
   const tvSettings = (hid) => getKv(db, `tv:${hid}`);
 
   const activeNotices = (hid, room, now = Date.now()) => {
@@ -106,6 +149,18 @@ export function createServer(opts = {}) {
       .all(hid, room.number, room.checkin_at).map(mapOrder);
   }
 
+  /** What the guest owes so far: room rent (nights × rate, if set at check-in) + unbilled room-service orders. */
+  function roomBill(hid, room) {
+    if (!room?.guest_name || !room.checkin_at) return null;
+    const orders = roomOrders(hid, room).filter((o) => !o.billed && o.status !== 'cancelled');
+    const lines = orderLines(orders);
+    if (room.rate > 0) {
+      const nights = Math.max(1, Math.ceil((Date.now() - room.checkin_at) / DAY));
+      lines.unshift({ desc: `রুম ভাড়া (Room) — ${nights} রাত`, qty: nights, price: room.rate, amount: nights * room.rate, kind: 'room' });
+    }
+    return { lines, total: lines.reduce((t, l) => t + l.amount, 0), orders };
+  }
+
   function tvPublicSettings(hid) {
     const tv = tvSettings(hid);
     const apk = getKv(db, 'apk');
@@ -132,6 +187,9 @@ export function createServer(opts = {}) {
         ({ id, style, text: { bn: text_bn, en: text_en }, startsAt: starts_at, endsAt: ends_at })) : [],
       menu,
       orders: roomOrders(hid, room),
+      bill: (() => { const b = roomBill(hid, room); return b ? { lines: b.lines, total: b.total } : null; })(),
+      menuUrl: guestPath(hid, room),
+      license: { ordersOff: licenseOf(getHotel(hid)).status === 'expired' },
       tv: tvPublicSettings(hid),
       serverTime: Date.now()
     };
@@ -225,12 +283,16 @@ export function createServer(opts = {}) {
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   };
+  const platform_ = () => platform();
   /** auth(perm) for hotel pages (needs a hotel); auth(perm, { platform: true }) for super-admin pages. */
   const auth = (perm, { platform = false } = {}) => (req, res, next) => {
     const user = sessionUser(cookieToken(req));
     if (!user) return res.status(401).json({ error: 'লগইন করুন' });
     if (perm && !can(user, perm)) return res.status(403).json({ error: 'এই কাজের অনুমতি নেই' });
     if (!platform && !user.hid) return res.status(409).json({ error: 'আগে একটা হোটেল বাছুন', needHotel: true });
+    if (!platform && user.role !== 'superadmin' && licenseOf(getHotel(user.hid)).status === 'expired') {
+      return res.status(402).json({ error: `সেবার মেয়াদ শেষ হয়েছে। নবায়নের জন্য সেবাদাতার সাথে যোগাযোগ করুন: ${platform_().supportPhone}`, expired: true });
+    }
     req.user = user;
     req.hid = user.hid;
     next();
@@ -273,7 +335,7 @@ export function createServer(opts = {}) {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!SITE_HOSTS.includes(host)) return next();
     if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
-    if (/^\/(admin|api|tv|ws|apk|uploads)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
+    if (/^\/(admin|api|tv|ws|apk|uploads|m)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
     siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
   });
   app.use('/site', siteStatic); // preview on any address: /site/
@@ -311,9 +373,15 @@ export function createServer(opts = {}) {
     const hid = tvHotel(hotel);
     const r = getRoom(hid, room);
     if (!r) throw bad('অজানা রুম');
+    res.json(placeOrder(hid, r, { items, note, clientId }));
+  }));
+
+  /** A room-service order from the TV or from the guest's phone (prices always from the menu). */
+  function placeOrder(hid, r, { items, note = '', clientId }) {
+    if (licenseOf(getHotel(hid)).status === 'expired') throw bad('রুম সার্ভিস অর্ডার এখন বন্ধ — রিসেপশনে ফোন করুন');
     if (clientId) {
       const dup = db.prepare('SELECT * FROM orders WHERE client_id = ?').get(String(clientId));
-      if (dup) return res.json({ order: mapOrder(dup), duplicate: true });
+      if (dup) return { order: mapOrder(dup), duplicate: true };
     }
     if (!Array.isArray(items) || items.length === 0) throw bad('অর্ডারে কিছু নেই');
     const lines = [];
@@ -332,8 +400,8 @@ export function createServer(opts = {}) {
     const order = mapOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(info.lastInsertRowid));
     notifyAdmins(hid, { type: 'order.new', order });
     pushRoom(hid, r.number);
-    res.json({ order });
-  }));
+    return { order };
+  }
 
   tv.post('/alert', wrap((req, res) => {
     const { room, kind, message, hotel } = req.body || {};
@@ -354,6 +422,46 @@ export function createServer(opts = {}) {
   }));
 
   app.use('/api/tv', tv);
+
+  // ---------- guest phone (QR on the TV → menu, order, bill on the guest's own phone) ----------
+  const guest = express.Router();
+  const guestLimit = new Map(); // "hid:room" -> [timestamps] (max 15 orders an hour per room)
+  function guestRoom(q) {
+    const h = db.prepare('SELECT * FROM hotels WHERE code = ?').get(String(q.h || '').trim().toUpperCase());
+    if (!h || !h.active) throw Object.assign(new Error('হোটেল পাওয়া যায়নি'), { status: 404, expose: true });
+    const r = getRoom(h.id, q.r);
+    const expired = () => Object.assign(new Error('এই QR কোডের মেয়াদ শেষ — টিভিতে নতুন QR কোড স্ক্যান করুন'), { status: 403, expose: true });
+    if (!r || !r.guest_name || !r.checkin_at) throw expired();
+    const want = Buffer.from(guestToken(h.id, r)), got = Buffer.from(String(q.k || ''));
+    if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) throw expired();
+    return { h, r };
+  }
+  guest.get('/state', wrap((req, res) => {
+    const { h, r } = guestRoom(req.query);
+    const c = content(h.id) || {};
+    const bill = roomBill(h.id, r);
+    res.json({
+      hotelName: c.hotelName || { bn: h.name, en: h.name }, logo: c.logo || '', room: r.number,
+      guestName: r.guest_name, language: r.language, receptionPhone: c.receptionPhone || '',
+      wifi: c.qr?.wifi === false ? null : c.wifi, showBill: c.showBill !== false,
+      menu: db.prepare('SELECT id, category, name_bn, name_en, description_bn, description_en, price, image, available FROM menu_items WHERE hotel_id = ? ORDER BY sort, id').all(h.id)
+        .map((m) => ({ ...m, available: !!m.available })),
+      orders: roomOrders(h.id, r).slice(0, 20), bill: bill ? { lines: bill.lines, total: bill.total } : null,
+      ordersOff: licenseOf(h).status === 'expired'
+    });
+  }));
+  guest.post('/orders', wrap((req, res) => {
+    const b = req.body || {};
+    const { h, r } = guestRoom(b);
+    const k = key(h.id, r.number);
+    const recent = (guestLimit.get(k) || []).filter((t) => t > Date.now() - 3600000);
+    if (recent.length >= 15) throw bad('এক ঘণ্টায় অনেক অর্ডার হয়েছে — রিসেপশনে ফোন করুন');
+    const out = placeOrder(h.id, r, { items: b.items, note: b.note, clientId: b.clientId ? `ph-${String(b.clientId).slice(0, 40)}` : null });
+    if (!out.duplicate) { recent.push(Date.now()); guestLimit.set(k, recent); }
+    res.json(out);
+  }));
+  app.use('/api/guest', guest);
+  app.use('/m', express.static(path.join(PUBLIC_DIR, 'm'), noCache));
 
   // ---------- staff API ----------
   const api = express.Router();
@@ -400,7 +508,8 @@ export function createServer(opts = {}) {
   api.get('/me', auth(null, { platform: true }), wrap((req, res) => {
     const hotel = req.hid ? getHotel(req.hid) : null;
     const tvs = req.hid ? tvSettings(req.hid) : null;
-    res.json({ user: publicUser(req.user), hotel: publicHotel(hotel), warnings: { defaultPin: !!tvs?.pinIsDefault } });
+    res.json({ user: publicUser(req.user), hotel: publicHotel(hotel), warnings: { defaultPin: !!tvs?.pinIsDefault },
+      license: hotel ? licenseOf(hotel) : null, supportPhone: platform().supportPhone });
   }));
 
   api.post('/me/password', auth(null, { platform: true }), wrap((req, res) => {
@@ -422,14 +531,18 @@ export function createServer(opts = {}) {
       const orders = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE hotel_id = ? AND status IN ('new','preparing')").get(h.id).n;
       const users = db.prepare('SELECT COUNT(*) AS n FROM users WHERE hotel_id = ?').get(h.id).n;
       const managers = db.prepare("SELECT username FROM users WHERE hotel_id = ? AND role = 'manager' ORDER BY id").all(h.id).map((u) => u.username);
-      return { ...publicHotel(h), note: h.note, createdAt: h.created_at, rooms: rooms.n, guests: rooms.g || 0,
+      return { ...publicHotel(h), note: h.note, createdAt: h.created_at, rooms: rooms.n, guests: rooms.g || 0, license: licenseOf(h, now),
+        paidTotal: db.prepare('SELECT COALESCE(SUM(amount), 0) AS t FROM hotel_payments WHERE hotel_id = ?').get(h.id).t,
         tvs: dev.n, tvsOnline: dev.on_ || 0, activeOrders: orders, users, managers };
     });
-    res.json({ hotels, current: req.hid });
+    res.json({ hotels, current: req.hid, platform: platform() });
   }));
 
   api.post('/hotels', auth('hotels', { platform: true }), wrap((req, res) => {
-    const { name, rooms = '101-106', note = '', managerUsername, managerPassword, managerName = '' } = req.body || {};
+    const { name, rooms = '101-106', note = '', managerUsername, managerPassword, managerName = '', fee = 0, plan = '', trialDays = '' } = req.body || {};
+    const feeN = Math.max(0, Math.round(Number(fee) || 0));
+    const days = String(trialDays).trim() === '' ? null : Math.round(Number(trialDays));
+    if (days != null && !(days >= 1 && days <= 3660)) throw bad('প্রথম মেয়াদ ১–৩৬৬০ দিন (খালি = সীমাহীন)');
     if (!String(name || '').trim()) throw bad('হোটেলের নাম দিন');
     if (managerUsername != null && managerUsername !== '') {
       if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(String(managerUsername))) throw bad('ম্যানেজারের ইউজারনেম ৩–৩০ অক্ষর (a-z, 0-9)');
@@ -440,7 +553,8 @@ export function createServer(opts = {}) {
     db.exec('BEGIN');
     let hotel;
     try {
-      hotel = createHotel(db, { name: String(name).trim().slice(0, 80), rooms, note: String(note).slice(0, 200) });
+      hotel = createHotel(db, { name: String(name).trim().slice(0, 80), rooms, note: String(note).slice(0, 200),
+        fee: feeN, plan: String(plan).slice(0, 40), paidUntil: days == null ? null : Date.now() + days * DAY });
       if (managerUsername) {
         db.prepare('INSERT INTO users (hotel_id, username, display_name, pass_hash, role, created_at) VALUES (?,?,?,?,?,?)')
           .run(hotel.id, managerUsername, managerName || 'Manager', hashPassword(managerPassword), 'manager', Date.now());
@@ -454,8 +568,15 @@ export function createServer(opts = {}) {
   api.put('/hotels/:id', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
     if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
-    const { name, note, active, newCode } = req.body || {};
+    const { name, note, active, newCode, fee, plan, paidUntil } = req.body || {};
     if (name != null && !String(name).trim()) throw bad('হোটেলের নাম দিন');
+    if (fee != null) db.prepare('UPDATE hotels SET fee = ? WHERE id = ?').run(Math.max(0, Math.round(Number(fee) || 0)), h.id);
+    if (plan != null) db.prepare('UPDATE hotels SET plan = ? WHERE id = ?').run(String(plan).slice(0, 40), h.id);
+    if (paidUntil !== undefined) {
+      const pu = paidUntil === '' || paidUntil === null ? null : endOfDay(paidUntil);
+      if (pu !== null && !Number.isFinite(pu)) throw bad('মেয়াদের তারিখ ঠিক নয়');
+      db.prepare('UPDATE hotels SET paid_until = ? WHERE id = ?').run(pu, h.id);
+    }
     const code = newCode ? newHotelCode(db) : h.code;
     db.prepare('UPDATE hotels SET name = ?, note = ?, active = ?, code = ? WHERE id = ?')
       .run(name != null ? String(name).trim().slice(0, 80) : h.name, note != null ? String(note).slice(0, 200) : h.note,
@@ -464,8 +585,44 @@ export function createServer(opts = {}) {
       db.prepare('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE hotel_id = ?)').run(h.id);
       for (const [k, set] of tvSockets) if (k.startsWith(`${h.id}:`)) for (const ws of set) ws.close();
     }
-    audit(h.id, req.user, 'hotel.update', { name, active, newCode: !!newCode });
+    audit(h.id, req.user, 'hotel.update', { name, active, newCode: !!newCode, fee, plan, paidUntil });
+    pushAllRooms(h.id);
     res.json({ hotel: publicHotel(getHotel(h.id)) });
+  }));
+
+  // Subscription payments: each one moves the paid-until date on by whole months.
+  api.get('/hotels/:id/payments', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    res.json({ hotel: { ...publicHotel(h), fee: h.fee, plan: h.plan, license: licenseOf(h) },
+      payments: db.prepare('SELECT * FROM hotel_payments WHERE hotel_id = ? ORDER BY id DESC').all(h.id) });
+  }));
+  api.post('/hotels/:id/payments', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    const { amount, months = 1, note = '' } = req.body || {};
+    const amt = Math.round(Number(amount));
+    const m = Math.round(Number(months));
+    if (!(amt >= 0)) throw bad('টাকার পরিমাণ ঠিক নয়');
+    if (!(m >= 0 && m <= 36)) throw bad('মাস ০–৩৬');
+    const base = h.paid_until && h.paid_until > Date.now() ? h.paid_until : endOfDay(Date.now());
+    const until = m ? addMonths(base, m) : h.paid_until;
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE hotels SET paid_until = ? WHERE id = ?').run(until, h.id);
+      db.prepare('INSERT INTO hotel_payments (hotel_id, amount, months, paid_until, note, created_by, created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(h.id, amt, m, until, String(note).slice(0, 200), req.user.username, Date.now());
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    audit(h.id, req.user, 'hotel.payment', { amount: amt, months: m, paidUntil: until });
+    pushAllRooms(h.id);
+    res.json({ ok: true, license: licenseOf(getHotel(h.id)) });
+  }));
+  api.put('/platform', auth('hotels', { platform: true }), wrap((req, res) => {
+    const { supportPhone } = req.body || {};
+    const next = { ...platform(), supportPhone: String(supportPhone ?? '').trim().slice(0, 40) };
+    setKv(db, 'platform', next);
+    res.json({ platform: next });
   }));
 
   api.post('/hotels/:id/enter', auth('hotels', { platform: true }), wrap((req, res) => {
@@ -530,15 +687,17 @@ export function createServer(opts = {}) {
   // Check-in / check-out
   api.post('/checkin', auth('checkin'), wrap((req, res) => {
     const hid = req.hid;
-    const { room, guestName, language = 'bn', checkoutAt } = req.body || {};
+    const { room, guestName, language = 'bn', checkoutAt, rate } = req.body || {};
+    const rateN = rate === '' || rate == null ? null : Math.round(Number(rate));
+    if (rateN != null && !(rateN >= 0)) throw bad('রুম ভাড়া ঠিক নয়');
     const r = getRoom(hid, room);
     if (!r) throw bad('অজানা রুম');
     if (!guestName || !String(guestName).trim()) throw bad('অতিথির নাম দিন');
     if (!['bn', 'en'].includes(language)) throw bad('ভাষা bn বা en');
     const co = checkoutAt ? Number(new Date(checkoutAt)) : null;
     if (checkoutAt && !Number.isFinite(co)) throw bad('চেক-আউটের সময় ঠিক নয়');
-    db.prepare('UPDATE rooms SET guest_name = ?, language = ?, checkin_at = ?, checkout_at = ? WHERE hotel_id = ? AND number = ?')
-      .run(String(guestName).trim().slice(0, 80), language, Date.now(), co, hid, r.number);
+    db.prepare('UPDATE rooms SET guest_name = ?, language = ?, checkin_at = ?, checkout_at = ?, rate = ? WHERE hotel_id = ? AND number = ?')
+      .run(String(guestName).trim().slice(0, 80), language, Date.now(), co, rateN || null, hid, r.number);
     audit(hid, req.user, 'checkin', { room: r.number, guestName });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
@@ -548,27 +707,28 @@ export function createServer(opts = {}) {
   api.get('/checkout/:room', auth('checkin'), wrap((req, res) => {
     const r = getRoom(req.hid, req.params.room);
     if (!r) throw bad('অজানা রুম');
-    const orders = roomOrders(req.hid, r).filter((o) => !o.billed && o.status !== 'cancelled');
-    res.json({ room: r, orders, total: orders.reduce((s, o) => s + o.total, 0) });
+    const bill = roomBill(req.hid, r) || { lines: [], total: 0, orders: [] };
+    res.json({ room: r, orders: bill.orders, lines: bill.lines, total: bill.total });
   }));
 
   api.post('/checkout', auth('checkin'), wrap((req, res) => {
     const hid = req.hid;
     const r = getRoom(hid, (req.body || {}).room);
     if (!r) throw bad('অজানা রুম');
-    const orders = roomOrders(hid, r).filter((o) => !o.billed && o.status !== 'cancelled');
+    const bill = roomBill(hid, r) || { lines: [], total: 0, orders: [] };
+    const orders = bill.orders;
     if (orders.length) db.prepare(`UPDATE orders SET billed = 1, updated_at = ? WHERE hotel_id = ? AND id IN (${orders.map(() => '?').join(',')})`)
       .run(Date.now(), hid, ...orders.map((o) => o.id));
-    db.prepare("UPDATE rooms SET guest_name = NULL, checkin_at = NULL, checkout_at = NULL, language = 'bn' WHERE hotel_id = ? AND number = ?")
+    db.prepare("UPDATE rooms SET guest_name = NULL, checkin_at = NULL, checkout_at = NULL, rate = NULL, language = 'bn' WHERE hotel_id = ? AND number = ?")
       .run(hid, r.number);
     const delivery = sendCommand(hid, [r.number], 'clearGuestData', { packages: tvSettings(hid).clearPackages });
-    const invoice = orders.length ? createInvoice(hid, req.user, {
-      room: r.number, guestName: r.guest_name || '', from: r.checkin_at, to: Date.now(), lines: orderLines(orders), note: 'চেক-আউট'
+    const invoice = bill.lines.length ? createInvoice(hid, req.user, {
+      room: r.number, guestName: r.guest_name || '', from: r.checkin_at, to: Date.now(), lines: bill.lines, note: 'চেক-আউট'
     }) : null;
     audit(hid, req.user, 'checkout', { room: r.number, guest: r.guest_name, billed: orders.map((o) => o.id) });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
-    res.json({ ok: true, billedOrders: orders, total: orders.reduce((s, o) => s + o.total, 0), delivery, invoice });
+    res.json({ ok: true, billedOrders: orders, total: bill.total, delivery, invoice });
   }));
 
   // Notices

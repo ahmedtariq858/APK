@@ -45,6 +45,47 @@ body { background: transparent; }
 .clock .date { color: var(--muted); }
 
 .welcome { margin-top: 2vh; }
+.mid { display: flex; align-items: flex-start; gap: 3vw; margin-top: 1vh; }
+.mid .welcome { flex: 1; min-width: 0; margin-top: 0; }
+.mid .chip { min-width: 8.5vw; padding: 1.3vh 1.3vw; }
+.mid .chips { flex-wrap: nowrap; }
+
+/* promo / ad slides */
+.promo { position: relative; width: 38vw; height: 40vh; flex: none; border-radius: calc(var(--r) * 1.4); overflow: hidden; border: 1px solid var(--line); background: var(--panel-solid); }
+.promo img, #saver img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.slide { position: absolute; top: 0; left: 0; right: 0; bottom: 0; animation: fadein 0.7s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.promo .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 4vh 1.6vw 2vh; background: linear-gradient(180deg, rgba(5, 8, 14, 0) 0%, rgba(5, 8, 14, 0.9) 70%); }
+.promo .pt { font-size: 1.5rem; font-weight: 700; }
+.promo .ps { color: #d8dce4; margin-top: 0.4vh; }
+.pdots { position: absolute; top: 1.4vh; right: 1vw; display: flex; }
+.pdots span { width: 1vh; height: 1vh; border-radius: 50%; background: rgba(255, 255, 255, 0.45); margin-left: 0.5vw; }
+.pdots span.on { background: var(--gold); }
+#saver { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: radial-gradient(ellipse at 20% 10%, #23324d 0%, #0d1420 60%); }
+#saver .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 10vh 6vw 7vh; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.85) 70%); }
+#saver .pt { font-size: 3.4rem; font-weight: 700; }
+#saver .ps { font-size: 1.6rem; color: #e3e6ec; margin-top: 1vh; }
+#saver .corner { position: absolute; top: 4vh; right: 4vw; text-align: right; font-size: 1.2rem; text-shadow: 0 0.3vh 1vh rgba(0, 0, 0, 0.7); }
+#saver .corner .tm { font-size: 2.8rem; font-weight: 300; }
+#saver .hint { position: absolute; top: 4.5vh; left: 4vw; color: rgba(255, 255, 255, 0.75); text-shadow: 0 0.3vh 1vh rgba(0, 0, 0, 0.7); }
+
+/* QR codes */
+.qrs { display: flex; gap: 1.2vw; margin-top: 2.5vh; }
+.qrcard { display: flex; align-items: center; gap: 1vw; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 1.2vh 1.4vw 1.2vh 1.2vh; }
+.qr { width: 12vh; height: 12vh; border-radius: 0.6vh; display: block; flex: none; }
+.qrcard .k { color: var(--muted); font-size: 0.85rem; }
+.qrcard .v { font-weight: 600; font-size: 1.1rem; margin-top: 0.3vh; }
+.qrbox { text-align: center; }
+.qrbox .qr { width: 28vh; height: 28vh; margin: 0 auto 1.6vh; }
+.qrrow { display: flex; align-items: center; gap: 1vw; color: var(--muted); }
+.qrrow .qr { width: 11vh; height: 11vh; }
+
+/* bill + cast */
+.bill { max-width: 62vw; }
+.bill .line { padding: 1.2vh 0.8vw; border-bottom: 1px dashed var(--line); font-size: 1.15rem; }
+.line.f.focus { transform: none; background: #273754 !important; border-radius: 0.6vh; box-shadow: none; }
+.castname { font-size: 2.6rem; font-weight: 700; color: var(--gold); margin-top: 0.6vh; }
+.steps { font-size: 1.35rem; line-height: 1.8; padding-left: 1.6em; margin: 3vh 0; }
 .welcome .hello { color: var(--gold); font-size: 1.3rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .welcome h1 { margin: 0.6vh 0 1vh; font-size: 3.6rem; font-weight: 600; line-height: 1.15; }
 .welcome p { margin: 0; color: var(--muted); font-size: 1.3rem; }
@@ -181,10 +222,14 @@ body { background: transparent; }
 }
 /* Flexbox gap needs Chrome 84: give the main rows margins so they do not stick together. */
 .chips .chip { margin-right: 1.2vw; }
+.mid .welcome { margin-right: 3vw; }
+.qrs .qrcard { margin-right: 1.2vw; }
+.qrcard .qr, .qrrow .qr { margin-right: 1vw; }
 .chips .chip:last-child { margin-right: 0; }
 .actions .btn { margin: 0 1.2vw 1.2vh 0; }
 .qty .btn, .qty .n { margin: 0 0.4vw; }
 .brand img { margin-right: 1.6vw; }
 @supports (gap: 1px) and (display: grid) {
-  .chips .chip, .actions .btn, .qty .btn, .qty .n, .brand img { margin: 0; }
+  .chips .chip, .actions .btn, .qty .btn, .qty .n, .brand img, .mid .welcome, .qrs .qrcard, .qrcard .qr, .qrrow .qr { margin: 0; }
+  .qrbox .qr { margin: 0 auto 1.6vh; }
 }

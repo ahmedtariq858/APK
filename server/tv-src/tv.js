@@ -1,7 +1,9 @@
-/* Hotel TV Launcher — guest screen.
+/* Atithi TV — guest screen.
  * Runs inside the Android WebView (window.Android bridge) or in any browser for testing:
  *   http://<server>:8080/tv/?room=101
  */
+import qrcode from 'qrcode-generator';
+
 (function () {
   'use strict';
 
@@ -68,7 +70,18 @@
       pinLocked: '৫ বার ভুল হয়েছে। {m} মিনিট পরে আবার চেষ্টা করুন', channels: 'চ্যানেল', noChannels: 'কোনো চ্যানেল যোগ করা হয়নি',
       chooseInput: 'ইনপুট বাছুন', tvChannels: 'টিভি চ্যানেল', sourceMenu: 'টিভির Source মেনু', moreInputs: 'আরও ইনপুট (HDMI, AV)',
       inputHint: 'ডিশ বা সেট-টপ বক্স সাধারণত HDMI-তে থাকে', noInputs: 'এই টিভি ইনপুটের তালিকা দেয় না — Source মেনু থেকে বাছুন', oldApp: 'টিভির অ্যাপ পুরনো (২.১.০-এর আগের) — নতুন APK ইনস্টল করলে সব ইনপুট দেখাবে',
-      clearItem: 'বাদ'
+      clearItem: 'বাদ',
+      cast: 'ফোন থেকে টিভিতে', myBill: 'আমার বিল', total2: 'মোট বিল',
+      billNote: 'চেক-আউটের সময় রিসেপশনে পরিশোধ করুন। রুম সার্ভিসের অর্ডার সাথে সাথে বিলে যোগ হয়।',
+      noBill: 'চেক-ইনের পর এখানে আপনার বিল দেখাবে', emptyBill: 'এখনো কোনো খরচ নেই',
+      billOnPhone: 'ফোনে বিল দেখতে স্ক্যান করুন', orderOnPhone: 'ফোন থেকে অর্ডার দিতে স্ক্যান করুন',
+      scanWifi: 'স্ক্যান করে Wi-Fi-তে যুক্ত হোন', scanMenu: 'ফোনে মেনু ও বিল', scanMenuSub: 'স্ক্যান করে অর্ডার দিন',
+      ordersOff: 'রুম সার্ভিস অর্ডার এখন বন্ধ — রিসেপশনে ফোন করুন',
+      castTitle: 'ফোনের ভিডিও টিভিতে দেখুন', castName: 'এই টিভির নাম', castApps: 'স্ক্রিন মিরর অ্যাপ',
+      castSteps: ['ফোন আর টিভি একই Wi-Fi-তে যুক্ত করুন (পাশের QR কোড স্ক্যান করুন)', 'YouTube, Chrome বা অন্য অ্যাপে Cast আইকন চাপুন', 'তালিকা থেকে এই টিভির নাম বাছুন — ভিডিও টিভিতে চলবে'],
+      mirrorSteps: ['ফোন আর টিভি একই Wi-Fi-তে যুক্ত করুন (পাশের QR কোড স্ক্যান করুন)', 'নিচের স্ক্রিন মিরর অ্যাপটি খুলুন', 'ফোনে Screen Mirroring / Smart View / Cast চালু করে এই টিভির নাম বাছুন'],
+      castPrivacy: 'টিভিতে আপনার কোনো অ্যাকাউন্ট বা পাসওয়ার্ড দিতে হয় না।',
+      anyKey: 'যেকোনো বোতাম চাপুন'
     },
     en: {
       welcome: 'Welcome', guestDefault: 'Valued Guest', room: 'Room', wifi: 'Wi-Fi', password: 'Password',
@@ -83,7 +96,18 @@
       pinLocked: 'Locked after 5 wrong tries. Try again in {m} min', channels: 'Channels', noChannels: 'No channels added',
       chooseInput: 'Choose input', tvChannels: 'TV channels', sourceMenu: 'TV Source menu', moreInputs: 'More inputs (HDMI, AV)',
       inputHint: 'Satellite / set-top boxes are usually on HDMI', noInputs: 'This TV does not list its inputs — pick one in the Source menu', oldApp: 'The TV app is older than 2.1.0 — install the new APK to list every input',
-      clearItem: 'Remove'
+      clearItem: 'Remove',
+      cast: 'Cast to TV', myBill: 'My bill', total2: 'Total',
+      billNote: 'Please pay at reception when you check out. Room-service orders are added straight away.',
+      noBill: 'Your bill appears here after check-in', emptyBill: 'Nothing charged yet',
+      billOnPhone: 'Scan to see the bill on your phone', orderOnPhone: 'Scan to order from your phone',
+      scanWifi: 'Scan to join the Wi-Fi', scanMenu: 'Menu & bill on your phone', scanMenuSub: 'Scan to order',
+      ordersOff: 'Room-service orders are off right now — please call reception',
+      castTitle: 'Watch your phone on the TV', castName: 'This TV is called', castApps: 'Screen-mirroring apps',
+      castSteps: ['Join the same Wi-Fi as the TV (scan the QR code)', 'Tap the Cast icon in YouTube, Chrome or another app', 'Pick this TV from the list — the video plays on the TV'],
+      mirrorSteps: ['Join the same Wi-Fi as the TV (scan the QR code)', 'Open the screen-mirroring app below', 'On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV'],
+      castPrivacy: 'No account or password is needed on the TV.',
+      anyKey: 'Press any button'
     }
   };
   let lang = store.get('lang', 'bn');
@@ -167,12 +191,113 @@
     { id: 'youtube', ic: '▶️', label: 'YouTube' },
     { id: 'netflix', ic: '🎬', label: 'Netflix' },
     { id: 'prime', ic: '🎥', label: 'Prime Video' },
+    { id: 'cast', ic: '📲', k: 'cast' },
     { id: 'roomservice', ic: '🍽', k: 'roomService' },
+    { id: 'bill', ic: '🧾', k: 'myBill' },
     { id: 'services', ic: '🛎', k: 'services' },
     { id: 'nearby', ic: '🗺', k: 'nearby' },
     { id: 'lang', ic: '🌐', k: 'language' },
     { id: 'settings', ic: '⚙', k: 'settings' }
   ];
+
+  /** Tiles the hotel has switched on (bill only while a guest is checked in). */
+  function homeTiles() {
+    const c = (state && state.content) || {};
+    return TILES.filter((x) => (x.id !== 'cast' || c.cast !== false)
+      && (x.id !== 'bill' || (c.showBill !== false && state && state.guest)));
+  }
+
+  // ---------------------------------------------------------------- QR codes (drawn here, no internet needed)
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const qrCache = {};
+  function qrSvg(text) {
+    if (!text) return '';
+    if (qrCache[text]) return qrCache[text];
+    try {
+      const q = qrcode(0, 'M');
+      q.addData(text);
+      q.make();
+      const n = q.getModuleCount();
+      let d = '';
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          if (!q.isDark(y, x)) continue;
+          let w = 1;
+          while (x + w < n && q.isDark(y, x + w)) w++;
+          d += 'M' + (x + 2) + ' ' + (y + 2) + 'h' + w + 'v1h-' + w + 'z';
+          x += w - 1;
+        }
+      }
+      return (qrCache[text] = `<svg class="qr" viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`);
+    } catch (e) { return ''; }
+  }
+  /** Standard Wi-Fi QR text: phones offer to join the network when they scan it. */
+  function wifiText(w) {
+    const e = (v) => String(v || '').replace(/([\\;,:"])/g, '\\$1');
+    return w.password ? `WIFI:T:WPA;S:${e(w.ssid)};P:${e(w.password)};;` : `WIFI:T:nopass;S:${e(w.ssid)};;`;
+  }
+  function qrCards() {
+    const c = (state && state.content) || {};
+    const q = c.qr || {};
+    const out = [];
+    if (q.wifi !== false && c.wifi && c.wifi.ssid) {
+      out.push(`<div class="qrcard">${qrSvg(wifiText(c.wifi))}<div><div class="k">${t('scanWifi')}</div><div class="v">${esc(c.wifi.ssid)}</div></div></div>`);
+    }
+    if (q.menu !== false && state && state.menuUrl) {
+      out.push(`<div class="qrcard">${qrSvg(abs(state.menuUrl))}<div><div class="k">${t('scanMenu')}</div><div class="v">${t('scanMenuSub')}</div></div></div>`);
+    }
+    return out.length ? `<div class="qrs">${out.join('')}</div>` : '';
+  }
+
+  // ---------------------------------------------------------------- promo slides + screensaver
+  const promoList = () => (((state && state.content && state.content.promos) || []).filter((p) => p && (p.image || tr(p.title))));
+  const promoCfg = () => Object.assign({ interval: 8, screensaver: 5, home: true }, (state && state.content && state.content.promo) || {});
+  let promoIdx = 0, promoAt = Date.now();
+  function slideHtml(p) {
+    return `<div class="slide">${p.image ? `<img src="${esc(abs(p.image))}" alt="">` : ''}
+      ${tr(p.title) || tr(p.text) ? `<div class="cap"><div class="pt">${esc(tr(p.title))}</div><div class="ps">${esc(tr(p.text))}</div></div>` : ''}</div>`;
+  }
+  function showPromo() {
+    const el = $('#promo');
+    const list = promoList();
+    if (!el || !list.length) return;
+    promoIdx %= list.length;
+    el.innerHTML = slideHtml(list[promoIdx]) + (list.length > 1 ? `<div class="pdots">${list.map((_, i) => `<span class="${i === promoIdx ? 'on' : ''}"></span>`).join('')}</div>` : '');
+  }
+  let lastKey = Date.now();
+  const saverEl = () => $('#saver');
+  const saverOn = () => !!saverEl() && !saverEl().classList.contains('hidden');
+  function renderSaver() {
+    const list = promoList();
+    if (!list.length) return hideSaver();
+    promoIdx %= list.length;
+    const c = (state && state.content) || {};
+    saverEl().innerHTML = slideHtml(list[promoIdx]) + `<div class="corner"><div class="tm">${fmtTime(now())}</div><div>${esc(tr(c.hotelName))}</div></div>
+      <div class="hint">${t('anyKey')}</div>`;
+  }
+  function hideSaver() {
+    const el = saverEl();
+    if (!el) return;
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    lastKey = Date.now();
+  }
+  function promoTick() {
+    const list = promoList();
+    const pc = promoCfg();
+    if (saverOn() && !list.length) hideSaver();
+    if (list.length && Date.now() - promoAt >= Math.max(3, Number(pc.interval) || 8) * 1000) {
+      promoAt = Date.now();
+      promoIdx = (promoIdx + 1) % list.length;
+      if (saverOn()) renderSaver(); else if (!viewName) showPromo();
+    }
+    const idleMin = Number(pc.screensaver) || 0;
+    if (list.length && idleMin > 0 && !saverOn() && !document.hidden && !viewName && !playing
+      && popupEl.classList.contains('hidden') && Date.now() - lastKey >= idleMin * 60000 && saverEl()) {
+      renderSaver();
+      saverEl().classList.remove('hidden');
+    }
+  }
 
   function fmtTime(ts) {
     const d = new Date(ts);
@@ -195,7 +320,7 @@
         <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ''}<div class="name">${esc(tr(c.hotelName) || 'Hotel')}</div></div>
         <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
       </div>
-      <div class="welcome">
+      <div class="mid"><div class="welcome">
         <div class="hello">${esc(t('welcome'))}</div>
         <h1>${esc(g ? g.name : t('guestDefault'))}</h1>
         <p>${esc(tr(c.welcome))}</p>
@@ -205,10 +330,11 @@
           <div class="chip"><div class="k">${t('password')}</div><div class="v">${esc(c.wifi.password || '—')}</div></div>` : ''}
           <div class="chip"><div class="k">${t('checkout')}</div><div class="v">${esc(checkout)}</div></div>
         </div>
-      </div>
+        ${qrCards()}
+      </div>${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : ''}</div>
       ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">অ্যাডমিন প্যানেল · Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ''}
-      <div class="tiles">
-        ${TILES.map((x) => `<button class="tile f" data-tile="${x.id}">
+      <div class="tiles" style="grid-template-columns:repeat(${homeTiles().length},1fr)">
+        ${homeTiles().map((x) => `<button class="tile f" data-tile="${x.id}">
           ${x.id === 'roomservice' && active ? `<span class="badge">${num(active)}</span>` : ''}
           <span class="ic">${x.ic}</span><span class="lb">${esc(x.label || t(x.k))}</span></button>`).join('')}
       </div>`;
@@ -216,6 +342,7 @@
     if (c.background) { bg.style.backgroundImage = `url("${abs(c.background)}")`; bg.classList.add('has-image'); }
     else { bg.style.backgroundImage = ''; bg.classList.remove('has-image'); }
     tickClock();
+    showPromo();
     const prev = focused && focused.dataset && focused.dataset.tile;
     focused = null;
     if (activeLayer() === homeEl) ensureFocus(prev ? `[data-tile="${prev}"]` : '[data-tile="livetv"]');
@@ -389,6 +516,38 @@
     });
   }
 
+  // ---------------------------------------------------------------- bill
+  function openBill() {
+    openView('bill', () => {
+      const b = state && state.bill;
+      const qr = state && state.menuUrl && ((state.content || {}).qr || {}).menu !== false ? qrSvg(abs(state.menuUrl)) : '';
+      viewEl.innerHTML = head(t('myBill')) + `<div class="view-body"><div class="scroll"><div class="box bill">
+        ${b && b.lines.length ? b.lines.map((l, i) => `<div class="line f" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
+          <span>${num(l.qty)} × ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`).join('')
+          : `<div class="empty">${t(state && state.guest ? 'emptyBill' : 'noBill')}</div>`}
+        <div class="total"><span>${t('total2')}</span><span>${taka(b ? b.total : 0)}</span></div></div>
+        <div class="empty">${t('billNote')}</div></div>
+        ${qr ? `<div class="side"><div class="box qrbox">${qr}<div>${t('billOnPhone')}</div></div></div>` : ''}</div>`;
+    });
+  }
+
+  // ---------------------------------------------------------------- cast from a phone
+  function openCast() {
+    openView('cast', () => {
+      const info = A && A.getCastInfo ? safeJson(A.getCastInfo()) : {};
+      const w = ((state && state.content) || {}).wifi || {};
+      const apps = info.apps || [];
+      const steps = info.googleCast === false && apps.length ? t('mirrorSteps') : t('castSteps');
+      viewEl.innerHTML = head(t('castTitle')) + `<div class="view-body"><div class="scroll">
+        ${info.name ? `<div class="box"><div class="s" style="color:var(--muted)">${t('castName')}</div><div class="castname">${esc(info.name)}</div></div>` : ''}
+        <ol class="steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+        ${apps.length ? `<div class="cat">${t('castApps')}</div><div class="cards">${apps.map((p, i) => `<button class="card f" data-key="ca${i}" data-act="castapp" data-pkg="${esc(p.pkg)}">
+          <span class="ic">📲</span><span><div class="t">${esc(p.label)}</div></span></button>`).join('')}</div>` : ''}
+        <div class="empty">${t('castPrivacy')}</div></div>
+        ${w.ssid ? `<div class="side"><div class="box qrbox">${qrSvg(wifiText(w))}<div>${t('scanWifi')}</div><div style="color:var(--gold);margin-top:.6vh">${esc(w.ssid)}</div></div></div>` : ''}</div>`;
+    });
+  }
+
   // ---------------------------------------------------------------- room service
   const menuById = (id) => (state && state.menu || []).find((m) => m.id === Number(id));
   function cartLines() {
@@ -410,6 +569,8 @@
       const lines = cartLines();
       const total = lines.reduce((s, l) => s + l.item.price * l.qty, 0);
       const orders = allOrders();
+      const off = !!(state && state.license && state.license.ordersOff);
+      const phoneQr = state && state.menuUrl && ((state.content || {}).qr || {}).menu !== false ? qrSvg(abs(state.menuUrl)) : '';
       viewEl.innerHTML = head(t('roomService')) + `<div class="view-body">
         <div class="scroll">
           ${cats.map((cat) => `<div class="cat">${esc(cat)}</div>` + menu.filter((m) => m.category === cat).map((m) => `
@@ -430,8 +591,10 @@
             ${lines.length ? lines.map((l) => `<div class="line"><b>${num(l.qty)} × ${esc(lang === 'en' && l.item.name_en ? l.item.name_en : l.item.name_bn)}</b><span>${taka(l.item.price * l.qty)}</span></div>`).join('')
               : `<div class="empty">${t('emptyCart')}</div>`}
             <div class="total"><span>${t('total')}</span><span>${taka(total)}</span></div>
-            <div style="margin-top:2vh"><button class="btn primary f" data-key="send" data-act="send" ${lines.length && state && state.guest ? '' : 'disabled'}>${t('send')}</button></div>
+            ${off ? `<div class="empty" style="color:var(--warn)">${t('ordersOff')}</div>` : ''}
+            <div style="margin-top:2vh"><button class="btn primary f" data-key="send" data-act="send" ${lines.length && state && state.guest && !off ? '' : 'disabled'}>${t('send')}</button></div>
           </div>
+          ${phoneQr && !off ? `<div class="box qrrow">${phoneQr}<div>${t('orderOnPhone')}</div></div>` : ''}
           <div class="box scroll" style="flex:1"><h3>${t('myOrders')}</h3>
             ${orders.length ? orders.slice(0, 8).map((o) => `<div class="line"><b>${o.items.map((i) => num(i.qty) + '× ' + esc(lang === 'en' && i.name_en ? i.name_en : i.name_bn)).join(', ')}</b>
               <span class="status st-${o.status}">${t('st_' + o.status)}</span></div>`).join('') : `<div class="empty">${t('noOrders')}</div>`}
@@ -693,6 +856,8 @@
       else if (tile === 'netflix') launch('com.netflix.ninja');
       else if (tile === 'prime') launch('com.amazon.amazonvideo.livingroom');
       else if (tile === 'roomservice') openRoomService();
+      else if (tile === 'bill') openBill();
+      else if (tile === 'cast') openCast();
       else if (tile === 'services') openServices();
       else if (tile === 'nearby') openNearby();
       else if (tile === 'lang') { lang = lang === 'bn' ? 'en' : 'bn'; store.set('lang', lang); document.documentElement.lang = lang; renderAll(); }
@@ -708,6 +873,7 @@
     else if (act === 'pin') pinKey(el.dataset.k);
     else if (act === 'dismiss') dismissPopup(el.dataset.id);
     else if (act === 'play') playChannel(Number(el.dataset.i));
+    else if (act === 'castapp') { if (!(A && (A.openCastApp ? A.openCastApp(el.dataset.pkg) : A.launchApp(el.dataset.pkg)))) toast(t('noApp')); }
     else if (act === 'tuner') { const lt = (state && state.content && state.content.liveTv) || {}; if (!(A && A.openLiveTv(lt.package || ''))) toast(t('noApp')); }
     else if (act === 'input') { const lt = (state && state.content && state.content.liveTv) || {}; if (!(A && A.openTvInput(el.dataset.id, lt.package || ''))) toast(t('noApp')); }
     else if (act === 'inputmenu') { if (!(A && A.openInputMenu && A.openInputMenu())) toast(t('noApp')); }
@@ -728,12 +894,15 @@
   }
 
   function back() {
+    if (saverOn()) { hideSaver(); return true; }
     if (playing) { stopPlayer(); return true; }
     if (!popupEl.classList.contains('hidden')) { const b = popupEl.querySelector('[data-act="dismiss"]'); if (b) dismissPopup(b.dataset.id); return true; }
     if (viewName) { closeView(); return true; }
     return false; // already home: do nothing (the guest cannot leave)
   }
   function goHome() {
+    if (saverOn()) hideSaver();
+    lastKey = Date.now();
     if (playing) stopPlayer();
     if (viewName) closeView();
     ensureFocus('[data-tile="livetv"]');
@@ -742,6 +911,8 @@
   // ---------------------------------------------------------------- keys
   let seq = [];
   document.addEventListener('keydown', (e) => {
+    lastKey = Date.now();
+    if (saverOn()) { e.preventDefault(); hideSaver(); return; } // first press only wakes the screen
     const k = e.key;
     const inInput = document.activeElement && document.activeElement.tagName === 'INPUT';
     const combo = (state && state.tv && state.tv.combo) || ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
@@ -771,6 +942,8 @@
     if (viewName === 'pin') resetPinIdle();
   });
   document.addEventListener('click', (e) => {
+    lastKey = Date.now();
+    if (saverOn()) { hideSaver(); return; }
     const el = e.target.closest('.f');
     if (el) { setFocus(el); activate(el); }
   });
@@ -945,6 +1118,7 @@
   }
   // Coming back from Android's settings screens: refresh the checklist.
   document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { lastKey = Date.now(); if (saverOn()) hideSaver(); }
     if (!document.hidden && viewName === 'tvadmin') { viewRender = () => renderTvAdmin(); rerenderView(); }
   });
   connect();
@@ -955,6 +1129,7 @@
     if (ws && wsOk) ws.send(JSON.stringify({ type: 'heartbeat', version: cfg.versionName }));
     flushOutbox();
   }, 60000);
+  setInterval(promoTick, 1000);
   setInterval(() => {
     tickClock();
     const lock = store.get('pinLock', { until: 0 });

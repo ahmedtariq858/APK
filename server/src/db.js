@@ -136,6 +136,16 @@ const SCHEMA = `
     created_at INTEGER NOT NULL,
     UNIQUE (hotel_id, number)
   );
+  CREATE TABLE IF NOT EXISTS hotel_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    amount INTEGER NOT NULL,
+    months INTEGER NOT NULL DEFAULT 1,
+    paid_until INTEGER,
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT,
+    created_at INTEGER NOT NULL
+  );
   CREATE INDEX IF NOT EXISTS idx_orders_hotel ON orders(hotel_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_devices_hotel ON devices(hotel_id, room);
   CREATE INDEX IF NOT EXISTS idx_notices_hotel ON notices(hotel_id);
@@ -149,9 +159,20 @@ export function openDb(dataDir) {
   const hasOldRooms = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rooms'").get();
   if (version < SCHEMA_VERSION && hasOldRooms) migrateFromSingleHotel(db);
   db.exec(SCHEMA);
+  addColumns(db);
   db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}; PRAGMA foreign_keys = ON;`);
   seed(db);
   return db;
+}
+
+/** Columns added after schema v2 (subscription per hotel, room rate per night). Safe to run every start. */
+function addColumns(db) {
+  const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+  const h = cols('hotels');
+  if (!h.includes('fee')) db.exec('ALTER TABLE hotels ADD COLUMN fee INTEGER NOT NULL DEFAULT 0');
+  if (!h.includes('plan')) db.exec("ALTER TABLE hotels ADD COLUMN plan TEXT NOT NULL DEFAULT ''");
+  if (!h.includes('paid_until')) db.exec('ALTER TABLE hotels ADD COLUMN paid_until INTEGER');
+  if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */
@@ -233,7 +254,14 @@ export const DEFAULT_CONTENT = {
   weather: { city: { bn: 'ঢাকা', en: 'Dhaka' }, lat: 23.8103, lon: 90.4125 },
   address: '',
   email: '',
-  invoiceFooter: 'আমাদের সাথে থাকার জন্য ধন্যবাদ · Thank you for staying with us'
+  invoiceFooter: 'আমাদের সাথে থাকার জন্য ধন্যবাদ · Thank you for staying with us',
+  // Promo / ad slides: on the home screen and as a screensaver when nobody touches the remote.
+  promos: [],
+  promo: { interval: 8, screensaver: 5, home: true },
+  // Guest-screen features the hotel can switch off.
+  qr: { wifi: true, menu: true },
+  showBill: true,
+  cast: true
 };
 
 export const DEFAULT_TV_SETTINGS = {
@@ -282,10 +310,11 @@ export function parseRooms(spec) {
 const range = (a, b) => (b >= a && b - a < 1000 ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : []);
 
 /** New hotel with its own content, TV settings, rooms and a sample menu. Returns the hotel row. */
-export function createHotel(db, { name, rooms = '101-106, 201-206', note = '' }) {
+export function createHotel(db, { name, rooms = '101-106, 201-206', note = '', fee = 0, plan = '', paidUntil = null }) {
   const now = Date.now();
   const code = newHotelCode(db);
-  const id = Number(db.prepare('INSERT INTO hotels (name, code, note, created_at) VALUES (?,?,?,?)').run(name, code, note, now).lastInsertRowid);
+  const id = Number(db.prepare('INSERT INTO hotels (name, code, note, fee, plan, paid_until, created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(name, code, note, fee, plan, paidUntil, now).lastInsertRowid);
   setKv(db, `content:${id}`, { ...DEFAULT_CONTENT, hotelName: { bn: name, en: name } });
   const { pin, ...tv } = DEFAULT_TV_SETTINGS;
   const salt = sha256(crypto.randomBytes(16).toString('hex')).slice(0, 16);

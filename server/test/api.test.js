@@ -272,6 +272,86 @@ test('the guest screen is built for old TV WebViews (Chrome 51) and up to date',
   assert.ok(!/\binset\s*:/.test(css), 'inset is not supported before Chrome 87');
   // public/tv must be the output of tv-src (run "npm run build:tv" after editing tv-src)
   const esbuild = new URL('../node_modules/.bin/esbuild', import.meta.url).pathname;
-  const fresh = execFileSync(esbuild, [new URL('../tv-src/tv.js', import.meta.url).pathname, '--target=chrome51', '--log-level=error'], { encoding: 'utf8' });
+  const fresh = execFileSync(esbuild, [new URL('../tv-src/tv.js', import.meta.url).pathname, '--bundle', '--format=iife', '--target=chrome51', '--log-level=error'], { encoding: 'utf8' });
   assert.equal(built.slice(built.indexOf('\n') + 1).trim(), fresh.trim(), 'public/tv/tv.js is stale: run npm run build:tv');
+});
+
+test('subscription: payments extend the period, an expired hotel is blocked but its TVs keep working', async () => {
+  const superCookie = cookie;
+  const made = await call('POST', '/api/hotels', { name: 'Sub Hotel', rooms: '101-102', managerUsername: 'subowner', managerPassword: 'secret12', fee: 2500, plan: 'Standard', trialDays: 3 });
+  assert.equal(made.status, 200);
+  const id = made.body.hotel.id, code = made.body.hotel.code;
+  let h = (await call('GET', '/api/hotels')).body.hotels.find((x) => x.id === id);
+  assert.equal(h.license.status, 'due');
+  assert.equal(h.license.fee, 2500);
+  const before = h.license.paidUntil;
+
+  const pay = await call('POST', `/api/hotels/${id}/payments`, { amount: 2500, months: 1, note: 'bKash TX1' });
+  assert.equal(pay.status, 200);
+  assert.ok(pay.body.license.paidUntil >= before + 27 * 86400000, 'one month added after the old end date');
+  assert.equal(pay.body.license.status, 'ok');
+  const hist = await call('GET', `/api/hotels/${id}/payments`);
+  assert.equal(hist.body.payments.length, 1);
+  assert.equal(hist.body.payments[0].note, 'bKash TX1');
+
+  // Ended 10 days ago: past the grace period.
+  const ago = (d) => new Date(Date.now() - d * 86400000 + 6 * 3600000).toISOString().slice(0, 10);
+  assert.equal((await call('PUT', `/api/hotels/${id}`, { paidUntil: ago(10) })).status, 200);
+  cookie = '';
+  assert.equal((await call('POST', '/api/login', { username: 'subowner', password: 'secret12' })).status, 200);
+  const me = await call('GET', '/api/me');
+  assert.equal(me.body.license.status, 'expired');
+  const dash = await call('GET', '/api/dashboard');
+  assert.equal(dash.status, 402);
+  assert.ok(dash.body.expired);
+  const st = await call('GET', `/api/tv/state?hotel=${code}&room=101`);
+  assert.equal(st.status, 200, 'the guest screen still loads');
+  assert.equal(st.body.license.ordersOff, true);
+  const menuId = st.body.menu[0].id;
+  assert.equal((await call('POST', '/api/tv/orders', { hotel: code, room: '101', items: [{ id: menuId, qty: 1 }] })).status, 400);
+
+  // Ended 2 days ago: grace period, everything still works.
+  cookie = superCookie;
+  await call('PUT', `/api/hotels/${id}`, { paidUntil: ago(2) });
+  cookie = '';
+  await call('POST', '/api/login', { username: 'subowner', password: 'secret12' });
+  assert.equal((await call('GET', '/api/me')).body.license.status, 'grace');
+  assert.equal((await call('GET', '/api/dashboard')).status, 200);
+  cookie = superCookie;
+  assert.equal((await call('PUT', `/api/hotels/${id}`, { paidUntil: '' })).status, 200);
+  h = (await call('GET', '/api/hotels')).body.hotels.find((x) => x.id === id);
+  assert.equal(h.license.paidUntil, null, 'empty date = no limit');
+});
+
+test('guest phone: QR key works only for this stay; the bill has room rent and orders', async () => {
+  const demo = (await call('GET', '/api/hotels')).body.hotels.find((x) => x.name === 'ডেমো হোটেল');
+  await call('POST', `/api/hotels/${demo.id}/enter`);
+  assert.equal((await call('POST', '/api/checkin', { room: '102', guestName: 'Karim', rate: 3000 })).status, 200);
+  const st = (await call('GET', `/api/tv/state?hotel=${demo.code}&room=102`)).body;
+  assert.equal(st.bill.lines[0].kind, 'room');
+  assert.equal(st.bill.total, 3000);
+  assert.ok(st.menuUrl.startsWith('/m/?'));
+  const q = new URLSearchParams(st.menuUrl.split('?')[1]);
+
+  const g = await call('GET', '/api/guest/state?' + q);
+  assert.equal(g.status, 200);
+  assert.equal(g.body.guestName, 'Karim');
+  assert.equal(g.body.bill.total, 3000);
+  const bad = new URLSearchParams(q); bad.set('k', 'x'.repeat(20));
+  assert.equal((await call('GET', '/api/guest/state?' + bad)).status, 403);
+
+  const item = g.body.menu.find((m) => m.available);
+  const o = await call('POST', '/api/guest/orders', { ...Object.fromEntries(q), items: [{ id: item.id, qty: 2 }], clientId: 'abc' });
+  assert.equal(o.status, 200);
+  assert.equal(o.body.order.total, item.price * 2);
+  const again = await call('POST', '/api/guest/orders', { ...Object.fromEntries(q), items: [{ id: item.id, qty: 2 }], clientId: 'abc' });
+  assert.ok(again.body.duplicate, 'a retried order is not placed twice');
+  assert.equal((await call('GET', '/api/guest/state?' + q)).body.bill.total, 3000 + item.price * 2);
+
+  const co = await call('POST', '/api/checkout', { room: '102' });
+  assert.equal(co.body.invoice.total, 3000 + item.price * 2, 'invoice = room rent + orders');
+  assert.ok(co.body.invoice.lines.some((l) => l.kind === 'room'));
+  assert.equal((await call('GET', '/api/guest/state?' + q)).status, 403, 'QR stops working after check-out');
+  const page = await fetch(base + '/m/');
+  assert.equal(page.status, 200);
 });

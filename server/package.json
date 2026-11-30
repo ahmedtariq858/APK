@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node --no-warnings=ExperimentalWarning src/server.js",
     "test": "node --no-warnings=ExperimentalWarning --test test/*.test.js",
-    "build:tv": "esbuild tv-src/tv.js --target=chrome51 --outfile=public/tv/tv.js --log-level=warning --banner:js=\"/* built from server/tv-src/tv.js — edit that file, then: npm run build:tv */\" && esbuild tv-src/tv.css --target=chrome51 --outfile=public/tv/tv.css --log-level=warning --banner:css=\"/* built from server/tv-src/tv.css — edit that file, then: npm run build:tv */\""
+    "build:tv": "esbuild tv-src/tv.js --bundle --format=iife --target=chrome51 --outfile=public/tv/tv.js --log-level=warning --banner:js=\"/* built from server/tv-src/tv.js — edit that file, then: npm run build:tv */\" && esbuild tv-src/tv.css --target=chrome51 --outfile=public/tv/tv.css --log-level=warning --banner:css=\"/* built from server/tv-src/tv.css — edit that file, then: npm run build:tv */\""
   },
   "engines": {
     "node": ">=22.13"
@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "acorn": "^8.14.0",
-    "esbuild": "^0.24.2"
+    "esbuild": "^0.24.2",
+    "qrcode-generator": "^1.4.4"
   }
 }

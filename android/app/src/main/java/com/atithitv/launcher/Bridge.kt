@@ -144,6 +144,40 @@ class Bridge(private val a: MainActivity) {
         return openLiveTv("")
     }
 
+    // ---------------------------------------------------------------- cast from a phone
+
+    /**
+     * What the "Cast to TV" page shows: the TV's name (the one phones list), whether Chromecast
+     * built-in is there (Google TV / Android TV), and screen-mirroring apps found on the TV
+     * (Miracast, EShare, AirPin … on AOSP boards), e.g. {"name":"Room 101 TV","googleCast":true,"apps":[]}.
+     */
+    @JavascriptInterface
+    fun getCastInfo(): String {
+        val pm = a.packageManager
+        val name = (try { Settings.Global.getString(a.contentResolver, "device_name") } catch (e: Exception) { null })
+            ?.takeIf { it.isNotBlank() } ?: Build.MODEL
+        val googleCast = Launcher.installed(a, "com.google.android.apps.mediashell")
+        val words = listOf("cast", "mirror", "miracast", "eshare", "airplay", "airpin", "dlna", "screen share", "screenshare",
+            "multiscreen", "multi screen", "smart view", "wfd", "bijie", "cetus", "lebo", "ewecast")
+        val skip = listOf("podcast", "broadcast", "youtube")
+        val seen = HashSet<String>()
+        val apps = JSONArray()
+        for (cat in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
+            val found = try { pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(cat), 0) } catch (e: Exception) { emptyList() }
+            for (ri in found) {
+                val pkg = ri.activityInfo.packageName
+                if (pkg == a.packageName || !seen.add(pkg)) continue
+                val label = ri.loadLabel(pm).toString()
+                val hay = "$pkg $label".lowercase()
+                if (words.any { hay.contains(it) } && skip.none { hay.contains(it) }) apps.put(JSONObject().put("pkg", pkg).put("label", label))
+            }
+        }
+        return JSONObject().put("name", name).put("googleCast", googleCast).put("apps", apps).toString()
+    }
+
+    @JavascriptInterface
+    fun openCastApp(pkg: String): Boolean = Launcher.installed(a, pkg) && (launchApp(pkg) || launchMainActivity(pkg))
+
     /** Tuner apps often have no launcher entry: start the package's MAIN activity directly. */
     private fun launchMainActivity(pkg: String): Boolean {
         val pm = a.packageManager
