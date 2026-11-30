@@ -396,3 +396,27 @@ test('each app has its own APK slot; the update command carries both', async () 
   const r = await call('POST', '/api/tv/command', { rooms: ['101'], command: 'update' });
   assert.equal(r.status, 200);
 });
+
+test('signage and showroom accounts: type on the TV state, media upload, hotel-only pages blocked by nothing', async () => {
+  const made = await call('POST', '/api/hotels', { name: 'Cafe Screens', kind: 'signage', rooms: '1-3' });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.hotel.kind, 'signage');
+  assert.equal((await call('POST', '/api/hotels', { name: 'x', kind: 'nope' })).status, 400);
+  const st = await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`);
+  assert.equal(st.body.kind, 'signage');
+  assert.equal(st.body.menu.length, 0, 'no sample room-service menu for signage');
+  await call('POST', `/api/hotels/${made.body.hotel.id}/enter`);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(300, 7)]);
+  const up = await fetch(base + '/api/upload-media', { method: 'POST', headers: { cookie, 'Content-Type': 'video/mp4' }, body: png });
+  const body = await up.json();
+  assert.equal(up.status, 200);
+  assert.equal(body.type, 'video');
+  assert.equal((await fetch(base + body.url)).status, 200);
+  const bad = await fetch(base + '/api/upload-media', { method: 'POST', headers: { cookie, 'Content-Type': 'application/zip' }, body: png });
+  assert.equal(bad.status, 400);
+  await call('PUT', '/api/content', { content: { signage: { playlists: [{ id: 'p1', name: 'a', items: [{ type: 'video', url: body.url }] }], defaultPlaylist: 'p1' } } });
+  const st2 = await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`);
+  assert.equal(st2.body.content.signage.playlists[0].items[0].url, body.url);
+  assert.equal((await call('PUT', `/api/hotels/${made.body.hotel.id}`, { kind: 'showroom' })).status, 200);
+  assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
+});

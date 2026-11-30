@@ -172,6 +172,8 @@ function addColumns(db) {
   if (!h.includes('fee')) db.exec('ALTER TABLE hotels ADD COLUMN fee INTEGER NOT NULL DEFAULT 0');
   if (!h.includes('plan')) db.exec("ALTER TABLE hotels ADD COLUMN plan TEXT NOT NULL DEFAULT ''");
   if (!h.includes('paid_until')) db.exec('ALTER TABLE hotels ADD COLUMN paid_until INTEGER');
+  // What the account's screens are: hotel rooms, digital signage, or a showroom's demo TVs.
+  if (!h.includes('kind')) db.exec("ALTER TABLE hotels ADD COLUMN kind TEXT NOT NULL DEFAULT 'hotel'");
   if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
 }
 
@@ -310,19 +312,24 @@ export function parseRooms(spec) {
 const range = (a, b) => (b >= a && b - a < 1000 ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : []);
 
 /** New hotel with its own content, TV settings, rooms and a sample menu. Returns the hotel row. */
-export function createHotel(db, { name, rooms = '101-106, 201-206', note = '', fee = 0, plan = '', paidUntil = null, code: fixedCode = null }) {
+export const KINDS = ['hotel', 'signage', 'showroom'];
+
+export function createHotel(db, { name, rooms = '101-106, 201-206', note = '', fee = 0, plan = '', paidUntil = null, code: fixedCode = null, kind = 'hotel' }) {
   const now = Date.now();
   const code = fixedCode && !db.prepare('SELECT 1 FROM hotels WHERE code = ?').get(fixedCode) ? fixedCode : newHotelCode(db);
-  const id = Number(db.prepare('INSERT INTO hotels (name, code, note, fee, plan, paid_until, created_at) VALUES (?,?,?,?,?,?,?)')
-    .run(name, code, note, fee, plan, paidUntil, now).lastInsertRowid);
+  const k = KINDS.includes(kind) ? kind : 'hotel';
+  const id = Number(db.prepare('INSERT INTO hotels (name, code, note, fee, plan, paid_until, kind, created_at) VALUES (?,?,?,?,?,?,?,?)')
+    .run(name, code, note, fee, plan, paidUntil, k, now).lastInsertRowid);
   setKv(db, `content:${id}`, { ...DEFAULT_CONTENT, hotelName: { bn: name, en: name } });
   const { pin, ...tv } = DEFAULT_TV_SETTINGS;
   const salt = sha256(crypto.randomBytes(16).toString('hex')).slice(0, 16);
   setKv(db, `tv:${id}`, { ...tv, pinSalt: salt, pinHash: sha256(salt + pin), pinIsDefault: true });
   const insRoom = db.prepare('INSERT OR IGNORE INTO rooms (hotel_id, number, floor) VALUES (?,?,?)');
   for (const r of parseRooms(rooms)) insRoom.run(id, r.number, r.floor);
-  const insMenu = db.prepare('INSERT INTO menu_items (hotel_id, category, name_bn, name_en, price, sort) VALUES (?,?,?,?,?,?)');
-  SAMPLE_MENU.forEach((m, i) => insMenu.run(id, ...m, i));
+  if (k === 'hotel') {
+    const insMenu = db.prepare('INSERT INTO menu_items (hotel_id, category, name_bn, name_en, price, sort) VALUES (?,?,?,?,?,?)');
+    SAMPLE_MENU.forEach((m, i) => insMenu.run(id, ...m, i));
+  }
   return db.prepare('SELECT * FROM hotels WHERE id = ?').get(id);
 }
 

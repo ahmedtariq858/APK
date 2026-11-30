@@ -293,3 +293,39 @@ body { background: transparent; }
 .g-facts span { margin-right: 2.2vw; }
 .g-hero-text { margin-right: 3vw; }
 @supports (gap: 1px) and (display: grid) { .g-cards .g-card, .g-facts span, .g-hero-text { margin: 0; } }
+
+/* ================= signage & showroom players ================= */
+#home.pl-home { position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 0; display: block; background: #000; }
+#pl-stage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #000; }
+.pl-media { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; animation: fadein 0.8s ease; background: #000; }
+.pl-empty { position: absolute; top: 50%; left: 10%; right: 10%; transform: translateY(-50%); text-align: center; color: var(--muted); font-size: 1.5rem; line-height: 1.6; }
+#pl-cap { position: absolute; left: 4vw; bottom: 9vh; z-index: 3; }
+#pl-cap span { background: rgba(0, 0, 0, 0.6); padding: 1vh 1.6vw; border-radius: 1vh; font-size: 1.6rem; font-weight: 600; }
+#pl-over { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none; }
+#pl-over .btn { pointer-events: auto; }
+.pl-clock { position: absolute; top: 3vh; right: 2.5vw; background: rgba(0, 0, 0, 0.55); border-radius: 99px; padding: 0.8vh 1.6vw; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.pl-clock .wx { color: var(--gold); margin-right: 1vw; }
+
+/* showroom: price panel on the right, hint at the bottom */
+.sr-panel {
+  position: absolute; top: 6vh; right: 3vw; width: 27vw; padding: 3vh 1.8vw; border-radius: 2vh;
+  background: rgba(10, 12, 16, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.5);
+}
+.sr-store { color: var(--muted); font-size: 0.95rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.sr-model { font-size: 2.1rem; font-weight: 800; line-height: 1.15; margin-top: 0.8vh; }
+.sr-size { color: var(--gold); font-size: 1.2rem; font-weight: 600; margin-top: 0.4vh; }
+.sr-feats { margin-top: 1.8vh; }
+.sr-feats span { display: inline-block; background: rgba(255, 255, 255, 0.1); border-radius: 99px; padding: 0.4vh 0.9vw; margin: 0 0.5vw 0.8vh 0; font-size: 0.95rem; }
+.sr-prices { margin-top: 2vh; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 1.6vh; }
+.sr-old { color: var(--muted); text-decoration: line-through; font-size: 1.2rem; }
+.sr-price { font-size: 2.8rem; font-weight: 800; color: #fff; line-height: 1.1; }
+.sr-pct { display: inline-block; margin-top: 0.8vh; background: #e31b23; color: #fff; border-radius: 99px; padding: 0.3vh 1vw; font-weight: 700; }
+.sr-emi { margin-top: 1.4vh; color: #d7dbe2; font-size: 1.1rem; }
+.sr-offer { margin-top: 1.4vh; background: var(--gold); color: #1b1307; border-radius: 1vh; padding: 1vh 1vw; font-weight: 700; }
+.brand-rangs .sr-offer { background: #e31b23; color: #fff; }
+.sr-hint { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); background: rgba(0, 0, 0, 0.6); border-radius: 99px; padding: 1vh 2vw; font-size: 1.15rem; white-space: nowrap; animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+.sr-ticker { position: absolute; left: 0; right: 0; bottom: 10vh; overflow: hidden; white-space: nowrap; background: rgba(227, 27, 35, 0.85); padding: 1vh 0; font-size: 1.3rem; font-weight: 600; }
+.sr-ticker span { display: inline-block; padding-left: 100%; animation: marquee 25s linear infinite; }
+.sr-menu { position: absolute; left: 50%; bottom: 20vh; transform: translateX(-50%); display: flex; background: rgba(10, 12, 16, 0.92); border-radius: 2vh; padding: 2vh 1.6vw; border: 1px solid rgba(255, 255, 255, 0.15); }
+.sr-menu .btn { margin: 0 0.6vw; font-size: 1.2rem; padding: 1.4vh 1.6vw; }

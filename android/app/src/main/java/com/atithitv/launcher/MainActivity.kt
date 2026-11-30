@@ -211,6 +211,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        KeepAliveService.foreground = true
+        KeepAliveService.touch()
         hideSystemUi()
         if (::web.isInitialized) {
             web.onResume()
@@ -220,6 +222,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        KeepAliveService.foreground = false
+        KeepAliveService.touch()
         if (::web.isInitialized) web.onPause()
         super.onPause()
     }
@@ -231,6 +235,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        KeepAliveService.touch()
         if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
             // The guest can never back out of the launcher; the page closes its own screens.
             if (event.action == KeyEvent.ACTION_UP && ::web.isInitialized) js("window.HotelTV && HotelTV.back()")

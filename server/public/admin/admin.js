@@ -135,29 +135,35 @@
     if (isSuper() && !hotel) return false; // super admin must enter a hotel first
     return perms.includes('*') || perms.includes(p);
   };
+  const KIND_NAMES = { hotel: '🏨 হোটেল', signage: '📺 ডিজিটাল সাইনেজ', showroom: '🛒 শোরুম ডেমো' };
+  const kind = () => (hotel && hotel.kind) || 'hotel';
+  const isHotel = () => kind() === 'hotel';
   const PAGES = [
-    { id: 'hotels', label: '🏨 সব হোটেল', perm: 'hotels', render: pageHotels },
+    { id: 'hotels', label: '🏨 সব গ্রাহক', perm: 'hotels', render: pageHotels },
     { id: 'dashboard', label: 'ড্যাশবোর্ড', perm: 'dashboard', render: pageDashboard },
-    { id: 'checkin', label: 'চেক-ইন', perm: 'checkin', render: pageCheckin },
-    { id: 'checkout', label: 'চেক-আউট', perm: 'checkin', render: pageCheckout },
-    { id: 'orders', label: 'অর্ডার', perm: 'orders.view', render: pageOrders, count: () => activeOrderCount },
+    { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
+    { id: 'showroom', label: '🛒 শোরুম ডেমো', perm: 'content', render: pageShowroom, kinds: ['showroom'] },
+    { id: 'checkin', label: 'চেক-ইন', perm: 'checkin', render: pageCheckin, kinds: ['hotel'] },
+    { id: 'checkout', label: 'চেক-আউট', perm: 'checkin', render: pageCheckout, kinds: ['hotel'] },
+    { id: 'orders', label: 'অর্ডার', perm: 'orders.view', render: pageOrders, count: () => activeOrderCount, kinds: ['hotel'] },
     { id: 'notices', label: 'বার্তা ও নোটিশ', perm: 'notices', render: pageNotices },
-    { id: 'menu', label: 'রুম সার্ভিস মেনু', perm: 'menu', render: pageMenu },
+    { id: 'menu', label: 'রুম সার্ভিস মেনু', perm: 'menu', render: pageMenu, kinds: ['hotel'] },
     { id: 'content', label: 'কনটেন্ট', perm: 'content', render: pageContent },
     { id: 'tv', label: 'টিভি নিয়ন্ত্রণ', perm: 'tv', render: pageTv },
-    { id: 'reports', label: 'রিপোর্ট ও ইনভয়েস', perm: 'reports', render: pageReports },
+    { id: 'reports', label: 'রিপোর্ট ও ইনভয়েস', perm: 'reports', render: pageReports, kinds: ['hotel'] },
     { id: 'users', label: 'ইউজার ও লগ', perm: 'users', render: pageUsers }
   ];
+  const pageOk = (p) => can(p.perm) && (!p.kinds || !hotel || p.kinds.includes(kind()));
 
   function renderNav() {
-    $('#nav').innerHTML = PAGES.filter((p) => can(p.perm)).map((p) => {
+    $('#nav').innerHTML = PAGES.filter(pageOk).map((p) => {
       const c = p.count ? p.count() : 0;
       return `<a href="#${p.id}" class="${p.id === current ? 'on' : ''}">${esc(p.label)}${c ? `<span class="count">${c}</span>` : ''}</a>`;
     }).join('');
   }
 
   async function go(id) {
-    const page = PAGES.find((p) => p.id === id && can(p.perm)) || PAGES.find((p) => can(p.perm));
+    const page = PAGES.find((p) => p.id === id && pageOk(p)) || PAGES.find(pageOk);
     current = page.id;
     renderNav();
     $('#nav').classList.remove('open');
@@ -270,9 +276,9 @@
         <div class="stat"><div class="v" style="color:${due ? 'var(--bad)' : 'inherit'}">${due}</div><div class="k">বকেয়া / মেয়াদ শেষের পথে</div></div>
       </div>
       <div class="card table-wrap"><table>
-        <tr><th>হোটেল</th><th>টিভি কোড</th><th>ম্যানেজার</th><th class="num">রুম</th><th class="num">টিভি (অন/মোট)</th><th class="num">অতিথি</th><th>প্যাকেজ</th><th>মেয়াদ</th><th>অবস্থা</th><th></th></tr>
+        <tr><th>গ্রাহক</th><th>টিভি কোড</th><th>ম্যানেজার</th><th class="num">রুম</th><th class="num">টিভি (অন/মোট)</th><th class="num">অতিথি</th><th>প্যাকেজ</th><th>মেয়াদ</th><th>অবস্থা</th><th></th></tr>
         ${hotels.map((h) => `<tr>
-          <td><b>${esc(h.name)}</b>${h.id === current ? ' <span class="pill p-info">এখন খোলা</span>' : ''}<div class="muted" style="font-size:12px">${esc(h.note || '')}</div></td>
+          <td><b>${esc(h.name)}</b>${h.id === current ? ' <span class="pill p-info">এখন খোলা</span>' : ''}<div style="font-size:12px">${KIND_NAMES[h.kind || 'hotel']}</div><div class="muted" style="font-size:12px">${esc(h.note || '')}</div></td>
           <td><code style="font-size:16px;letter-spacing:.08em">${esc(h.code)}</code></td>
           <td>${h.managers.map(esc).join(', ') || '<span class="muted">—</span>'}</td>
           <td class="num">${h.rooms}</td><td class="num">${h.tvsOnline}/${h.tvs}</td><td class="num">${h.guests}</td>
@@ -284,10 +290,11 @@
             <button class="btn sm" data-hist="${h.id}">হিসাব</button>
             <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}
       </table></div>
-      <form class="card" id="hf"><h3>নতুন হোটেল খুলুন</h3>
+      <form class="card" id="hf"><h3>নতুন গ্রাহক খুলুন</h3>
         <div class="grid2">
-          <label>হোটেলের নাম<input name="name" required maxlength="80" placeholder="যেমন: হোটেল সী ভিউ, কক্সবাজার"></label>
-          <label>রুম নম্বর (রেঞ্জ, কমা দিয়ে)<input name="rooms" value="101-110, 201-210" placeholder="101-110, 201-210, 301"></label>
+          <label>ধরন<select name="kind" id="hf-kind"><option value="hotel">${KIND_NAMES.hotel} — রুমের টিভি</option><option value="signage">${KIND_NAMES.signage} — দোকান/রেস্টুরেন্টের স্ক্রিন</option><option value="showroom">${KIND_NAMES.showroom} — শোরুমের ডেমো টিভি</option></select></label>
+          <label>নাম<input name="name" required maxlength="80" placeholder="যেমন: হোটেল সী ভিউ / ক্যাফে ঢাকা / Rangs শোরুম, গুলশান"></label>
+          <label id="hf-rooms-l">রুম নম্বর (রেঞ্জ, কমা দিয়ে)<input name="rooms" value="101-110, 201-210" placeholder="101-110, 201-210, 301"></label>
           <label>মালিক/ম্যানেজারের ইউজারনেম<input name="managerUsername" required pattern="[a-zA-Z0-9_.\-]{3,30}" placeholder="যেমন: seaview"></label>
           <label>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)<input name="managerPassword" required minlength="6"></label>
           <label>মালিকের নাম<input name="managerName" placeholder="ঐচ্ছিক"></label>
@@ -328,6 +335,11 @@
         </details>`;
       $('#bk-dl', el).onclick = () => toast('ব্যাকআপ তৈরি হচ্ছে — কয়েক সেকেন্ডে ডাউনলোড শুরু হবে', 5000);
     }).catch((e) => { $('#bk', el).innerHTML = `<h3>ব্যাকআপ</h3><div class="alert">${esc(e.message)}</div>`; });
+    $('#hf-kind', el).onchange = (e) => {
+      const k = e.target.value;
+      $('#hf-rooms-l', el).firstChild.textContent = k === 'hotel' ? 'রুম নম্বর (রেঞ্জ, কমা দিয়ে)' : 'স্ক্রিন নম্বর (যেমন 1-6)';
+      $('[name=rooms]', el).value = k === 'hotel' ? '101-110, 201-210' : k === 'signage' ? '1-4' : '1-10';
+    };
     $('#pf', el).onsubmit = guard(async (e) => {
       e.preventDefault();
       await api('/platform', { method: 'PUT', body: Object.fromEntries(new FormData(e.target).entries()) });
@@ -384,6 +396,7 @@
         const v = await dialog(`হোটেল: ${h.name}`, `
           <label>নাম<input name="name" value="${esc(h.name)}" required></label>
           <label>নোট<input name="note" value="${esc(h.note || '')}"></label>
+          <label>ধরন<select name="kind">${Object.keys(KIND_NAMES).map((k) => `<option value="${k}" ${(h.kind || 'hotel') === k ? 'selected' : ''}>${KIND_NAMES[k]}</option>`).join('')}</select></label>
           <div class="grid2"><label>প্যাকেজের নাম<input name="plan" value="${esc(h.license.plan || '')}" maxlength="40"></label>
           <label>মাসিক ফি (৳)<input name="fee" type="number" min="0" value="${esc(h.license.fee || 0)}"></label></div>
           <label>মেয়াদ শেষের তারিখ (খালি = সীমাহীন; পেমেন্ট নিলে নিজে বাড়ে)<input name="paidUntil" type="date" value="${dayInput(h.license.paidUntil)}"></label>
@@ -391,7 +404,7 @@
           <label><span><input type="checkbox" name="newCode" style="width:auto"> নতুন টিভি কোড বানান (পুরোনো কোডের টিভিগুলো আবার সেট করতে হবে)</span></label>
           <p class="muted">মালিকের পাসওয়ার্ড বদলাতে: “ঢুকুন” → ইউজার ও লগ।</p>`);
         if (!v) return;
-        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode, plan: v.plan, fee: Number(v.fee) || 0, paidUntil: v.paidUntil || '' } });
+        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode, kind: v.kind, plan: v.plan, fee: Number(v.fee) || 0, paidUntil: v.paidUntil || '' } });
         toast('✔ সেভ হয়েছে');
         go('hotels');
       });
@@ -405,21 +418,22 @@
     const occupied = d.rooms.filter((r) => r.guestName).length;
     const orders = d.rooms.reduce((s, r) => s + r.activeOrders, 0);
     const floors = [...new Set(d.rooms.map((r) => r.floor))];
+    const H = isHotel();
     el.innerHTML = `
-      <h2>ড্যাশবোর্ড</h2>
+      <h2>ড্যাশবোর্ড ${H ? '' : `<span class="pill p-info">${KIND_NAMES[kind()]}</span>`}</h2>
       ${warnings.defaultPin && can('tv') ? '<div class="warnbox">⚠ টিভি-অ্যাডমিন পিন এখনো ১২৩৪। <a href="#tv">টিভি নিয়ন্ত্রণ</a> থেকে বদলান।</div>' : ''}
       ${d.alerts.length ? `<div class="alert"><b>সতর্কবার্তা:</b> ${d.alerts.slice(0, 4).map((a) => `${a.room ? 'রুম ' + esc(a.room) + ' — ' : ''}${esc(a.message)} (${ago(a.at)})`).join(' · ')}
         <button class="btn sm" id="seen">দেখা হয়েছে</button></div>` : ''}
       <div class="stats">
         <div class="stat"><div class="v">${online}</div><div class="k">টিভি অনলাইন</div></div>
         <div class="stat"><div class="v" style="color:var(--bad)">${offline}</div><div class="k">টিভি অফলাইন</div></div>
-        <div class="stat"><div class="v">${occupied}/${d.rooms.length}</div><div class="k">রুমে অতিথি</div></div>
-        <div class="stat"><div class="v">${orders}</div><div class="k">চলমান অর্ডার</div></div>
+        ${H ? `<div class="stat"><div class="v">${occupied}/${d.rooms.length}</div><div class="k">রুমে অতিথি</div></div>
+        <div class="stat"><div class="v">${orders}</div><div class="k">চলমান অর্ডার</div></div>` : `<div class="stat"><div class="v">${d.rooms.length}</div><div class="k">মোট স্ক্রিন</div></div>`}
       </div>
-      ${floors.map((f) => `<div class="floor-title">ফ্লোর ${esc(f || '—')}</div><div class="rooms">
+      ${floors.map((f) => `<div class="floor-title">${H ? 'ফ্লোর' : 'গ্রুপ'} ${esc(f || '—')}</div><div class="rooms">
         ${d.rooms.filter((r) => r.floor === f).map((r) => `<div class="room ${r.tv}" data-room="${esc(r.number)}">
           <div class="n">${esc(r.number)} ${r.activeOrders ? `<span class="pill p-warn">${r.activeOrders} অর্ডার</span>` : ''}</div>
-          <div class="g">${r.guestName ? esc(r.guestName) : '<span class="muted">খালি</span>'}</div>
+          <div class="g">${!H ? '<span class="muted">স্ক্রিন</span>' : r.guestName ? esc(r.guestName) : '<span class="muted">খালি</span>'}</div>
           <div class="s">${r.tv === 'online' ? '● অনলাইন' : r.tv === 'offline' ? '● অফলাইন · ' + ago(r.lastSeen) : 'টিভি যুক্ত হয়নি'}</div>
         </div>`).join('')}</div>`).join('')}
       ${d.unassignedDevices.length ? `<div class="card" style="margin-top:16px"><h3>যে টিভির রুম নম্বর তালিকায় নেই</h3>
@@ -430,7 +444,7 @@
     $$('.room', el).forEach((c) => {
       c.onclick = () => {
         const r = d.rooms.find((x) => x.number === c.dataset.room);
-        if (!can('checkin')) return;
+        if (!H || !can('checkin')) return;
         sessionStorage.setItem('room', r.number);
         location.hash = r.guestName ? 'checkout' : 'checkin';
       };
@@ -657,6 +671,7 @@
       </div></div>`;
     const wx = c.weather || {};
     el.innerHTML = `<h2>কনটেন্ট</h2>
+      ${isHotel() ? '' : '<style>#svc,#near,#promos,#features,#livetv-card{display:none}</style>'}
       <form id="cf">
         <div class="card"><h3>হোটেল</h3><div class="grid2">
           <label>হোটেলের নাম (বাংলা)<input name="hotelName_bn" value="${esc(c.hotelName?.bn)}"></label>
@@ -691,13 +706,13 @@
           </div>
           <label><span><input type="checkbox" name="pc_home" style="width:auto" ${pc.home !== false ? 'checked' : ''}> হোম স্ক্রিনেও স্লাইড দেখান</span></label>
         </div>
-        <div class="card"><h3>টিভির ফিচার</h3>
+        <div class="card" id="features"><h3>টিভির ফিচার</h3>
           <label><span><input type="checkbox" name="f_qrwifi" style="width:auto" ${qr.wifi !== false ? 'checked' : ''}> Wi-Fi QR কোড — অতিথি স্ক্যান করলেই ফোন Wi-Fi-তে যুক্ত হবে</span></label>
           <label><span><input type="checkbox" name="f_qrmenu" style="width:auto" ${qr.menu !== false ? 'checked' : ''}> মেনু QR কোড — অতিথি নিজের ফোন থেকে মেনু দেখে অর্ডার দিতে ও বিল দেখতে পারবেন (চেক-ইন থাকলে)</span></label>
           <label><span><input type="checkbox" name="f_bill" style="width:auto" ${c.showBill !== false ? 'checked' : ''}> “আমার বিল” — টিভিতে চলতি বিল (রুম ভাড়া + রুম সার্ভিস)</span></label>
           <label><span><input type="checkbox" name="f_cast" style="width:auto" ${c.cast !== false ? 'checked' : ''}> “ফোন থেকে টিভিতে” — ফোনের ভিডিও টিভিতে দেখানোর নির্দেশনা</span></label>
         </div>
-        <div class="card"><h3>লাইভ টিভি</h3><div class="grid2">
+        <div class="card" id="livetv-card"><h3>লাইভ টিভি</h3><div class="grid2">
           <label>উৎস<select name="lt_mode"><option value="tuner" ${lt.mode === 'tuner' || !lt.mode ? 'selected' : ''}>ইনপুট বাছাই পাতা (HDMI বক্স, টিভি চ্যানেল, AV)</option><option value="direct" ${lt.mode === 'direct' ? 'selected' : ''}>সরাসরি টিভির টিউনার খুলুন</option><option value="iptv" ${lt.mode === 'iptv' ? 'selected' : ''}>হোটেলের IPTV</option></select></label>
           <label>টিউনার অ্যাপের প্যাকেজ (খালি = নিজে খুঁজে নেবে)<input name="lt_package" value="${esc(lt.package)}" placeholder="com.mediatek.wwtv.tvcenter"></label>
         </div>
@@ -785,6 +800,169 @@
         go('content');
       });
     });
+  }
+
+  // ---------------------------------------------------------------- media lists (signage / showroom)
+  async function uploadMedia(file) {
+    if (file.size > 200 * 1048576) throw new Error(`${file.name}: ২০০ MB-এর বেশি`);
+    const r = await fetch('/api/upload-media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${file.name}: ${d.error || r.status}`);
+    return d;
+  }
+  const mediaRow = (it) => `<div class="media-row" data-url="${esc(it.url)}" data-type="${esc(it.type)}">
+      <div class="media-thumb">${it.type === 'video' ? `<video src="${esc(it.url)}#t=1" muted preload="metadata"></video>` : `<img src="${esc(it.url)}" alt="">`}</div>
+      <div class="media-info"><b>${it.type === 'video' ? '🎬 ভিডিও' : '🖼 ছবি'}</b>
+        ${it.type === 'video' ? '<span class="muted">শেষ হলে পরেরটা চলবে</span>' : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
+        <input name="title" value="${esc(it.title || '')}" placeholder="ছবির ওপর লেখা (ঐচ্ছিক)"></div>
+      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
+  /** A list of pictures/videos with upload, reorder and remove. */
+  function mediaEditor(box, items) {
+    box.innerHTML = `<div class="media-list">${(items || []).map(mediaRow).join('')}</div>
+      <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden></label>
+      <span class="muted">MP4 ভিডিও (২০০ MB পর্যন্ত) বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
+    const list = $('.media-list', box);
+    box.addEventListener('click', (e) => {
+      const row = e.target.closest('.media-row');
+      if (e.target.matches('[data-mrm]')) row.remove();
+      else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+    });
+    $('input[type=file]', box).onchange = guard(async (e) => {
+      const files = [...e.target.files];
+      e.target.value = '';
+      for (const [i, f] of files.entries()) {
+        toast(`আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`, 600000);
+        const d = await uploadMedia(f);
+        list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: 10 }));
+      }
+      toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
+    });
+    return () => $$('.media-row', list).map((row) => {
+      const it = { type: row.dataset.type, url: row.dataset.url, title: $('[name=title]', row).value.trim() };
+      if (it.type === 'image') it.duration = Math.max(3, Number($('[name=duration]', row).value) || 10);
+      return it;
+    });
+  }
+  /** Screens of a signage / showroom account (rooms underneath), with group and TV status. */
+  async function screensCard(box, groupLabel) {
+    const d = await api('/dashboard');
+    box.innerHTML = `<h3>স্ক্রিন</h3>
+      <div class="table-wrap"><table><tr><th>স্ক্রিন নম্বর</th><th>${groupLabel}</th><th>টিভি</th><th></th></tr>
+      ${d.rooms.map((r) => `<tr><td><b>${esc(r.number)}</b></td><td>${esc(r.floor || '—')}</td>
+        <td>${r.tv === 'online' ? '<span class="pill p-ok">অনলাইন</span>' : r.tv === 'offline' ? `<span class="pill p-bad">অফলাইন · ${ago(r.lastSeen)}</span>` : '<span class="muted">যুক্ত হয়নি</span>'}</td>
+        <td><button type="button" class="btn sm" data-sedit="${esc(r.number)}" data-sg="${esc(r.floor || '')}">বদলান</button> <button type="button" class="btn sm danger" data-sdel="${esc(r.number)}">✕</button></td></tr>`).join('')}</table></div>
+      <div class="row" style="margin-top:10px"><label>নতুন স্ক্রিন নম্বর<input id="sn" placeholder="যেমন 7"></label><label>${groupLabel}<input id="sgp" placeholder="যেমন গুলশান / কাউন্টার"></label><button type="button" class="btn" id="sadd">যোগ</button></div>
+      <p class="muted">টিভি বসানোর সময় টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) এই অ্যাকাউন্টের টিভি কোড আর স্ক্রিন নম্বর দিন।</p>`;
+    const save = async (number, floor) => { await api('/rooms', { method: 'POST', body: { number, floor } }); screensCard(box, groupLabel); };
+    $('#sadd', box).onclick = guard(async () => save($('#sn', box).value.trim(), $('#sgp', box).value.trim()));
+    $$('[data-sedit]', box).forEach((b) => { b.onclick = guard(async () => {
+      const g = prompt(`স্ক্রিন ${b.dataset.sedit}-এর ${groupLabel}:`, b.dataset.sg);
+      if (g !== null) await save(b.dataset.sedit, g.trim());
+    }); });
+    $$('[data-sdel]', box).forEach((b) => { b.onclick = guard(async () => {
+      if (!(await confirmBox(`স্ক্রিন ${b.dataset.sdel} মুছবেন?`, 'মুছুন'))) return;
+      await api('/rooms/' + encodeURIComponent(b.dataset.sdel), { method: 'DELETE' });
+      screensCard(box, groupLabel);
+    }); });
+  }
+
+  const DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+  async function pageSignage(el) {
+    const { content: c } = await api('/content');
+    const sg = Object.assign({ playlists: [], rules: [], defaultPlaylist: '', clock: true, sound: false, fit: 'cover' }, c.signage || {});
+    if (!sg.playlists.length) sg.playlists.push({ id: 'p1', name: 'সারাদিন', items: [] });
+    el.innerHTML = `<h2>ডিজিটাল সাইনেজ</h2>
+      <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
+      <div id="pls"></div>
+      <button type="button" class="btn" id="pl-add">+ নতুন প্লেলিস্ট</button>
+      <div class="card" style="margin-top:14px"><h3>সময়সূচি</h3><div id="rules"></div><button type="button" class="btn sm" id="rule-add">+ নিয়ম যোগ</button>
+        <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
+      <div class="card"><h3>সেটিংস</h3>
+        <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> কোণে ঘড়ি আর তাপমাত্রা দেখান</span></label>
+        <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
+        <label>ছবি বসানো<select id="sg-fit"><option value="cover" ${sg.fit !== 'contain' ? 'selected' : ''}>পুরো স্ক্রিন ভরাট (কিনারা কাটতে পারে)</option><option value="contain" ${sg.fit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান (পাশে কালো জায়গা থাকতে পারে)</option></select></label></div>
+      <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
+      <div class="card" id="screens"></div>`;
+    const getters = {};
+    const plBox = $('#pls', el);
+    const addPlaylist = (pl) => {
+      const card = document.createElement('div');
+      card.className = 'card pl-card';
+      card.dataset.id = pl.id;
+      card.innerHTML = `<div class="row"><label>প্লেলিস্টের নাম<input class="pl-name" value="${esc(pl.name || '')}"></label>
+        <label class="shrink"><span><input type="radio" name="sg-default" value="${esc(pl.id)}" style="width:auto" ${sg.defaultPlaylist === pl.id || (!sg.defaultPlaylist && pl === sg.playlists[0]) ? 'checked' : ''}> মূল প্লেলিস্ট</span></label>
+        <button type="button" class="btn sm danger" data-pldel>প্লেলিস্ট মুছুন</button></div><div class="pl-media"></div>`;
+      plBox.appendChild(card);
+      getters[pl.id] = mediaEditor($('.pl-media', card), pl.items);
+      $('[data-pldel]', card).onclick = () => { if (confirm('প্লেলিস্টটি মুছবেন?')) { card.remove(); delete getters[pl.id]; refreshRuleOptions(); } };
+      $('.pl-name', card).oninput = refreshRuleOptions;
+    };
+    sg.playlists.forEach(addPlaylist);
+    const plOptions = (sel) => $$('.pl-card', el).map((cd) => `<option value="${esc(cd.dataset.id)}" ${cd.dataset.id === sel ? 'selected' : ''}>${esc($('.pl-name', cd).value || 'নামহীন')}</option>`).join('');
+    const ruleRow = (r = {}) => `<div class="rule-row">
+      <select name="r_pl">${plOptions(r.playlist)}</select>
+      <input name="r_target" value="${esc(r.target || '')}" placeholder="কোন স্ক্রিনে (খালি = সব)">
+      <span class="days">${DAYS.map((d, i) => `<label><input type="checkbox" value="${i}" ${(r.days || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</span>
+      <input name="r_from" type="time" value="${esc(r.from || '')}"> – <input name="r_to" type="time" value="${esc(r.to || '')}">
+      <button type="button" class="btn sm danger" data-rrm>✕</button></div>`;
+    const rulesBox = $('#rules', el);
+    rulesBox.innerHTML = sg.rules.map(ruleRow).join('');
+    function refreshRuleOptions() { $$('.rule-row [name=r_pl]', el).forEach((s2) => { const v = s2.value; s2.innerHTML = plOptions(v); }); }
+    rulesBox.addEventListener('click', (e) => { if (e.target.matches('[data-rrm]')) e.target.closest('.rule-row').remove(); });
+    $('#rule-add', el).onclick = () => rulesBox.insertAdjacentHTML('beforeend', ruleRow());
+    $('#pl-add', el).onclick = () => { addPlaylist({ id: 'p' + Date.now().toString(36), name: 'নতুন প্লেলিস্ট', items: [] }); refreshRuleOptions(); };
+    $('#sg-save', el).onclick = guard(async () => {
+      const playlists = $$('.pl-card', el).map((cd) => ({ id: cd.dataset.id, name: $('.pl-name', cd).value.trim() || 'নামহীন', items: getters[cd.dataset.id]() }));
+      const rules = $$('.rule-row', el).map((row) => ({
+        playlist: $('[name=r_pl]', row).value, target: $('[name=r_target]', row).value.trim(),
+        days: $$('.days input:checked', row).map((x) => Number(x.value)), from: $('[name=r_from]', row).value, to: $('[name=r_to]', row).value
+      })).filter((x) => x.playlist);
+      for (const x of rules) if (!!x.from !== !!x.to) throw new Error('সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)');
+      const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
+      await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
+        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, fit: $('#sg-fit', el).value } } } });
+      toast('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে');
+    });
+    screensCard($('#screens', el), 'গ্রুপ / শাখা');
+  }
+
+  async function pageShowroom(el) {
+    const [{ content: c }, { rooms }] = await Promise.all([api('/content'), api('/rooms')]);
+    const sr = Object.assign({ playlist: [], idleMinutes: 3, sound: true, fit: 'cover', ticker: '', screens: {} }, c.showroom || {});
+    el.innerHTML = `<h2>শোরুম ডেমো</h2>
+      <p class="muted">শোরুমের টিভিতে ডেমো ভিডিও চলবে, পাশে মডেল, দাম আর অফার দেখাবে। ক্রেতা রিমোট চাপলে টিভির নিজের ফিচার (হোম, YouTube, লাইভ টিভি) ঘুরে দেখতে পারবেন; কিছুক্ষণ কেউ না চাপলে টিভি নিজে ডেমোতে ফিরে আসবে।</p>
+      <div class="card"><h3>ডেমো ভিডিও ও ছবি</h3><div id="sr-media"></div></div>
+      <div class="card"><h3>সেটিংস</h3><div class="grid2">
+        <label>কত মিনিট রিমোট না চাপলে ডেমোতে ফিরবে<input type="number" id="sr-idle" min="1" max="60" value="${esc(sr.idleMinutes)}"></label>
+        <label>চলমান অফারের লেখা (খালি = বন্ধ)<input id="sr-ticker" value="${esc(sr.ticker || '')}" placeholder="যেমন: ঈদ অফার — সব স্মার্ট টিভিতে ১৫% ছাড়, ০% কিস্তি"></label>
+        <label>ছবি/ভিডিও বসানো<select id="sr-fit"><option value="cover" ${sr.fit !== 'contain' ? 'selected' : ''}>পুরো স্ক্রিন ভরাট</option><option value="contain" ${sr.fit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান</option></select></label>
+      </div><label><span><input type="checkbox" id="sr-sound" style="width:auto" ${sr.sound !== false ? 'checked' : ''}> ডেমো ভিডিওর শব্দ চালু</span></label></div>
+      <div class="card"><h3>প্রতিটি টিভির মডেল ও দাম</h3>
+        <div class="table-wrap"><table class="sr-table"><tr><th>স্ক্রিন</th><th>মডেল</th><th>সাইজ</th><th>দাম (৳)</th><th>অফার দাম (৳)</th><th>কিস্তি</th><th>বিশেষ অফার</th><th>ফিচার (কমা দিয়ে)</th></tr>
+        ${rooms.map((r) => { const m = sr.screens[r.number] || {}; return `<tr data-screen="${esc(r.number)}"><td><b>${esc(r.number)}</b></td>
+          <td><input name="model" value="${esc(m.model || '')}" placeholder="Rangs 55&quot; 4K Google TV"></td>
+          <td><input name="size" value="${esc(m.size || '')}" placeholder="55 ইঞ্চি"></td>
+          <td><input name="price" type="number" min="0" value="${esc(m.price || '')}"></td>
+          <td><input name="offerPrice" type="number" min="0" value="${esc(m.offerPrice || '')}"></td>
+          <td><input name="emi" value="${esc(m.emi || '')}" placeholder="মাসে ৳৪,৯৯৯ × ১২"></td>
+          <td><input name="offer" value="${esc(m.offer || '')}" placeholder="ফ্রি ওয়াল মাউন্ট"></td>
+          <td><input name="features" value="${esc(m.features || '')}" placeholder="4K, Dolby Vision, Google TV"></td></tr>`; }).join('')}</table></div>
+        <p class="muted">স্ক্রিন যোগ বা মুছতে নিচের “স্ক্রিন” অংশ ব্যবহার করুন, তারপর পাতাটা আবার খুলুন।</p></div>
+      <div class="toolbar"><button class="btn primary" id="sr-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব টিভিতে পৌঁছে যায়।</span></div>
+      <div class="card" id="screens"></div>`;
+    const getItems = mediaEditor($('#sr-media', el), sr.playlist);
+    $('#sr-save', el).onclick = guard(async () => {
+      const screens = {};
+      $$('.sr-table tr[data-screen]', el).forEach((tr) => {
+        const g = (n) => $(`[name=${n}]`, tr).value.trim();
+        const m = { model: g('model'), size: g('size'), price: Number(g('price')) || 0, offerPrice: Number(g('offerPrice')) || 0, emi: g('emi'), offer: g('offer'), features: g('features') };
+        if (m.model || m.price || m.offerPrice || m.offer) screens[tr.dataset.screen] = m;
+      });
+      await api('/content', { method: 'PUT', body: { content: { showroom: { playlist: getItems(), idleMinutes: Math.min(60, Math.max(1, Number($('#sr-idle', el).value) || 3)),
+        ticker: $('#sr-ticker', el).value.trim(), fit: $('#sr-fit', el).value, sound: $('#sr-sound', el).checked, screens } } } });
+      toast('✔ সেভ হয়েছে — টিভিতে পাঠানো হচ্ছে');
+    });
+    screensCard($('#screens', el), 'শাখা / সারি');
   }
 
   const KEYN = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'OK' };

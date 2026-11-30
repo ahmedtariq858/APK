@@ -20,7 +20,8 @@ class BootReceiver : BroadcastReceiver() {
         if (prefs.permanentlyDisabled) return
         // A temporary exit ("অ্যাপ থেকে বের হন") lasts only until the TV restarts.
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) prefs.exitedOnBoot = ""
-        Launcher.setHomeEnabled(context, true)
+        // Showroom TVs keep the stock launcher as Home (only if one is enabled, never leave the TV without a Home).
+        Launcher.setHomeEnabled(context, !(prefs.showroom && Launcher.otherHomeIntent(context) != null))
         HomeGuardService.ensureEnabled(context)
         // The service watches for the TV waking from standby and keeps the built-in server running.
         KeepAliveService.start(context)

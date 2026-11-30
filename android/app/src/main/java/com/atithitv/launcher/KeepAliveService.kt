@@ -44,6 +44,13 @@ class KeepAliveService : Service() {
         fun canAutoStart(c: Context): Boolean =
             Build.VERSION.SDK_INT < 29 || Launcher.isDeviceOwner(c) || android.provider.Settings.canDrawOverlays(c) || HomeGuardService.isEnabled(c)
 
+        /** Last remote key press anywhere on the TV (seen by HomeGuardService) or in this app. */
+        @Volatile var lastInteraction = android.os.SystemClock.elapsedRealtime()
+        /** True while the launcher's own screen is in front. */
+        @Volatile var foreground = false
+
+        fun touch() { lastInteraction = android.os.SystemClock.elapsedRealtime() }
+
         /** Bring the hotel screen to the front unless staff stepped out of the launcher. */
         fun bringToFront(c: Context, reason: String) {
             val prefs = Prefs(c)
@@ -87,14 +94,29 @@ class KeepAliveService : Service() {
         HomeGuardService.ensureEnabled(this)
         registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_USER_PRESENT) })
 
+        main.postDelayed(idleCheck, 15_000)
         if (Prefs(this).standalone) {
             try { LocalServer.start(this) } catch (e: Exception) { Log.e(TAG, "local server", e) }
+        }
+    }
+
+    // Showroom: when a customer left the demo (TV home, YouTube …) and nobody pressed a key for a while, go back to the demo.
+    private val idleCheck = object : Runnable {
+        override fun run() {
+            val p = Prefs(this@KeepAliveService)
+            if (p.showroom && !foreground &&
+                android.os.SystemClock.elapsedRealtime() - lastInteraction > p.idleMinutes * 60_000L) {
+                touch()
+                bringToFront(this@KeepAliveService, "showroom_idle")
+            }
+            main.postDelayed(this, 15_000)
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        main.removeCallbacks(idleCheck)
         try { unregisterReceiver(screenReceiver) } catch (e: Exception) { /* not registered */ }
         super.onDestroy()
     }

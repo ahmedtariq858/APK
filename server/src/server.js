@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms } from './db.js';
+import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms, KINDS } from './db.js';
 import {
   sha256, hashPassword, verifyPassword, randomToken,
   parseCidrs, ipAllowed, normalizeIp, todayKey
@@ -203,6 +203,7 @@ export function createServer(opts = {}) {
     const menu = db.prepare('SELECT * FROM menu_items WHERE hotel_id = ? ORDER BY sort, id').all(hid)
       .map((m) => ({ ...m, available: !!m.available }));
     return {
+      kind: getHotel(hid)?.kind || 'hotel',
       room: number,
       known: !!room,
       floor: room?.floor ?? '',
@@ -498,7 +499,7 @@ export function createServer(opts = {}) {
     id: u.id, username: u.username, displayName: u.display_name, role: u.role,
     perms: ROLE_PERMS[u.role]
   });
-  const publicHotel = (h) => (h ? { id: h.id, name: h.name, code: h.code, active: !!h.active } : null);
+  const publicHotel = (h) => (h ? { id: h.id, name: h.name, code: h.code, active: !!h.active, kind: h.kind || 'hotel' } : null);
 
   api.post('/login', wrap((req, res) => {
     const { username, password } = req.body || {};
@@ -566,7 +567,8 @@ export function createServer(opts = {}) {
   }));
 
   api.post('/hotels', auth('hotels', { platform: true }), wrap((req, res) => {
-    const { name, rooms = '101-106', note = '', managerUsername, managerPassword, managerName = '', fee = 0, plan = '', trialDays = '' } = req.body || {};
+    const { name, rooms = '101-106', note = '', managerUsername, managerPassword, managerName = '', fee = 0, plan = '', trialDays = '', kind = 'hotel' } = req.body || {};
+    if (!KINDS.includes(kind)) throw bad('ধরন ঠিক নয়');
     const feeN = Math.max(0, Math.round(Number(fee) || 0));
     const days = String(trialDays).trim() === '' ? null : Math.round(Number(trialDays));
     if (days != null && !(days >= 1 && days <= 3660)) throw bad('প্রথম মেয়াদ ১–৩৬৬০ দিন (খালি = সীমাহীন)');
@@ -581,7 +583,7 @@ export function createServer(opts = {}) {
     let hotel;
     try {
       hotel = createHotel(db, { name: String(name).trim().slice(0, 80), rooms, note: String(note).slice(0, 200),
-        fee: feeN, plan: String(plan).slice(0, 40), paidUntil: days == null ? null : Date.now() + days * DAY });
+        fee: feeN, plan: String(plan).slice(0, 40), paidUntil: days == null ? null : Date.now() + days * DAY, kind });
       if (managerUsername) {
         db.prepare('INSERT INTO users (hotel_id, username, display_name, pass_hash, role, created_at) VALUES (?,?,?,?,?,?)')
           .run(hotel.id, managerUsername, managerName || 'Manager', hashPassword(managerPassword), 'manager', Date.now());
@@ -595,7 +597,11 @@ export function createServer(opts = {}) {
   api.put('/hotels/:id', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
     if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
-    const { name, note, active, newCode, fee, plan, paidUntil } = req.body || {};
+    const { name, note, active, newCode, fee, plan, paidUntil, kind } = req.body || {};
+    if (kind != null) {
+      if (!KINDS.includes(kind)) throw bad('ধরন ঠিক নয়');
+      db.prepare('UPDATE hotels SET kind = ? WHERE id = ?').run(kind, h.id);
+    }
     if (name != null && !String(name).trim()) throw bad('হোটেলের নাম দিন');
     if (fee != null) db.prepare('UPDATE hotels SET fee = ? WHERE id = ?').run(Math.max(0, Math.round(Number(fee) || 0)), h.id);
     if (plan != null) db.prepare('UPDATE hotels SET plan = ? WHERE id = ?').run(String(plan).slice(0, 40), h.id);
@@ -864,6 +870,19 @@ export function createServer(opts = {}) {
     const name = `${sha256(buf).slice(0, 20)}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
     fs.writeFileSync(path.join(uploadDir, name), buf);
     res.json({ url: `/uploads/${name}` });
+  }));
+
+  // Images and videos for signage / showroom playlists (raw upload, up to 200 MB).
+  const MEDIA_TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+  api.post('/upload-media', auth('content'), express.raw({ type: '*/*', limit: '200mb' }), wrap((req, res) => {
+    const ext = MEDIA_TYPES[String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase()];
+    if (!ext) throw bad('শুধু MP4/WebM ভিডিও বা JPG/PNG/WebP/GIF ছবি');
+    const buf = req.body;
+    if (!Buffer.isBuffer(buf) || buf.length < 100) throw bad('ফাইল খালি');
+    const name = `${sha256(buf).slice(0, 20)}.${ext}`;
+    fs.writeFileSync(path.join(uploadDir, name), buf);
+    audit(req.hid, req.user, 'media.upload', { name, size: buf.length });
+    res.json({ url: `/uploads/${name}`, type: ext === 'mp4' || ext === 'webm' ? 'video' : 'image', size: buf.length });
   }));
 
   // Menu

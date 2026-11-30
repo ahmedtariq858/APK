@@ -147,6 +147,32 @@ class Bridge(private val a: MainActivity) {
         return openLiveTv("")
     }
 
+    // ---------------------------------------------------------------- account type (hotel / signage / showroom)
+
+    /** The server says what this screen is. Showroom: stop being the Home app (if the TV has its own) and return to the demo when idle. */
+    @JavascriptInterface
+    fun setMode(mode: String, idleMinutes: Int) {
+        val m = if (mode in listOf("hotel", "signage", "showroom")) mode else "hotel"
+        val changed = prefs.mode != m
+        prefs.mode = m
+        prefs.idleMinutes = idleMinutes
+        if (changed) {
+            val ownHome = !(m == "showroom" && Launcher.otherHomeIntent(a) != null)
+            a.runOnUiThread { Launcher.setHomeEnabled(a, ownHome) }
+        }
+    }
+
+    /** Does the TV have its own launcher to show customers (showroom)? */
+    @JavascriptInterface
+    fun hasTvHome(): Boolean = Launcher.otherHomeIntent(a) != null
+
+    @JavascriptInterface
+    fun openTvHome(): Boolean {
+        val i = Launcher.otherHomeIntent(a) ?: return false
+        KeepAliveService.touch()
+        return start(i)
+    }
+
     // ---------------------------------------------------------------- cast from a phone
 
     /**

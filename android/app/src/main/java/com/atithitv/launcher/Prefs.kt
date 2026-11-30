@@ -63,6 +63,19 @@ class Prefs(context: Context) {
         get() = sp.getString("exitedOnBoot", "") ?: ""
         set(v) = sp.edit().putString("exitedOnBoot", v).apply()
 
+    /**
+     * What the account's screens are (from the server): "hotel", "signage" or "showroom".
+     * In a showroom the TV's own Home stays usable and the demo comes back after [idleMinutes] without a key press.
+     */
+    var mode: String
+        get() = sp.getString("mode", "hotel") ?: "hotel"
+        set(v) = sp.edit().putString("mode", v).apply()
+    val showroom: Boolean get() = mode == "showroom"
+
+    var idleMinutes: Int
+        get() = sp.getInt("idleMinutes", 3)
+        set(v) = sp.edit().putInt("idleMinutes", v.coerceIn(1, 60)).apply()
+
     @SuppressLint("HardwareIds")
     val deviceId: String = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
 

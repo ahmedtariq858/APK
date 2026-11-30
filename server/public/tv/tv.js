@@ -1899,7 +1899,14 @@
         anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8",
         rowWatch: "\u09AC\u09BF\u09A8\u09CB\u09A6\u09A8",
         rowStay: "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A5\u09BE\u0995\u09BE",
-        offers: "\u0985\u09AB\u09BE\u09B0"
+        offers: "\u0985\u09AB\u09BE\u09B0",
+        noMedia: "\u098F\u0987 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u099B\u09AC\u09BF \u09AC\u09BE \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B8\u09BE\u0987\u09A8\u09C7\u099C",
+        noDemo: "\u09A1\u09C7\u09AE\u09CB \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B6\u09CB\u09B0\u09C1\u09AE",
+        srHint: "\u09B0\u09BF\u09AE\u09CB\u099F\u09C7\u09B0 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8 \u2014 \u099F\u09BF\u09AD\u09BF\u099F\u09BF \u09A8\u09BF\u099C\u09C7 \u099A\u09BE\u09B2\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
+        srExplore: "\u099F\u09BF\u09AD\u09BF\u09B0 \u09AB\u09BF\u099A\u09BE\u09B0 \u0998\u09C1\u09B0\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
+        srBack: "\u09A1\u09C7\u09AE\u09CB\u09A4\u09C7 \u09AB\u09BF\u09B0\u09C1\u09A8",
+        srOff: "\u099B\u09BE\u09A1\u09BC",
+        srEmi: "\u0995\u09BF\u09B8\u09CD\u09A4\u09BF"
       },
       en: {
         welcome: "Welcome",
@@ -1969,7 +1976,14 @@
         anyKey: "Press any button",
         rowWatch: "Watch",
         rowStay: "Your stay",
-        offers: "Offers"
+        offers: "Offers",
+        noMedia: "No pictures or videos for this screen yet \u2014 admin panel \u2192 Signage",
+        noDemo: "No demo video yet \u2014 admin panel \u2192 Showroom",
+        srHint: "Press any button on the remote to try this TV yourself",
+        srExplore: "Explore this TV",
+        srBack: "Back to the demo",
+        srOff: "off",
+        srEmi: "EMI"
       }
     };
     let lang = store.get("lang", "bn");
@@ -2172,6 +2186,12 @@
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
     function renderHome() {
+      if (KIND() !== "hotel") return renderPlayerHome();
+      if (homeKind) {
+        stopPlayback();
+        homeKind = "";
+        homeEl.className = "";
+      }
       const c = state && state.content || {};
       const g = state && state.guest;
       const active = (state && state.orders || []).filter((o) => o.status === "new" || o.status === "preparing").length + outbox.length;
@@ -2213,6 +2233,178 @@
       focused = null;
       if (activeLayer() === homeEl) ensureFocus(prev ? `[data-tile="${prev}"]` : '[data-tile="livetv"]');
     }
+    const KIND = () => state && state.kind || "hotel";
+    let homeKind = "";
+    let player = { key: "", items: [], idx: -1, timer: null, opts: {} };
+    const toMin = (v) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "").trim());
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    };
+    function signagePlaylist() {
+      const sg = state.content && state.content.signage || {};
+      const lists = sg.playlists || [];
+      const byId = (id) => lists.filter((p) => p.id === id)[0];
+      const d = new Date(now());
+      const mins = d.getHours() * 60 + d.getMinutes(), day = d.getDay();
+      for (const rule of sg.rules || []) {
+        const tgt = String(rule.target || "").trim();
+        if (tgt && tgt !== String(state.floor || "") && tgt !== String(cfg.room)) continue;
+        if (rule.days && rule.days.length && rule.days.indexOf(day) < 0) continue;
+        const f = toMin(rule.from), to = toMin(rule.to);
+        if (f != null && to != null && !(f <= to ? mins >= f && mins < to : mins >= f || mins < to)) continue;
+        const pl = byId(rule.playlist);
+        if (pl) return pl;
+      }
+      return byId(sg.defaultPlaylist) || lists[0] || null;
+    }
+    function stopPlayback() {
+      clearTimeout(player.timer);
+      const st = $("#pl-stage");
+      if (st) Array.prototype.slice.call(st.querySelectorAll("video")).forEach((v) => {
+        try {
+          v.pause();
+          v.removeAttribute("src");
+          v.load();
+        } catch (e) {
+        }
+      });
+      if (st) st.innerHTML = "";
+      player = { key: "", items: [], idx: -1, timer: null, opts: {} };
+    }
+    function playItems(items, opts, emptyText) {
+      const list = (items || []).filter((x) => x && x.url);
+      const key = JSON.stringify([list, opts]);
+      if (player.key === key) return;
+      stopPlayback();
+      player = { key, items: list, idx: -1, timer: null, opts, emptyText };
+      nextItem();
+    }
+    function nextItem() {
+      clearTimeout(player.timer);
+      const st = $("#pl-stage");
+      if (!st) return;
+      const list = player.items;
+      if (!list.length) {
+        st.innerHTML = `<div class="pl-empty">${esc(player.emptyText || t("noMedia"))}</div>`;
+        return;
+      }
+      player.idx = (player.idx + 1) % list.length;
+      const it = list[player.idx];
+      let el;
+      if (it.type === "video") {
+        el = document.createElement("video");
+        el.setAttribute("playsinline", "");
+        el.autoplay = true;
+        el.muted = !player.opts.sound;
+        if (list.length === 1) el.loop = true;
+        el.onended = nextItem;
+        el.onerror = () => {
+          player.timer = setTimeout(nextItem, 3e3);
+        };
+        el.src = abs(it.url);
+        const pr = el.play && el.play();
+        if (pr && pr.catch) pr.catch(() => {
+          el.muted = true;
+          el.play().catch(() => {
+          });
+        });
+        if (list.length > 1) player.timer = setTimeout(nextItem, 20 * 6e4);
+      } else {
+        el = document.createElement("img");
+        el.src = abs(it.url);
+        if (list.length > 1) player.timer = setTimeout(nextItem, Math.max(3, Number(it.duration) || 10) * 1e3);
+      }
+      el.className = "pl-media";
+      el.style.objectFit = player.opts.fit === "contain" ? "contain" : "cover";
+      const old = Array.prototype.slice.call(st.children);
+      st.appendChild(el);
+      setTimeout(() => old.forEach((o) => {
+        if (o.tagName === "VIDEO") {
+          try {
+            o.pause();
+            o.removeAttribute("src");
+            o.load();
+          } catch (e) {
+          }
+        }
+        if (o.parentNode) o.parentNode.removeChild(o);
+      }), 900);
+      const cap = $("#pl-cap");
+      if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : "";
+    }
+    function renderPlayerHome() {
+      const kind = KIND();
+      const c = state && state.content || {};
+      if (homeKind !== kind || !$("#pl-stage")) {
+        stopPlayback();
+        homeKind = kind;
+        homeEl.className = "pl-home pl-" + kind;
+        homeEl.innerHTML = '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
+      }
+      const over = $("#pl-over");
+      if (kind === "signage") {
+        const sg = c.signage || {};
+        const pl = signagePlaylist();
+        over.innerHTML = sg.clock === false ? "" : `<div class="pl-clock"><span class="wx" id="wx"></span><span id="clk-t"></span></div>`;
+        playItems(pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t("noMedia"));
+      } else {
+        const sr = c.showroom || {};
+        const menuOpen = !!($("#sr-menu") && !$("#sr-menu").classList.contains("hidden"));
+        over.innerHTML = showroomOverlay(c, sr) + srMenuHtml(menuOpen);
+        playItems(sr.playlist || [], { sound: sr.sound !== false, fit: sr.fit }, t("noDemo"));
+        if (menuOpen) {
+          focused = null;
+          ensureFocus('[data-act="srexplore"]');
+        }
+      }
+      tickClock();
+    }
+    function showroomOverlay(c, sr) {
+      const m = (sr.screens || {})[String(cfg.room)] || {};
+      const feats = String(m.features || "").split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
+      const price = Number(m.price) || 0, offer = Number(m.offerPrice) || 0;
+      const pct = price && offer && offer < price ? Math.round((1 - offer / price) * 100) : 0;
+      const panel = m.model || price ? `<div class="sr-panel">
+        <div class="sr-store">${esc(tr(c.hotelName) || "")}</div>
+        ${m.model ? `<div class="sr-model">${esc(m.model)}</div>` : ""}
+        ${m.size ? `<div class="sr-size">${esc(m.size)}</div>` : ""}
+        ${feats.length ? `<div class="sr-feats">${feats.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+        ${price || offer ? `<div class="sr-prices">${pct ? `<div class="sr-old">${taka(price)}</div>` : ""}
+          <div class="sr-price">${taka(offer && offer < price ? offer : price || offer)}</div>
+          ${pct ? `<div class="sr-pct">${num(pct)}% ${t("srOff")}</div>` : ""}</div>` : ""}
+        ${m.emi ? `<div class="sr-emi">${t("srEmi")}: ${esc(m.emi)}</div>` : ""}
+        ${m.offer ? `<div class="sr-offer">${esc(m.offer)}</div>` : ""}
+      </div>` : "";
+      return panel + (sr.ticker ? `<div class="sr-ticker"><span>${esc(sr.ticker)}</span></div>` : "") + `<div class="sr-hint">\u{1F3AE} ${t("srHint")}</div>`;
+    }
+    function srMenuHtml(open) {
+      const canHome = !!(A && A.openTvHome && A.hasTvHome && A.hasTvHome());
+      return `<div class="sr-menu ${open ? "" : "hidden"}" id="sr-menu">
+      ${canHome ? `<button class="btn primary f" data-act="srexplore">\u{1F3E0} ${t("srExplore")}</button>` : ""}
+      <button class="btn f" data-act="srlive">\u{1F4FA} ${t("liveTv")}</button>
+      <button class="btn f" data-act="sryt">\u25B6\uFE0F YouTube</button>
+      <button class="btn f" data-act="srclose">\u21A9 ${t("srBack")}</button></div>`;
+    }
+    let srMenuTimer = null;
+    function showSrMenu() {
+      const m = $("#sr-menu");
+      if (!m) return;
+      m.classList.remove("hidden");
+      focused = null;
+      ensureFocus('[data-act="srexplore"]');
+      resetSrMenu();
+    }
+    function resetSrMenu() {
+      clearTimeout(srMenuTimer);
+      srMenuTimer = setTimeout(hideSrMenu, 25e3);
+    }
+    function hideSrMenu() {
+      clearTimeout(srMenuTimer);
+      const m = $("#sr-menu");
+      if (m) m.classList.add("hidden");
+      focused = null;
+    }
+    const srMenuOpen = () => !!($("#sr-menu") && !$("#sr-menu").classList.contains("hidden"));
     const ROWS = [
       { k: "rowWatch", ids: ["livetv", "youtube", "netflix", "prime", "cast"] },
       { k: "rowStay", ids: ["roomservice", "bill", "services", "nearby", "lang", "settings"] }
@@ -2625,7 +2817,7 @@
       viewEl.innerHTML = `${head("\u099F\u09BF\u09AD\u09BF-\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \xB7 TV admin")}
       <div class="form">
         <div class="field"><label>\u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \xB7 Hotel code <span style="color:var(--gold)">(\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u099F\u09BF\u09AD\u09BF \u09A8\u09BF\u09AF\u09BC\u09A8\u09CD\u09A4\u09CD\u09B0\u09A3)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || "")}" placeholder="\u09AF\u09C7\u09AE\u09A8 K7Q2MX" style="text-transform:uppercase"></div>
-        <div class="field"><label>\u09B0\u09C1\u09AE \u09A8\u09AE\u09CD\u09AC\u09B0 \xB7 Room</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || "")}" inputmode="numeric"></div>
+        <div class="field"><label>\u09B0\u09C1\u09AE / \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 \xB7 Room / screen</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || "")}" inputmode="numeric"></div>
         ${cfg.serverLocked ? "" : `<div class="field"><label>\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0\u09C7\u09B0 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE \xB7 Server <span style="color:var(--gold)">(\u0996\u09BE\u09B2\u09BF = \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7\u0987 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? "" : cfg.serverUrl || "")}" placeholder="\u0996\u09BE\u09B2\u09BF \u09B0\u09BE\u0996\u09C1\u09A8 \xB7 or http://192.168.1.10:8080"></div>`}
       </div>
       ${cfg.serverLocked ? `<div style="color:var(--muted);margin-top:1.5vh">\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0: ${esc(cfg.serverUrl)} (\u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u09AC\u09B8\u09BE\u09A8\u09CB) \u2014 \u09B6\u09C1\u09A7\u09C1 \u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \u0986\u09B0 \u09B0\u09C1\u09AE \u09A8\u09AE\u09CD\u09AC\u09B0 \u09A6\u09BF\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 \u201C\u09B8\u09C7\u09AD \u0993 \u09B8\u0982\u09AF\u09CB\u0997 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE\u201D\u0964</div>` : ""}
@@ -2788,6 +2980,16 @@
       else if (act === "pin") pinKey(el.dataset.k);
       else if (act === "dismiss") dismissPopup(el.dataset.id);
       else if (act === "play") playChannel(Number(el.dataset.i));
+      else if (act === "srexplore") {
+        hideSrMenu();
+        if (!(A && A.openTvHome && A.openTvHome())) toast(t("noApp"));
+      } else if (act === "srlive") {
+        hideSrMenu();
+        openLiveTv();
+      } else if (act === "sryt") {
+        hideSrMenu();
+        launch("com.google.android.youtube.tv");
+      } else if (act === "srclose") hideSrMenu();
       else if (act === "castapp") {
         if (!(A && (A.openCastApp ? A.openCastApp(el.dataset.pkg) : A.launchApp(el.dataset.pkg)))) toast(t("noApp"));
       } else if (act === "tuner") {
@@ -2831,6 +3033,10 @@
         hideSaver();
         return true;
       }
+      if (srMenuOpen() && !viewName) {
+        hideSrMenu();
+        return true;
+      }
       if (playing) {
         stopPlayer();
         return true;
@@ -2848,6 +3054,7 @@
     }
     function goHome() {
       if (saverOn()) hideSaver();
+      if (srMenuOpen()) hideSrMenu();
       lastKey = Date.now();
       if (playing) stopPlayer();
       if (viewName) closeView();
@@ -2873,6 +3080,14 @@
           openPin();
           return;
         }
+      }
+      if (KIND() === "showroom" && !viewName && popupEl.classList.contains("hidden")) {
+        if (!srMenuOpen()) {
+          e.preventDefault();
+          showSrMenu();
+          return;
+        }
+        resetSrMenu();
       }
       if (viewName === "pin" && /^\d$/.test(k)) {
         e.preventDefault();
@@ -3030,6 +3245,12 @@
         lang = s.guest && s.guest.language || "bn";
         store.set("lang", lang);
       }
+      if (A && A.setMode) {
+        try {
+          A.setMode(s.kind || "hotel", Number(((s.content || {}).showroom || {}).idleMinutes) || 3);
+        } catch (e) {
+        }
+      }
       if (A && s.tv) {
         try {
           A.applyTvSettings(JSON.stringify({ maxVolume: s.tv.maxVolume, kiosk: s.tv.kiosk }));
@@ -3156,6 +3377,10 @@
           viewRender = () => renderTvAdmin();
           rerenderView();
         }
+        if (KIND() === "showroom") {
+          if (viewName && viewName !== "tvadmin" && viewName !== "pin") closeView();
+          hideSrMenu();
+        }
       },
       _sha256: sha256
     };
@@ -3190,6 +3415,9 @@
       flushOutbox();
     }, 6e4);
     setInterval(promoTick, 1e3);
+    setInterval(() => {
+      if (KIND() === "signage" && !viewName) renderPlayerHome();
+    }, 3e4);
     setInterval(() => {
       tickClock();
       const lock = store.get("pinLock", { until: 0 });

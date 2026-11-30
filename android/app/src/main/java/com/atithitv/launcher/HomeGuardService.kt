@@ -83,6 +83,8 @@ class HomeGuardService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) KeepAliveService.touch()
+        if (Prefs(this).showroom) return false // showroom: customers may use the TV's own Home
         if (event.keyCode != KeyEvent.KEYCODE_HOME || !active()) return false
         if (event.action == KeyEvent.ACTION_UP) bring("home_key")
         return true // the stock launcher never sees the Home press
@@ -91,7 +93,7 @@ class HomeGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg in stockHomes && active()) bring("stock_home")
+        if (pkg in stockHomes && active() && !Prefs(this).showroom) bring("stock_home")
     }
 
     override fun onInterrupt() {}
