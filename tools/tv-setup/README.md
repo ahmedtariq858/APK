@@ -17,6 +17,9 @@ adb pair <IP:pairing-port>
 ```
 ৬ অঙ্কের কোড দিন। (এক ল্যাপটপ-টিভি জোড়ার জন্য একবারই)
 
+## টিভির IP জানা না থাকলে: find-tv.bat
+`find-tv.bat` আর `find-tv.ps1` দুটোই platform-tools ফোল্ডারে রেখে `find-tv.bat`-এ ডাবল-ক্লিক করুন। কয়েক সেকেন্ডে নেটওয়ার্কের সব adb-চালু টিভির ঠিকানা (যেমন `192.168.1.106:5555`), মডেল, Android ভার্সন আর কোন অ্যাপ (Atithi / Rangs) বসানো আছে তা দেখাবে, আর একটা `tv-list-….csv` ফাইলে সেভ করবে (Excel-এ খোলে)। Wireless debugging চালু টিভিগুলোও আলাদা করে দেখায়।
+
 ## ২. setup-tv.bat চালান
 ডাবল-ক্লিক করুন, Wireless debugging-এর মূল পাতার **IP address & port** দিন (pairing port নয়)। স্ক্রিপ্ট নিজে:
 1. APK ইনস্টল করে
