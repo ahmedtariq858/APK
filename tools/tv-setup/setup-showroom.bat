@@ -83,6 +83,21 @@ if errorlevel 1 (
   adb -s %TV% shell settings put secure accessibility_enabled 1
 )
 
+rem Hotel code and room from the laptop (old TVs: the remote gets stuck in text fields)
+echo.
+set HCODE=
+set /p HCODE=Grahok/hotel-er TV code din (jemon K7Q2MX) - faka rakhle TV-te pore deben: 
+if not "!HCODE!"=="" (
+  set ROOM=
+  set /p ROOM=Room / screen number (jemon 101): 
+  if "!ROOM!"=="" (
+    adb -s %TV% shell am broadcast -n %PKG%/%CLS%.ConfigReceiver --es hotel !HCODE!
+  ) else (
+    adb -s %TV% shell am broadcast -n %PKG%/%CLS%.ConfigReceiver --es hotel !HCODE! --es room !ROOM!
+  )
+  echo [OK] Code ar room TV-te pathano holo ^(upore "result=0, data=ok ..." dekhle thik ache^)
+)
+
 echo.
 echo ---------------- Check ----------------
 for /f "tokens=1 delims=/" %%a in ('adb -s %TV% shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME ^| findstr /v "priority"') do echo Home app        : %%a

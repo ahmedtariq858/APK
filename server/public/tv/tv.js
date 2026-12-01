@@ -2025,8 +2025,7 @@
       if (focused) focused.classList.remove("focus");
       focused = el;
       el.classList.add("focus");
-      if (el.tagName === "INPUT") el.focus();
-      else if (document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
+      if (document.activeElement && document.activeElement.tagName === "INPUT" && document.activeElement !== el) document.activeElement.blur();
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
     function ensureFocus(preferSel) {
@@ -2524,6 +2523,7 @@
       viewName = name;
       viewRender = render;
       viewEl.classList.remove("hidden");
+      if (focused) focused.classList.remove("focus");
       focused = null;
       render();
       ensureFocus();
@@ -2974,6 +2974,10 @@
       if (!el) return;
       if (el.tagName === "INPUT") {
         el.focus();
+        try {
+          el.select();
+        } catch (e) {
+        }
         return;
       }
       const tile = el.dataset.tile;

@@ -204,6 +204,10 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra("configChanged", false)) {
+            if (::web.isInitialized) js("window.HotelTV && HotelTV.configChanged()")
+            return
+        }
         if (forwardHomeIfExited(intent)) return
         // Home pressed while YouTube/Netflix (or a menu) was open: back to the welcome screen.
         if (::web.isInitialized) js("window.HotelTV && HotelTV.home()")

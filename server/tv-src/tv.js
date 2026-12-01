@@ -170,7 +170,9 @@ import qrcode from 'qrcode-generator';
     if (focused) focused.classList.remove('focus');
     focused = el;
     el.classList.add('focus');
-    if (el.tagName === 'INPUT') el.focus(); else if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    // Moving onto a text field only highlights it: OK opens the keyboard. (On old TVs an open keyboard
+    // swallows the arrow keys, so focusing on arrival left staff stuck in the field.)
+    if (document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement !== el) document.activeElement.blur();
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function ensureFocus(preferSel) {
@@ -631,6 +633,7 @@ import qrcode from 'qrcode-generator';
     viewName = name;
     viewRender = render;
     viewEl.classList.remove('hidden');
+    if (focused) focused.classList.remove('focus'); // the home tile behind the view
     focused = null;
     render();
     ensureFocus();
@@ -1075,7 +1078,7 @@ import qrcode from 'qrcode-generator';
   // ---------------------------------------------------------------- actions
   function activate(el) {
     if (!el) return;
-    if (el.tagName === 'INPUT') { el.focus(); return; }
+    if (el.tagName === 'INPUT') { el.focus(); try { el.select(); } catch (e) { /* ignore */ } return; }
     const tile = el.dataset.tile;
     if (tile) {
       if (tile === 'livetv') openLiveTv();

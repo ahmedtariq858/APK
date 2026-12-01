@@ -32,6 +32,26 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
+/**
+ * Set the hotel code and room from a laptop, without the remote (old TVs whose remote gets stuck in
+ * text fields). Only adb's shell or the system can send it: the receiver requires android.permission.DUMP.
+ *   adb shell am broadcast -n <package>/com.atithitv.launcher.ConfigReceiver --es hotel K7Q2MX --es room 101
+ */
+class ConfigReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val p = Prefs(context)
+        intent.getStringExtra("hotel")?.takeIf { it.isNotBlank() }?.let { p.hotelCode = it }
+        intent.getStringExtra("room")?.takeIf { it.isNotBlank() }?.let { p.room = it.trim() }
+        intent.getStringExtra("server")?.takeIf { it.isNotBlank() }?.let { p.serverUrl = it.trim() }
+        if (p.standalone) try { LocalServer.start(context) } catch (e: Exception) { Log.w("HotelLauncher", "local server", e) }
+        try {
+            context.startActivity(Intent(context, MainActivity::class.java).putExtra("configChanged", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        } catch (e: Exception) { /* the screen picks the settings up when it next opens */ }
+        resultData = "ok hotel=${p.hotelCode} room=${p.room} server=${p.effectiveServer}"
+    }
+}
+
 /** Device Owner receiver. Enable once per TV with:
  *  adb shell dpm set-device-owner com.atithitv.launcher/.AdminReceiver */
 class AdminReceiver : DeviceAdminReceiver()
