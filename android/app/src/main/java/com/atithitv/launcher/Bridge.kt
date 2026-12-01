@@ -141,6 +141,9 @@ class Bridge(private val a: MainActivity) {
     /** The TV's own Source / Input menu, for boards whose inputs are not listed by Android. */
     @JavascriptInterface
     fun openInputMenu(): Boolean {
+        // CVTE boards (Amlogic, Android 14 AOSP TVs): the TV's own Source menu.
+        if (Launcher.installed(a, "com.cvte.tv.globalui") &&
+            start(Intent().setClassName("com.cvte.tv.globalui", "com.cvte.tv.globalui.InputSourceActivity"))) return true
         for (p in listOf("com.toptech.tvmenu", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui", "com.droidlogic.tvsource")) {
             if (Launcher.installed(a, p) && (launchApp(p) || launchMainActivity(p))) return true
         }
@@ -214,6 +217,10 @@ class Bridge(private val a: MainActivity) {
             .firstOrNull { it.activityInfo.exported } ?: return false
         return start(Intent(Intent.ACTION_MAIN).setClassName(pkg, ri.activityInfo.name))
     }
+
+    /** Is this app on the TV? (Netflix/Prime tiles are hidden when neither build of the app is installed.) */
+    @JavascriptInterface
+    fun isInstalled(pkg: String): Boolean = Launcher.installed(a, pkg)
 
     @JavascriptInterface
     fun openSettings(): Boolean = start(Intent(Settings.ACTION_SETTINGS))

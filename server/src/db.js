@@ -270,7 +270,7 @@ export const DEFAULT_TV_SETTINGS = {
   pin: '1234',
   combo: ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'],
   maxVolume: 80,
-  clearPackages: ['com.netflix.ninja', 'com.google.android.youtube.tv', 'com.amazon.amazonvideo.livingroom'],
+  clearPackages: ['com.netflix.ninja', 'com.netflix.mediaclient', 'com.google.android.youtube.tv', 'com.amazon.amazonvideo.livingroom'],
   kiosk: false
 };
 

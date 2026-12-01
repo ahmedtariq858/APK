@@ -2083,9 +2083,19 @@
       { id: "lang", ic: "\u{1F310}", k: "language" },
       { id: "settings", ic: "\u2699", k: "settings" }
     ];
+    const APP_PKGS = {
+      youtube: ["com.google.android.youtube.tv", "com.google.android.youtube.tvkids", "com.google.android.youtube"],
+      netflix: ["com.netflix.ninja", "com.netflix.mediaclient"],
+      prime: ["com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient", "com.amazon.avod"]
+    };
+    const appMissing = (id) => !!(APP_PKGS[id] && A && A.isInstalled && !APP_PKGS[id].some((p) => A.isInstalled(p)));
+    function launchApp(id) {
+      for (const p of APP_PKGS[id]) if (A && A.launchApp(p)) return;
+      toast(t("noApp"));
+    }
     function homeTiles() {
       const c = state && state.content || {};
-      return TILES.filter((x) => (x.id !== "cast" || c.cast !== false) && (x.id !== "bill" || c.showBill !== false && state && state.guest));
+      return TILES.filter((x) => !appMissing(x.id) && (x.id !== "cast" || c.cast !== false) && (x.id !== "bill" || c.showBill !== false && state && state.guest));
     }
     import_qrcode_generator.default.stringToBytes = import_qrcode_generator.default.stringToBytesFuncs["UTF-8"];
     const qrCache = {};
@@ -2955,9 +2965,7 @@
       const tile = el.dataset.tile;
       if (tile) {
         if (tile === "livetv") openLiveTv();
-        else if (tile === "youtube") launch("com.google.android.youtube.tv");
-        else if (tile === "netflix") launch("com.netflix.ninja");
-        else if (tile === "prime") launch("com.amazon.amazonvideo.livingroom");
+        else if (tile === "youtube" || tile === "netflix" || tile === "prime") launchApp(tile);
         else if (tile === "roomservice") openRoomService();
         else if (tile === "bill") openBill();
         else if (tile === "cast") openCast();
@@ -2988,7 +2996,7 @@
         openLiveTv();
       } else if (act === "sryt") {
         hideSrMenu();
-        launch("com.google.android.youtube.tv");
+        launchApp("youtube");
       } else if (act === "srclose") hideSrMenu();
       else if (act === "castapp") {
         if (!(A && (A.openCastApp ? A.openCastApp(el.dataset.pkg) : A.launchApp(el.dataset.pkg)))) toast(t("noApp"));
