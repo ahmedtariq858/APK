@@ -96,6 +96,8 @@ object Launcher {
         "com.mediatek.wwtv.tvcenter", "com.mediatek.tv", "com.mediatek.tvinput",
         // MStar (common in Bangladeshi / Chinese AOSP TVs)
         "com.mstar.tv.tvplayer.ui", "com.mstar.android.tv.tvplayer", "com.mstar.tvplayer", "mstar.tvsetting.ui",
+        // CVTE (Amlogic Android 14 AOSP TVs): the TV / channel screen
+        "com.cvte.tv.setting",
         // Amlogic / Droidlogic
         "com.droidlogic.tvinput", "com.droidlogic.tvsource", "com.amlogic.tvplayer", "com.droidlogic.dtvkit.inputsource",
         // Realtek, HiSilicon, CVTE, Rockchip, others

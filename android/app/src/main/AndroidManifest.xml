@@ -50,6 +50,14 @@
 
         <!-- The Home role lives on an alias so the launcher can step aside
              ("অ্যাপ থেকে বের হন") without being uninstalled. -->
+        <!-- HDMI / AV inputs shown inside the app (TvView). -->
+        <activity
+            android:name=".InputPlayerActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|density|locale|layoutDirection"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <activity-alias
             android:name=".HomeAlias"
             android:enabled="true"

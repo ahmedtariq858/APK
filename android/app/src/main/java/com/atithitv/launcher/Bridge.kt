@@ -128,6 +128,10 @@ class Bridge(private val a: MainActivity) {
             val tim = a.getSystemService(Context.TV_INPUT_SERVICE) as? android.media.tv.TvInputManager
             val info = tim?.getTvInputInfo(id)
             if (info != null && info.isPassthroughInput) {
+                // Show it inside the app (works on boards that ignore the standard intent, e.g. CVTE/Amlogic);
+                // the player falls back to the system / the TV's Source menu if this board refuses.
+                val label = (info.loadCustomLabel(a) ?: info.loadLabel(a))?.toString() ?: "HDMI"
+                if (start(InputPlayerActivity.intent(a, id, label))) return true
                 if (start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(id)))) return true
             } else if (info != null) {
                 if (start(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelsUriForInput(id)))) return true
