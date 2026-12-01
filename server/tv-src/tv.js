@@ -90,6 +90,7 @@ import qrcode from 'qrcode-generator';
       anyKey: 'যেকোনো বোতাম চাপুন', rowWatch: 'বিনোদন', rowStay: 'আপনার থাকা', offers: 'অফার',
       noMedia: 'এই স্ক্রিনের জন্য এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → সাইনেজ',
       noDemo: 'ডেমো ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → শোরুম',
+      mediaFail: 'ছবিটা এই টিভিতে দেখানো যায়নি (খুব বড় বা নেট নেই) — এডমিন প্যানেল থেকে আবার আপলোড করুন, ১৯২০×১০৮০ মাপে',
       srHint: 'রিমোটের যেকোনো বোতাম চাপুন — টিভিটি নিজে চালিয়ে দেখুন', srExplore: 'টিভির ফিচার ঘুরে দেখুন',
       srBack: 'ডেমোতে ফিরুন', srOff: 'ছাড়', srEmi: 'কিস্তি'
     },
@@ -120,6 +121,7 @@ import qrcode from 'qrcode-generator';
       anyKey: 'Press any button', rowWatch: 'Watch', rowStay: 'Your stay', offers: 'Offers',
       noMedia: 'No pictures or videos for this screen yet — admin panel → Signage',
       noDemo: 'No demo video yet — admin panel → Showroom',
+      mediaFail: 'This picture could not be shown on this TV (too large or no internet) — upload it again at 1920×1080',
       srHint: 'Press any button on the remote to try this TV yourself', srExplore: 'Explore this TV',
       srBack: 'Back to the demo', srOff: 'off', srEmi: 'EMI'
     }
@@ -442,6 +444,13 @@ import qrcode from 'qrcode-generator';
       if (list.length > 1) player.timer = setTimeout(nextItem, 20 * 60000); // never stuck on a broken video
     } else {
       el = document.createElement('img');
+      el.onerror = () => {
+        // Could not load / too big for this TV: say so instead of a black screen, then move on (or retry).
+        const st2 = $('#pl-stage');
+        if (st2) st2.insertAdjacentHTML('beforeend', `<div class="pl-empty">${esc(t('mediaFail'))}</div>`);
+        clearTimeout(player.timer);
+        player.timer = setTimeout(() => { if (list.length > 1) nextItem(); else { player.key = ''; renderPlayerHome(); } }, list.length > 1 ? 3000 : 30000);
+      };
       el.src = abs(it.url);
       if (list.length > 1) player.timer = setTimeout(nextItem, Math.max(3, Number(it.duration) || 10) * 1000);
     }

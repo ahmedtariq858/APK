@@ -1902,6 +1902,7 @@
         offers: "\u0985\u09AB\u09BE\u09B0",
         noMedia: "\u098F\u0987 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u099B\u09AC\u09BF \u09AC\u09BE \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B8\u09BE\u0987\u09A8\u09C7\u099C",
         noDemo: "\u09A1\u09C7\u09AE\u09CB \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B6\u09CB\u09B0\u09C1\u09AE",
+        mediaFail: "\u099B\u09AC\u09BF\u099F\u09BE \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF (\u0996\u09C1\u09AC \u09AC\u09A1\u09BC \u09AC\u09BE \u09A8\u09C7\u099F \u09A8\u09C7\u0987) \u2014 \u098F\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u09A5\u09C7\u0995\u09C7 \u0986\u09AC\u09BE\u09B0 \u0986\u09AA\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8, \u09E7\u09EF\u09E8\u09E6\xD7\u09E7\u09E6\u09EE\u09E6 \u09AE\u09BE\u09AA\u09C7",
         srHint: "\u09B0\u09BF\u09AE\u09CB\u099F\u09C7\u09B0 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8 \u2014 \u099F\u09BF\u09AD\u09BF\u099F\u09BF \u09A8\u09BF\u099C\u09C7 \u099A\u09BE\u09B2\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
         srExplore: "\u099F\u09BF\u09AD\u09BF\u09B0 \u09AB\u09BF\u099A\u09BE\u09B0 \u0998\u09C1\u09B0\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
         srBack: "\u09A1\u09C7\u09AE\u09CB\u09A4\u09C7 \u09AB\u09BF\u09B0\u09C1\u09A8",
@@ -1979,6 +1980,7 @@
         offers: "Offers",
         noMedia: "No pictures or videos for this screen yet \u2014 admin panel \u2192 Signage",
         noDemo: "No demo video yet \u2014 admin panel \u2192 Showroom",
+        mediaFail: "This picture could not be shown on this TV (too large or no internet) \u2014 upload it again at 1920\xD71080",
         srHint: "Press any button on the remote to try this TV yourself",
         srExplore: "Explore this TV",
         srBack: "Back to the demo",
@@ -2321,6 +2323,18 @@
         if (list.length > 1) player.timer = setTimeout(nextItem, 20 * 6e4);
       } else {
         el = document.createElement("img");
+        el.onerror = () => {
+          const st2 = $("#pl-stage");
+          if (st2) st2.insertAdjacentHTML("beforeend", `<div class="pl-empty">${esc(t("mediaFail"))}</div>`);
+          clearTimeout(player.timer);
+          player.timer = setTimeout(() => {
+            if (list.length > 1) nextItem();
+            else {
+              player.key = "";
+              renderPlayerHome();
+            }
+          }, list.length > 1 ? 3e3 : 3e4);
+        };
         el.src = abs(it.url);
         if (list.length > 1) player.timer = setTimeout(nextItem, Math.max(3, Number(it.duration) || 10) * 1e3);
       }

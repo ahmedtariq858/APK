@@ -595,8 +595,33 @@
     });
   }
 
+  /**
+   * Camera photos (4000×3000, 5–10 MB) are too big for low-memory TVs, which then show nothing.
+   * Shrink pictures larger than full HD (or over 1.5 MB) before uploading. GIFs are left alone.
+   */
+  async function shrinkImage(file, maxW = 1920, maxH = 1080) {
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+    let img;
+    try {
+      img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    } catch (e) { return file; }
+    const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+    URL.revokeObjectURL(img.src);
+    if (scale === 1 && file.size <= 1.5 * 1048576) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    const g = c.getContext('2d');
+    const png = file.type === 'image/png' && file.size <= 3 * 1048576; // keep small PNGs (logos with transparency) as PNG
+    if (!png) { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, png ? 'image/png' : 'image/jpeg', 0.86));
+    return blob ? new File([blob], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), { type: blob.type }) : file;
+  }
+
   async function readImage(file) {
     if (!file) return null;
+    file = await shrinkImage(file);
     if (file.size > 8 * 1024 * 1024) throw new Error('ছবি ৮ MB-এর বেশি');
     const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
     return (await api('/upload', { method: 'POST', body: { dataUrl } })).url;
@@ -805,6 +830,7 @@
 
   // ---------------------------------------------------------------- media lists (signage / showroom)
   async function uploadMedia(file) {
+    file = await shrinkImage(file);
     if (file.size > 200 * 1048576) throw new Error(`${file.name}: ২০০ MB-এর বেশি`);
     const r = await fetch('/api/upload-media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
     const d = await r.json().catch(() => ({}));
