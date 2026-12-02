@@ -9,7 +9,9 @@
 <body>
   <div id="login" class="login hidden">
     <form id="login-form" class="login-card">
-      <h1>অতিথি টিভি <span class="muted" style="font-size:.6em">Atithi TV</span></h1>
+      <button type="button" class="btn ghost lang-btn" data-notr onclick="setAdminLang(ADMIN_LANG==='en'?'bn':'en')"></button>
+      <img src="logo.webp" alt="Atithi TV" class="login-logo">
+      <h1 data-notr>অতিথি টিভি <span class="muted" style="font-size:.6em">Atithi TV</span></h1>
       <p class="muted">অ্যাডমিন প্যানেলে লগইন করুন</p>
       <label>ইউজারনেম<input name="username" autocomplete="username" required></label>
       <label>পাসওয়ার্ড<input name="password" type="password" autocomplete="current-password" required></label>
@@ -21,10 +23,11 @@
   <div id="app" class="hidden">
     <header class="bar">
       <button class="menu-btn" id="menu-btn" aria-label="মেনু">☰</button>
-      <div class="logo">অতিথি টিভি <span class="muted">Atithi TV</span></div>
+      <div class="logo"><img src="mark.webp" alt="" class="logo-mark"><span data-notr>অতিথি টিভি</span> <span class="muted">Atithi TV</span></div>
       <div class="spacer"></div>
       <span id="live" class="live" title="সার্ভারের সাথে লাইভ সংযোগ"></span>
       <span id="who" class="muted"></span>
+      <button class="btn ghost lang-btn" data-notr onclick="setAdminLang(ADMIN_LANG==='en'?'bn':'en')"></button>
       <button class="btn ghost" id="pw-btn">পাসওয়ার্ড</button>
       <button class="btn ghost" id="logout-btn">লগআউট</button>
     </header>
@@ -35,6 +38,8 @@
   <dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
   <div id="toast" class="toast hidden"></div>
   <audio id="ding" preload="auto"></audio>
+  <script src="i18n.js"></script>
+  <script>document.querySelectorAll('.lang-btn').forEach(function (b) { b.textContent = ADMIN_LANG === 'en' ? 'বাংলা' : 'English'; b.title = ADMIN_LANG === 'en' ? 'ভাষা: বাংলা' : 'Language: English'; });</script>
   <script src="admin.js"></script>
 </body>
 </html>

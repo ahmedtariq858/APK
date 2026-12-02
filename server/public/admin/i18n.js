@@ -1,0 +1,285 @@
+/* Admin panel language: বাংলা (default) or English.
+ * The panel is written in Bangla; with English chosen, every label, button, dialog, toast and server
+ * message is translated in place as it appears (MutationObserver). Data (hotel, guest, menu names)
+ * is left alone: single words are only replaced when they are the whole text of an element.
+ * Elements with data-notr are never translated. */
+(function () {
+  var LANG = 'bn';
+  try { LANG = localStorage.getItem('admin.lang') === 'en' ? 'en' : 'bn'; } catch (e) { /* storage blocked */ }
+  window.ADMIN_LANG = LANG;
+  window.setAdminLang = function (l) { try { localStorage.setItem('admin.lang', l); } catch (e) { /* ignore */ } location.reload(); };
+  document.documentElement.lang = LANG;
+  if (LANG !== 'en') return;
+
+  var D = {
+    // ---- login, header, navigation
+    'অ্যাডমিন প্যানেলে লগইন করুন': 'Sign in to the admin panel', 'ইউজারনেম': 'Username', 'পাসওয়ার্ড': 'Password', 'লগইন': 'Sign in',
+    'লগআউট': 'Sign out', 'মেনু': 'Menu', 'সার্ভারের সাথে লাইভ সংযোগ': 'Live connection to the server', 'Atithi TV · অ্যাডমিন': 'Atithi TV · Admin',
+    '🏨 সব গ্রাহক': '🏨 All customers', 'সব গ্রাহক': 'All customers', 'ড্যাশবোর্ড': 'Dashboard', '📺 সাইনেজ (প্লেলিস্ট)': '📺 Signage (playlists)',
+    '🛒 শোরুম ডেমো': '🛒 Showroom demo', 'চেক-ইন': 'Check-in', 'চেক-আউট': 'Check-out', 'অর্ডার': 'Orders', 'বার্তা ও নোটিশ': 'Messages & notices',
+    'রুম সার্ভিস মেনু': 'Room-service menu', 'কনটেন্ট': 'Content', 'টিভি নিয়ন্ত্রণ': 'TV control', 'রিপোর্ট ও ইনভয়েস': 'Reports & invoices',
+    'ইউজার ও লগ': 'Users & log', 'সুপার অ্যাডমিন': 'Super admin', 'ম্যানেজার / মালিক': 'Manager / owner', 'রিসেপশন': 'Reception',
+    'কিচেন / রুম সার্ভিস': 'Kitchen / room service', 'টেকনিশিয়ান': 'Technician', 'পাসওয়ার্ড বদলান': 'Change password',
+    'বর্তমান পাসওয়ার্ড': 'Current password', 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)': 'New password (at least 6 characters)',
+    'পাসওয়ার্ড বদলানো হয়েছে': 'Password changed', 'বাতিল': 'Cancel', 'সেভ': 'Save', 'হ্যাঁ': 'Yes', 'ঠিক আছে': 'OK', 'বন্ধ করুন': 'Close',
+    'মুছুন': 'Delete', 'বদলান': 'Edit', 'যোগ': 'Add', 'যোগ / বদলান': 'Add / change', 'সরান': 'Remove', '✕ সরান': '✕ Remove', 'লোড হচ্ছে…': 'Loading…',
+    'ত্রুটি': 'Error', 'নেই': 'None', 'কখনো না': 'never', 'সেকেন্ড আগে': 'seconds ago', 'মিনিট আগে': 'min ago', 'ঘণ্টা আগে': 'hours ago', 'দিন আগে।': 'days ago.',
+
+    // ---- customers (super admin)
+    '👉 ড্যাশবোর্ড, চেক-ইন, কনটেন্ট, সাইনেজ, টিভি নিয়ন্ত্রণ ইত্যাদি পাতা দেখতে নিচের তালিকা থেকে কোনো গ্রাহকের': '👉 To see Dashboard, Check-in, Content, Signage, TV control and the other pages, press',
+    '“ঢুকুন”': '“Enter”', 'চাপুন। তখন বাম মেনুতে (ফোনে ☰) ওই গ্রাহকের সব পাতা আসবে।': 'on a customer below. Their pages then appear in the left menu (☰ on a phone).',
+    'গ্রাহক': 'Customers', 'হোটেল': 'Hotel', 'টিভি অনলাইন': 'TVs online', 'রুমে অতিথি': 'Guests in rooms', 'মাসিক আয় (চালু গ্রাহক)': 'Monthly income (active)',
+    'বকেয়া / মেয়াদ শেষের পথে': 'Overdue / ending soon', 'টিভি কোড': 'TV code', 'ম্যানেজার': 'Manager', 'রুম': 'Room', 'টিভি (অন/মোট)': 'TVs (on/total)',
+    'অতিথি': 'Guests', 'প্যাকেজ': 'Plan', 'মেয়াদ': 'Paid until', 'অবস্থা': 'Status', 'এখন খোলা': 'open now', 'চালু': 'Active', 'বন্ধ': 'Off',
+    'ঢুকুন': 'Enter', '🔗 ডেমো লিংক': '🔗 Demo link', '💳 পেমেন্ট': '💳 Payment', 'হিসাব': 'Account', 'রুম/স্ক্রিন': 'Rooms/screens', 'টিভি অন/মোট': 'TVs on/total',
+    'ফি নেই': 'no fee', '/মাস': '/month', 'সীমাহীন': 'No limit', 'পর্যন্ত': 'until', 'দিন বাকি': 'days left', 'মেয়াদ শেষ ·': 'Ended ·', 'পর্যন্ত চালু': 'still on until',
+    'বন্ধ (মেয়াদ শেষ)': 'Off (expired)', '🏨 হোটেল': '🏨 Hotel', '📺 ডিজিটাল সাইনেজ': '📺 Digital signage', 'নতুন গ্রাহক খুলুন': 'Add a customer', 'ধরন': 'Type',
+    '— রুমের টিভি': '— room TVs', '— দোকান/রেস্টুরেন্টের স্ক্রিন': '— shop / restaurant screens', '— শোরুমের ডেমো টিভি': '— showroom demo TVs',
+    'নাম': 'Name', 'রুম নম্বর (রেঞ্জ, কমা দিয়ে)': 'Room numbers (ranges, comma-separated)', 'স্ক্রিন নম্বর (যেমন 1-6)': 'Screen numbers (e.g. 1-6)',
+    'মালিক/ম্যানেজারের ইউজারনেম': 'Owner / manager username', 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)': 'Password (at least 6 characters)', 'মালিকের নাম': 'Owner name',
+    'নোট (ফোন, ঠিকানা)': 'Note (phone, address)', 'প্যাকেজের নাম': 'Plan name', 'মাসিক ফি (৳)': 'Monthly fee (৳)',
+    'প্রথম মেয়াদ (দিন) — খালি রাখলে সীমাহীন': 'First period (days) — empty = no limit', 'হোটেল খুলুন': 'Create',
+    'হোটেল খুললে নিজে থেকেই রুম, নমুনা মেনু আর একটা টিভি কোড তৈরি হয়। মালিককে ইউজারনেম, পাসওয়ার্ড আর অ্যাডমিন প্যানেলের ঠিকানা দিন; টিভি বসানোর সময় টিভি-অ্যাডমিনে টিভি কোড দিতে হবে।':
+      'Creating a customer sets up its rooms, a sample menu and a TV code. Give the owner the username, password and the admin panel address; enter the TV code in the TV-admin menu when installing each TV.',
+    'মালিককে এগুলো দিন:': 'Give the owner:', 'অ্যাডমিন প্যানেল:': 'Admin panel:', 'টিভি কোড:': 'TV code:', 'ইউজারনেম:': 'Username:', 'পাসওয়ার্ড:': 'Password:',
+    'নোট': 'Note', 'চালু (বন্ধ করলে মালিক লগইন করতে পারবেন না, টিভি সংযোগ পাবে না)': 'Active (when off, the owner cannot sign in and TVs do not connect)',
+    'নতুন টিভি কোড বানান (পুরোনো কোডের টিভিগুলো আবার সেট করতে হবে)': 'Make a new TV code (TVs with the old code must be set up again)',
+    'মেয়াদ শেষের তারিখ (খালি = সীমাহীন; পেমেন্ট নিলে নিজে বাড়ে)': 'Paid until (empty = no limit; payments extend it)',
+    'মালিকের পাসওয়ার্ড বদলাতে: “ঢুকুন” → ইউজার ও লগ।': 'To change the owner’s password: “Enter” → Users & log.',
+    'পেমেন্ট নিন:': 'Take a payment:', 'বর্তমান মেয়াদ:': 'Current period:', '— নতুন মাস': '— new months', 'এই তারিখের পর থেকে': 'after this date', 'আজ থেকে': 'from today',
+    'যোগ হবে।': 'will be added.', 'কত মাসের': 'Months', 'মাস': 'months', 'মেয়াদ বাড়াবেন না (শুধু টাকা জমা)': 'Do not extend (record money only)', 'টাকা (৳)': 'Amount (৳)',
+    'নোট (বিকাশ/নগদ/ব্যাংক, ট্রানজেকশন আইডি)': 'Note (bKash/Nagad/bank, transaction ID)', 'পেমেন্ট সেভ': 'Save payment', '✔ পেমেন্ট সেভ হয়েছে — নতুন মেয়াদ': '✔ Payment saved — paid until',
+    'হিসাব:': 'Account:', '· মোট জমা:': '· total paid:', 'তারিখ': 'Date', 'টাকা': 'Amount', 'মেয়াদ পর্যন্ত': 'Paid until', 'রসিদ': 'Receipt', 'এখনো কোনো পেমেন্ট নেই।': 'No payments yet.',
+    'পেমেন্ট রসিদ #': 'Payment receipt #', 'তারিখ:': 'Date:', 'হোটেল:': 'Hotel:', 'মেয়াদ বাড়ানো': 'Extended by', 'নতুন মেয়াদ': 'Paid until', 'নোট:': 'Note:', 'গ্রহণ করেছেন:': 'Received by:',
+    'অতিথি টিভি সেবা নেওয়ার জন্য ধন্যবাদ · Thank you': 'Thank you for choosing Atithi TV',
+    'ডেমো লিংক:': 'Demo link:', 'হোটেল মালিককে এই মেসেজ পাঠান। লিংক খুললে তার ল্যাপটপে হোটেলের টিভি স্ক্রিন আর একটা রিমোট আসবে — টিভি বা অ্যাপ লাগবে না।':
+      'Send this message to the hotel owner. The link opens the hotel’s TV screen with a remote on their laptop — no TV or app needed.',
+    'মেয়াদ:': 'Paid until:', 'লিংক': 'Link', 'মেসেজ': 'Message', '📋 মেসেজ কপি': '📋 Copy message', 'WhatsApp-এ পাঠান': 'Send on WhatsApp', 'নিজে খুলে দেখুন': 'Open it yourself',
+    '✔ কপি হয়েছে': '✔ Copied', '🌐 ওয়েবসাইটের ডেমো অনুরোধ': '🌐 Demo requests from the website', 'টি নতুন': ' new',
+    'atithitv.com-এর “ফ্রি ডেমো” ফর্ম থেকে আসা অনুরোধ। যোগাযোগ শেষ হলে “হয়ে গেছে” চাপুন।': 'Requests from the “free demo” form on atithitv.com. Press “Done” once you have contacted them.',
+    'সময়': 'Time', 'হোটেল / প্রতিষ্ঠান': 'Hotel / business', 'ফোন / ইমেইল': 'Phone / email', 'শহর': 'City', 'বার্তা': 'Message', '✔ হয়ে গেছে': '✔ Done', 'আবার খুলুন': 'Reopen',
+    'এখনো কোনো অনুরোধ আসেনি।': 'No requests yet.', 'ব্যাকআপ': 'Backup', 'শেষ ডাউনলোড:': 'Last download:', 'এখনো কখনো ব্যাকআপ ডাউনলোড করা হয়নি।': 'A backup has never been downloaded.',
+    'শেষ ব্যাকআপ': 'Last backup', 'সপ্তাহে অন্তত একবার ডাউনলোড করে নিজের কম্পিউটার বা Google Drive-এ রাখুন।': 'Download one at least once a week and keep it on your computer or Google Drive.',
+    '⬇ পূর্ণ ব্যাকআপ ডাউনলোড (সব হোটেলের তথ্য + ছবি)': '⬇ Download a full backup (all customers + images)',
+    'সার্ভার চালু থাকে, টিভি বা হোটেলের কাজ থামে না। ফাইলটা (.tar.gz) নিরাপদে রাখুন — এতে সব হোটেলের অতিথি, অর্ডার ও ইনভয়েসের তথ্য আছে।':
+      'The server keeps running; TVs and hotels are not interrupted. Keep the file (.tar.gz) safe — it holds every hotel’s guests, orders and invoices.',
+    'সার্ভারের নিজের দৈনিক ব্যাকআপ (শুধু ডাটাবেস, শেষ ১৪ দিন)': 'The server’s own daily backups (database only, last 14 days)', 'ডাউনলোড': 'Download', 'এখনো নেই।': 'None yet.',
+    'ব্যাকআপ তৈরি হচ্ছে — কয়েক সেকেন্ডে ডাউনলোড শুরু হবে': 'Preparing the backup — the download starts in a few seconds',
+    'সাপোর্ট নম্বর': 'Support number', 'হোটেলের মেয়াদ শেষের বার্তায় এই নম্বর দেখাবে': 'Shown in the “subscription ending” message to hotels', '✔ সেভ হয়েছে': '✔ Saved',
+    'সব হোটেলের জন্য একটাই APK — নতুন ভার্সন আপলোড করতে যেকোনো হোটেলে ঢুকে “টিভি নিয়ন্ত্রণ” পাতায় যান।': 'One APK for every customer — to upload a new version, enter any hotel and open “TV control”.',
+    '⏳ আপনার অতিথি টিভি সেবার মেয়াদ': '⏳ Your Atithi TV subscription ends on', 'তারিখে শেষ হবে (': '(', 'দিন বাকি)।': 'days left).', '⚠ সেবার মেয়াদ': '⚠ The subscription ended on',
+    'তারিখে শেষ হয়েছে।': '.', 'তারিখের পর অ্যাডমিন প্যানেল আর রুম সার্ভিস অর্ডার বন্ধ হয়ে যাবে।': 'the admin panel and room-service orders stop.', 'নবায়নের জন্য যোগাযোগ:': 'To renew, contact:',
+    'সেবার মেয়াদ শেষ': 'Subscription ended',
+    'টিভিগুলো হোটেলের স্ক্রিন দেখাতে থাকবে, কিন্তু রুম সার্ভিস অর্ডার আর এই প্যানেল নবায়নের পর আবার চালু হবে। সব তথ্য নিরাপদে থাকবে।':
+      'The TVs keep showing the hotel screen; room-service orders and this panel return after renewal. All data is kept safe.',
+
+    // ---- dashboard
+    'সতর্কবার্তা:': 'Alerts:', 'দেখা হয়েছে': 'Seen', 'টিভি অফলাইন': 'TVs offline', 'চলমান অর্ডার': 'Active orders', 'মোট স্ক্রিন': 'Screens', 'ফ্লোর': 'Floor', 'গ্রুপ': 'Group',
+    'খালি': 'empty', '● অনলাইন': '● online', '● অফলাইন ·': '● offline ·', 'টিভি যুক্ত হয়নি': 'no TV yet', 'স্ক্রিন': 'Screen',
+    'যে টিভির রুম নম্বর তালিকায় নেই': 'TVs whose room is not on the list',
+    'সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে। রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।': 'Green = the TV checked in during the last 2 minutes. Click a room to check in or check out.',
+    '⚠ টিভি-অ্যাডমিন পিন এখনো ১২৩৪।': '⚠ The TV-admin PIN is still 1234.', 'থেকে বদলান।': 'to change it.',
+
+    // ---- check-in / check-out
+    'রুম নম্বর': 'Room number', '(আছেন)': '(occupied)', 'অতিথির নাম': 'Guest name', 'ভাষা': 'Language', 'বাংলা': 'Bangla', 'চেক-আউটের তারিখ ও সময়': 'Check-out date & time',
+    'রুম ভাড়া প্রতি রাত (৳) — ঐচ্ছিক, দিলে টিভির বিলে ও ইনভয়েসে যোগ হবে': 'Room rate per night (৳) — optional; added to the TV bill and the invoice',
+    'সেভ করার সাথে সাথে টিভিতে নাম ওঠে। ড্যাশবোর্ডে রুমটা সবুজ থাকলে টিভি নতুন নাম পেয়েছে।': 'The name appears on the TV as soon as you save. If the room is green on the dashboard, the TV has it.',
+    'আছেন। নতুন অতিথি দিয়ে বদলাবেন?': 'is in this room. Replace with the new guest?', ': টিভিতে নাম পাঠানো হয়েছে': ': name sent to the TV',
+    '-এর টিভি এখন অফলাইন, চালু হলে নাম পাবে': '’s TV is offline — it gets the name when it is back on', '✔ সেভ হয়েছে — রুম': '✔ Saved — room', '✔ রুম': '✔ Room',
+    '— রুম বাছুন —': '— choose a room —', 'এখন কোনো রুমে অতিথি নেই।': 'No room has a guest right now.', '· চেক-ইন': '· check-in', '· চেক-আউট': '· check-out',
+    'বিলে যোগ করার মতো রুম সার্ভিস অর্ডার': 'Room-service orders to bill', 'কোনো অপরিশোধিত অর্ডার নেই।': 'No unpaid orders.', 'মোট': 'Total', 'মোট বিল:': 'Total bill:',
+    'রুম রিসেট (চেক-আউট)': 'Reset room (check-out)',
+    'রিসেট করলে টিভিতে নাম মুছে “সম্মানিত অতিথি” আসবে, অর্ডারগুলো বিলে যোগ হয়েছে বলে চিহ্নিত হবে, আর YouTube ও Netflix-এর লগইন মোছা হবে।':
+      'Resetting shows “Valued guest” on the TV, marks the orders as billed and clears YouTube and Netflix sign-ins.',
+    'চেক-আউট করবেন? মোট বিল': 'Check out? Total bill', 'রিসেট হয়েছে': 'reset', '✔ রিসেট হয়েছে — টিভি অফলাইন, চালু হলে লগইন মোছা হবে': '✔ Reset — the TV is offline; sign-ins are cleared when it is back on',
+    'তৈরি হয়েছে (': 'created (', ')। এখন প্রিন্ট করবেন?': '). Print it now?', 'প্রিন্ট': 'Print',
+
+    // ---- orders
+    'চলমান': 'Active', 'সব (শেষ ২০০)': 'All (last 200)', 'নতুন': 'New', 'তৈরি হচ্ছে': 'Preparing', 'পৌঁছানো': 'Delivered', 'পৌঁছানো হয়েছে': 'Delivered', 'তৈরি শুরু': 'Start preparing',
+    'অর্ডারটি বাতিল করবেন?': 'Cancel this order?', 'কোনো অর্ডার নেই': 'No orders', 'কোনো অর্ডার নেই।': 'No orders.', 'নতুন অর্ডার এলে শব্দ হবে — এই পাতা খোলা রাখুন।': 'New orders ring — keep this page open.',
+    'থেকে নতুন অর্ডার —': '— new order:', '🔔 রুম': '🔔 Room', '· বিলে যোগ': '· billed', 'খাবার': 'Items', 'নোট': 'Note',
+
+    // ---- notices
+    'কাকে পাঠাবেন': 'Send to', 'সব টিভি': 'All TVs', 'একটা ফ্লোর': 'One floor', 'একটা রুম': 'One room', 'ফ্লোর / রুম নম্বর': 'Floor / room number', 'চলমান বার (নিচে)': 'Ticker (bottom bar)',
+    'পুরো পর্দার পপ-আপ': 'Full-screen pop-up', 'শুরু (খালি = এখনই)': 'Starts (empty = now)', 'শেষ (খালি = যতক্ষণ না মোছেন)': 'Ends (empty = until deleted)', 'বাংলা লেখা': 'Bangla text',
+    'পাঠান': 'Send', 'নোটিশের তালিকা': 'Notices', 'লক্ষ্য': 'Target', 'লেখা': 'Text', 'শুরু': 'Start', 'শেষ': 'End', 'কোনো নোটিশ নেই।': 'No notices.', 'চলমান বার': 'Ticker', 'পপ-আপ': 'Pop-up',
+    'এখনই': 'now', 'চলছে': 'running', 'অপেক্ষায়': 'scheduled', 'নোটিশটি মুছবেন? টিভি থেকে সাথে সাথে সরে যাবে।': 'Delete this notice? It disappears from the TVs at once.',
+    '✔ নোটিশ পাঠানো হয়েছে': '✔ Notice sent', 'টি টিভিতে পাঠানো হয়েছে': ' TV(s) reached', 'টি রুমে “': ' room(s): send “', '” পাঠাবেন?': '”?',
+
+    // ---- menu
+    '+ নতুন খাবার': '+ New item', 'বিভাগ': 'Category', 'দাম': 'Price', 'পাওয়া যাচ্ছে': 'Available', 'এখন পাওয়া যাচ্ছে না': 'Not available now', 'খাবার বদলান': 'Edit item', 'নতুন খাবার': 'New item',
+    'নাম (বাংলা)': 'Name (Bangla)', 'বিবরণ (বাংলা)': 'Description (Bangla)', 'দাম (টাকা)': 'Price (৳)', 'ক্রম': 'Order', 'ছবি': 'Picture', 'ছবি সরান': 'Remove picture',
+    'খাবারটি মেনু থেকে মুছবেন?': 'Delete this item from the menu?', '✔ মেনু সেভ হয়েছে — সব টিভিতে পৌঁছে যাচ্ছে': '✔ Menu saved — on its way to every TV', 'ছবি ৮ MB-এর বেশি': 'Picture is larger than 8 MB',
+
+    // ---- content
+    'হোটেলের নাম (বাংলা)': 'Hotel name (Bangla)', 'স্বাগত বার্তা (বাংলা)': 'Welcome message (Bangla)', 'Wi-Fi নাম': 'Wi-Fi name', 'Wi-Fi পাসওয়ার্ড': 'Wi-Fi password',
+    'রিসেপশনের নম্বর': 'Reception number', 'হোটেলের ঠিকানা (ইনভয়েস ও রিপোর্টে)': 'Hotel address (invoices & reports)', 'ইমেইল (ইনভয়েসে)': 'Email (on invoices)',
+    'ইনভয়েসের নিচের লেখা': 'Invoice footer', 'সাধারণ চেক-আউটের সময়': 'Usual check-out time', 'লোগো': 'Logo', 'ব্যাকগ্রাউন্ড ছবি': 'Background picture',
+    'হোটেল সেবা ও সময়': 'Hotel services & hours', '+ সেবা যোগ': '+ Add service', 'আশপাশের জায়গা': 'Nearby places', '+ জায়গা যোগ': '+ Add place',
+    'আবহাওয়া (টিভিতে সময়ের পাশে তাপমাত্রা)': 'Weather (temperature next to the clock)', 'শহর বাছুন': 'Choose a city', '— নিজে লিখুন —': '— type it —', 'জায়গার নাম': 'Place name',
+    'অক্ষাংশ (latitude)': 'Latitude', 'দ্রাঘিমাংশ (longitude)': 'Longitude', 'অক্ষাংশ/দ্রাঘিমাংশ ঠিক নয়': 'Latitude/longitude is not valid',
+    'অন্য জায়গার জন্য: Google Maps-এ হোটেলের জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।':
+      'For another place: long-press the hotel in Google Maps and enter the two numbers it shows (e.g. 21.4272, 92.0058). Empty = no temperature on the TV. Weather comes from Open-Meteo; the TV needs internet.',
+    'ঢাকা': 'Dhaka', 'চট্টগ্রাম': 'Chattogram', 'কক্সবাজার': 'Cox’s Bazar', 'সিলেট': 'Sylhet', 'শ্রীমঙ্গল': 'Sreemangal', 'খুলনা': 'Khulna', 'রাজশাহী': 'Rajshahi',
+    'রংপুর': 'Rangpur', 'বরিশাল': 'Barishal', 'কুয়াকাটা': 'Kuakata',
+    'প্রোমো ও বিজ্ঞাপন স্লাইড': 'Promo & ad slides',
+    'হোটেলের অফার (বুফে, স্পা, প্যাকেজ) বা বাইরের কোম্পানির বিজ্ঞাপন। হোম স্ক্রিনের ডান পাশে ঘুরে ঘুরে দেখাবে, আর রিমোট কিছুক্ষণ না চাপলে পুরো স্ক্রিন জুড়ে স্লাইডশো চলবে। ছবি 16:9 (যেমন 1600×900) হলে সবচেয়ে ভালো দেখায়।':
+      'Hotel offers (buffet, spa, packages) or other companies’ ads. They rotate on the right of the home screen, and play full screen when nobody touches the remote. 16:9 pictures (e.g. 1600×900) look best.',
+    'ছবি নেই': 'No picture', '+ স্লাইড যোগ': '+ Add slide', 'প্রতি স্লাইড কত সেকেন্ড': 'Seconds per slide', 'রিমোট না চাপলে কত মিনিট পর স্লাইডশো (০ = বন্ধ)': 'Slideshow after how many idle minutes (0 = off)',
+    'হোম স্ক্রিনেও স্লাইড দেখান': 'Show slides on the home screen too', 'টিভির ফিচার': 'TV features',
+    'Wi-Fi QR কোড — অতিথি স্ক্যান করলেই ফোন Wi-Fi-তে যুক্ত হবে': 'Wi-Fi QR code — guests scan it to join the Wi-Fi',
+    'মেনু QR কোড — অতিথি নিজের ফোন থেকে মেনু দেখে অর্ডার দিতে ও বিল দেখতে পারবেন (চেক-ইন থাকলে)': 'Menu QR code — guests order and see their bill on their own phone (while checked in)',
+    '“আমার বিল” — টিভিতে চলতি বিল (রুম ভাড়া + রুম সার্ভিস)': '“My bill” — running bill on the TV (room rent + room service)',
+    '“ফোন থেকে টিভিতে” — ফোনের ভিডিও টিভিতে দেখানোর নির্দেশনা': '“Cast to TV” — how to show phone videos on the TV',
+    'লাইভ টিভি': 'Live TV', 'উৎস': 'Source', 'ইনপুট বাছাই পাতা (HDMI বক্স, টিভি চ্যানেল, AV)': 'Input picker (HDMI box, TV channels, AV)', 'সরাসরি টিভির টিউনার খুলুন': 'Open the TV tuner directly',
+    'হোটেলের IPTV': 'Hotel IPTV', 'টিউনার অ্যাপের প্যাকেজ (খালি = নিজে খুঁজে নেবে)': 'Tuner app package (empty = find it)',
+    'IPTV চ্যানেল — প্রতি লাইনে: নাম | স্ট্রিম URL (HLS .m3u8 বা http)': 'IPTV channels — one per line: name | stream URL (HLS .m3u8 or http)',
+    'সব সেভ করুন': 'Save all', 'সেভ করলে কয়েক সেকেন্ডে সব টিভিতে পৌঁছে যায়।': 'Saved changes reach every TV within seconds.', '✔ সেভ হয়েছে — টিভিতে পাঠানো হচ্ছে': '✔ Saved — sending to the TVs',
+    'রুমের তালিকা': 'Rooms', 'তালিকা থেকে মুছবেন?': 'from the list?',
+
+    // ---- signage / showroom
+    'ডিজিটাল সাইনেজ': 'Digital signage',
+    'প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।':
+      'Arrange pictures and videos in playlists. The schedule decides which playlist plays when, on which days and screens (e.g. the breakfast menu 8–11 am). When no rule matches, the “main playlist” plays. For a scrolling line at the bottom, add a ticker in “Messages & notices”.',
+    'প্লেলিস্টের নাম': 'Playlist name', 'মূল প্লেলিস্ট': 'Main playlist', 'প্লেলিস্ট মুছুন': 'Delete playlist', 'প্লেলিস্টটি মুছবেন?': 'Delete this playlist?', '+ নতুন প্লেলিস্ট': '+ New playlist',
+    'নতুন প্লেলিস্ট': 'New playlist', 'নামহীন': 'Untitled', 'সারাদিন': 'All day', 'সময়সূচি': 'Schedule', '+ নিয়ম যোগ': '+ Add rule',
+    '“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।':
+      '“Which screen” empty = all screens; or a screen number or group name. No day chosen = every day. Rules higher up win.',
+    'রবি': 'Sun', 'সোম': 'Mon', 'মঙ্গল': 'Tue', 'বুধ': 'Wed', 'বৃহঃ': 'Thu', 'শুক্র': 'Fri', 'শনি': 'Sat',
+    'সেটিংস': 'Settings', 'কোণে ঘড়ি আর তাপমাত্রা দেখান': 'Show the clock and temperature in the corner', 'ভিডিওর শব্দ চালু': 'Video sound on', 'ছবি বসানো': 'Picture fit',
+    'পুরো স্ক্রিন ভরাট (কিনারা কাটতে পারে)': 'Fill the screen (edges may be cut)', 'পুরো ছবি দেখান (পাশে কালো জায়গা থাকতে পারে)': 'Show the whole picture (may have black bars)',
+    'সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।': 'Saved changes reach every screen within seconds.', '✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে': '✔ Saved — sending to the screens',
+    'সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)': 'Give both start and end times in the schedule (or leave both empty)',
+    '+ ছবি / ভিডিও যোগ': '+ Add pictures / videos', 'MP4 ভিডিও (২০০ MB পর্যন্ত) বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।': 'MP4 videos (up to 200 MB) or JPG/PNG pictures. 1920×1080 works best.',
+    '🎬 ভিডিও': '🎬 Video', '🖼 ছবি': '🖼 Picture', 'শেষ হলে পরেরটা চলবে': 'next item plays when it ends', 'কত সেকেন্ড': 'Seconds',
+    'আপলোড হচ্ছে': 'Uploading', '✔ আপলোড শেষ — সেভ করতে ভুলবেন না': '✔ Upload finished — remember to save', ': ২০০ MB-এর বেশি': ': larger than 200 MB',
+    'স্ক্রিন নম্বর': 'Screen number', 'গ্রুপ / শাখা': 'Group / branch', 'অনলাইন': 'Online', 'অফলাইন ·': 'Offline ·', 'যুক্ত হয়নি': 'not connected', 'নতুন স্ক্রিন নম্বর': 'New screen number',
+    'টিভি বসানোর সময় টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) এই অ্যাকাউন্টের টিভি কোড আর স্ক্রিন নম্বর দিন।': 'When installing a TV, enter this account’s TV code and the screen number in the TV-admin menu (remote: ↑ ↑ ↓ ↓ ← → OK).',
+    'শোরুম ডেমো': 'Showroom demo',
+    'শোরুমের টিভিতে ডেমো ভিডিও চলবে, পাশে মডেল, দাম আর অফার দেখাবে। ক্রেতা রিমোট চাপলে টিভির নিজের ফিচার (হোম, YouTube, লাইভ টিভি) ঘুরে দেখতে পারবেন; কিছুক্ষণ কেউ না চাপলে টিভি নিজে ডেমোতে ফিরে আসবে।':
+      'Showroom TVs play the demo video with the model, price and offer beside it. Customers can press the remote to try the TV (its home, YouTube, live TV); with no key pressed for a while the TV returns to the demo.',
+    'ডেমো ভিডিও ও ছবি': 'Demo videos & pictures', 'কত মিনিট রিমোট না চাপলে ডেমোতে ফিরবে': 'Back to the demo after how many idle minutes', 'চলমান অফারের লেখা (খালি = বন্ধ)': 'Scrolling offer text (empty = off)',
+    'ছবি/ভিডিও বসানো': 'Picture/video fit', 'পুরো স্ক্রিন ভরাট': 'Fill the screen', 'পুরো ছবি দেখান': 'Show the whole picture', 'ডেমো ভিডিওর শব্দ চালু': 'Demo video sound on',
+    'প্রতিটি টিভির মডেল ও দাম': 'Model and price of each TV', 'মডেল': 'Model', 'সাইজ': 'Size', 'দাম (৳)': 'Price (৳)', 'অফার দাম (৳)': 'Offer price (৳)', 'কিস্তি': 'EMI',
+    'বিশেষ অফার': 'Special offer', 'ফিচার (কমা দিয়ে)': 'Features (comma-separated)', 'শাখা / সারি': 'Branch / row',
+    'স্ক্রিন যোগ বা মুছতে নিচের “স্ক্রিন” অংশ ব্যবহার করুন, তারপর পাতাটা আবার খুলুন।': 'To add or remove screens use the “Screen” section below, then reopen this page.',
+
+    // ---- TV control
+    'এই হোটেলের টিভি কোড': 'This hotel’s TV code', 'নতুন টিভি বসানোর সময় টিভি-অ্যাডমিন মেনুতে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) সার্ভারের ঠিকানা': 'When installing a new TV, enter in the TV-admin menu (remote: ↑ ↑ ↓ ↓ ← → OK) the server address',
+    ', এই কোড আর রুম নম্বর দিন।': ', this code and the room number.', 'নির্দেশ পাঠান': 'Send a command', 'সব বাছুন': 'Select all', 'কোনোটাই না': 'None',
+    'পেজ রিলোড': 'Reload page', 'অ্যাপ রিস্টার্ট': 'Restart app', 'নতুন ভার্সন পাঠান': 'Send new version', 'অতিথির লগইন মুছুন': 'Clear guest sign-ins',
+    'অফলাইন টিভি নির্দেশটা পাবে যখন আবার চালু হবে।': 'Offline TVs get the command when they are back on.', '✔ সব টিভিতে পাঠানো হয়েছে': '✔ Sent to every TV',
+    'টিভি সেটিংস': 'TV settings', 'নতুন টিভি-অ্যাডমিন পিন (৪ অঙ্ক, খালি = বদলাবে না)': 'New TV-admin PIN (4 digits, empty = keep)', 'সর্বোচ্চ ভলিউম:': 'Maximum volume:',
+    'লুকানো কম্বিনেশন (↑ ↓ ← → OK, ফাঁকা দিয়ে)': 'Hidden combination (↑ ↓ ← → OK, space-separated)', 'চেক-আউটে যে অ্যাপের ডেটা মোছা হবে (কমা দিয়ে)': 'Apps cleared at check-out (comma-separated)',
+    'কড়া লক (Kiosk / Lock Task) — শুধু Device Owner টিভিতে কাজ করে': 'Strict lock (Kiosk / Lock Task) — Device Owner TVs only', '⚠ পিন এখনো ডেমোর ১২৩৪। নিচ থেকে বদলান।': '⚠ The PIN is still the demo 1234. Change it below.',
+    'অ্যাপ আপডেট': 'App update', 'অ্যাপ আপডেট (APK) — সব হোটেলের জন্য': 'App update (APK) — for every customer', 'এখনো আপলোড হয়নি': 'not uploaded yet',
+    'প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” দুই ধরনের টিভিতেই ঠিক APK পাঠায়।': 'Each TV takes only its own app’s APK — “Send new version” sends the right one to both kinds.',
+    'কোন অ্যাপ': 'Which app', 'APK ফাইল': 'APK file', 'আপলোড': 'Upload',
+    'আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।': 'After uploading press “Send new version”. Device Owner TVs install it by themselves; on others press “Install” on screen.',
+    'আপলোড হচ্ছে…': 'Uploading…', '✔ APK আপলোড হয়েছে': '✔ APK uploaded', 'ফাইলের নাম আর বাছাই করা অ্যাপ মিলছে না — ঠিক অ্যাপ বাছুন': 'The file name does not match the chosen app — pick the right app',
+    'টিভির তালিকা': 'TVs', 'আইপি': 'IP', 'ভার্সন': 'Version', 'শেষ সংকেত': 'Last seen', 'এখনো কোনো টিভি যুক্ত হয়নি': 'No TV connected yet',
+
+    // ---- reports & invoices
+    'আজ': 'today', 'দিনভিত্তিক আয়': 'Income by day', 'দিনে আয়': 'Income per day', 'আয়': 'Income', 'রুম সার্ভিস আয়': 'Room-service income', 'ইনভয়েসে মোট': 'Invoiced total',
+    'সবচেয়ে বেশি অর্ডার': 'Most ordered', 'পরিমাণ': 'Qty', 'কোন টিভি কতক্ষণ অফলাইন ছিল': 'How long each TV was offline', 'সব টিভি অনলাইন ছিল': 'All TVs were online',
+    'ঘণ্টা': 'h', 'মিনিট': 'min', '🖨 রিপোর্ট প্রিন্ট / PDF': '🖨 Print report / PDF', 'নতুন ইনভয়েস': 'New invoice', 'আগে রুম বাছুন': 'Choose a room first',
+    'অতিরিক্ত লাইন — প্রতি লাইনে: বিবরণ | পরিমাণ | দর (যেমন: রুম ভাড়া | 2 | 3500)': 'Extra lines — one per line: description | qty | rate (e.g. Room rent | 2 | 3500)',
+    'ছাড় (টাকা)': 'Discount (৳)', 'ইনভয়েস তৈরি ও প্রিন্ট': 'Create & print invoice',
+    'রুমের অপরিশোধিত রুম সার্ভিস অর্ডারগুলো নিজে থেকে যোগ হয় আর “বিলে যোগ” হিসেবে চিহ্নিত হয়। চেক-আউটের সময়ও ইনভয়েস নিজে থেকে তৈরি হয়।':
+      'The room’s unpaid room-service orders are added and marked as billed. Check-out also creates an invoice automatically.',
+    'এই সময়ে অপরিশোধিত রুম সার্ভিস অর্ডার নেই।': 'No unpaid room-service orders in this period.', 'আগের ইনভয়েস': 'Earlier invoices', 'এখনো কোনো ইনভয়েস নেই।': 'No invoices yet.',
+    'ইনভয়েস': 'Invoice', 'ইনভয়েস · INVOICE': 'INVOICE', 'ইনভয়েস নম্বর': 'Invoice number', 'বিবরণ': 'Description', 'দর': 'Rate', 'উপমোট': 'Subtotal', 'ছাড়': 'Discount',
+    'সর্বমোট': 'Grand total', 'অতিথির স্বাক্ষর': 'Guest signature', 'হোটেলের পক্ষে': 'For the hotel', 'প্রিন্টের সময়:': 'Printed:', '🖨 প্রিন্ট': '🖨 Print', 'সময়কাল': 'Period',
+    'ফোন:': 'Phone:', 'বিস্তারিত': 'Details', '৳': '৳', '— মোট': '— total',
+
+    // ---- users & log
+    '+ নতুন ইউজার': '+ New user', 'নতুন ইউজার': 'New user', 'ইউজার': 'User', 'রোল': 'Role', 'নতুন পাসওয়ার্ড (খালি = বদলাবে না)': 'New password (empty = keep)',
+    'কে কখন কী বদলালেন (শেষ ৩০০)': 'Who changed what, when (last 300)', 'কাজ': 'Action', 'ইউজার:': 'User:',
+
+    // ---- demo link message
+    'আসসালামু আলাইকুম।': 'Hello!', '-এর জন্য অতিথি টিভির লাইভ ডেমো তৈরি:': '— your Atithi TV live demo is ready:', '১) টিভির স্ক্রিন — ল্যাপটপে খুলুন:': '1) TV screen — open on a laptop:',
+    '২) এডমিন প্যানেল — ফোনে খুলুন:': '2) Admin panel — open on a phone:', 'পাসওয়ার্ড: (আলাদা করে দেওয়া)': 'Password: (sent separately)',
+    'ইউজারনেম ও পাসওয়ার্ড: (আলাদা করে দেওয়া)': 'Username and password: (sent separately)',
+    'এডমিন থেকে চেক-ইন বা নোটিশ দিলে টিভির স্ক্রিনে সাথে সাথে দেখবেন। ল্যাপটপের তীর বোতাম দিয়ে রিমোটের মতো চালাতে পারবেন।': 'Check-ins and notices from the admin panel appear on the TV screen at once. Use the laptop’s arrow keys like a remote.',
+    'প্রশ্ন থাকলে:': 'Questions:',
+
+    // ---- placeholders & ranges
+    'যেমন: হোটেল সী ভিউ / ক্যাফে ঢাকা / Rangs শোরুম, গুলশান': 'e.g. Hotel Sea View / Cafe Dhaka / Rangs showroom, Gulshan', 'যেমন: seaview': 'e.g. seaview',
+    'ঐচ্ছিক': 'optional', 'যেমন: স্ট্যান্ডার্ড, ২০ টিভি': 'e.g. Standard, 20 TVs', 'যেমন: 3000': 'e.g. 3000', 'যেমন: 3500': 'e.g. 3500', 'যেমন: জনাব রহমান': 'e.g. Mr. Rahman',
+    'যেমন: 2 বা 204': 'e.g. 2 or 204', 'যেমন: কলাতলী রোড, কক্সবাজার': 'e.g. Kolatoli Road, Cox’s Bazar', 'সময় / দূরত্ব': 'Hours / distance',
+    '55 ইঞ্চি': '55 inch', 'কোন স্ক্রিনে (খালি = সব)': 'Which screen (empty = all)', 'ছবির ওপর লেখা (ঐচ্ছিক)': 'Text on the picture (optional)',
+    'ছোট লেখা (বাংলা) — যেমন: রাত ৮টা, ৳১৫০০': 'Short line (Bangla) — e.g. 8 pm, ৳1500', 'ফ্রি ওয়াল মাউন্ট': 'Free wall mount', 'মাসে ৳৪,৯৯৯ × ১২': '৳4,999 × 12 a month',
+    'যেমন 7': 'e.g. 7', 'যেমন গুলশান / কাউন্টার': 'e.g. Gulshan / counter', 'যেমন: ঈদ অফার — সব স্মার্ট টিভিতে ১৫% ছাড়, ০% কিস্তি': 'e.g. Eid offer — 15% off all smart TVs, 0% EMI',
+    'শিরোনাম (বাংলা) — যেমন: আজ রাতে বুফে ডিনার': 'Title (Bangla) — e.g. Buffet dinner tonight',
+    'সীমাহীন —': 'No limit —', 'গ্রুপ —': 'Group —', 'টিভি': 'TV',
+    'শেষ 7 দিন': 'Last 7 days', 'শেষ 30 দিন': 'Last 30 days', 'শেষ 90 দিন': 'Last 90 days',
+    'রুম ভাড়া | 2 | 3500\nলন্ড্রি | 1 | 300': 'Room rent | 2 | 3500\nLaundry | 1 | 300',
+
+    // ---- server messages
+    'লগইন করুন': 'Please sign in', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
+    'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',
+    'অজানা রুম': 'Unknown room', 'অতিথির নাম দিন': 'Enter the guest name', 'চেক-আউটের সময় ঠিক নয়': 'Check-out time is not valid', 'রুম ভাড়া ঠিক নয়': 'Room rate is not valid',
+    'খাবারের নাম দিন': 'Enter the item name', 'দাম ঠিক নয়': 'Price is not valid', 'নোটিশের লেখা দিন': 'Enter the notice text', 'ফ্লোর বা রুম নম্বর দিন': 'Enter a floor or room number',
+    'শেষের সময় শুরুর পরে হতে হবে': 'The end must be after the start', 'বর্তমান পাসওয়ার্ড ভুল': 'Current password is wrong', 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর': 'New password: at least 6 characters',
+    'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর': 'Password: at least 6 characters', 'ইউজারনেম ৩–৩০ অক্ষর (a-z, 0-9)': 'Username: 3–30 characters (a-z, 0-9)', 'এই ইউজারনেম আগেই আছে': 'That username is taken',
+    'এই ইউজারনেম আগেই আছে (সব হোটেল মিলিয়ে ইউজারনেম আলাদা হতে হবে)': 'That username is taken (usernames are unique across all hotels)', 'নিজের ম্যানেজার অনুমতি সরানো যাবে না': 'You cannot remove your own manager role',
+    'পিন ৪ অঙ্কের হতে হবে': 'The PIN must be 4 digits', '১২৩৪ পিন রাখা যাবে না': '1234 is not allowed as the PIN', 'ভলিউম ১০–১০০': 'Volume 10–100', 'কম্বিনেশন ৪–১২টি তীর/OK বোতাম': 'Combination: 4–12 arrow/OK keys',
+    'সার্ভারে এখনো নতুন APK আপলোড হয়নি': 'No APK has been uploaded to the server yet', 'রুম বাছুন': 'Choose rooms', 'হোটেলের নাম দিন': 'Enter the hotel name', 'রুম নম্বর ঠিক নয়': 'Room number is not valid',
+    'ইনভয়েসে কিছু নেই — অর্ডার নেই, অতিরিক্ত লাইনও দেওয়া হয়নি': 'Nothing to invoice — no orders and no extra lines', 'সময়সীমা ঠিক নয়': 'The period is not valid', 'টাকার পরিমাণ ঠিক নয়': 'The amount is not valid',
+    'মেয়াদের তারিখ ঠিক নয়': 'The date is not valid', 'শুধু MP4/WebM ভিডিও বা JPG/PNG/WebP/GIF ছবি': 'Only MP4/WebM videos or JPG/PNG/WebP/GIF pictures', 'শুধু PNG, JPG, WebP বা GIF ছবি': 'Only PNG, JPG, WebP or GIF pictures',
+    'সার্ভারে সমস্যা হয়েছে': 'Server error', 'হোটেল নেই': 'Hotel not found', 'অর্ডার নেই': 'Order not found', 'ইনভয়েস নেই': 'Invoice not found', 'ইউজার নেই': 'User not found', 'খাবার নেই': 'Item not found',
+    'ম্যানেজারের ইউজারনেম ৩–৩০ অক্ষর (a-z, 0-9)': 'Manager username: 3–30 characters (a-z, 0-9)', 'ম্যানেজারের পাসওয়ার্ড কমপক্ষে ৬ অক্ষর': 'Manager password: at least 6 characters',
+    'প্রথম মেয়াদ ১–৩৬৬০ দিন (খালি = সীমাহীন)': 'First period 1–3660 days (empty = no limit)', 'মাস ০–৩৬': 'Months 0–36', 'ধরন ঠিক নয়': 'Type is not valid', 'রোল ঠিক নয়': 'Role is not valid',
+    'অ্যাডমিন প্যানেল শুধু স্টাফ নেটওয়ার্ক থেকে খোলা যায়।': 'The admin panel only opens from the staff network.', 'সেবার মেয়াদ শেষ হয়েছে। নবায়নের জন্য সেবাদাতার সাথে যোগাযোগ করুন:': 'The subscription has ended. Contact your service provider to renew:'
+  };
+
+  var BN = 'ঀ-৿';
+  var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  // Phrases (with a space, punctuation, emoji or digit) are replaced inside longer text; single words only
+  // when they are the whole text, so names of hotels, guests and dishes stay as typed.
+  var frags = Object.keys(D).filter(function (k) { return /[^ঀ-৿]/.test(k) && k.replace(/[^ঀ-৿]/g, '').length >= 2; })
+    .sort(function (a, b) { return b.length - a.length; });
+  var RE = new RegExp('(?<![' + BN + '])(?:' + frags.map(esc).join('|') + ')(?![' + BN + '])', 'g');
+  var BND = '০১২৩৪৫৬৭৮৯';
+  function tr(s) {
+    if (!/[ঀ-৿]/.test(s)) return s;
+    var t = s.trim();
+    if (Object.prototype.hasOwnProperty.call(D, t)) return s.replace(t, D[t]);
+    var m = /^(.*\d.*) পর্যন্ত$/.exec(t); // "1 Jan 2027 পর্যন্ত"
+    if (m) return s.replace(t, 'until ' + m[1]);
+    // a single word with numbers or punctuation around it ("ফ্লোর 3", "রুম 101:")
+    var core = t.replace(/^[\d০-৯\s#·:,.()\-]+|[\d০-৯\s#·:,.()\-]+$/g, '');
+    if (core !== t && Object.prototype.hasOwnProperty.call(D, core)) s = s.replace(core, D[core]);
+    return s.replace(RE, function (m) { return D[m]; }).replace(/[০-৯]/g, function (d) { return BND.indexOf(d); });
+  }
+  var skip = function (el) { return !el || (el.closest && el.closest('[data-notr],script,style,textarea')); };
+  function walk(root) {
+    if (root.nodeType === 3) { if (!skip(root.parentElement)) { var v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+    if (root.nodeType !== 1 || skip(root)) return;
+    ['placeholder', 'title', 'aria-label', 'data-l'].forEach(function (a) { var v = root.getAttribute && root.getAttribute(a); if (v && /[ঀ-৿]/.test(v)) root.setAttribute(a, tr(v)); });
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    var n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 1) {
+        if (skip(n)) continue;
+        ['placeholder', 'title', 'aria-label', 'data-l'].forEach(function (a) { var v = n.getAttribute(a); if (v && /[ঀ-৿]/.test(v)) n.setAttribute(a, tr(v)); });
+      } else if (!skip(n.parentElement)) {
+        var t = tr(n.nodeValue);
+        if (t !== n.nodeValue) n.nodeValue = t;
+      }
+    }
+  }
+  window.adminTr = tr;
+  ['alert', 'confirm', 'prompt'].forEach(function (f) { var o = window[f]; window[f] = function (m, d) { return o.call(window, tr(String(m == null ? '' : m)), d); }; });
+  function start() {
+    walk(document.body);
+    document.title = tr(document.title);
+    new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        if (m.type === 'characterData') walk(m.target);
+        else m.addedNodes.forEach(walk);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
