@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Atithi TV — সার্ভার ও ডেটা নিরাপত্তা</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", "Noto Sans Bengali", sans-serif; color: #1c2233; font-size: 10.6pt; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #e9edf3; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 16mm; position: relative; page-break-after: always; overflow: hidden; background: #fff; margin: 0 auto 6mm; }
+.page:last-child { page-break-after: auto; }
+@media print { body { background: #fff; } .page { margin: 0; } }
+h2 { font-size: 15.5pt; margin: 0 0 3.5mm; line-height: 1.35; display: flex; align-items: center; gap: 3mm; }
+h2 .n { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #6d28d9); color: #fff; display: grid; place-items: center; font-size: 13pt; }
+h2 small { display: block; font-size: 8.5pt; letter-spacing: .1em; color: #0891b2; font-weight: 700; text-transform: uppercase; }
+h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+ul { margin: 0 0 3mm; padding-left: 5.5mm; }
+li { margin-bottom: 1mm; }
+code { font-family: Consolas, monospace; background: #eef2f8; border: 1px solid #dde3ee; border-radius: 1.2mm; padding: 0 1.2mm; font-size: 9.2pt; }
+.muted { color: #5b6478; }
+.foot { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8a93a6; border-top: 1px solid #e3e7ef; padding-top: 2mm; }
+.lead { font-size: 11.5pt; color: #39425a; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+.box { border: 1px solid #e3e7ef; border-radius: 3mm; padding: 3.5mm 4.5mm; background: #fafbfe; }
+.box h3 { margin: 0 0 1.2mm; font-size: 11pt; }
+.box p { margin: 0; font-size: 9.8pt; color: #4b5468; line-height: 1.55; }
+.box .ic { font-size: 15pt; line-height: 1; margin-bottom: 1.5mm; }
+.cert { border: 1.5px solid #c7d7f5; border-radius: 3mm; padding: 3.5mm 4.5mm; background: linear-gradient(180deg, #f5f9ff, #fff); }
+.cert .badge { display: inline-block; font-weight: 800; font-size: 12.5pt; color: #1d4ed8; }
+.cert .when { float: right; font-size: 8.5pt; color: #0891b2; font-weight: 700; border: 1px solid #a5f3fc; border-radius: 99px; padding: .3mm 2.5mm; background: #ecfeff; }
+.cert p { margin: 1.2mm 0 0; font-size: 9.8pt; color: #4b5468; }
+.tip { border-left: 1.2mm solid #0891b2; background: #ecfeff; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; }
+.warn { border-left: 1.2mm solid #d97706; background: #fffbeb; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 9.6pt; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9.6pt; }
+th, td { border: 1px solid #dde3ee; padding: 1.8mm 2.5mm; text-align: left; vertical-align: top; }
+th { background: #f1f5fb; font-weight: 700; }
+.logos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 2mm 0 4mm; }
+.logos div { border: 1px solid #e3e7ef; border-radius: 3mm; padding: 4mm 2mm 3mm; text-align: center; background: #fff; }
+.logos b { display: block; font-size: 13pt; letter-spacing: -.01em; color: #0f172a; }
+.logos span { font-size: 8.3pt; color: #6b7487; }
+.layers { display: grid; gap: 2mm; margin: 3mm 0 4mm; }
+.layer { display: grid; grid-template-columns: 44mm 1fr; border-radius: 3mm; overflow: hidden; border: 1px solid #dde3ee; }
+.layer .h { padding: 3mm 4mm; color: #fff; font-weight: 700; font-size: 10.5pt; display: flex; align-items: center; }
+.layer .b { padding: 2.5mm 4mm; font-size: 9.6pt; color: #39425a; background: #fff; }
+.src { font-size: 8.6pt; color: #5b6478; word-break: break-all; }
+.src li { margin-bottom: .8mm; }
+/* cover */
+.cover { background: #05070f; color: #eef2ff; padding: 0; }
+.cover .glow1, .cover .glow2 { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .45; }
+.cover .glow1 { width: 120mm; height: 120mm; background: #22d3ee; top: -40mm; left: -40mm; }
+.cover .glow2 { width: 130mm; height: 130mm; background: #8b5cf6; bottom: -40mm; right: -50mm; }
+.cover-in { position: relative; padding: 26mm 18mm 18mm; height: 100%; display: flex; flex-direction: column; }
+.cover img.logo { width: 70mm; height: 70mm; border-radius: 9mm; margin: 4mm auto 12mm; box-shadow: 0 0 30mm rgba(59,130,246,.35); }
+.cover h1 { text-align: center; font-size: 29pt; color: #fff; margin: 0 0 3mm; line-height: 1.25; }
+.cover .sub { text-align: center; font-size: 12.5pt; color: #b8c2dc; margin: 0 auto; max-width: 150mm; }
+.cover .tags { display: flex; gap: 3mm; justify-content: center; margin-top: 10mm; flex-wrap: wrap; }
+.cover .tags span { border: 1px solid rgba(34,211,238,.45); color: #67e8f9; border-radius: 99px; padding: 1.5mm 5mm; font-size: 10pt; }
+.cover .bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid rgba(255,255,255,.15); padding-top: 6mm; font-size: 10.5pt; color: #cbd3e8; }
+.cover .bottom b { color: #fff; font-size: 14pt; }
+</style>
+</head>
+<body>
+
+<!-- 1. cover -->
+<section class="page cover"><div class="glow1"></div><div class="glow2"></div>
+  <div class="cover-in">
+    <img class="logo" src="logo.webp" alt="Atithi TV">
+    <h1>সার্ভার ও ডেটা নিরাপত্তা</h1>
+    <p class="sub">অতিথি টিভি কোথায় চলে, সেই সার্ভার কীভাবে সুরক্ষিত, কোন কোন আন্তর্জাতিক প্রতিষ্ঠান একই সার্ভার প্ল্যাটফর্ম ব্যবহার করে, আর হোটেলের তথ্য রক্ষায় আমাদের নিজেদের ব্যবস্থা</p>
+    <div class="tags"><span>SOC 2 Type II</span><span>ISO/IEC 27001:2022</span><span>GDPR</span><span>Cloudflare DDoS সুরক্ষা</span></div>
+    <div class="bottom"><div><b>অতিথি টিভি · Atithi TV</b><br>atithitv.com · app.atithitv.com</div><div style="text-align:right">হালনাগাদ: ডিসেম্বর ২০২৬</div></div>
+  </div>
+</section>
+
+<!-- 2. where it runs + layers -->
+<section class="page">
+  <h2><span class="n">১</span><span><small>সংক্ষেপে</small>অতিথি টিভি কোথায় চলে</span></h2>
+  <p class="lead">অতিথি টিভির সার্ভার (<code>app.atithitv.com</code>) চলে <b>Render</b>-এ — যুক্তরাষ্ট্রের একটি পেশাদার ক্লাউড প্ল্যাটফর্ম (render.com)। হোটেলে কোনো সার্ভার বা কম্পিউটার রাখতে হয় না, তাই চুরি, বিদ্যুৎ চলে যাওয়া বা হার্ডডিস্ক নষ্ট হওয়ার ঝুঁকি হোটেলের ওপর পড়ে না।</p>
+  <table>
+    <tr><th style="width:36%">বিষয়</th><th>আমাদের সার্ভার</th></tr>
+    <tr><td>ক্লাউড প্ল্যাটফর্ম</td><td><b>Render</b> (render.com) — পরিচালিত (managed) ক্লাউড; সার্ভারের হার্ডওয়্যার, নেটওয়ার্ক আর নিরাপত্তা আপডেট Render-এর প্রকৌশলীরা দেখেন</td></tr>
+    <tr><td>ডেটা সেন্টার অঞ্চল</td><td><b>সিঙ্গাপুর</b> — বাংলাদেশের সবচেয়ে কাছের অঞ্চল, তাই টিভি আর অ্যাডমিন প্যানেল দ্রুত সাড়া দেয়</td></tr>
+    <tr><td>সংযোগ</td><td>শুধু এনক্রিপ্টেড <b>HTTPS</b> (TLS) — টিভি, ফোন আর অ্যাডমিন প্যানেল সবাই</td></tr>
+    <tr><td>ডেটা রাখা</td><td>স্থায়ী ডিস্কে (persistent disk) — সার্ভার রিস্টার্ট বা আপডেটেও তথ্য থাকে</td></tr>
+    <tr><td>ব্যাকআপ</td><td>প্রতিদিন নিজে থেকে ডাটাবেসের ব্যাকআপ (শেষ ১৪ দিনের), আর যেকোনো সময় সব তথ্য ও ছবির পূর্ণ ব্যাকআপ ডাউনলোড</td></tr>
+    <tr><td>সার্ভারের স্বাস্থ্য পরীক্ষা</td><td>Render প্রতিনিয়ত সার্ভার পরীক্ষা করে; সমস্যা হলে নিজে থেকে আবার চালু করে</td></tr>
+  </table>
+
+  <h3>নিরাপত্তার তিনটি স্তর</h3>
+  <div class="layers">
+    <div class="layer"><div class="h" style="background:#f97316">১ · Cloudflare</div><div class="b">ইন্টারনেট থেকে আসা সব ট্রাফিক প্রথমে Cloudflare-এর বিশ্বব্যাপী নেটওয়ার্ক পার হয় — বড় আকারের DDoS আক্রমণ এখানেই আটকে যায়।</div></div>
+    <div class="layer"><div class="h" style="background:#2563eb">২ · Render প্ল্যাটফর্ম</div><div class="b">স্বাধীন অডিটে সনদপ্রাপ্ত (SOC 2 Type II, ISO 27001) অবকাঠামো, এনক্রিপ্টেড সংযোগ, স্বয়ংক্রিয় সার্টিফিকেট আর আলাদা আলাদা সার্ভিস।</div></div>
+    <div class="layer"><div class="h" style="background:#7c3aed">৩ · অতিথি টিভি অ্যাপ</div><div class="b">এনক্রিপ্টেড পাসওয়ার্ড, প্রতিটি হোটেলের তথ্য আলাদা, কে কী দেখবে তার অনুমতি, লগইনে অনুমান-ঠেকানো, কাজের লগ, ব্যাকআপ — পাতা ৫ দেখুন।</div></div>
+  </div>
+  <div class="tip">ব্যাংক, বড় ই-কমার্স আর আন্তর্জাতিক মিডিয়া প্রতিষ্ঠান যে ধরনের ক্লাউড অবকাঠামো ব্যবহার করে, ছোট-মাঝারি হোটেলও অতিথি টিভির মাধ্যমে সেই একই মানের সার্ভার সুবিধা পায় — আলাদা সার্ভার কেনা বা আইটি টিম রাখা ছাড়াই।</div>
+  <div class="foot"><span>অতিথি টিভি · সার্ভার ও ডেটা নিরাপত্তা</span><span>২</span></div>
+</section>
+
+<!-- 3. certifications + platform security -->
+<section class="page">
+  <h2><span class="n">২</span><span><small>Render প্ল্যাটফর্ম</small>আন্তর্জাতিক সনদ ও নিরাপত্তা ব্যবস্থা</span></h2>
+  <p>এই সনদগুলো স্বাধীন অডিটররা যাচাই করে দেন — অর্থাৎ Render শুধু নিজে দাবি করে না, বাইরের প্রতিষ্ঠান পরীক্ষা করে নিশ্চিত করে।</p>
+  <div class="grid">
+    <div class="cert"><span class="badge">SOC 2 Type II</span><span class="when">২০২৩ থেকে</span>
+      <p>যুক্তরাষ্ট্রের AICPA-র মানদণ্ড। স্বাধীন অডিটর দীর্ঘ সময় ধরে দেখেন নিরাপত্তা, তথ্য-গোপনীয়তা আর সেবার নিয়মগুলো বাস্তবে মানা হচ্ছে কি না। Render-এ প্রতি বছর এই অডিট হয়।</p></div>
+    <div class="cert"><span class="badge">ISO/IEC 27001:2022</span><span class="when">নভেম্বর ২০২৪</span>
+      <p>তথ্য-নিরাপত্তা ব্যবস্থাপনার আন্তর্জাতিক মান। ঝুঁকি চিহ্নিত করা, কর্মীদের প্রবেশাধিকার নিয়ন্ত্রণ, ঘটনা সামলানো — পুরো প্রতিষ্ঠানের নিরাপত্তা-পদ্ধতি সনদপ্রাপ্ত।</p></div>
+    <div class="cert"><span class="badge">GDPR</span><span class="when">সব গ্রাহকের জন্য</span>
+      <p>ইউরোপের কঠোর তথ্য-সুরক্ষা আইন মেনে চলে; সব গ্রাহকের জন্য ডেটা প্রসেসিং চুক্তি (DPA) আছে।</p></div>
+    <div class="cert"><span class="badge">SOC 3 রিপোর্ট</span><span class="when">প্রকাশ্য</span>
+      <p>SOC 2 অডিটের সারাংশ — যেকোনো গ্রাহক দেখতে পারেন। এ ছাড়া স্বাস্থ্যসেবা প্রতিষ্ঠানের জন্য HIPAA-সক্ষম ব্যবস্থাও Render দেয়।</p></div>
+  </div>
+
+  <h3>প্ল্যাটফর্মের নিরাপত্তা ব্যবস্থা</h3>
+  <div class="grid3">
+    <div class="box"><div class="ic">🛡</div><h3>DDoS সুরক্ষা</h3><p>সব ওয়েব সার্ভিসে Cloudflare-এর সুরক্ষা ডিফল্টভাবে চালু — আলাদা খরচ ছাড়াই।</p></div>
+    <div class="box"><div class="ic">🔒</div><h3>এনক্রিপ্টেড সংযোগ</h3><p>TLS 1.2 বা নতুন; বিনামূল্যে স্বয়ংক্রিয় SSL সার্টিফিকেট; HTTP নিজে থেকে HTTPS-এ যায়।</p></div>
+    <div class="box"><div class="ic">🗝</div><h3>গোপন তথ্য এনক্রিপ্টেড</h3><p>সার্ভারের গোপন সেটিং (পাসওয়ার্ড, কী) আর Render-এর ডাটাবেস AES-256 দিয়ে এনক্রিপ্ট করে রাখা।</p></div>
+    <div class="box"><div class="ic">🧱</div><h3>আলাদা সার্ভিস</h3><p>প্রতিটি সার্ভিস আলাদা পরিবেশে চলে; ইন্টারনেটে খোলা নয় এমন অংশে বাইরে থেকে পৌঁছানো যায় না।</p></div>
+    <div class="box"><div class="ic">🔁</div><h3>স্বয়ংক্রিয় পুনরুদ্ধার</h3><p>সার্ভার সাড়া না দিলে স্বাস্থ্য-পরীক্ষা ধরে ফেলে আর নিজে থেকে আবার চালু করে।</p></div>
+    <div class="box"><div class="ic">🧑‍💼</div><h3>পেশাদার রক্ষণাবেক্ষণ</h3><p>অপারেটিং সিস্টেম ও নেটওয়ার্কের নিরাপত্তা আপডেট Render-এর প্রকৌশলীরা নিয়মিত দেন।</p></div>
+  </div>
+  <div class="warn">সনদগুলো Render প্ল্যাটফর্মের — অতিথি টিভি নিজে আলাদা করে এই সনদ নেয়নি। আমাদের অ্যাপের নিজস্ব নিরাপত্তা ব্যবস্থা পাতা ৫-এ।</div>
+  <div class="foot"><span>অতিথি টিভি · সার্ভার ও ডেটা নিরাপত্তা</span><span>৩</span></div>
+</section>
+
+<!-- 4. who uses render -->
+<section class="page">
+  <h2><span class="n">৩</span><span><small>একই প্ল্যাটফর্মে</small>কোন কোন নামী প্রতিষ্ঠান Render ব্যবহার করে</span></h2>
+  <p class="lead">Render-এর ওয়েবসাইট অনুযায়ী <b>৮০ লক্ষের (8 million) বেশি ডেভেলপার</b> এই প্ল্যাটফর্মে কাজ করেন। Render-এর হোমপেজে গ্রাহক হিসেবে যেসব প্রতিষ্ঠানের লোগো দেখানো হয়েছে, আর যাদের নিয়ে Render-এর ওয়েবসাইটে কেস স্টাডি আছে:</p>
+
+  <h3>Render-এর হোমপেজে দেখানো গ্রাহক</h3>
+  <div class="logos" style="grid-template-columns:repeat(3,1fr)">
+    <div><b>Shopify</b><span>বিশ্বের অন্যতম বড় ই-কমার্স প্ল্যাটফর্ম</span></div>
+    <div><b>BlackRock</b><span>বিশ্বের সবচেয়ে বড় অ্যাসেট ম্যানেজমেন্ট প্রতিষ্ঠান</span></div>
+    <div><b>Fortune</b><span>আন্তর্জাতিক ব্যবসা-বিষয়ক মিডিয়া</span></div>
+  </div>
+
+  <h3>Render-এর ওয়েবসাইটে কেস স্টাডি</h3>
+  <table>
+    <tr><th style="width:27%">প্রতিষ্ঠান</th><th>Render-এ কী চালায় (Render-এর প্রকাশিত তথ্য)</th></tr>
+    <tr><td><b>OpenAI</b> (DX টিম)</td><td>ChatGPT-নির্মাতা প্রতিষ্ঠানের ডেভেলপার-এক্সপেরিয়েন্স টিম ChatKit Studio-র মতো প্রজেক্ট Render-এ বানায়</td></tr>
+    <tr><td><b>Hodinkee</b></td><td>বিখ্যাত ঘড়ি-বিষয়ক মিডিয়া ও ই-কমার্স; Heroku ও AWS ছেড়ে Render-এ এসে ক্লাউড খরচ ৫৬% কমিয়েছে</td></tr>
+    <tr><td><b>Evolve</b></td><td>যুক্তরাষ্ট্রের ভ্যাকেশন-রেন্টাল (হসপিটালিটি) প্রতিষ্ঠান; AWS থেকে এসে অবকাঠামো খরচ ২০% কমেছে</td></tr>
+    <tr><td><b>Every</b></td><td>মিডিয়া ও সফটওয়্যার প্রতিষ্ঠান; তাদের ছয়টি AI প্রোডাক্টই Render-এ চলে</td></tr>
+    <tr><td><b>Rime</b></td><td>ভয়েস AI প্রতিষ্ঠান; হোস্টেড ভয়েস-এজেন্ট ডেমো Render-এ</td></tr>
+    <tr><td><b>Ferndesk</b></td><td>AI হেল্প-সেন্টার; আগের হোস্টে সমস্যা হওয়ায় একদিনে Render-এ সরে এসেছে</td></tr>
+    <tr><td><b>Propeller Digital</b></td><td>ই-কমার্স এজেন্সি; ক্লায়েন্টের ব্যাকএন্ড Render-এ</td></tr>
+  </table>
+  <p class="muted" style="font-size:9.4pt">এ ছাড়া Render-এর ওয়েবসাইটে Bridge, Thatch, Paradigm, Fey ও Base44-এর মতো প্রতিষ্ঠানের প্রশংসাপত্র আছে।</p>
+
+  <div class="tip"><b>হসপিটালিটির উদাহরণ:</b> Evolve-এর মতো যুক্তরাষ্ট্রের ভ্যাকেশন-রেন্টাল প্রতিষ্ঠানও তাদের সিস্টেম Render-এ চালায় — অর্থাৎ হোটেল ও অতিথি-সংক্রান্ত সেবার জন্য প্ল্যাটফর্মটি পরীক্ষিত।</div>
+  <div class="warn">এই নামগুলো Render-এর নিজের ওয়েবসাইট থেকে নেওয়া (ডিসেম্বর ২০২৬-এ দেখা)। এর অর্থ এই প্রতিষ্ঠানগুলো তাদের কিছু সেবা বা প্রজেক্ট Render-এ চালায় — তাদের সব সিস্টেম Render-এ, এমন নয়। এই প্রতিষ্ঠানগুলোর সাথে অতিথি টিভির কোনো সম্পর্ক বা অংশীদারিত্ব নেই। খরচ কমানোর হিসাবগুলো প্রতিষ্ঠানগুলোর নিজেদের জানানো।</div>
+  <div class="foot"><span>অতিথি টিভি · সার্ভার ও ডেটা নিরাপত্তা</span><span>৪</span></div>
+</section>
+
+<!-- 5. our app security -->
+<section class="page">
+  <h2><span class="n">৪</span><span><small>আমাদের নিজস্ব ব্যবস্থা</small>অতিথি টিভি অ্যাপের নিরাপত্তা</span></h2>
+  <div class="grid">
+    <div class="box"><div class="ic">🔑</div><h3>পাসওয়ার্ড কখনো খোলা অবস্থায় রাখা হয় না</h3><p>প্রতিটি পাসওয়ার্ড আলাদা “salt” দিয়ে <b>scrypt</b> পদ্ধতিতে হ্যাশ করে রাখা হয় — ডাটাবেস হাতে পেলেও কেউ পাসওয়ার্ড পড়তে পারবে না। আমরাও পারি না।</p></div>
+    <div class="box"><div class="ic">🚫</div><h3>পাসওয়ার্ড অনুমান ঠেকানো</h3><p>এক জায়গা থেকে একটা ইউজারনেমে ৮ বার ভুল পাসওয়ার্ড দিলে ১৫ মিনিট লগইন বন্ধ। সব ভুল লগইন চেষ্টা লগে লেখা থাকে।</p></div>
+    <div class="box"><div class="ic">🏨</div><h3>প্রতিটি হোটেলের তথ্য আলাদা</h3><p>এক হোটেলের স্টাফ অন্য হোটেলের অতিথি, অর্ডার বা বিল কখনো দেখতে পান না — সার্ভার প্রতিটি অনুরোধে তা যাচাই করে।</p></div>
+    <div class="box"><div class="ic">👥</div><h3>কে কী পারবে — অনুমতি</h3><p>রিসেপশন, কিচেন, টেকনিশিয়ান — প্রত্যেক ইউজারকে আলাদা আলাদা অনুমতি দেওয়া যায়। যার যতটুকু দরকার, ততটুকুই।</p></div>
+    <div class="box"><div class="ic">📜</div><h3>কাজের লগ</h3><p>কে কখন চেক-ইন, চেক-আউট, বিল, মেনু বা ইউজার বদলালেন — সব লেখা থাকে। “ইউজার ও লগ” পাতায় মালিক দেখতে পারেন।</p></div>
+    <div class="box"><div class="ic">🍪</div><h3>নিরাপদ লগইন সেশন</h3><p>লগইন কুকি <b>HttpOnly</b> ও <b>SameSite=Strict</b> — অন্য ওয়েবসাইট বা ক্ষতিকর স্ক্রিপ্ট তা চুরি বা ব্যবহার করতে পারে না। অ্যাডমিন প্যানেল অন্য সাইটের ভেতরে খোলা যায় না।</p></div>
+    <div class="box"><div class="ic">📱</div><h3>অতিথির ফোনের লিংক সাময়িক</h3><p>অতিথির ফোনে মেনু ও বিলের লিংক ডিজিটাল স্বাক্ষর (HMAC) করা, আর শুধু তার থাকার সময়ে কাজ করে। চেক-আউটের পর আপনা থেকে অচল।</p></div>
+    <div class="box"><div class="ic">🧹</div><h3>অতিথির গোপনীয়তা</h3><p>চেক-আউটে টিভি থেকে অতিথির নাম মুছে যায়, আর YouTube/Netflix-এর লগইন মুছে ফেলা হয় — পরের অতিথি আগের জনের অ্যাকাউন্ট দেখেন না।</p></div>
+    <div class="box"><div class="ic">📺</div><h3>টিভি পিন দিয়ে সুরক্ষিত</h3><p>টিভির সেটিংস মেনু গোপন বোতাম-কম্বিনেশন আর পিনে বন্ধ। ৫ বার ভুল পিনে ৫ মিনিট লক, আর অ্যাডমিন প্যানেলে সতর্কবার্তা যায়।</p></div>
+    <div class="box"><div class="ic">💾</div><h3>ব্যাকআপ</h3><p>প্রতিদিন স্বয়ংক্রিয় ব্যাকআপ (১৪ দিনের), আর যেকোনো সময় সব হোটেলের পূর্ণ ব্যাকআপ ডাউনলোড — সার্ভার না থামিয়েই।</p></div>
+  </div>
+  <div class="tip" style="margin-top:3.5mm">মেয়াদ শেষ হলেও কোনো হোটেলের তথ্য মুছে ফেলা হয় না — নবায়নের পর সব আগের মতো পাওয়া যায়।</div>
+  <div class="foot"><span>অতিথি টিভি · সার্ভার ও ডেটা নিরাপত্তা</span><span>৫</span></div>
+</section>
+
+<!-- 6. hotel responsibilities + sources -->
+<section class="page">
+  <h2><span class="n">৫</span><span><small>যৌথ দায়িত্ব</small>হোটেলের করণীয়</span></h2>
+  <p>সবচেয়ে শক্ত তালাও কাজ করে না, যদি চাবি সবার হাতে থাকে। হোটেলের দিক থেকে এই কয়েকটি অভ্যাস তথ্যকে নিরাপদ রাখে:</p>
+  <table>
+    <tr><th style="width:38%">করণীয়</th><th>কেন / কীভাবে</th></tr>
+    <tr><td>প্রত্যেক স্টাফের আলাদা অ্যাকাউন্ট</td><td>একটা পাসওয়ার্ড সবাই মিলে ব্যবহার করবেন না — তাহলে লগে বোঝা যায় কে কী করেছেন। “ইউজার ও লগ” → + নতুন ইউজার।</td></tr>
+    <tr><td>শক্ত পাসওয়ার্ড</td><td>কমপক্ষে ৮–১০ অক্ষর, নাম বা ফোন নম্বর নয়। মালিকের পাসওয়ার্ড কারো সাথে শেয়ার করবেন না।</td></tr>
+    <tr><td>যার যতটুকু দরকার ততটুকু অনুমতি</td><td>কিচেনের স্টাফের রিপোর্ট বা ইউজার পাতার দরকার নেই — অনুমতির বক্সে টিক তুলে দিন।</td></tr>
+    <tr><td>কেউ চাকরি ছাড়লে</td><td>সেদিনই তার অ্যাকাউন্ট “বন্ধ” করুন।</td></tr>
+    <tr><td>টিভির পিন বদলান</td><td>শুরুর পিন ১২৩৪ সবাই জানে — অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ থেকে বদলান। নতুন পিন শুধু মালিক ও টেকনিশিয়ান জানবেন।</td></tr>
+    <tr><td>অতিথির Wi-Fi আলাদা</td><td>রিসেপশনের কম্পিউটার আর অতিথির Wi-Fi আলাদা নেটওয়ার্কে রাখা ভালো।</td></tr>
+    <tr><td>পাবলিক কম্পিউটারে লগআউট</td><td>কাজ শেষে “লগআউট” চাপুন, ব্রাউজারে পাসওয়ার্ড সেভ করবেন না।</td></tr>
+  </table>
+
+  <h3>তথ্যসূত্র</h3>
+  <p class="muted" style="font-size:9pt">Render সম্পর্কিত সব তথ্য Render-এর নিজের ওয়েবসাইট থেকে, ডিসেম্বর ২০২৬-এ দেখা:</p>
+  <ul class="src">
+    <li>সনদ ও কমপ্লায়েন্স — https://render.com/docs/certifications-compliance</li>
+    <li>SOC 2 — https://render.com/blog/render-soc2-compliance</li>
+    <li>ISO 27001 — https://render.com/changelog/render-achieves-iso-27001-certification · https://render.com/blog/render-iso-27001-and-document-center</li>
+    <li>DDoS সুরক্ষা — https://render.com/articles/how-render-handles-ddos-attacks</li>
+    <li>গোপন তথ্য — https://render.com/security/how-render-keeps-your-secrets-safe</li>
+    <li>HIPAA — https://render.com/docs/hipaa-compliance · GDPR DPA — https://render.com/dpa</li>
+    <li>গ্রাহক — https://render.com/ · https://render.com/customers/openai · https://render.com/customers/hodinkee · https://render.com/customers/evolve · https://render.com/customers/every · https://render.com/customers/rime · https://render.com/customers/ferndesk · https://render.com/customers/propeller-digital</li>
+  </ul>
+  <p class="muted" style="font-size:8.6pt">Shopify, BlackRock, Fortune, OpenAI ও অন্যান্য নাম তাদের নিজ নিজ মালিকের ট্রেডমার্ক। এখানে শুধু Render-এর প্রকাশিত তথ্য উল্লেখ করা হয়েছে; এসব প্রতিষ্ঠান অতিথি টিভিকে সমর্থন বা অনুমোদন করে না।</p>
+  <div class="foot"><span>অতিথি টিভি · সার্ভার ও ডেটা নিরাপত্তা</span><span>৬</span></div>
+</section>
+
+</body>
+</html>
