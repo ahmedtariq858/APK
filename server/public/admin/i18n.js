@@ -266,7 +266,7 @@
     'হিসাব': 'Account', ' থেকে ': ' to ', 'এছাড়া ': 'Also, ', 'মোট ': 'Total ', 'টি': '',
 
     // ---- server messages
-    'লগইন করুন': 'Please sign in', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
+    'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',
     'অজানা রুম': 'Unknown room', 'অতিথির নাম দিন': 'Enter the guest name', 'চেক-আউটের সময় ঠিক নয়': 'Check-out time is not valid', 'রুম ভাড়া ঠিক নয়': 'Room rate is not valid',
     'খাবারের নাম দিন': 'Enter the item name', 'দাম ঠিক নয়': 'Price is not valid', 'নোটিশের লেখা দিন': 'Enter the notice text', 'ফ্লোর বা রুম নম্বর দিন': 'Enter a floor or room number',

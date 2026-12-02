@@ -400,6 +400,15 @@ export function createServer(opts = {}) {
   // Health check first: Render may probe it on any domain (even atithitv.com, the landing site).
   app.get('/health', (req, res) => res.json({ ok: true, time: Date.now() }));
   app.use(compression()); // gzip: smaller pages, faster loads (WebSockets are not affected)
+  // Browser security headers: no MIME sniffing, no referrer leaks to other sites, HTTPS only once seen over
+  // HTTPS, and the admin panel can never be shown inside another site's frame (clickjacking).
+  app.use((req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (req.headers['x-forwarded-proto'] === 'https') res.set('Strict-Transport-Security', 'max-age=15552000');
+    if (req.path.startsWith('/admin') || req.path.startsWith('/api/')) res.set('X-Frame-Options', 'DENY');
+    next();
+  });
 
   // ---------- landing page (atithitv.com) ----------
   // Requests for the bare domain get the marketing site; the admin panel and TVs live on app.atithitv.com.
@@ -574,13 +583,28 @@ export function createServer(opts = {}) {
   });
   const publicHotel = (h) => (h ? { id: h.id, name: h.name, code: h.code, active: !!h.active, kind: h.kind || 'hotel' } : null);
 
+  // Password guessing: after 8 wrong passwords for one username from one address, or 30 from one address,
+  // that address waits 15 minutes; 30 wrong passwords for one username from anywhere pause that username for 15 minutes.
+  const loginFails = new Map(); // key → timestamps of recent failures
+  const LOGIN_WINDOW = 15 * 60000;
+  const failsOf = (k, now) => (loginFails.get(k) || []).filter((t) => now - t < LOGIN_WINDOW);
   api.post('/login', wrap((req, res) => {
     const { username, password } = req.body || {};
+    const now = Date.now();
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const name = String(username || '').toLowerCase();
+    const kUser = `${ip}|${name}`, kIp = `ip|${ip}`, kName = `u|${name}`; // kName: also caps guessing from many addresses
+    if (failsOf(kUser, now).length >= 8 || failsOf(kIp, now).length >= 30 || failsOf(kName, now).length >= 30) {
+      return res.status(429).json({ error: 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন' });
+    }
     const u = db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(String(username || ''));
     if (!u || !verifyPassword(password || '', u.pass_hash)) {
       audit(u?.hotel_id, { username: String(username || '') }, 'login.failed');
+      for (const k of [kUser, kIp, kName]) loginFails.set(k, [...failsOf(k, now), now]);
+      if (loginFails.size > 5000) for (const [k, v] of loginFails) if (!v.some((t) => now - t < LOGIN_WINDOW)) loginFails.delete(k);
       return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড ভুল' });
     }
+    loginFails.delete(kUser);
     if (u.role !== 'superadmin') {
       const h = getHotel(u.hotel_id);
       if (!h || !h.active) return res.status(403).json({ error: 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।' });

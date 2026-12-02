@@ -501,3 +501,16 @@ test('check-out bill: rent, room service, other charges, discount %, service cha
   assert.equal(buf.subarray(0, 2).toString(), 'PK', 'an xlsx is a zip file');
   assert.ok(buf.includes(Buffer.from('xl/worksheets/sheet4.xml')));
 });
+
+test('login: password guessing is slowed down, security headers are set', async () => {
+  const admin = cookie;
+  const tries = [];
+  for (let i = 0; i < 9; i++) tries.push((await call('POST', '/api/login', { username: 'cook2', password: 'wrong-' + i })).status);
+  assert.deepEqual(tries.slice(0, 8), Array(8).fill(401));
+  assert.equal(tries[8], 429);
+  assert.equal((await call('POST', '/api/login', { username: 'cook2', password: 'secret12' })).status, 429, 'locked for 15 minutes');
+  cookie = admin;
+  const r = await fetch(base + '/admin/');
+  assert.equal(r.headers.get('x-frame-options'), 'DENY');
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+});
