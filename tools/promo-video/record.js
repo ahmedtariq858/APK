@@ -11,7 +11,12 @@ const logo = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'public'
 
 (async () => {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, recordVideo: { dir: OUT, size: { width: 1920, height: 1080 } } });
+  // Full-HD frames straight from Chrome (screencast, JPEG q92) instead of Playwright's low-bitrate video:
+  // text stays sharp. mix.py turns the frames (with their timestamps) into the video.
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  const FR = path.join(OUT, 'frames');
+  fs.mkdirSync(FR, { recursive: true });
+  const frames = [];
   // Inside the real APK the guest screen talks to the TV through window.Android. For the recording,
   // a stand-in answers like a TV with an HDMI satellite box (no real hardware here).
   await context.addInitScript(() => {
@@ -40,6 +45,13 @@ const logo = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'public'
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/studio.html', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: studioHtml }));
+  const cdp = await context.newCDPSession(page);
+  cdp.on('Page.screencastFrame', (f) => {
+    const file = path.join(FR, String(frames.length).padStart(6, '0') + '.jpg');
+    fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
+    frames.push({ file, ts: f.metadata.timestamp });
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+  });
   const t0 = Date.now();
   await page.goto(B + '/studio.html');
 
@@ -63,8 +75,9 @@ const logo = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'public'
   // ------------------------------------------------------------------ intro
   await S('card', `<img src="data:image/webp;base64,${logo}"><div class="kicker">Smart TV platform for Bangladesh</div>
     <h1>অতিথি টিভি</h1><p>হোটেল · ডিজিটাল সাইনেজ · শোরুম ডেমো — এক প্ল্যাটফর্মে, যেকোনো Android টিভিতে</p>`);
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
   await wait(300);
-  const introAt = (Date.now() - t0) / 1000; // the video is trimmed to start here (no blank page load)
+  const introAt = Date.now() / 1000; // the video starts here (no blank page load)
   await api('/login', { username: 'admin', password: 'admin123' });
   await enter(D.hotel.id).catch(() => {});
   await setSrc('admin', B + '/admin/#dashboard');
@@ -206,10 +219,11 @@ const logo = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'public'
   await wait(7000);
   const total = (Date.now() - t0) / 1000;
 
-  const video = page.video();
+  const endAt = Date.now() / 1000;
+  await cdp.send('Page.stopScreencast').catch(() => {});
   await context.close();
-  const file = await video.path();
-  fs.writeFileSync(path.join(OUT, 'timing.json'), JSON.stringify({ file, introAt: Math.max(0, introAt), total, errors }, null, 2));
+  const file = 'frames';
+  fs.writeFileSync(path.join(OUT, 'timing.json'), JSON.stringify({ frames, introAt, endAt, total, errors }, null, 2));
   console.log(errors.length ? 'PAGE ERRORS: ' + errors.join(' | ') : 'no page errors', '| video', file, '| total', total.toFixed(1) + 's');
   await browser.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });
