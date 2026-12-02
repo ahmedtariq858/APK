@@ -287,6 +287,7 @@
           <td data-l="মেয়াদ">${licensePill(h.license)}</td>
           <td data-l="অবস্থা">${h.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-bad">বন্ধ</span>'}</td>
           <td class="cust-actions"><button class="btn sm primary" data-enter="${h.id}">ঢুকুন</button>
+            <button class="btn sm" data-demo="${h.id}">🔗 ডেমো লিংক</button>
             <button class="btn sm" data-pay="${h.id}">💳 পেমেন্ট</button>
             <button class="btn sm" data-hist="${h.id}">হিসাব</button>
             <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}
@@ -345,6 +346,37 @@
       e.preventDefault();
       await api('/platform', { method: 'PUT', body: Object.fromEntries(new FormData(e.target).entries()) });
       toast('✔ সেভ হয়েছে');
+    });
+    // Live demo in the hotel owner's own browser: the guest screen + on-screen remote, and a ready WhatsApp message.
+    $$('[data-demo]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        const h = hotels.find((x) => x.id === Number(b.dataset.demo));
+        await api(`/hotels/${h.id}/enter`, { method: 'POST' });
+        const { rooms } = await api('/rooms');
+        await api('/hotels/leave', { method: 'POST' });
+        const room = (rooms[0] && rooms[0].number) || '101';
+        const link = `${location.origin}/demo/?hotel=${h.code}&room=${encodeURIComponent(room)}`;
+        const who = h.managers[0] ? `ইউজারনেম: ${h.managers[0]}\nপাসওয়ার্ড: (আলাদা করে দেওয়া)` : 'ইউজারনেম ও পাসওয়ার্ড: (আলাদা করে দেওয়া)';
+        const msg = `আসসালামু আলাইকুম। ${h.name}-এর জন্য অতিথি টিভির লাইভ ডেমো তৈরি:\n\n` +
+          `১) টিভির স্ক্রিন — ল্যাপটপে খুলুন:\n${link}\n\n` +
+          `২) এডমিন প্যানেল — ফোনে খুলুন:\n${location.origin}/admin/\n${who}\n\n` +
+          `এডমিন থেকে চেক-ইন বা নোটিশ দিলে টিভির স্ক্রিনে সাথে সাথে দেখবেন। ল্যাপটপের তীর বোতাম দিয়ে রিমোটের মতো চালাতে পারবেন।\n` +
+          `প্রশ্ন থাকলে: ${supportPhone || ''}`;
+        const d = dialog(`ডেমো লিংক: ${h.name}`, `
+          <p class="muted">হোটেল মালিককে এই মেসেজ পাঠান। লিংক খুললে তার ল্যাপটপে হোটেলের টিভি স্ক্রিন আর একটা রিমোট আসবে — টিভি বা অ্যাপ লাগবে না।
+          ${h.license.paidUntil == null ? '' : `মেয়াদ: ${fmtDay(h.license.paidUntil)} পর্যন্ত।`}</p>
+          <label>লিংক<input value="${esc(link)}" readonly></label>
+          <label>মেসেজ<textarea rows="10" readonly id="demo-msg">${esc(msg)}</textarea></label>
+          <div class="row" style="margin-top:8px"><button type="button" class="btn" id="demo-copy">📋 মেসেজ কপি</button>
+          <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp-এ পাঠান</a>
+          <a class="btn" target="_blank" rel="noopener" href="${esc(link)}">নিজে খুলে দেখুন</a></div>`, 'বন্ধ করুন');
+        $('#demo-copy').onclick = () => {
+          const done = () => toast('✔ কপি হয়েছে');
+          if (navigator.clipboard) navigator.clipboard.writeText(msg).then(done, () => { $('#demo-msg').select(); document.execCommand('copy'); done(); });
+          else { $('#demo-msg').select(); document.execCommand('copy'); done(); }
+        };
+        await d;
+      });
     });
     $$('[data-pay]', el).forEach((b) => {
       b.onclick = guard(async () => {

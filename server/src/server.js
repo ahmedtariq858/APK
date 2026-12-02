@@ -363,7 +363,7 @@ export function createServer(opts = {}) {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!SITE_HOSTS.includes(host)) return next();
     if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
-    if (/^\/(admin|api|tv|ws|apk|uploads|m)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
+    if (/^\/(admin|api|tv|ws|apk|uploads|m|demo|vendor)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
     siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
   });
   app.use('/site', siteStatic); // preview on any address: /site/
@@ -490,6 +490,10 @@ export function createServer(opts = {}) {
   }));
   app.use('/api/guest', guest);
   app.use('/m', express.static(path.join(PUBLIC_DIR, 'm'), noCache));
+  // Live demo in any browser: the guest screen with an on-screen remote (no TV needed).
+  app.use('/demo', express.static(path.join(PUBLIC_DIR, 'demo'), noCache));
+  const qrLib = path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'qrcode.js');
+  app.get('/vendor/qrcode.js', (req, res) => (fs.existsSync(qrLib) ? res.set('Cache-Control', 'public, max-age=86400').sendFile(qrLib) : res.sendStatus(404)));
 
   // ---------- staff API ----------
   const api = express.Router();

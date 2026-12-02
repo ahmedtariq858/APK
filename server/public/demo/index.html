@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Atithi TV · লাইভ ডেমো</title>
+<style>
+  :root { --bg: #0b1018; --panel: #141c2b; --line: rgba(255,255,255,.1); --text: #f4f1ea; --muted: #a9b2c3; --gold: #d9b26a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: radial-gradient(ellipse at 10% 0%, #22314d 0%, #0b1018 55%) fixed, #0b1018; color: var(--text);
+    font: 16px/1.5 "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  header .b { font-size: 22px; font-weight: 800; color: var(--gold); }
+  header .b span { color: var(--muted); font-weight: 500; font-size: 16px; margin-left: 6px; }
+  header .tag { margin-left: auto; background: rgba(217,178,106,.15); border: 1px solid rgba(217,178,106,.4); color: var(--gold); border-radius: 99px; padding: 4px 14px; font-size: 14px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; padding: 22px 24px; max-width: 1600px; margin: 0 auto; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .tvwrap { background: #000; border: 2px solid #263248; border-radius: 14px; overflow: hidden; position: relative; aspect-ratio: 16 / 9; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .tvwrap iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; }
+  .remote { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+  .remote button { min-width: 64px; height: 56px; border-radius: 14px; border: 2px solid #33415c; background: #1d2a40; color: var(--text); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; padding: 0 14px; }
+  .remote button:hover { border-color: var(--gold); }
+  .remote button:active, .remote button.on { background: var(--gold); color: #1b1307; border-color: var(--gold); }
+  .remote .sm { font-size: 15px; }
+  .hint { text-align: center; color: var(--muted); font-size: 14px; margin-top: 8px; }
+  aside .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  aside h3 { margin: 0 0 8px; font-size: 18px; }
+  aside ol { margin: 0; padding-left: 20px; color: #d5dbe6; }
+  aside li { margin: 6px 0; }
+  a { color: var(--gold); }
+  .qr { background: #fff; border-radius: 10px; padding: 8px; width: 150px; height: 150px; margin: 10px 0 6px; }
+  .qr svg, .qr img { width: 100%; height: 100%; display: block; }
+  .btn { display: inline-block; background: var(--gold); color: #1b1307; font-weight: 700; border-radius: 10px; padding: 8px 14px; text-decoration: none; }
+  .err { max-width: 700px; margin: 80px auto; padding: 24px; background: var(--panel); border-radius: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<header><div class="b">অতিথি টিভি<span>Atithi TV</span></div><div class="tag" id="tag">লাইভ ডেমো</div></header>
+<main id="main" hidden>
+  <section>
+    <div class="tvwrap" id="wrap"><iframe id="tv" name="tv" title="TV" allow="autoplay"></iframe></div>
+    <div class="remote" id="remote">
+      <button data-k="Escape" class="sm">↩ Back</button>
+      <button data-k="ArrowLeft">←</button><button data-k="ArrowUp">↑</button><button data-k="ArrowDown">↓</button><button data-k="ArrowRight">→</button>
+      <button data-k="Enter">OK</button>
+      <button data-k="Home" class="sm">⌂ Home</button>
+      <button id="fs" class="sm">⛶ পুরো পর্দা</button>
+    </div>
+    <div class="hint">এটা আপনার হোটেলের টিভির আসল স্ক্রিন। ল্যাপটপের <b>তীর বোতাম, Enter আর Esc</b> দিয়ে রিমোটের মতো চালাতে পারবেন, অথবা মাউস দিয়ে ক্লিক করুন।</div>
+  </section>
+  <aside>
+    <div class="card"><h3>১. এডমিন প্যানেল খুলুন (ফোনে বা আরেকটা ট্যাবে)</h3>
+      <div class="qr" id="qr-admin"></div>
+      <a class="btn" id="admin-link" target="_blank" rel="noopener">এডমিন প্যানেল খুলুন</a>
+      <p style="color:var(--muted);margin:10px 0 0">যে ইউজারনেম আর পাসওয়ার্ড পাঠানো হয়েছে তা দিয়ে লগইন করুন।</p></div>
+    <div class="card"><h3>২. যা করে দেখবেন</h3><ol>
+      <li><b>চেক-ইন</b> পাতায় রুম <b id="room-n">101</b>-এ নিজের নাম দিন → বাঁ পাশের টিভিতে সাথে সাথে নাম আসবে।</li>
+      <li>রিমোট দিয়ে <b>রুম সার্ভিস</b> থেকে খাবার অর্ডার করুন → এডমিনের <b>অর্ডার</b> পাতায় শব্দসহ আসবে।</li>
+      <li>টিভির কোণের <b>QR কোড</b> ফোনে স্ক্যান করুন → ফোনে মেনু আর বিল।</li>
+      <li><b>বার্তা ও নোটিশ</b> থেকে একটা পপ-আপ পাঠান → টিভিতে দেখাবে।</li>
+      <li><b>চেক-আউট</b> করে লোগোসহ ইনভয়েস দেখুন।</li></ol></div>
+    <div class="card"><h3>প্রশ্ন বা আসল টিভিতে ডেমো</h3>
+      <p style="margin:0">📞 <a href="tel:01709635358">01709635358</a> · <a href="https://wa.me/8801709635358" target="_blank" rel="noopener">WhatsApp</a><br>🌐 <a href="https://atithitv.com" target="_blank" rel="noopener">atithitv.com</a></p></div>
+  </aside>
+</main>
+<div class="err" id="err" hidden>এই লিংকে হোটেল কোড নেই। যে লিংক পাঠানো হয়েছে, সেটা পুরোটা কপি করে খুলুন।</div>
+<script src="/vendor/qrcode.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var hotel = (q.get('hotel') || '').toUpperCase(), room = q.get('room') || '101', brand = q.get('brand') || '';
+  if (!hotel) { document.getElementById('err').hidden = false; return; }
+  document.getElementById('main').hidden = false;
+  document.getElementById('room-n').textContent = room;
+  var tv = document.getElementById('tv'), wrap = document.getElementById('wrap');
+  tv.src = '/tv/?hotel=' + encodeURIComponent(hotel) + '&room=' + encodeURIComponent(room) + (brand ? '&brand=' + encodeURIComponent(brand) : '');
+  function fit() { tv.style.transform = 'scale(' + (wrap.clientWidth / 1920) + ')'; }
+  window.addEventListener('resize', fit); fit();
+  var admin = location.origin + '/admin/';
+  var al = document.getElementById('admin-link'); al.href = admin;
+  try {
+    var qr = qrcode(0, 'M'); qr.addData(admin); qr.make();
+    document.getElementById('qr-admin').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (e) { document.getElementById('qr-admin').hidden = true; }
+
+  // The remote: send the key to the guest screen inside the frame (same site).
+  function send(k) {
+    try {
+      var w = tv.contentWindow;
+      if (k === 'Home') { if (w.HotelTV) w.HotelTV.home(); return; }
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    } catch (e) { /* frame still loading */ }
+  }
+  document.getElementById('remote').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]'); if (!b) return;
+    send(b.dataset.k); b.classList.add('on'); setTimeout(function () { b.classList.remove('on'); }, 150);
+  });
+  var KEYS = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, Escape: 1, Backspace: 1 };
+  document.addEventListener('keydown', function (e) {
+    if (!KEYS[e.key] || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+    e.preventDefault(); send(e.key === 'Backspace' ? 'Escape' : e.key);
+  });
+  document.getElementById('fs').onclick = function () { (wrap.requestFullscreen || wrap.webkitRequestFullscreen || function () {}).call(wrap); setTimeout(fit, 300); };
+  document.addEventListener('fullscreenchange', function () { setTimeout(fit, 100); });
+  fetch('/api/tv/state?hotel=' + encodeURIComponent(hotel) + '&room=' + encodeURIComponent(room)).then(function (r) { return r.json(); }).then(function (s) {
+    if (s && s.hotelName) { document.getElementById('tag').textContent = s.hotelName + ' · লাইভ ডেমো'; document.title = s.hotelName + ' · Atithi TV ডেমো'; }
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
