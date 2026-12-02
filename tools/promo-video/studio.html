@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; color: #f4f1ea;
+    font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+    background: radial-gradient(ellipse at 15% 0%, #22314d 0%, #0b1018 55%), #0b1018; }
+  .top { position: absolute; left: 0; right: 0; top: 0; height: 70px; display: flex; align-items: center; padding: 0 40px; z-index: 3; }
+  .brand { font-size: 28px; font-weight: 800; color: #d9b26a; letter-spacing: .01em; }
+  .brand span { color: #a9b2c3; font-weight: 500; font-size: 22px; margin-left: 10px; }
+  .scene { margin-left: auto; font-size: 20px; color: #a9b2c3; background: rgba(255,255,255,.06); border-radius: 99px; padding: 6px 18px; }
+  .frame { position: absolute; border-radius: 16px; overflow: hidden; border: 2px solid #263248; background: #000; opacity: 1;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); transition: all .9s cubic-bezier(.65,0,.35,1); }
+  .frame iframe { border: 0; transform-origin: 0 0; display: block; transition: transform .9s cubic-bezier(.65,0,.35,1); }
+  .frame .tag { position: absolute; left: 14px; top: 10px; z-index: 2; background: rgba(0,0,0,.65); color: #d9b26a; font-size: 17px;
+    padding: 4px 12px; border-radius: 99px; pointer-events: none; }
+  #tvf iframe { width: 1920px; height: 1080px; }
+  #adf iframe { width: 1250px; height: 900px; }
+  #phf { border-radius: 46px; border: 10px solid #1d2431; background: #000; }
+  #phf iframe { width: 390px; height: 844px; }
+  .gone { opacity: 0 !important; pointer-events: none; }
+
+  /* layouts */
+  body.l-tv #tvf { left: 192px; top: 92px; width: 1536px; height: 864px; }  body.l-tv #tvf iframe { transform: scale(.8); }
+  body.l-tv #adf { left: 192px; top: 1100px; width: 800px; height: 500px; }
+  body.l-tv #phf { left: 1960px; top: 120px; width: 360px; height: 780px; }
+
+  body.l-split #adf { left: 40px; top: 96px; width: 1000px; height: 720px; }  body.l-split #adf iframe { transform: scale(.8); }
+  body.l-split #tvf { left: 1064px; top: 210px; width: 816px; height: 459px; }  body.l-split #tvf iframe { transform: scale(.425); }
+  body.l-split #phf { left: 1960px; top: 120px; width: 360px; height: 780px; }
+
+  body.l-phone #tvf { left: 120px; top: 150px; width: 1152px; height: 648px; }  body.l-phone #tvf iframe { transform: scale(.6); }
+  body.l-phone #phf { left: 1400px; top: 92px; width: 371px; height: 790px; }  body.l-phone #phf iframe { transform: scale(.9); }
+  body.l-phone #adf { left: 192px; top: 1100px; width: 800px; height: 500px; }
+
+  body.l-admin #adf { left: 210px; top: 92px; width: 1500px; height: 800px; }  body.l-admin #adf iframe { transform: scale(1.2); }
+  body.l-admin #tvf { left: 1960px; top: 300px; width: 816px; height: 459px; }  body.l-admin #tvf iframe { transform: scale(.425); }
+  body.l-admin #phf { left: 1960px; top: 120px; width: 360px; height: 780px; }
+
+  .cap { position: absolute; left: 192px; right: 192px; bottom: 26px; min-height: 112px; z-index: 4; display: flex; align-items: center; gap: 24px;
+    padding: 16px 30px; border-radius: 18px; background: rgba(15,22,36,.92); border: 1px solid #2b3954; box-shadow: 0 16px 40px rgba(0,0,0,.5);
+    transition: opacity .5s, transform .5s; }
+  .cap.hide { opacity: 0; transform: translateY(20px); }
+  .cap .ico { font-size: 54px; }
+  .cap h2 { margin: 0; font-size: 36px; line-height: 1.25; }
+  .cap p { margin: 4px 0 0; font-size: 23px; color: #b9c2d3; }
+  body.l-split .cap, body.l-admin .cap { left: 40px; right: 40px; }
+  body.l-split .cap { bottom: 30px; }
+
+  .key { position: absolute; z-index: 6; min-width: 84px; height: 84px; padding: 0 18px; border-radius: 20px; display: grid; place-items: center;
+    background: #d9b26a; color: #1b1307; font-size: 38px; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; right: 210px; top: 110px; }
+  .key.on { opacity: 1; transform: scale(1); }
+
+  #card { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(ellipse at 30% 20%, #283a5c 0%, #0b1018 65%); transition: opacity .8s; }
+  #card.hide { opacity: 0; pointer-events: none; }
+  #card img { height: 150px; margin-bottom: 18px; }
+  #card .kicker { color: #d9b26a; font-size: 30px; letter-spacing: .14em; text-transform: uppercase; }
+  #card h1 { font-size: 96px; margin: 14px 0; line-height: 1.15; }
+  #card p { font-size: 36px; color: #c8cfdb; margin: 0; max-width: 1500px; line-height: 1.5; }
+  #card .chips { margin-top: 40px; display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; max-width: 1500px; }
+  #card .chips span { background: rgba(217,178,106,.14); border: 1px solid rgba(217,178,106,.5); border-radius: 99px; padding: 10px 26px; font-size: 28px; }
+  #card .contact { margin-top: 46px; font-size: 40px; font-weight: 700; color: #d9b26a; }
+</style>
+</head>
+<body class="l-tv">
+  <div class="top"><div class="brand">অতিথি টিভি<span>Atithi TV</span></div><div class="scene" id="scene"></div></div>
+  <div class="frame" id="adf"><div class="tag">এডমিন প্যানেল · Admin panel</div><iframe name="admin" src="about:blank"></iframe></div>
+  <div class="frame" id="tvf"><div class="tag" id="tvtag">রুম ১০১-এর টিভি</div><iframe name="tv" src="about:blank"></iframe></div>
+  <div class="frame" id="phf"><iframe name="phone" src="about:blank"></iframe></div>
+  <div class="key" id="key"></div>
+  <div class="cap hide" id="cap"><div class="ico" id="ico"></div><div><h2 id="h"></h2><p id="p"></p></div></div>
+  <div id="card"></div>
+<script>
+  window.studio = {
+    layout(l) { document.body.className = 'l-' + l; },
+    scene(t) { document.getElementById('scene').textContent = t; },
+    tvtag(t) { document.getElementById('tvtag').textContent = t; },
+    cap(ico, h, p) {
+      const c = document.getElementById('cap');
+      if (!h) { c.classList.add('hide'); return; }
+      c.classList.add('hide');
+      setTimeout(() => {
+        document.getElementById('ico').textContent = ico || '';
+        document.getElementById('h').textContent = h;
+        document.getElementById('p').textContent = p || '';
+        c.classList.remove('hide');
+      }, 250);
+    },
+    key(k) {
+      const el = document.getElementById('key');
+      el.textContent = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'OK', Escape: 'Back' }[k] || k;
+      el.classList.add('on'); clearTimeout(el.t); el.t = setTimeout(() => el.classList.remove('on'), 380);
+    },
+    card(html) {
+      const c = document.getElementById('card');
+      if (html) { c.innerHTML = html; c.classList.remove('hide'); } else c.classList.add('hide');
+    }
+  };
+</script>
+</body>
+</html>
