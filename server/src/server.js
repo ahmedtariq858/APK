@@ -114,7 +114,7 @@ export function createServer(opts = {}) {
   const getHotel = (hid) => db.prepare('SELECT * FROM hotels WHERE id = ?').get(hid);
   const getRoom = (hid, n) => db.prepare('SELECT * FROM rooms WHERE hotel_id = ? AND number = ?').get(hid, String(n));
   const content = (hid) => getKv(db, `content:${hid}`);
-  const platform = () => ({ supportPhone: '01709635358', ...(getKv(db, 'platform') || {}) });
+  const platform = () => ({ supportPhone: '', ...(getKv(db, 'platform') || {}) });
   let guestSecret = getKv(db, 'guestSecret');
   if (!guestSecret) { guestSecret = crypto.randomBytes(32).toString('hex'); setKv(db, 'guestSecret', guestSecret); }
   /** Key in the phone-menu QR: tied to hotel, room and this stay, so it stops working at check-out. */
@@ -361,7 +361,7 @@ export function createServer(opts = {}) {
   });
   app.use((req, res, next) => {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
-    if (!SITE_HOSTS.includes(host)) return next();
+    if (!SITE_HOSTS.includes(host) || req.path === '/api/leads') return next();
     if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
     if (/^\/(admin|api|tv|ws|apk|uploads|m|demo|vendor)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
     siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
@@ -494,6 +494,24 @@ export function createServer(opts = {}) {
   app.use('/demo', express.static(path.join(PUBLIC_DIR, 'demo'), noCache));
   const qrLib = path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'qrcode.js');
   app.get('/vendor/qrcode.js', (req, res) => (fs.existsSync(qrLib) ? res.set('Cache-Control', 'public, max-age=86400').sendFile(qrLib) : res.sendStatus(404)));
+
+  // ---------- free demo requests from the website (public) ----------
+  const leadHits = new Map(); // ip -> [timestamps]
+  app.post('/api/leads', express.json({ limit: '16kb' }), (req, res) => {
+    const b = req.body || {};
+    if (b.website) return res.json({ ok: true }); // honeypot filled in: a bot
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    const recent = (leadHits.get(ip) || []).filter((t) => t > Date.now() - 3600000);
+    if (recent.length >= 5) return res.status(429).json({ error: 'too many requests' });
+    const f = (k, n) => String(b[k] || '').trim().slice(0, n);
+    const lead = { name: f('name', 80), business: f('business', 120), contact: f('contact', 120), city: f('city', 60), message: f('message', 1000), lang: f('lang', 5) };
+    if (!lead.name || !lead.contact) return res.status(400).json({ error: 'নাম আর ফোন/ইমেইল দিন' });
+    recent.push(Date.now()); leadHits.set(ip, recent);
+    db.prepare('INSERT INTO leads (name, business, contact, city, message, lang, created_at) VALUES (?,?,?,?,?,?,?)')
+      .run(lead.name, lead.business, lead.contact, lead.city, lead.message, lead.lang, Date.now());
+    for (const ws of adminSockets) if (ws.isSuper) send(ws, { type: 'lead.new' });
+    res.json({ ok: true });
+  });
 
   // ---------- staff API ----------
   const api = express.Router();
@@ -654,6 +672,13 @@ export function createServer(opts = {}) {
     audit(h.id, req.user, 'hotel.payment', { amount: amt, months: m, paidUntil: until });
     pushAllRooms(h.id);
     res.json({ ok: true, license: licenseOf(getHotel(h.id)) });
+  }));
+  api.get('/leads', auth('hotels', { platform: true }), wrap((req, res) => {
+    res.json({ leads: db.prepare('SELECT * FROM leads ORDER BY id DESC LIMIT 300').all() });
+  }));
+  api.post('/leads/:id', auth('hotels', { platform: true }), wrap((req, res) => {
+    db.prepare('UPDATE leads SET done = ? WHERE id = ?').run(req.body?.done ? 1 : 0, Number(req.params.id));
+    res.json({ ok: true });
   }));
   api.put('/platform', auth('hotels', { platform: true }), wrap((req, res) => {
     const { supportPhone } = req.body || {};

@@ -202,7 +202,7 @@ const logo = fs.readFileSync(path.join(__dirname, '..', '..', 'server', 'public'
   await S('card', `<img src="data:image/webp;base64,${logo}"><h1>অতিথি টিভি</h1>
     <p>আপনার হোটেলের টিভিকে বানান স্মার্ট হোটেল টিভি</p>
     <div class="chips"><span>যেকোনো Android / Google TV</span><span>বাংলা ও English</span><span>ক্লাউড এডমিন প্যানেল</span><span>মাসিক সাবস্ক্রিপশন</span></div>
-    <div class="contact">atithitv.com · 01709635358</div>`);
+    <div class="contact">atithitv.com</div>`);
   await wait(7000);
   const total = (Date.now() - t0) / 1000;
 

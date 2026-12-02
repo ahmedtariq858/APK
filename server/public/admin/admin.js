@@ -308,6 +308,7 @@
         <div style="margin-top:12px"><button class="btn primary">হোটেল খুলুন</button></div>
         <p class="muted">হোটেল খুললে নিজে থেকেই রুম, নমুনা মেনু আর একটা টিভি কোড তৈরি হয়। মালিককে ইউজারনেম, পাসওয়ার্ড আর অ্যাডমিন প্যানেলের ঠিকানা দিন; টিভি বসানোর সময় টিভি-অ্যাডমিনে টিভি কোড দিতে হবে।</p>
       </form>
+      <div class="card" id="leads"><h3>🌐 ওয়েবসাইটের ডেমো অনুরোধ</h3><p class="muted">লোড হচ্ছে…</p></div>
       <div class="card" id="bk"><h3>ব্যাকআপ</h3><p class="muted">লোড হচ্ছে…</p></div>
       <form class="card" id="pf"><h3>সাপোর্ট নম্বর</h3>
         <div class="row"><label>হোটেলের মেয়াদ শেষের বার্তায় এই নম্বর দেখাবে<input name="supportPhone" value="${esc(platform?.supportPhone || '')}" maxlength="40"></label>
@@ -323,6 +324,19 @@
         <div>টিভি কোড: <b style="font-size:20px;letter-spacing:.1em">${esc(r.hotel.code)}</b></div></div>`, 'ঠিক আছে');
       go('hotels');
     });
+    const showLeads = () => api('/leads').then(({ leads }) => {
+      const open = leads.filter((l) => !l.done).length;
+      const link = (c) => (/@/.test(c) ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : /^[+\d\s-]{6,}$/.test(c) ? `<a href="tel:${esc(c.replace(/\s/g, ''))}">${esc(c)}</a>` : esc(c));
+      $('#leads', el).innerHTML = `<h3>🌐 ওয়েবসাইটের ডেমো অনুরোধ ${open ? `<span class="pill p-warn">${open}টি নতুন</span>` : ''}</h3>
+        <p class="muted">atithitv.com-এর “ফ্রি ডেমো” ফর্ম থেকে আসা অনুরোধ। যোগাযোগ শেষ হলে “হয়ে গেছে” চাপুন।</p>
+        ${leads.length ? `<div class="table-wrap"><table><tr><th>সময়</th><th>নাম</th><th>হোটেল / প্রতিষ্ঠান</th><th>ফোন / ইমেইল</th><th>শহর</th><th>বার্তা</th><th></th></tr>
+        ${leads.map((l) => `<tr style="${l.done ? 'opacity:.55' : ''}"><td>${fmtDT(l.created_at)}</td><td><b>${esc(l.name)}</b></td><td>${esc(l.business)}</td>
+          <td>${link(l.contact)}</td><td>${esc(l.city)}</td><td style="max-width:320px">${esc(l.message)}</td>
+          <td><button class="btn sm" data-lead="${l.id}" data-done="${l.done ? 0 : 1}">${l.done ? 'আবার খুলুন' : '✔ হয়ে গেছে'}</button></td></tr>`).join('')}</table></div>`
+          : '<p class="muted">এখনো কোনো অনুরোধ আসেনি।</p>'}`;
+      $$('[data-lead]', el).forEach((b) => { b.onclick = guard(async () => { await api(`/leads/${b.dataset.lead}`, { method: 'POST', body: { done: b.dataset.done === '1' } }); showLeads(); }); });
+    }).catch((e) => { $('#leads', el).innerHTML = `<h3>🌐 ওয়েবসাইটের ডেমো অনুরোধ</h3><div class="alert">${esc(e.message)}</div>`; });
+    showLeads();
     api('/backups').then(({ files, lastDownload }) => {
       const days = lastDownload ? Math.floor((Date.now() - lastDownload) / 86400000) : null;
       const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');

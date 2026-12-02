@@ -64,33 +64,9 @@ html[lang=bn] h1{line-height:1.3;letter-spacing:0}
 .tv-frame:before{content:"";position:absolute;inset:-2px;border-radius:24px;padding:2px;background:var(--grad);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75}
 .screen{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 20% 10%,#23324d,#0b111c 65%);color:#f4f1ea;container-type:inline-size;font-size:clamp(5px,.85vw,10px)}
 /* everything inside the TV scales with the TV's own width */
-@supports (font-size:1cqw){.s-pad,.s-ticker,.s-toast{font-size:1.72cqw}}
 .tv-stand{width:30%;height:16px;margin:0 auto;background:linear-gradient(#141b2e,#0a0f1d);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%)}
 .tv-base{width:44%;height:7px;margin:0 auto;border-radius:6px;background:#161e33}
-.s-pad{position:absolute;inset:6% 5.5% 15%;display:flex;flex-direction:column}
-.s-top{display:flex;justify-content:space-between;align-items:flex-start}
-.s-hotel{font-weight:700;font-size:1.55em}
-.s-clock{text-align:right}.s-time{font-size:2em;font-weight:300}.s-time small{font-size:.6em}.s-wx{color:#d9b26a;font-size:1.15em;margin-right:.6em}
-.s-date{color:#a9b2c3;font-size:.85em}
-.s-hello{color:#d9b26a;letter-spacing:.08em;text-transform:uppercase;margin-top:3.5%;font-size:.95em}
-.s-name{font-size:2.6em;font-weight:700;line-height:1.15;min-height:1.2em;white-space:nowrap}
-.s-name .caret{display:inline-block;width:.06em;height:.9em;background:#d9b26a;margin-left:.08em;vertical-align:-.08em;animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.s-sub{color:#a9b2c3;font-size:1em}
-.s-chips{display:flex;gap:2%;margin-top:2.2%}
-.s-chip{background:rgba(18,27,42,.9);border:1px solid rgba(255,255,255,.1);border-radius:.6em;padding:.45em .9em;min-width:15%}
-.s-chip small{display:block;color:#a9b2c3;font-size:.72em}.s-chip b{font-size:1em}
-.s-tiles{margin-top:auto;display:grid;grid-template-columns:repeat(9,1fr);gap:1.3%}
-.s-tile{aspect-ratio:.9;border-radius:.7em;background:rgba(18,27,42,.9);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;transition:transform .3s,border-color .3s,background .3s,box-shadow .3s}
-.s-tile em{font-style:normal;font-size:2em;line-height:1}
-.s-tile span{font-size:.72em;text-align:center;line-height:1.15;padding:0 .2em}
-.s-tile.on{transform:scale(1.1);border-color:#d9b26a;background:#273754;box-shadow:0 0 0 .25em rgba(217,178,106,.2),0 .8em 1.6em rgba(0,0,0,.45);z-index:2}
-.s-ticker{position:absolute;left:0;right:0;bottom:0;height:9%;display:flex;align-items:center;background:rgba(8,12,20,.94);border-top:1px solid rgba(255,255,255,.1);overflow:hidden}
-.s-ticker b{background:#d9b26a;color:#1b1307;height:100%;display:flex;align-items:center;padding:0 1.2em;font-size:.9em;flex:none;position:relative;z-index:1}
-.s-ticker span{white-space:nowrap;padding-left:100%;animation:marquee 16s linear infinite;font-size:.95em}
-@keyframes marquee{to{transform:translateX(-100%)}}
-.s-toast{position:absolute;left:50%;bottom:16%;transform:translate(-50%,30%);opacity:0;background:#141e2f;border:1px solid #d9b26a;border-radius:2em;padding:.5em 1.2em;transition:all .4s;white-space:nowrap}
-.s-toast.show{opacity:1;transform:translate(-50%,0)}
+.hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#0b111c}
 .float{position:absolute;background:rgba(15,21,40,.92);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;box-shadow:0 16px 40px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;backdrop-filter:blur(8px)}
 .float b{display:block;font-size:13px}.float small{color:var(--muted);font-size:12px}
 .float i{font-style:normal;font-size:20px}
@@ -161,7 +137,14 @@ details[open] summary:after{content:"–"}
 details p{color:var(--muted);margin:12px 0 0}
 /* contact */
 .contact{position:relative;border-radius:28px;padding:56px 32px;text-align:center;overflow:hidden;border:1px solid rgba(139,92,246,.35);background:radial-gradient(ellipse at 10% 0,rgba(34,211,238,.25),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(139,92,246,.35),transparent 55%),var(--bg2)}
-.phone{display:inline-block;font-size:clamp(30px,5vw,52px);font-weight:800;margin:10px 0 24px;letter-spacing:.02em}
+.lead{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:720px;margin:28px auto 0;text-align:left}
+.lead label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+.lead input,.lead textarea{font:inherit;font-size:16px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+.lead input:focus,.lead textarea:focus{border-color:#22d3ee}
+.lead .wide{grid-column:1/-1}.lead .btn{justify-content:center}
+.lead .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.lead-msg{margin:0;text-align:center;min-height:1.5em;font-weight:600}
+@media (max-width:640px){.lead{grid-template-columns:1fr}}
 .contact .cta{justify-content:center;margin:0}
 footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);font-size:14px;margin-top:84px}
 .foot{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
@@ -171,8 +154,6 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
 .copy{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
 .reveal.in{opacity:1;transform:none}
-.wa{position:fixed;right:18px;bottom:18px;z-index:60;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#25d366;box-shadow:0 10px 30px rgba(37,211,102,.45)}
-.wa svg{width:30px;height:30px;fill:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
@@ -191,7 +172,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       <button type="button" data-lang="en" class="on">EN</button>
       <button type="button" data-lang="bn">বাংলা</button>
     </div>
-    <a class="btn primary call" href="tel:+8801709635358"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span data-i18n="call">Call now</span></a>
+    <a class="btn primary call" href="#contact"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7H4zm6 1.5 5 3-5 3v-6z"/></svg><span data-i18n="call">Free demo</span></a>
   </div>
 </header>
 
@@ -203,7 +184,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       <h1 data-i18n-html="h1">Every room TV becomes your hotel's <span class="grad">welcome screen</span></h1>
       <p class="lead" data-i18n="lead">Greet each guest by name the moment the TV turns on. Room service, notices, YouTube, Netflix and Prime Video in one screen — and every TV in every hotel managed from one admin panel.</p>
       <div class="cta">
-        <a class="btn primary" href="tel:+8801709635358"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span data-i18n="cta_call">Call 01709635358</span></a>
+        <a class="btn primary" href="#contact"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7H4zm6 1.5 5 3-5 3v-6z"/></svg><span data-i18n="cta_call">Book a free demo</span></a>
         <a class="btn" href="#features" data-i18n="cta_features">See features →</a>
       </div>
       <div class="chips"><span>Google TV</span><span>Android TV</span><span>Sony BRAVIA</span><span>TCL</span><span data-i18n="chip_aosp">AOSP TV boxes</span></div>
@@ -212,37 +193,13 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     <div class="tv" aria-hidden="true">
       <div class="tv-frame">
         <div class="screen">
-          <div class="s-pad">
-            <div class="s-top">
-              <div class="s-hotel" data-i18n="m_hotel">Sea View Resort</div>
-              <div class="s-clock"><div><span class="s-wx">☀️ 31°C</span><span class="s-time" id="m-time">10:30 <small>AM</small></span></div><div class="s-date" id="m-date"></div></div>
-            </div>
-            <div class="s-hello" data-i18n="m_welcome">Welcome</div>
-            <div class="s-name"><span id="m-name"></span><span class="caret"></span></div>
-            <div class="s-sub" data-i18n="m_sub">We hope you enjoy your stay</div>
-            <div class="s-chips">
-              <div class="s-chip"><small data-i18n="m_room">Room</small><b>204</b></div>
-              <div class="s-chip"><small>Wi-Fi</small><b>SeaView-Guest</b></div>
-              <div class="s-chip"><small data-i18n="m_checkout">Check-out</small><b>12:00 PM</b></div>
-            </div>
-            <div class="s-tiles" id="m-tiles">
-              <div class="s-tile"><em>📺</em><span data-i18n="t_live">Live TV</span></div>
-              <div class="s-tile"><em>▶️</em><span>YouTube</span></div>
-              <div class="s-tile"><em>🎬</em><span>Netflix</span></div>
-              <div class="s-tile"><em>🎥</em><span>Prime Video</span></div>
-              <div class="s-tile"><em>🍽</em><span data-i18n="t_room">Room Service</span></div>
-              <div class="s-tile"><em>🛎</em><span data-i18n="t_services">Services</span></div>
-              <div class="s-tile"><em>🗺</em><span data-i18n="t_nearby">Nearby</span></div>
-              <div class="s-tile"><em>🌐</em><span data-i18n="t_lang">বাংলা</span></div>
-              <div class="s-tile"><em>⚙</em><span data-i18n="t_settings">Settings</span></div>
-            </div>
-          </div>
-          <div class="s-toast" id="m-toast" data-i18n="m_toast">✔ Order sent to the kitchen</div>
-          <div class="s-ticker"><b data-i18n="m_notice">Notice</b><span data-i18n="m_ticker">BBQ dinner on the rooftop tonight at 8 pm  ✦  Pool open 6 am – 9 pm  ✦  Free airport pickup for 3+ nights</span></div>
+          <video class="hero-vid" id="hero-vid" autoplay muted loop playsinline preload="auto" poster="/hero-en.webp" width="1280" height="720">
+            <source src="/hero-en.mp4" type="video/mp4">
+          </video>
         </div>
       </div>
       <div class="tv-stand"></div><div class="tv-base"></div>
-      <div class="float f1"><i>🛎</i><div><b data-i18n="f1_t">New order · Room 204</b><small data-i18n="f1_s">2× Kacchi biryani — ৳1,300</small></div></div>
+      <div class="float f1"><i>🛎</i><div><b data-i18n="f1_t">New order · Room 102</b><small data-i18n="f1_s">2× Kacchi biryani — ৳1,300</small></div></div>
       <div class="float f2"><i>✅</i><div><b data-i18n="f2_t">Checked in</b><small data-i18n="f2_s">Name appears on the TV instantly</small></div></div>
     </div>
   </div>
@@ -353,7 +310,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       <details class="reveal"><summary data-i18n="q2">What happens if the internet goes down?</summary><p data-i18n="a_2">The welcome screen, menu and room service keep working with the last saved information. Orders are kept on the TV and sent automatically when the connection returns. Streaming apps need internet.</p></details>
       <details class="reveal"><summary data-i18n="q3">Can guests leave the hotel screen or change settings?</summary><p data-i18n="a_3">No. The hotel screen opens when the TV turns on and when Home is pressed. The staff menu is protected by a PIN, and the volume can be limited.</p></details>
       <details class="reveal"><summary data-i18n="q4">Are guests' Netflix and YouTube sign-ins removed?</summary><p data-i18n="a_4">Yes. At check-out the room resets: the guest's name, orders and streaming sign-ins are cleared for the next guest.</p></details>
-      <details class="reveal"><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a_5">It depends on the number of rooms and hotels. Call us at 01709635358 for a quote and a free demo.</p></details>
+      <details class="reveal"><summary data-i18n="q5">How much does it cost?</summary><p data-i18n="a_5">It depends on the number of rooms and hotels. Send the demo request form below for a quote and a free demo.</p></details>
     </div>
   </div>
 </section>
@@ -363,12 +320,18 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     <div class="contact reveal">
       <div class="kicker" data-i18n="k_contact">Get a free demo</div>
       <h2 data-i18n-html="h_contact">See Atithi TV <span class="grad">on your hotel's TV</span></h2>
-      <p class="sec-lead" style="margin:0 auto" data-i18n="l_contact">Call or message us — we will set up a demo room for you.</p>
-      <a class="phone grad" href="tel:+8801709635358">01709635358</a>
-      <div class="cta">
-        <a class="btn primary" href="tel:+8801709635358"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span data-i18n="call">Call now</span></a>
-        <a class="btn" href="https://wa.me/8801709635358?text=Hello%20Atithi%20TV" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.4-3.9c-.3-.5-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg>WhatsApp</a>
-      </div>
+      <p class="sec-lead" style="margin:0 auto" data-i18n="l_contact">Leave your details — we will set up a demo room for you and get back to you.</p>
+      <form class="lead" id="lead" autocomplete="on">
+        <label><span data-i18n="f_name">Your name</span><input name="name" required maxlength="80"></label>
+        <label><span data-i18n="f_business">Hotel / business name</span><input name="business" required maxlength="120"></label>
+        <label><span data-i18n="f_contact">Your phone or email</span><input name="contact" required maxlength="120"></label>
+        <label><span data-i18n="f_city">City</span><input name="city" maxlength="60"></label>
+        <label class="wide"><span data-i18n="f_msg">Message (optional) — number of rooms, TV brand…</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
+        <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
+        <button class="btn primary wide" type="submit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7H4zm6 1.5 5 3-5 3v-6z"/></svg><span data-i18n="f_send">Request a free demo</span></button>
+        <p class="lead-msg wide" id="lead-msg" role="status"></p>
+      </form>
+    </div>
     </div>
   </div>
 </section>
@@ -389,27 +352,26 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       </nav>
       <div>
         <div data-i18n="foot_contact">Contact</div>
-        <a href="tel:+8801709635358" style="color:var(--text);font-weight:700;font-size:18px">📞 01709635358</a>
+        <a href="#contact" style="color:var(--text);font-weight:700;font-size:18px" data-i18n="foot_demo">Request a free demo →</a>
       </div>
     </div>
     <div class="copy"><span>© <span id="yr">2026</span> Atithi TV · <span data-i18n="rights">All rights reserved.</span></span><span data-i18n="made">Made in Bangladesh 🇧🇩</span></div>
   </div>
 </footer>
 
-<a class="wa" href="https://wa.me/8801709635358?text=Hello%20Atithi%20TV" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.4-3.9c-.3-.5-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg></a>
 
 <script>
 (function () {
   var BN = {
     nav_features: 'ফিচার', nav_how: 'কীভাবে কাজ করে', nav_panel: 'অ্যাডমিন প্যানেল', nav_faq: 'প্রশ্নোত্তর', nav_contact: 'যোগাযোগ',
-    call: 'কল করুন', eyebrow: 'Android TV-র জন্য হোটেল মোড',
+    call: 'ফ্রি ডেমো', eyebrow: 'Android TV-র জন্য হোটেল মোড',
     h1: 'রুমের প্রতিটি টিভি হবে আপনার হোটেলের <span class="grad">স্বাগত পর্দা</span>',
     lead: 'টিভি চালু হতেই অতিথিকে নাম ধরে স্বাগত জানান। রুম সার্ভিস, নোটিশ, YouTube, Netflix আর Prime Video এক পর্দায় — আর সব হোটেলের সব টিভি এক অ্যাডমিন প্যানেল থেকে নিয়ন্ত্রণ।',
-    cta_call: 'কল করুন 01709635358', cta_features: 'ফিচার দেখুন →', chip_aosp: 'AOSP টিভি বক্স',
+    cta_call: 'ফ্রি ডেমো বুক করুন', cta_features: 'ফিচার দেখুন →', chip_aosp: 'AOSP টিভি বক্স',
     m_hotel: 'সী ভিউ রিসোর্ট', m_welcome: 'স্বাগতম', m_sub: 'আপনার থাকা আনন্দময় হোক', m_room: 'রুম', m_checkout: 'চেক-আউট',
     t_live: 'লাইভ টিভি', t_room: 'রুম সার্ভিস', t_services: 'হোটেল সেবা', t_nearby: 'আশপাশে', t_lang: 'English', t_settings: 'সেটিংস',
     m_toast: '✔ অর্ডার কিচেনে পাঠানো হয়েছে', m_notice: 'নোটিশ', m_ticker: 'আজ রাত ৮টায় ছাদে বারবিকিউ ডিনার  ✦  সুইমিং পুল সকাল ৬টা – রাত ৯টা  ✦  ৩ রাত থাকলে ফ্রি এয়ারপোর্ট পিকআপ',
-    f1_t: 'নতুন অর্ডার · রুম ২০৪', f1_s: '২× কাচ্চি বিরিয়ানি — ৳১,৩০০', f2_t: 'চেক-ইন হয়েছে', f2_s: 'টিভিতে সাথে সাথে নাম উঠছে',
+    f1_t: 'নতুন অর্ডার · রুম ১০২', f1_s: '২× কাচ্চি বিরিয়ানি — ৳১,৩০০', f2_t: 'চেক-ইন হয়েছে', f2_s: 'টিভিতে সাথে সাথে নাম উঠছে',
     st1: 'অ্যাপ ও সেবা এক পর্দায়', st2: 'ভাষা — বাংলা ও ইংরেজি', st3: 'ক্লিকে চেক-আউট ও রুম রিসেট', st4: 'ইন্টারনেট গেলেও চলে',
     k_features: 'ফিচার', h_features: 'হোটেলের টিভিতে <span class="grad">যা যা দরকার</span>', l_features: 'বাংলাদেশের হোটেল, রিসোর্ট ও গেস্টহাউসের জন্য বানানো — আপনার এখনকার Android টিভিতেই চলে।',
     f_welcome: 'নাম ধরে স্বাগতম', fd_welcome: 'রিসেপশন চেক-ইন করার সাথে সাথে টিভিতে অতিথির নাম, রুম, Wi-Fi আর চেক-আউটের সময় দেখায়।',
@@ -431,7 +393,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     p3: '<span><b>কনটেন্ট</b> — হোটেলের নাম, লোগো, ব্যাকগ্রাউন্ড ছবি, সেবা আর আশপাশের জায়গা।</span>',
     p4: '<span><b>অ্যাপ আপডেট</b> — এক ক্লিকে সব টিভিতে নতুন ভার্সন।</span>',
     pn1: 'ড্যাশবোর্ড', pn2: 'চেক-ইন', pn3: 'অর্ডার', pn4: 'নোটিশ', pn5: 'মেনু', pn6: 'ইনভয়েস', ps1: 'টিভি অনলাইন', ps2: 'অতিথি', ps3: 'আজ', pe: 'খালি',
-    po1: 'রুম ২০৪ · নতুন অর্ডার', po2: 'নতুন',
+    po1: 'রুম ১০২ · নতুন অর্ডার', po2: 'নতুন',
     k_tvs: 'যেসব টিভিতে চলে', h_tvs: 'আপনার <span class="grad">এখনকার টিভিতেই</span>', l_tvs: 'Android 7 বা নতুন যেকোনো Android টিভি: Google TV, Android TV আর পুরোনো AOSP টিভি বক্স। Samsung বা LG-তে কম দামের একটা Android TV বক্স লাগালেই হয়।',
     b_box: 'Android TV বক্স',
     k_about: 'কেন Atithi TV', h_about: 'বড় ব্র্যান্ডের হোটেল টিভির সুবিধা, <span class="grad">দেশি দামে</span>',
@@ -442,14 +404,14 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     q2: 'ইন্টারনেট চলে গেলে কী হবে?', a_2: 'শেষ সেভ করা তথ্য দিয়ে স্বাগত পর্দা, মেনু আর রুম সার্ভিস চলতে থাকে। অর্ডার টিভিতে জমা থাকে, সংযোগ ফিরলে নিজে থেকে চলে যায়। স্ট্রিমিং অ্যাপে ইন্টারনেট লাগে।',
     q3: 'অতিথি কি হোটেল পর্দা থেকে বের হতে বা সেটিংস বদলাতে পারবেন?', a_3: 'না। টিভি চালু হলে আর Home চাপলে হোটেল পর্দাই আসে। স্টাফ মেনু পিন দিয়ে সুরক্ষিত, আর ভলিউমের সীমা ঠিক করা যায়।',
     q4: 'অতিথির Netflix আর YouTube লগইন কি মুছে যায়?', a_4: 'হ্যাঁ। চেক-আউটে রুম রিসেট হয়: অতিথির নাম, অর্ডার আর স্ট্রিমিং লগইন পরের অতিথির জন্য মুছে যায়।',
-    q5: 'খরচ কত?', a_5: 'রুম আর হোটেলের সংখ্যার ওপর নির্ভর করে। দাম জানতে আর ফ্রি ডেমোর জন্য কল করুন 01709635358 নম্বরে।',
-    k_contact: 'ফ্রি ডেমো নিন', h_contact: 'আপনার হোটেলের টিভিতেই <span class="grad">Atithi TV দেখুন</span>', l_contact: 'কল বা মেসেজ করুন — আমরা আপনার জন্য একটা ডেমো রুম সাজিয়ে দেব।',
+    q5: 'খরচ কত?', a_5: 'রুম আর হোটেলের সংখ্যার ওপর নির্ভর করে। দাম জানতে আর ফ্রি ডেমোর জন্য নিচের ফর্মটি পূরণ করুন।',
+    k_contact: 'ফ্রি ডেমো নিন', f_name: 'আপনার নাম', f_business: 'হোটেল / প্রতিষ্ঠানের নাম', f_contact: 'আপনার ফোন বা ইমেইল', f_city: 'শহর', f_msg: 'বার্তা (ঐচ্ছিক) — রুমের সংখ্যা, টিভির ব্র্যান্ড…', f_send: 'ফ্রি ডেমোর অনুরোধ পাঠান', foot_demo: 'ফ্রি ডেমোর অনুরোধ পাঠান →', sent_ok: '✔ ধন্যবাদ! আমরা শিগগিরই আপনার সাথে যোগাযোগ করব।', sent_err: 'পাঠানো যায়নি — একটু পরে আবার চেষ্টা করুন।', h_contact: 'আপনার হোটেলের টিভিতেই <span class="grad">Atithi TV দেখুন</span>', l_contact: 'আপনার তথ্য দিন — আমরা আপনার জন্য একটা ডেমো রুম সাজিয়ে আপনার সাথে যোগাযোগ করব।',
     foot_about: 'Android TV-র জন্য হোটেল মোড — স্বাগত পর্দা, রুম সার্ভিস আর সব হোটেলের জন্য এক অ্যাডমিন প্যানেল।',
     login: 'হোটেল লগইন', foot_contact: 'যোগাযোগ', rights: 'সর্বস্বত্ব সংরক্ষিত।', made: 'বাংলাদেশে তৈরি 🇧🇩'
   };
   var META = {
-    en: { title: 'Atithi TV — Hotel Mode for Android TV', names: ['Mr. Rahman', 'Ms. Ayesha', 'Mr. Karim', 'Valued Guest'] },
-    bn: { title: 'Atithi TV — Android টিভির জন্য হোটেল মোড', names: ['জনাব রহমান', 'মিসেস আয়েশা', 'জনাব করিম', 'সম্মানিত অতিথি'] }
+    en: { title: 'Atithi TV — Hotel Mode for Android TV' },
+    bn: { title: 'Atithi TV — Android টিভির জন্য হোটেল মোড' }
   };
   var EN = {};
   var nodes = document.querySelectorAll('[data-i18n],[data-i18n-html]');
@@ -458,6 +420,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     if (n.hasAttribute('data-i18n')) EN[n.getAttribute('data-i18n')] = n.textContent;
     else EN[n.getAttribute('data-i18n-html')] = n.innerHTML;
   }
+  EN.sent_ok = '✔ Thank you! We will get back to you soon.';
+  EN.sent_err = 'Could not send — please try again in a moment.';
   var lang = 'en';
   function setLang(l) {
     lang = l === 'bn' ? 'bn' : 'en';
@@ -472,52 +436,37 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     var b = document.querySelectorAll('.lang button');
     for (var j = 0; j < b.length; j++) b[j].className = b[j].getAttribute('data-lang') === lang ? 'on' : '';
     try { localStorage.setItem('lang', lang); } catch (e) {}
-    nameIdx = 0; typeName();
-    tick();
+    heroClip();
   }
   var btns = document.querySelectorAll('.lang button');
   for (var k = 0; k < btns.length; k++) btns[k].addEventListener('click', function () { setLang(this.getAttribute('data-lang')); });
 
-  // ---- animated launcher in the hero ----
-  var BND = '০১২৩৪৫৬৭৮৯';
-  function digits(s) { return lang === 'bn' ? String(s).replace(/\d/g, function (d) { return BND[d]; }) : s; }
-  var tEl = document.getElementById('m-time'), dEl = document.getElementById('m-date');
-  function tick() {
-    var d = new Date(), h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 || 12;
-    tEl.innerHTML = digits((h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m) + ' <small>' + ap + '</small>';
-    try { dEl.textContent = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { dEl.textContent = d.toDateString(); }
-  }
-  setInterval(tick, 15000);
-
-  var nameEl = document.getElementById('m-name'), nameIdx = 0, typing = null;
-  function typeName() {
-    clearTimeout(typing);
-    var full = META[lang].names[nameIdx % META[lang].names.length], i = 0;
-    (function step() {
-      nameEl.textContent = full.slice(0, i);
-      if (i++ < full.length) typing = setTimeout(step, 70);
-      else typing = setTimeout(function () { nameIdx++; eraseName(full.length); }, 3200);
-    })();
-  }
-  function eraseName(len) {
-    (function step() {
-      nameEl.textContent = nameEl.textContent.slice(0, -1);
-      if (nameEl.textContent.length) typing = setTimeout(step, 30);
-      else typing = setTimeout(typeName, 300);
-    })();
+  // ---- hero clip follows the language (English / Bangla guest screen) ----
+  var vid = document.getElementById('hero-vid');
+  function heroClip() {
+    if (!vid) return;
+    var want = '/hero-' + lang + '.mp4';
+    if (vid.getAttribute('data-src') === want) return;
+    vid.setAttribute('data-src', want);
+    vid.poster = '/hero-' + lang + '.webp';
+    vid.src = want;
+    var pr = vid.play && vid.play();
+    if (pr && pr.catch) pr.catch(function () {});
   }
 
-  var tiles = document.getElementById('m-tiles').children, focus = 0, toast = document.getElementById('m-toast');
-  var path = [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1];
-  var p = 0;
-  setInterval(function () {
-    for (var i = 0; i < tiles.length; i++) tiles[i].className = 's-tile';
-    focus = path[p++ % path.length];
-    tiles[focus].className = 's-tile on';
-    if (p % path.length === 6) { toast.className = 's-toast show'; setTimeout(function () { toast.className = 's-toast'; }, 2200); }
-  }, 1100);
-  tiles[0].className = 's-tile on';
+  // ---- free demo request ----
+  var form = document.getElementById('lead'), msg = document.getElementById('lead-msg');
+  if (form) form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = {}, els = form.elements;
+    for (var i = 0; i < els.length; i++) if (els[i].name) d[els[i].name] = els[i].value;
+    d.lang = lang;
+    var btn = form.querySelector('button'); btn.disabled = true;
+    fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); form.reset(); msg.style.color = '#22d3ee'; msg.textContent = (lang === 'bn' ? BN : EN).sent_ok; })
+      .catch(function () { msg.style.color = '#f87171'; msg.textContent = (lang === 'bn' ? BN : EN).sent_err; })
+      .then(function () { btn.disabled = false; });
+  });
 
   // ---- reveal on scroll ----
   var rev = document.querySelectorAll('.reveal');

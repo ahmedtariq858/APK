@@ -146,6 +146,17 @@ const SCHEMA = `
     created_by TEXT,
     created_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS leads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    business TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL,
+    city TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT '',
+    done INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
   CREATE INDEX IF NOT EXISTS idx_orders_hotel ON orders(hotel_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_devices_hotel ON devices(hotel_id, room);
   CREATE INDEX IF NOT EXISTS idx_notices_hotel ON notices(hotel_id);

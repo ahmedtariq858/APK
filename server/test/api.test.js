@@ -420,3 +420,19 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   assert.equal((await call('PUT', `/api/hotels/${made.body.hotel.id}`, { kind: 'showroom' })).status, 200);
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });
+
+test('website demo requests: public form, honeypot, super-admin list', async () => {
+  const post = (b) => fetch(base + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json', Host: 'atithitv.com' }, body: JSON.stringify(b) });
+  assert.equal((await post({ name: 'Rahim', business: 'Hotel Test', contact: '01800000000', city: 'Sylhet', message: '20 rooms' })).status, 200);
+  assert.equal((await post({ name: '', contact: '' })).status, 400);
+  assert.equal((await post({ name: 'bot', contact: 'x', website: 'spam' })).status, 200);
+  const list = await call('GET', '/api/leads');
+  assert.equal(list.status, 200);
+  assert.equal(list.body.leads.filter((l) => l.name === 'bot').length, 0, 'honeypot submissions are not saved');
+  const l = list.body.leads.find((x) => x.name === 'Rahim');
+  assert.equal(l.business, 'Hotel Test');
+  await call('POST', `/api/leads/${l.id}`, { done: true });
+  assert.equal((await call('GET', '/api/leads')).body.leads.find((x) => x.id === l.id).done, 1);
+  const me = await call('GET', '/api/me');
+  assert.equal(me.body.supportPhone, '', 'no phone number built in');
+});
