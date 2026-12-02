@@ -215,6 +215,7 @@
       if (m.type === 'order.new') {
         ding();
         toast(`🔔 রুম ${m.order.room} থেকে নতুন অর্ডার — ${taka(m.order.total)}`, 6000);
+        if (slipAuto() && can('orders.view')) printOrderBills(m.order).catch(() => {});
         refreshOrderCount();
         if (current === 'orders' || current === 'dashboard') go(current);
       } else if (m.type === 'order.updated') {
@@ -526,12 +527,24 @@
     });
   }
 
+  const PAY_NAMES = { cash: 'ক্যাশ', card: 'কার্ড', bkash: 'বিকাশ', nagad: 'নগদ (মোবাইল)', bank: 'ব্যাংক', due: 'বাকি', other: 'অন্যান্য' };
+  /** Same sums as the server: discount, then service charge, then VAT on (after discount + service charge). */
+  function billTotals(lines, { discount = 0, discountType = 'amount', servicePct = 0, vatPct = 0 }) {
+    const subtotal = lines.reduce((t, l) => t + l.amount, 0);
+    const d = Math.max(0, Number(discount) || 0);
+    const disc = Math.min(subtotal, Math.round(discountType === 'pct' ? (subtotal * Math.min(100, d)) / 100 : d));
+    const service = Math.round(((subtotal - disc) * (Number(servicePct) || 0)) / 100);
+    const vat = Math.round(((subtotal - disc + service) * (Number(vatPct) || 0)) / 100);
+    return { subtotal, discount: disc, service, vat, total: subtotal - disc + service + vat };
+  }
+  const QUICK_CHARGES = ['লন্ড্রি', 'মিনিবার', 'এক্সট্রা বেড', 'লেট চেক-আউট', 'গাড়ি / ট্রান্সপোর্ট', 'রেস্টুরেন্ট'];
+
   async function pageCheckout(el) {
     const { rooms } = await api('/rooms');
     const occupied = rooms.filter((r) => r.guest_name);
     const pre = sessionStorage.getItem('room');
     sessionStorage.removeItem('room');
-    el.innerHTML = `<h2>চেক-আউট</h2>
+    el.innerHTML = `<h2>চেক-আউট ও বিল</h2>
       <div class="card"><label>রুম<select id="co-room"><option value="">— রুম বাছুন —</option>${occupied.map((r) => `<option value="${esc(r.number)}" ${r.number === pre ? 'selected' : ''}>${esc(r.number)} — ${esc(r.guest_name)}</option>`).join('')}</select></label>
       <div id="co-detail" style="margin-top:14px"></div></div>`;
     const sel = $('#co-room', el);
@@ -539,18 +552,93 @@
       const box = $('#co-detail', el);
       if (!sel.value) { box.innerHTML = occupied.length ? '' : '<p class="muted">এখন কোনো রুমে অতিথি নেই।</p>'; return; }
       const d = await api('/checkout/' + encodeURIComponent(sel.value));
+      const svcTotal = d.orderLines.reduce((t, l) => t + l.amount, 0);
       box.innerHTML = `<p><b>${esc(d.room.guest_name)}</b> · চেক-ইন ${dt(d.room.checkin_at)} · চেক-আউট ${dt(d.room.checkout_at)}</p>
-        ${d.lines && d.lines.some((l) => l.kind === 'room') ? `<p>${d.lines.filter((l) => l.kind === 'room').map((l) => `${esc(l.desc)}: <b>${taka(l.amount)}</b>`).join('')}</p>` : ''}
-        <h3>বিলে যোগ করার মতো রুম সার্ভিস অর্ডার</h3>
-        ${d.orders.length ? `<div class="table-wrap"><table><tr><th>#</th><th>সময়</th><th>খাবার</th><th>অবস্থা</th><th class="num">টাকা</th></tr>
-          ${d.orders.map((o) => `<tr><td>${o.id}</td><td>${dt(o.created_at)}</td><td>${o.items.map((i) => `${i.qty}× ${esc(i.name_bn)}`).join(', ')}</td><td>${statusPill(o.status)}</td><td class="num">${taka(o.total)}</td></tr>`).join('')}
-          </table></div>` : '<p class="muted">কোনো অপরিশোধিত অর্ডার নেই।</p>'}
-        <p style="font-size:18px">মোট বিল: <b>${taka(d.total)}</b></p>
-        <div style="margin-top:14px"><button class="btn primary" id="co-btn">রুম রিসেট (চেক-আউট)</button></div>
-        <p class="muted">রিসেট করলে টিভিতে নাম মুছে “সম্মানিত অতিথি” আসবে, অর্ডারগুলো বিলে যোগ হয়েছে বলে চিহ্নিত হবে, আর YouTube ও Netflix-এর লগইন মোছা হবে।</p>`;
+        <div class="bill">
+          <h3>১. রুম ভাড়া</h3>
+          <div class="bill-row"><label>রাত<input type="number" id="b-nights" min="0" max="365" value="${d.nights}"></label>
+            <span class="x">×</span><label>প্রতি রাতের ভাড়া (৳)<input type="number" id="b-rate" min="0" value="${d.rate || ''}" placeholder="0"></label>
+            <span class="x">=</span><b class="amt" id="b-rent"></b></div>
+
+          <h3>২. রুম সার্ভিস (${d.orders.length}টি অর্ডার)</h3>
+          ${d.orderLines.length ? `<table class="bill-lines">${d.orderLines.map((l) => `<tr><td>${esc(l.desc)}</td><td class="num">${l.qty} × ${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`).join('')}
+            <tr class="sum"><td colspan="2">রুম সার্ভিস মোট</td><td class="num">${taka(svcTotal)}</td></tr></table>` : '<p class="muted">কোনো অপরিশোধিত অর্ডার নেই।</p>'}
+
+          <h3>৩. অন্যান্য চার্জ</h3>
+          <div id="b-extra"></div>
+          <div class="chips">${QUICK_CHARGES.map((q) => `<button type="button" class="btn sm" data-q="${esc(q)}">+ ${esc(q)}</button>`).join('')}
+            <button type="button" class="btn sm" data-q="">+ অন্য চার্জ</button></div>
+
+          <h3>৪. ছাড়, সার্ভিস চার্জ ও ভ্যাট</h3>
+          <div class="grid2">
+            <label>ছাড়<span class="inline"><input type="number" id="b-disc" min="0" value="0"><select id="b-dtype"><option value="amount">৳ টাকা</option><option value="pct">% শতাংশ</option></select></span></label>
+            <label>ছাড়ের কারণ<input id="b-dnote" maxlength="120" placeholder="যেমন: নিয়মিত অতিথি, কর্পোরেট রেট"></label>
+            <label>সার্ভিস চার্জ (%)<input type="number" id="b-svc" min="0" max="100" step="0.5" value="${d.billing.servicePct || 0}"></label>
+            <label>ভ্যাট (%)<input type="number" id="b-vat" min="0" max="100" step="0.5" value="${d.billing.vatPct || 0}"></label>
+            <label>পেমেন্ট<select id="b-pay"><option value="">— বাছুন —</option>${Object.entries(PAY_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+            <label>নোট<input id="b-note" maxlength="300"></label>
+          </div>
+
+          <table class="bill-total" id="b-total"></table>
+        </div>
+        <div class="toolbar" style="margin-top:14px"><button class="btn" id="b-draft">🖨 খসড়া বিল দেখুন</button>
+          <button class="btn primary" id="co-btn">✔ চেক-আউট ও ইনভয়েস তৈরি</button></div>
+        <p class="muted">চেক-আউট করলে ইনভয়েস তৈরি হয় (রিপোর্ট পাতায় সব ইনভয়েস থাকে), টিভিতে নাম মুছে “সম্মানিত অতিথি” আসে, আর YouTube ও Netflix-এর লগইন মোছা হয়।</p>`;
+
+      const extraBox = $('#b-extra', box);
+      const addExtra = (desc = '', qty = 1, price = '') => {
+        const row = document.createElement('div');
+        row.className = 'bill-row extra';
+        row.innerHTML = `<input class="e-desc" placeholder="বিবরণ" value="${esc(desc)}"><input class="e-qty" type="number" min="1" step="any" value="${qty}" title="পরিমাণ">
+          <span class="x">×</span><input class="e-price" type="number" step="any" placeholder="দর (৳)" value="${price}"><b class="amt"></b><button type="button" class="btn sm danger" title="সরান">✕</button>`;
+        $('button', row).onclick = () => { row.remove(); recalc(); };
+        row.oninput = recalc;
+        extraBox.appendChild(row);
+        $(desc ? '.e-price' : '.e-desc', row).focus();
+        recalc();
+      };
+      $$('[data-q]', box).forEach((b) => { b.onclick = () => addExtra(b.dataset.q); });
+
+      const collect = () => {
+        const nights = Math.max(0, Math.round(Number($('#b-nights', box).value) || 0));
+        const rate = Math.max(0, Math.round(Number($('#b-rate', box).value) || 0));
+        const extra = $$('.bill-row.extra', box).map((r) => ({ desc: $('.e-desc', r).value.trim(), qty: Number($('.e-qty', r).value) || 1, price: Math.round(Number($('.e-price', r).value) || 0) }))
+          .filter((x) => x.desc);
+        const lines = [];
+        if (nights > 0 && rate > 0) lines.push({ desc: `রুম ভাড়া (Room ${d.room.number}) — ${nights} রাত`, qty: nights, price: rate, amount: nights * rate, kind: 'room' });
+        lines.push(...d.orderLines, ...extra.map((x) => ({ ...x, amount: Math.round(x.qty * x.price), kind: 'extra' })));
+        const money = { discount: Number($('#b-disc', box).value) || 0, discountType: $('#b-dtype', box).value,
+          servicePct: Number($('#b-svc', box).value) || 0, vatPct: Number($('#b-vat', box).value) || 0 };
+        return { nights, rate, extra, lines, money, discountNote: $('#b-dnote', box).value.trim(), payment: $('#b-pay', box).value, note: $('#b-note', box).value.trim() };
+      };
+      function recalc() {
+        const c = collect();
+        $('#b-rent', box).textContent = taka(c.nights * c.rate);
+        $$('.bill-row.extra', box).forEach((r) => { $('.amt', r).textContent = taka((Number($('.e-qty', r).value) || 1) * (Number($('.e-price', r).value) || 0)); });
+        const t = billTotals(c.lines, c.money);
+        $('#b-total', box).innerHTML = `<tr><td>উপমোট</td><td class="num">${taka(t.subtotal)}</td></tr>
+          ${t.discount ? `<tr><td>ছাড়${c.money.discountType === 'pct' ? ` (${c.money.discount}%)` : ''}</td><td class="num">− ${taka(t.discount)}</td></tr>` : ''}
+          ${t.service ? `<tr><td>সার্ভিস চার্জ (${c.money.servicePct}%)</td><td class="num">${taka(t.service)}</td></tr>` : ''}
+          ${t.vat ? `<tr><td>ভ্যাট (${c.money.vatPct}%)</td><td class="num">${taka(t.vat)}</td></tr>` : ''}
+          <tr class="grand"><td>সর্বমোট</td><td class="num">${taka(t.total)}</td></tr>`;
+        return { c, t };
+      }
+      ['#b-nights', '#b-rate', '#b-disc', '#b-dtype', '#b-svc', '#b-vat'].forEach((q) => { $(q, box).oninput = recalc; $(q, box).onchange = recalc; });
+      recalc();
+
+      $('#b-draft', box).onclick = guard(async () => {
+        const { c, t } = recalc();
+        await printInvoice({ label: 'খসড়া · DRAFT', created_at: Date.now(), guest_name: d.room.guest_name, room: d.room.number,
+          period_from: d.room.checkin_at, period_to: Date.now(), lines: c.lines, subtotal: t.subtotal, discount: t.discount,
+          discount_note: c.discountNote, service_pct: c.money.servicePct, service_charge: t.service, vat_pct: c.money.vatPct, vat: t.vat,
+          total: t.total, payment: c.payment, note: c.note });
+      });
       $('#co-btn', box).onclick = guard(async () => {
-        if (!(await confirmBox(`রুম ${sel.value} চেক-আউট করবেন? মোট বিল ${taka(d.total)}`, 'চেক-আউট'))) return;
-        const r = await api('/checkout', { method: 'POST', body: { room: sel.value } });
+        const { c, t } = recalc();
+        if ($$('.bill-row.extra', box).some((r) => !$('.e-desc', r).value.trim() && Number($('.e-price', r).value))) { toast('অন্য চার্জের বিবরণ লিখুন'); return; }
+        if (!(await confirmBox(`রুম ${sel.value} চেক-আউট করবেন? সর্বমোট বিল ${taka(t.total)}`, 'চেক-আউট'))) return;
+        const r = await api('/checkout', { method: 'POST', body: { room: sel.value, nights: c.nights, rate: c.rate, extra: c.extra, ...c.money,
+          discountNote: c.discountNote, payment: c.payment, note: c.note } });
         toast(r.delivery.delivered ? `✔ রুম ${sel.value} রিসেট হয়েছে` : `✔ রিসেট হয়েছে — টিভি অফলাইন, চালু হলে লগইন মোছা হবে`, 5000);
         if (r.invoice && (await confirmBox(`${r.invoice.label} তৈরি হয়েছে (${taka(r.invoice.total)})। এখন প্রিন্ট করবেন?`, 'প্রিন্ট'))) await printInvoice(r.invoice);
         go('checkout');
@@ -563,6 +651,46 @@
   const STATUS = { new: ['নতুন', 'p-warn'], preparing: ['তৈরি হচ্ছে', 'p-info'], delivered: ['পৌঁছানো', 'p-ok'], cancelled: ['বাতিল', 'p-bad'] };
   const statusPill = (s) => `<span class="pill ${STATUS[s][1]}">${STATUS[s][0]}</span>`;
 
+  /** Paper for order slips: 'thermal' (80 mm receipt printer) or 'a4'. Remembered on this computer. */
+  const slipPaper = () => { try { return localStorage.getItem('slipPaper') || 'thermal'; } catch (e) { return 'thermal'; } };
+  const slipAuto = () => { try { return localStorage.getItem('slipAuto') === '1'; } catch (e) { return false; } };
+  let contentCache = null;
+  /**
+   * Every order gets two bills: a kitchen copy (KOT — what to cook, no prices) and the guest's bill (prices, total,
+   * “added to your room bill”, signature). Both print in one go, each on its own slip.
+   */
+  async function printOrderBills(o, which = 'both') {
+    const c = contentCache || (contentCache = (await api('/content')).content);
+    const name = c.hotelName?.bn || hotel?.name || '';
+    const when = fmtDT(o.created_at);
+    const kot = `<div class="slip">
+      <div class="slip-h"><b>কিচেন কপি · KOT</b><div>${esc(name)}</div></div>
+      <div class="slip-big">রুম ${esc(o.room)}</div>
+      <div class="slip-meta">অর্ডার #${o.id} · ${when}${o.guest_name ? `<br>অতিথি: ${esc(o.guest_name)}` : ''}</div>
+      <table class="slip-t">${o.items.map((i) => `<tr><td class="q">${i.qty} ×</td><td>${esc(i.name_bn)}${i.name_en ? `<div class="en">${esc(i.name_en)}</div>` : ''}</td></tr>`).join('')}</table>
+      ${o.note ? `<div class="slip-note">নোট: ${esc(o.note)}</div>` : ''}
+      <div class="slip-f">মোট ${o.items.reduce((t, i) => t + i.qty, 0)}টি আইটেম</div></div>`;
+    const bill = `<div class="slip">
+      <div class="slip-h">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}<b>${esc(name)}</b>${c.address ? `<div>${esc(c.address)}</div>` : ''}<div><b>অতিথির বিল · GUEST BILL</b></div></div>
+      <div class="slip-meta">বিল নম্বর: ORD-${String(o.id).padStart(5, '0')}<br>তারিখ: ${when}<br>রুম: <b>${esc(o.room)}</b>${o.guest_name ? ` · অতিথি: ${esc(o.guest_name)}` : ''}</div>
+      <table class="slip-t"><tr><th>খাবার</th><th class="num">পরিমাণ</th><th class="num">টাকা</th></tr>
+        ${o.items.map((i) => `<tr><td>${esc(i.name_bn)}<div class="en">${i.qty} × ${taka(i.price)}</div></td><td class="num">${i.qty}</td><td class="num">${taka(i.price * i.qty)}</td></tr>`).join('')}
+        <tr class="tot"><td colspan="2">সর্বমোট</td><td class="num">${taka(o.total)}</td></tr></table>
+      ${o.note ? `<div class="slip-meta">নোট: ${esc(o.note)}</div>` : ''}
+      <div class="slip-meta">এই বিল চেক-আউটের সময় রুমের বিলে যোগ হবে।</div>
+      <div class="slip-sign">অতিথির স্বাক্ষর</div>
+      <div class="slip-f">${esc(c.invoiceFooter || 'ধন্যবাদ')}</div></div>`;
+    let area = document.getElementById('print-area');
+    if (!area) { area = document.createElement('div'); area.id = 'print-area'; document.body.appendChild(area); }
+    area.innerHTML = `<div class="slips ${slipPaper()}">${which !== 'bill' ? kot : ''}${which !== 'kot' ? bill : ''}</div>`;
+    const st = document.createElement('style');
+    st.textContent = slipPaper() === 'thermal' ? '@page { size: 80mm auto; margin: 3mm; }' : '@page { size: A5; margin: 10mm; }';
+    document.head.appendChild(st);
+    await Promise.all([...area.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+    window.print();
+    setTimeout(() => st.remove(), 1000);
+  }
+
   async function pageOrders(el) {
     const scope = sessionStorage.getItem('orderScope') || 'active';
     const { orders } = await api('/orders?scope=' + scope);
@@ -571,18 +699,28 @@
       <div class="toolbar"><button class="btn ${scope === 'active' ? 'primary' : ''}" data-scope="active">চলমান</button>
         <button class="btn ${scope === 'all' ? 'primary' : ''}" data-scope="all">সব (শেষ ২০০)</button>
         <span class="muted">নতুন অর্ডার এলে শব্দ হবে — এই পাতা খোলা রাখুন।</span></div>
+      <div class="card slip-opts"><b>🖨 অর্ডারের বিল</b> <span class="muted">প্রতিটি অর্ডারে দুটি বিল: কিচেন কপি (রান্নার জন্য) আর অতিথির বিল (দামসহ)।</span>
+        <label class="inline-l">কাগজ <select id="slip-paper"><option value="thermal">৮০ মিমি রসিদ প্রিন্টার</option><option value="a4">A4 / A5 প্রিন্টার</option></select></label>
+        <label class="inline-l"><input type="checkbox" id="slip-auto" style="width:auto"> নতুন অর্ডার এলে নিজে থেকে দুটি বিল প্রিন্ট</label></div>
       ${orders.length ? '' : '<p class="muted">কোনো অর্ডার নেই।</p>'}
       <div class="orders">${orders.map((o) => `<div class="order ${o.status === 'new' ? 'new' : ''}">
         <div class="h"><b>রুম ${esc(o.room)}</b>${statusPill(o.status)}</div>
         <div class="muted">#${o.id} · ${dt(o.created_at)}${o.guest_name ? ' · ' + esc(o.guest_name) : ''}${o.billed ? ' · বিলে যোগ' : ''}</div>
         <ul>${o.items.map((i) => `<li>${i.qty}× ${esc(i.name_bn)} <span class="muted">${taka(i.price * i.qty)}</span></li>`).join('')}</ul>
         ${o.note ? `<div class="muted">নোট: ${esc(o.note)}</div>` : ''}
+        <div class="slip-btns"><button class="btn sm" data-slip="${o.id}" data-w="both">🖨 দুটি বিল</button>
+          <button class="btn sm" data-slip="${o.id}" data-w="kot">কিচেন কপি</button><button class="btn sm" data-slip="${o.id}" data-w="bill">অতিথির বিল</button></div>
         <div class="h"><b>${taka(o.total)}</b><span>
           ${manage && o.status === 'new' ? `<button class="btn sm primary" data-id="${o.id}" data-st="preparing">তৈরি শুরু</button>` : ''}
           ${manage && o.status === 'preparing' ? `<button class="btn sm primary" data-id="${o.id}" data-st="delivered">পৌঁছানো হয়েছে</button>` : ''}
           ${manage && (o.status === 'new' || o.status === 'preparing') ? `<button class="btn sm danger" data-id="${o.id}" data-st="cancelled">বাতিল</button>` : ''}
         </span></div></div>`).join('')}</div>`;
     $$('[data-scope]', el).forEach((b) => { b.onclick = () => { sessionStorage.setItem('orderScope', b.dataset.scope); go('orders'); }; });
+    $$('[data-slip]', el).forEach((b) => { b.onclick = guard(() => printOrderBills(orders.find((o) => o.id === Number(b.dataset.slip)), b.dataset.w)); });
+    const paper = $('#slip-paper', el), auto = $('#slip-auto', el);
+    paper.value = slipPaper(); auto.checked = slipAuto();
+    paper.onchange = () => { try { localStorage.setItem('slipPaper', paper.value); } catch (e) { /* ignore */ } };
+    auto.onchange = () => { try { localStorage.setItem('slipAuto', auto.checked ? '1' : '0'); } catch (e) { /* ignore */ } };
     $$('[data-st]', el).forEach((b) => {
       b.onclick = guard(async () => {
         if (b.dataset.st === 'cancelled' && !(await confirmBox('অর্ডারটি বাতিল করবেন?', 'বাতিল করুন'))) return;
@@ -757,6 +895,8 @@
           <label>ইমেইল (ইনভয়েসে)<input name="email" value="${esc(c.email || '')}"></label>
           <label>ইনভয়েসের নিচের লেখা<input name="invoiceFooter" value="${esc(c.invoiceFooter || '')}"></label>
           <label>সাধারণ চেক-আউটের সময়<input name="checkoutTime" value="${esc(c.checkoutTime)}"></label>
+          ${isHotel() ? `<label>চেক-আউট বিলে ভ্যাট (%) — ০ = নেই<input type="number" name="vatPct" min="0" max="100" step="0.5" value="${Number(c.billing?.vatPct) || 0}"></label>
+          <label>চেক-আউট বিলে সার্ভিস চার্জ (%) — ০ = নেই<input type="number" name="servicePct" min="0" max="100" step="0.5" value="${Number(c.billing?.servicePct) || 0}"></label>` : ''}
           <label>লোগো<input type="file" id="logo" accept="image/*">${c.logo ? `<img class="img-prev" src="${esc(c.logo)}" alt="">` : ''}</label>
           <label>ব্যাকগ্রাউন্ড ছবি<input type="file" id="bgimg" accept="image/*">${c.background ? `<img class="img-prev" src="${esc(c.background)}" alt=""><span><input type="checkbox" id="bg-rm" style="width:auto"> সরান</span>` : ''}</label>
         </div></div>
@@ -831,6 +971,7 @@
         wifi: { ssid: f.wifi_ssid, password: f.wifi_password },
         receptionPhone: f.receptionPhone, checkoutTime: f.checkoutTime,
         address: f.address.trim(), email: f.email.trim(), invoiceFooter: f.invoiceFooter.trim(),
+        ...(f.vatPct != null ? { billing: { vatPct: Math.min(100, Math.max(0, Number(f.vatPct) || 0)), servicePct: Math.min(100, Math.max(0, Number(f.servicePct) || 0)) } } : {}),
         services: readList('svc', 'hours'), nearby: readList('near', 'distance'),
         weather: (() => {
           const lat = parseFloat(f.wx_lat), lon = parseFloat(f.wx_lon);
@@ -1147,33 +1288,81 @@
       <table class="doc-lines"><tr><th>#</th><th>বিবরণ</th><th class="num">পরিমাণ</th><th class="num">দর</th><th class="num">টাকা</th></tr>
         ${inv.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td class="num">${l.qty}</td><td class="num">${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`).join('')}
         <tr class="sum"><td colspan="4">উপমোট</td><td class="num">${taka(inv.subtotal)}</td></tr>
-        ${inv.discount ? `<tr class="sum"><td colspan="4">ছাড়</td><td class="num">− ${taka(inv.discount)}</td></tr>` : ''}
+        ${inv.discount ? `<tr class="sum"><td colspan="4">ছাড়${inv.discount_note ? ` (${esc(inv.discount_note)})` : ''}</td><td class="num">− ${taka(inv.discount)}</td></tr>` : ''}
+        ${inv.service_charge ? `<tr class="sum"><td colspan="4">সার্ভিস চার্জ (${inv.service_pct}%)</td><td class="num">${taka(inv.service_charge)}</td></tr>` : ''}
+        ${inv.vat ? `<tr class="sum"><td colspan="4">ভ্যাট (${inv.vat_pct}%)</td><td class="num">${taka(inv.vat)}</td></tr>` : ''}
         <tr class="sum total"><td colspan="4">সর্বমোট</td><td class="num">${taka(inv.total)}</td></tr></table>
+      ${inv.payment ? `<p>পেমেন্ট: <b>${esc(PAY_NAMES[inv.payment] || inv.payment)}</b></p>` : ''}
       ${inv.note ? `<p>নোট: ${esc(inv.note)}</p>` : ''}
       <div class="doc-sign"><div>অতিথির স্বাক্ষর</div><div>হোটেলের পক্ষে${inv.created_by ? ' · ' + esc(inv.created_by) : ''}</div></div>`);
   }
 
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dOnly = (ts) => (ts ? new Date(ts).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+  function rangePreset(k) {
+    const t = new Date(), y = t.getFullYear(), m = t.getMonth();
+    if (k === 'today') return [ymd(t), ymd(t)];
+    if (k === 'week') { const a = new Date(t); a.setDate(a.getDate() - 6); return [ymd(a), ymd(t)]; }
+    if (k === 'month') return [ymd(new Date(y, m, 1)), ymd(t)];
+    if (k === 'last') return [ymd(new Date(y, m - 1, 1)), ymd(new Date(y, m, 0))];
+    if (k === 'year') return [ymd(new Date(y, 0, 1)), ymd(t)];
+    return null;
+  }
+
   async function pageReports(el) {
-    const days = Number(sessionStorage.getItem('repDays') || 7);
-    const [r, { invoices }, { rooms }] = await Promise.all([api('/reports?days=' + days), api('/invoices'), api('/rooms')]);
+    const [defFrom, defTo] = rangePreset('month');
+    const from = sessionStorage.getItem('repFrom') || defFrom, to = sessionStorage.getItem('repTo') || defTo;
+    const q = new URLSearchParams({ from, to });
+    const [sales, r, { rooms }] = await Promise.all([api('/sales?' + q), api('/reports?' + q), api('/rooms')]);
+    const T = sales.totals;
     const maxRev = Math.max(1, ...r.byDay.map((x) => x.revenue));
     const maxOff = Math.max(1, ...r.offline.map((x) => x.minutes));
-    const totRev = r.byDay.reduce((s, x) => s + x.revenue, 0);
-    const totOrd = r.byDay.reduce((s, x) => s + x.orders, 0);
     const toLocal = (ts) => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+    const pay = (k) => (k ? PAY_NAMES[k] || k : '—');
+    const moneyCells = (x) => `<td class="num">${taka(x.rent)}</td><td class="num">${taka(x.service)}</td><td class="num">${taka(x.other)}</td>
+      <td class="num">${x.discount ? '− ' + taka(x.discount) : '—'}</td><td class="num">${x.serviceCharge + x.vat ? taka(x.serviceCharge + x.vat) : '—'}</td><td class="num"><b>${taka(x.total)}</b></td>`;
+    const moneyHead = '<th class="num">রুম ভাড়া</th><th class="num">রুম সার্ভিস</th><th class="num">অন্যান্য</th><th class="num">ছাড়</th><th class="num">ভ্যাট + সার্ভিস চার্জ</th><th class="num">সর্বমোট</th>';
+    const presets = [['today', 'আজ'], ['week', 'শেষ ৭ দিন'], ['month', 'এই মাস'], ['last', 'গত মাস'], ['year', 'এই বছর']];
     el.innerHTML = `<h2>রিপোর্ট ও ইনভয়েস</h2>
-      <div class="toolbar">${[1, 7, 30, 90].map((n) => `<button class="btn ${n === days ? 'primary' : ''}" data-days="${n}">${n === 1 ? 'আজ' : `শেষ ${n} দিন`}</button>`).join('')}
-        <button class="btn" id="rep-print">🖨 রিপোর্ট প্রিন্ট / PDF</button></div>
-      <div class="stats"><div class="stat"><div class="v">${totOrd}</div><div class="k">অর্ডার</div></div>
-        <div class="stat"><div class="v">${taka(totRev)}</div><div class="k">রুম সার্ভিস আয়</div></div>
-        <div class="stat"><div class="v">${r.invoices?.count ?? 0}</div><div class="k">ইনভয়েস</div></div>
-        <div class="stat"><div class="v">${taka(r.invoices?.total ?? 0)}</div><div class="k">ইনভয়েসে মোট</div></div></div>
+      <form class="card range" id="rangef">
+        <label>শুরুর তারিখ<input type="date" name="from" value="${from}" required></label>
+        <label>শেষের তারিখ<input type="date" name="to" value="${to}" required></label>
+        <button class="btn primary">হিসাব দেখুন</button>
+        <span class="chips">${presets.map(([k, v]) => { const p = rangePreset(k); return `<button type="button" class="btn sm ${p[0] === from && p[1] === to ? 'primary' : ''}" data-preset="${k}">${v}</button>`; }).join('')}</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="rep-xlsx">⬇ এক্সেল</button>
+        <button type="button" class="btn" id="rep-pdf">🖨 পিডিএফ / প্রিন্ট</button>
+      </form>
+      <p class="muted">${dOnly(Number(new Date(from + 'T00:00')))} থেকে ${dOnly(Number(new Date(to + 'T00:00')))} — চেক-আউট ও ইনভয়েস থেকে বিক্রির হিসাব।
+        ${sales.unbilled.orders ? `এছাড়া ${sales.unbilled.orders}টি রুম সার্ভিস অর্ডার (${taka(sales.unbilled.amount)}) এখনো বিলে ওঠেনি (অতিথি এখনো আছেন)।` : ''}</p>
+      <div class="stats">
+        <div class="stat"><div class="v">${taka(T.total)}</div><div class="k">মোট বিক্রি</div></div>
+        <div class="stat"><div class="v">${T.count}</div><div class="k">ইনভয়েস</div></div>
+        <div class="stat"><div class="v">${taka(T.rent)}</div><div class="k">রুম ভাড়া</div></div>
+        <div class="stat"><div class="v">${taka(T.service)}</div><div class="k">রুম সার্ভিস</div></div>
+        <div class="stat"><div class="v">${taka(T.other)}</div><div class="k">অন্যান্য</div></div>
+        <div class="stat"><div class="v">${taka(T.discount)}</div><div class="k">ছাড়</div></div>
+        <div class="stat"><div class="v">${taka(T.serviceCharge + T.vat)}</div><div class="k">ভ্যাট + সার্ভিস চার্জ</div></div>
+      </div>
+      <div class="card table-wrap"><h3>রুম অনুযায়ী বিক্রি</h3>
+        ${sales.byRoom.length ? `<table><tr><th>রুম</th><th class="num">ইনভয়েস</th>${moneyHead}</tr>
+          ${sales.byRoom.map((x) => `<tr><td><b>${esc(x.room)}</b></td><td class="num">${x.count}</td>${moneyCells(x)}</tr>`).join('')}
+          <tr class="sum"><td>মোট</td><td class="num">${T.count}</td>${moneyCells(T)}</tr></table>` : '<p class="muted">এই সময়ে কোনো বিক্রি নেই।</p>'}</div>
+      <div class="card table-wrap"><h3>অতিথি অনুযায়ী বিক্রি</h3>
+        ${sales.byGuest.length ? `<table><tr><th>অতিথি</th><th>রুম</th><th class="num">ইনভয়েস</th><th>তারিখ</th><th class="num">সর্বমোট</th></tr>
+          ${sales.byGuest.map((g) => `<tr><td><b>${esc(g.guest)}</b></td><td>${esc(g.room)}</td><td class="num">${g.count}</td><td>${dOnly(g.first)}${g.last !== g.first ? ' – ' + dOnly(g.last) : ''}</td><td class="num"><b>${taka(g.total)}</b></td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো বিক্রি নেই।</p>'}</div>
+      ${sales.byPayment.length ? `<div class="card table-wrap"><h3>পেমেন্ট অনুযায়ী</h3><table>${sales.byPayment.map((p) => `<tr><td>${esc(pay(p.payment))}</td><td class="num">${p.count}টি</td><td class="num"><b>${taka(p.total)}</b></td></tr>`).join('')}</table></div>` : ''}
+      <div class="card table-wrap"><h3>সব ইনভয়েস (${sales.invoices.length}টি)</h3>
+        ${sales.invoices.length ? `<input id="inv-search" placeholder="খুঁজুন: রুম, অতিথি বা ইনভয়েস নম্বর" style="margin-bottom:10px">
+          <table id="inv-table"><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th>${moneyHead}<th>পেমেন্ট</th><th></th></tr>
+          ${sales.invoices.slice().reverse().map((i) => `<tr data-s="${esc((i.label + ' ' + i.room + ' ' + i.guest).toLowerCase())}"><td>${esc(i.label)}</td><td>${fmtDT(i.date)}</td><td>${esc(i.room)}</td><td>${esc(i.guest)}</td>${moneyCells(i)}<td>${esc(pay(i.payment))}</td>
+            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button></td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো ইনভয়েস নেই।</p>'}</div>
       <div class="grid2">
-        <div class="card"><h3>দিনে আয়</h3><div class="bar-chart">${r.byDay.map((x) => `<div class="bar-row"><span>${esc(x.day.slice(5))} · ${x.orders}টি</span><div class="b" style="width:${(x.revenue / maxRev) * 100}%"></div><span class="v">${taka(x.revenue)}</span></div>`).join('') || '<p class="muted">কোনো অর্ডার নেই</p>'}</div></div>
+        <div class="card"><h3>দিনে রুম সার্ভিস আয়</h3><div class="bar-chart">${r.byDay.map((x) => `<div class="bar-row"><span>${esc(x.day.slice(5))} · ${x.orders}টি</span><div class="b" style="width:${(x.revenue / maxRev) * 100}%"></div><span class="v">${taka(x.revenue)}</span></div>`).join('') || '<p class="muted">কোনো অর্ডার নেই</p>'}</div></div>
         <div class="card"><h3>সবচেয়ে বেশি অর্ডার</h3><table>${r.topItems.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}টি</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
         <div class="card"><h3>কোন টিভি কতক্ষণ অফলাইন ছিল</h3><div class="bar-chart">${r.offline.map((x) => `<div class="bar-row"><span>রুম ${esc(x.room)}</span><div class="b" style="width:${(x.minutes / maxOff) * 100}%;background:var(--bad)"></div><span class="v">${x.minutes >= 60 ? (x.minutes / 60).toFixed(1) + ' ঘণ্টা' : x.minutes + ' মিনিট'}</span></div>`).join('') || '<p class="muted">সব টিভি অনলাইন ছিল</p>'}</div></div>
       </div>
-      <form class="card" id="invf"><h3>নতুন ইনভয়েস</h3>
+      ${can('checkin') ? `<form class="card" id="invf"><h3>আলাদা ইনভয়েস (চেক-আউট ছাড়া)</h3>
         <div class="grid2">
           <label>রুম<select name="room" id="inv-room" required>${rooms.map((x) => `<option value="${esc(x.number)}">${esc(x.number)}${x.guest_name ? ' — ' + esc(x.guest_name) : ''}</option>`).join('')}</select></label>
           <label>অতিথির নাম<input name="guestName" id="inv-guest"></label>
@@ -1183,80 +1372,134 @@
         <div id="inv-orders" class="muted" style="margin:10px 0"></div>
         <label>অতিরিক্ত লাইন — প্রতি লাইনে: বিবরণ | পরিমাণ | দর (যেমন: রুম ভাড়া | 2 | 3500)
           <textarea name="extra" rows="3" placeholder="রুম ভাড়া | 2 | 3500&#10;লন্ড্রি | 1 | 300"></textarea></label>
-        <div class="grid2"><label>ছাড় (টাকা)<input type="number" name="discount" min="0" value="0"></label><label>নোট<input name="note" maxlength="300"></label></div>
+        <div class="grid2"><label>ছাড়<span class="inline"><input type="number" name="discount" min="0" value="0"><select name="discountType"><option value="amount">৳ টাকা</option><option value="pct">% শতাংশ</option></select></span></label>
+          <label>পেমেন্ট<select name="payment"><option value="">— বাছুন —</option>${Object.entries(PAY_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+          <label>নোট<input name="note" maxlength="300"></label></div>
         <div style="margin-top:12px"><button class="btn primary">ইনভয়েস তৈরি ও প্রিন্ট</button></div>
-        <p class="muted">রুমের অপরিশোধিত রুম সার্ভিস অর্ডারগুলো নিজে থেকে যোগ হয় আর “বিলে যোগ” হিসেবে চিহ্নিত হয়। চেক-আউটের সময়ও ইনভয়েস নিজে থেকে তৈরি হয়।</p>
-      </form>
-      <div class="card table-wrap"><h3>আগের ইনভয়েস</h3>
-        ${invoices.length ? `<table><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th><th class="num">মোট</th><th></th></tr>
-          ${invoices.map((i) => `<tr><td>${esc(i.label)}</td><td>${fmtDT(i.created_at)}</td><td>${esc(i.room)}</td><td>${esc(i.guest_name)}</td><td class="num">${taka(i.total)}</td>
-            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button></td></tr>`).join('')}</table>` : '<p class="muted">এখনো কোনো ইনভয়েস নেই।</p>'}</div>`;
-    $$('[data-days]', el).forEach((b) => { b.onclick = () => { sessionStorage.setItem('repDays', b.dataset.days); go('reports'); }; });
-    $$('[data-print]', el).forEach((b) => { b.onclick = guard(() => printInvoice(invoices.find((i) => i.id === Number(b.dataset.print)))); });
+        <p class="muted">থাকার মাঝখানে বিল দিতে চাইলে। রুমের অপরিশোধিত রুম সার্ভিস অর্ডারগুলো নিজে থেকে যোগ হয়। চেক-আউটের বিল “চেক-আউট” পাতা থেকে করুন।</p>
+      </form>` : ''}`;
 
+    const setRange = (f, t) => { sessionStorage.setItem('repFrom', f); sessionStorage.setItem('repTo', t); go('reports'); };
+    $('#rangef', el).onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target); if (f.get('to') < f.get('from')) { toast('শেষের তারিখ শুরুর আগে'); return; } setRange(f.get('from'), f.get('to')); };
+    $$('[data-preset]', el).forEach((b) => { b.onclick = () => setRange(...rangePreset(b.dataset.preset)); });
+    $('#rep-xlsx', el).onclick = () => { location.href = `/api/sales.xlsx?${q}&lang=${window.ADMIN_LANG || 'bn'}`; };
+    $$('[data-print]', el).forEach((b) => { b.onclick = guard(async () => printInvoice((await api('/invoices/' + b.dataset.print)).invoice)); });
+    const search = $('#inv-search', el);
+    if (search) search.oninput = () => { const v = search.value.trim().toLowerCase(); $$('#inv-table tr[data-s]', el).forEach((tr) => { tr.style.display = !v || tr.dataset.s.includes(v) ? '' : 'none'; }); };
+
+    $('#rep-pdf', el).onclick = guard(async () => {
+      const st = document.createElement('style');
+      st.textContent = '@page { size: A4 landscape; margin: 10mm; }';
+      document.head.appendChild(st);
+      const mc = (x) => `<td class="num">${taka(x.rent)}</td><td class="num">${taka(x.service)}</td><td class="num">${taka(x.other)}</td><td class="num">${taka(x.discount)}</td><td class="num">${taka(x.serviceCharge + x.vat)}</td><td class="num"><b>${taka(x.total)}</b></td>`;
+      await printDoc('বিক্রির রিপোর্ট · SALES REPORT', `
+        <table class="doc-meta"><tr><td>সময়কাল</td><td><b>${dOnly(Number(new Date(from + 'T00:00')))} → ${dOnly(Number(new Date(to + 'T00:00')))}</b></td><td>ইনভয়েস</td><td><b>${T.count}</b></td></tr>
+          <tr><td>রুম ভাড়া</td><td>${taka(T.rent)}</td><td>রুম সার্ভিস</td><td>${taka(T.service)}</td></tr>
+          <tr><td>অন্যান্য</td><td>${taka(T.other)}</td><td>ছাড়</td><td>− ${taka(T.discount)}</td></tr>
+          <tr><td>ভ্যাট + সার্ভিস চার্জ</td><td>${taka(T.serviceCharge + T.vat)}</td><td>মোট বিক্রি</td><td><b>${taka(T.total)}</b></td></tr></table>
+        <h3>রুম অনুযায়ী</h3><table class="doc-lines"><tr><th>রুম</th><th class="num">ইনভয়েস</th>${moneyHead}</tr>
+          ${sales.byRoom.map((x) => `<tr><td>${esc(x.room)}</td><td class="num">${x.count}</td>${mc(x)}</tr>`).join('') || '<tr><td colspan="8">—</td></tr>'}
+          <tr class="sum total"><td>মোট</td><td class="num">${T.count}</td>${mc(T)}</tr></table>
+        <h3>অতিথি অনুযায়ী</h3><table class="doc-lines"><tr><th>অতিথি</th><th>রুম</th><th class="num">ইনভয়েস</th><th>তারিখ</th><th class="num">সর্বমোট</th></tr>
+          ${sales.byGuest.map((g) => `<tr><td>${esc(g.guest)}</td><td>${esc(g.room)}</td><td class="num">${g.count}</td><td>${dOnly(g.first)}</td><td class="num">${taka(g.total)}</td></tr>`).join('') || '<tr><td colspan="5">—</td></tr>'}</table>
+        <h3>সব ইনভয়েস</h3><table class="doc-lines"><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th>${moneyHead}<th>পেমেন্ট</th></tr>
+          ${sales.invoices.map((i) => `<tr><td>${esc(i.label)}</td><td>${fmtDT(i.date)}</td><td>${esc(i.room)}</td><td>${esc(i.guest)}</td>${mc(i)}<td>${esc(pay(i.payment))}</td></tr>`).join('') || '<tr><td colspan="11">—</td></tr>'}</table>`);
+      setTimeout(() => st.remove(), 1000);
+    });
+
+    const invf = $('#invf', el);
+    if (!invf) return;
     const loadDraft = guard(async (keepDates) => {
       const room = $('#inv-room', el).value;
       if (!room) return;
-      const q = new URLSearchParams({ room });
-      if (keepDates && $('#inv-from', el).value) q.set('from', Number(new Date($('#inv-from', el).value)));
-      if (keepDates && $('#inv-to', el).value) q.set('to', Number(new Date($('#inv-to', el).value)) + 59999);
-      const d = await api('/invoice-draft?' + q);
+      const dq = new URLSearchParams({ room });
+      if (keepDates && $('#inv-from', el).value) dq.set('from', Number(new Date($('#inv-from', el).value)));
+      if (keepDates && $('#inv-to', el).value) dq.set('to', Number(new Date($('#inv-to', el).value)) + 59999);
+      const d = await api('/invoice-draft?' + dq);
       if (!keepDates) { $('#inv-from', el).value = toLocal(d.from); $('#inv-to', el).value = toLocal(d.to); $('#inv-guest', el).value = d.guestName; }
       $('#inv-orders', el).innerHTML = d.lines.length
-        ? 'রুম সার্ভিস: ' + d.lines.map((l) => `${l.qty}× ${esc(l.desc)} = ${taka(l.amount)}`).join(', ') + ` — মোট ${taka(d.lines.reduce((s, l) => s + l.amount, 0))}`
+        ? 'রুম সার্ভিস: ' + d.lines.map((l) => `${l.qty}× ${esc(l.desc)} = ${taka(l.amount)}`).join(', ') + ` — মোট ${taka(d.lines.reduce((t, l) => t + l.amount, 0))}`
         : 'এই সময়ে অপরিশোধিত রুম সার্ভিস অর্ডার নেই।';
     });
     $('#inv-room', el).onchange = () => loadDraft(false);
     $('#inv-from', el).onchange = () => loadDraft(true);
     $('#inv-to', el).onchange = () => loadDraft(true);
     loadDraft(false);
-
-    $('#invf', el).onsubmit = guard(async (e) => {
+    invf.onsubmit = guard(async (e) => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target).entries());
-      const extra = f.extra.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p[0])
+      const extra = f.extra.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p2) => p2[0])
         .map(([desc, qty, price]) => ({ desc, qty: Number(qty) || 1, price: Number(price) || 0 }));
       const r2 = await api('/invoices', { method: 'POST', body: {
         room: f.room, guestName: f.guestName, from: f.from ? new Date(f.from).toISOString() : null,
         to: f.to ? new Date(Number(new Date(f.to)) + 59999).toISOString() : null, // the box shows minutes: include the whole minute
-        extra, discount: Number(f.discount) || 0, note: f.note } });
+        extra, discount: Number(f.discount) || 0, discountType: f.discountType, payment: f.payment, note: f.note } });
       toast(`✔ ${r2.invoice.label} তৈরি হয়েছে`);
       await printInvoice(r2.invoice);
       go('reports');
     });
-
-    $('#rep-print', el).onclick = guard(() => printDoc(`রিপোর্ট · ${days === 1 ? 'আজ' : `শেষ ${days} দিন`}`, `
-      <table class="doc-meta"><tr><td>সময়কাল</td><td colspan="3">${fmtDT(Date.now() - days * 86400000)} → ${fmtDT(Date.now())}</td></tr>
-        <tr><td>অর্ডার</td><td><b>${totOrd}</b></td><td>রুম সার্ভিস আয়</td><td><b>${taka(totRev)}</b></td></tr>
-        <tr><td>ইনভয়েস</td><td><b>${r.invoices?.count ?? 0}</b></td><td>ইনভয়েসে মোট</td><td><b>${taka(r.invoices?.total ?? 0)}</b></td></tr></table>
-      <h3>দিনভিত্তিক আয়</h3><table class="doc-lines"><tr><th>তারিখ</th><th class="num">অর্ডার</th><th class="num">আয়</th></tr>
-        ${r.byDay.map((x) => `<tr><td>${esc(x.day)}</td><td class="num">${x.orders}</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td colspan="3">—</td></tr>'}</table>
-      <h3>সবচেয়ে বেশি অর্ডার</h3><table class="doc-lines"><tr><th>খাবার</th><th class="num">পরিমাণ</th><th class="num">আয়</th></tr>
-        ${r.topItems.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td colspan="3">—</td></tr>'}</table>
-      <h3>টিভি অফলাইন</h3><table class="doc-lines"><tr><th>রুম</th><th class="num">সময়</th></tr>
-        ${r.offline.map((x) => `<tr><td>${esc(x.room)}</td><td class="num">${x.minutes >= 60 ? (x.minutes / 60).toFixed(1) + ' ঘণ্টা' : x.minutes + ' মিনিট'}</td></tr>`).join('') || '<tr><td colspan="2">সব টিভি অনলাইন ছিল</td></tr>'}</table>`));
   }
 
+  const PERM_NAMES = {
+    dashboard: ['ড্যাশবোর্ড', 'রুম, টিভি আর অতিথির অবস্থা দেখা'],
+    checkin: ['চেক-ইন ও চেক-আউট', 'অতিথি তোলা, চেক-আউটের বিল ও ইনভয়েস'],
+    'orders.view': ['অর্ডার দেখা', 'রুম সার্ভিস অর্ডার দেখা ও বিল প্রিন্ট'],
+    'orders.manage': ['অর্ডার সামলানো', 'অর্ডারের অবস্থা বদলানো, বাতিল'],
+    notices: ['বার্তা ও নোটিশ', 'টিভিতে নোটিশ পাঠানো'],
+    menu: ['রুম সার্ভিস মেনু', 'খাবার, দাম ও ছবি বদলানো'],
+    content: ['কনটেন্ট', 'হোটেলের তথ্য, Wi-Fi, প্রোমো, রুমের তালিকা'],
+    tv: ['টিভি নিয়ন্ত্রণ', 'টিভি রিস্টার্ট, পিন, আপডেট'],
+    reports: ['রিপোর্ট ও বিক্রির হিসাব', 'বিক্রি, ইনভয়েস, এক্সেল ও পিডিএফ'],
+    users: ['ইউজার ও লগ', 'ইউজার তৈরি ও কাজের লগ দেখা']
+  };
+
   async function pageUsers(el) {
-    const [{ users }, { log }] = await Promise.all([api('/users'), api('/audit')]);
+    const [{ users, roleDefaults, allPerms }, { log }] = await Promise.all([api('/users'), api('/audit')]);
+    const boss = me.role === 'manager' || isSuper();
+    const trn = window.adminTr || ((x) => x); // English mode: translate each name before joining them
+    const permList = (u) => (u.role === 'manager' ? 'সব অনুমতি' : u.perms.map((p) => trn(PERM_NAMES[p] ? PERM_NAMES[p][0] : p)).join(', '));
     el.innerHTML = `<h2>ইউজার ও লগ</h2>
-      <div class="toolbar"><button class="btn primary" id="uadd">+ নতুন ইউজার</button></div>
-      <div class="card table-wrap"><table><tr><th>ইউজারনেম</th><th>নাম</th><th>রোল</th><th>অবস্থা</th><th></th></tr>
+      <div class="toolbar"><button class="btn primary" id="uadd">+ নতুন ইউজার</button>
+        <span class="muted">নতুন ইউজার তৈরির সময় ঠিক করে দিন সে কোন কোন পাতা দেখতে ও কী কী করতে পারবে।</span></div>
+      <div class="card table-wrap"><table><tr><th>ইউজারনেম</th><th>নাম</th><th>রোল</th><th>অনুমতি</th><th>অবস্থা</th><th></th></tr>
         ${users.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.display_name)}</td><td>${roleName(u.role)}</td>
+          <td class="muted" style="font-size:12.5px;max-width:340px">${esc(permList(u))}</td>
           <td>${u.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-mute">বন্ধ</span>'}</td>
-          <td><button class="btn sm" data-u="${u.id}">বদলান</button></td></tr>`).join('')}</table></div>
+          <td>${!boss && u.role === 'manager' ? '' : `<button class="btn sm" data-u="${u.id}">বদলান</button>`}</td></tr>`).join('')}</table></div>
       <div class="card table-wrap"><h3>কে কখন কী বদলালেন (শেষ ৩০০)</h3><table><tr><th>সময়</th><th>ইউজার</th><th>কাজ</th><th>বিস্তারিত</th></tr>
         ${log.map((l) => `<tr><td>${dt(l.at)}</td><td>${esc(l.username || '')}</td><td>${esc(l.action)}</td><td class="muted" style="font-size:12px;word-break:break-all">${esc(l.detail || '')}</td></tr>`).join('')}</table></div>`;
-    const roleOpts = (sel) => Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${v}</option>`).join('');
+    const roles = Object.entries(ROLES).filter(([k]) => boss || k !== 'manager');
     const edit = guard(async (u) => {
-      const v = await dialog(u ? `ইউজার: ${u.username}` : 'নতুন ইউজার', `
+      const startRole = u?.role || 'reception';
+      const pending = dialog(u ? `ইউজার: ${u.username}` : 'নতুন ইউজার', `
         ${u ? '' : '<label>ইউজারনেম<input name="username" required pattern="[a-zA-Z0-9_.\\-]{3,30}"></label>'}
         <label>নাম<input name="displayName" value="${esc(u?.display_name || '')}"></label>
-        <label>রোল<select name="role">${roleOpts(u?.role || 'reception')}</select></label>
+        <label>রোল (শুরুর অনুমতি ঠিক করে দেয়)<select name="role" id="u-role">${roles.map(([k, v]) => `<option value="${k}" ${k === startRole ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <fieldset class="perm-box" id="u-perms"><legend>এই ইউজার কী কী পারবে</legend>
+          ${allPerms.map((p) => `<label class="perm"><input type="checkbox" value="${p}">
+            <span><b>${esc(PERM_NAMES[p]?.[0] || p)}</b><small>${esc(PERM_NAMES[p]?.[1] || '')}</small></span></label>`).join('')}
+          <p class="muted" id="u-mgr-note">ম্যানেজার / মালিক সব কিছু পারেন।</p>
+        </fieldset>
         <label>${u ? 'নতুন পাসওয়ার্ড (খালি = বদলাবে না)' : 'পাসওয়ার্ড'}<input type="password" name="password" minlength="6" ${u ? '' : 'required'}></label>
         ${u ? `<label><span><input type="checkbox" name="active" style="width:auto" ${u.active ? 'checked' : ''}> চালু</span></label>` : ''}`);
+      const roleSel = $('#u-role');
+      const boxes = $$('#u-perms input[type=checkbox]');
+      const setPerms = (list) => boxes.forEach((b) => { b.checked = list.includes('*') || list.includes(b.value); });
+      const syncRole = () => {
+        const mgr = roleSel.value === 'manager';
+        boxes.forEach((b) => { b.disabled = mgr || (!boss && b.value === 'users'); if (mgr) b.checked = true; });
+        $('#u-mgr-note').style.display = mgr ? '' : 'none';
+      };
+      setPerms(u ? u.perms : roleDefaults[startRole] || []);
+      syncRole();
+      roleSel.onchange = () => { setPerms(roleDefaults[roleSel.value] || []); syncRole(); };
+      // Read the boxes before the dialog closes (closing does not clear them, but the form is re-used).
+      let chosen = [];
+      $('#dlg').addEventListener('close', () => { chosen = boxes.filter((b) => b.checked && !b.disabled).map((b) => b.value); }, { once: true, capture: true });
+      const v = await pending;
       if (!v) return;
-      await api('/users', { method: 'POST', body: { id: u?.id, ...v, active: u ? !!v.active : true } });
+      if (v.role !== 'manager' && !chosen.length) { toast('অন্তত একটা অনুমতি দিন'); return; }
+      await api('/users', { method: 'POST', body: { id: u?.id, ...v, perms: v.role === 'manager' ? undefined : chosen, active: u ? !!v.active : true } });
       toast('✔ সেভ হয়েছে');
       go('users');
     });

@@ -436,3 +436,68 @@ test('website demo requests: public form, honeypot, super-admin list', async () 
   const me = await call('GET', '/api/me');
   assert.equal(me.body.supportPhone, '', 'no phone number built in');
 });
+
+test('users get the access chosen for them at creation', async () => {
+  const demo = (await call('GET', '/api/hotels')).body.hotels.find((h) => h.name === 'ডেমো হোটেল');
+  await call('POST', `/api/hotels/${demo.id}/enter`);
+  const made = await call('POST', '/api/users', { username: 'cook2', password: 'secret12', role: 'kitchen', perms: ['orders.view', 'reports'] });
+  assert.equal(made.status, 200);
+  const list = await call('GET', '/api/users');
+  const u = list.body.users.find((x) => x.username === 'cook2');
+  assert.deepEqual(u.perms, ['orders.view', 'reports']);
+  assert.equal(u.custom, true);
+  assert.equal((await call('POST', '/api/users', { username: 'none1', password: 'secret12', role: 'reception', perms: [] })).status, 400);
+  const admin = cookie;
+  cookie = '';
+  await call('POST', '/api/login', { username: 'cook2', password: 'secret12' });
+  assert.deepEqual((await call('GET', '/api/me')).body.user.perms, ['orders.view', 'reports']);
+  assert.equal((await call('GET', '/api/orders')).status, 200);
+  assert.equal((await call('GET', '/api/sales')).status, 200);
+  assert.equal((await call('GET', '/api/invoices')).status, 200, 'reports access can read invoices');
+  assert.equal((await call('POST', '/api/menu', { name_bn: 'x', price: 1 })).status, 403, 'menu was not given');
+  assert.equal((await call('POST', '/api/orders/1/status', { status: 'preparing' })).status, 403);
+  cookie = admin;
+});
+
+test('check-out bill: rent, room service, other charges, discount %, service charge, VAT, payment', async () => {
+  const demo = (await call('GET', '/api/hotels')).body.hotels.find((h) => h.name === 'ডেমো হোটেল');
+  await call('POST', '/api/checkin', { room: '104', guestName: 'Karim', rate: 3000 });
+  const dish = srv.roomState(demo.id, '104').menu[0];
+  await fetch(`${base}/api/tv/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hotel: demo.code, room: '104', items: [{ id: dish.id, qty: 2 }], clientId: 'co-bill-1' }) });
+  const pre = await call('GET', '/api/checkout/104');
+  assert.equal(pre.body.nights, 1);
+  assert.equal(pre.body.rate, 3000);
+  assert.equal(pre.body.orderLines[0].qty, 2);
+  const svc = dish.price * 2;
+  const r = await call('POST', '/api/checkout', { room: '104', nights: 2, rate: 3000, extra: [{ desc: 'লন্ড্রি', qty: 1, price: 400 }],
+    discount: 10, discountType: 'pct', discountNote: 'regular', servicePct: 10, vatPct: 15, payment: 'bkash' });
+  assert.equal(r.status, 200);
+  const inv = r.body.invoice;
+  const sub = 6000 + svc + 400, disc = Math.round(sub * 0.1), sc = Math.round((sub - disc) * 0.1), vat = Math.round((sub - disc + sc) * 0.15);
+  assert.equal(inv.subtotal, sub);
+  assert.equal(inv.discount, disc);
+  assert.equal(inv.service_charge, sc);
+  assert.equal(inv.vat, vat);
+  assert.equal(inv.total, sub - disc + sc + vat);
+  assert.equal(inv.payment, 'bkash');
+  assert.equal(inv.lines.filter((l) => l.kind === 'room')[0].amount, 6000);
+  assert.equal((await call('GET', '/api/rooms')).body.rooms.find((x) => x.number === '104').guest_name, null);
+
+  // the sales report finds it by room and by guest, and exports to Excel
+  const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const s = await call('GET', `/api/sales?from=${today}&to=${today}`);
+  const room = s.body.byRoom.find((x) => x.room === '104');
+  assert.equal(room.rent, 6000);
+  assert.equal(room.service, svc);
+  assert.equal(room.other, 400);
+  assert.equal(room.total, inv.total);
+  assert.ok(s.body.byGuest.some((g) => g.guest === 'Karim' && g.total === inv.total));
+  assert.ok(s.body.invoices.some((i) => i.id === inv.id && i.payment === 'bkash'));
+  assert.equal((await call('GET', '/api/sales?from=2026-13-01')).status, 400);
+  const x = await fetch(`${base}/api/sales.xlsx?from=${today}&to=${today}`, { headers: { cookie } });
+  assert.equal(x.status, 200);
+  const buf = Buffer.from(await x.arrayBuffer());
+  assert.equal(buf.subarray(0, 2).toString(), 'PK', 'an xlsx is a zip file');
+  assert.ok(buf.includes(Buffer.from('xl/worksheets/sheet4.xml')));
+});

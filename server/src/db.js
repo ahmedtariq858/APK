@@ -186,6 +186,17 @@ function addColumns(db) {
   // What the account's screens are: hotel rooms, digital signage, or a showroom's demo TVs.
   if (!h.includes('kind')) db.exec("ALTER TABLE hotels ADD COLUMN kind TEXT NOT NULL DEFAULT 'hotel'");
   if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
+  // Per-user access: a JSON list of permissions chosen when the user is created (null = the role's defaults).
+  if (!cols('users').includes('perms')) db.exec('ALTER TABLE users ADD COLUMN perms TEXT');
+  // Check-out bill: discount reason, service charge and VAT, how the guest paid.
+  const inv = cols('invoices');
+  if (!inv.includes('discount_note')) db.exec("ALTER TABLE invoices ADD COLUMN discount_note TEXT NOT NULL DEFAULT ''");
+  if (!inv.includes('service_pct')) db.exec('ALTER TABLE invoices ADD COLUMN service_pct REAL NOT NULL DEFAULT 0');
+  if (!inv.includes('service_charge')) db.exec('ALTER TABLE invoices ADD COLUMN service_charge INTEGER NOT NULL DEFAULT 0');
+  if (!inv.includes('vat_pct')) db.exec('ALTER TABLE invoices ADD COLUMN vat_pct REAL NOT NULL DEFAULT 0');
+  if (!inv.includes('vat')) db.exec('ALTER TABLE invoices ADD COLUMN vat INTEGER NOT NULL DEFAULT 0');
+  if (!inv.includes('payment')) db.exec("ALTER TABLE invoices ADD COLUMN payment TEXT NOT NULL DEFAULT ''");
+  db.exec('CREATE INDEX IF NOT EXISTS idx_invoices_hotel ON invoices(hotel_id, created_at)');
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */
@@ -274,7 +285,9 @@ export const DEFAULT_CONTENT = {
   // Guest-screen features the hotel can switch off.
   qr: { wifi: true, menu: true },
   showBill: true,
-  cast: true
+  cast: true,
+  // Check-out bill defaults (percent); 0 = not charged.
+  billing: { vatPct: 0, servicePct: 0 }
 };
 
 export const DEFAULT_TV_SETTINGS = {

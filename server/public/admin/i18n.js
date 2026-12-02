@@ -215,6 +215,56 @@
     'শেষ 7 দিন': 'Last 7 days', 'শেষ 30 দিন': 'Last 30 days', 'শেষ 90 দিন': 'Last 90 days',
     'রুম ভাড়া | 2 | 3500\nলন্ড্রি | 1 | 300': 'Room rent | 2 | 3500\nLaundry | 1 | 300',
 
+    // ---- user access
+    'ড্যাশবোর্ড': 'Dashboard', 'রুম, টিভি আর অতিথির অবস্থা দেখা': 'See rooms, TVs and guests', 'চেক-ইন ও চেক-আউট': 'Check-in & check-out',
+    'অতিথি তোলা, চেক-আউটের বিল ও ইনভয়েস': 'Check guests in, check-out bills & invoices', 'অর্ডার দেখা': 'See orders',
+    'রুম সার্ভিস অর্ডার দেখা ও বিল প্রিন্ট': 'See room-service orders and print their bills', 'অর্ডার সামলানো': 'Handle orders',
+    'অর্ডারের অবস্থা বদলানো, বাতিল': 'Change order status, cancel', 'টিভিতে নোটিশ পাঠানো': 'Send notices to the TVs', 'খাবার, দাম ও ছবি বদলানো': 'Edit dishes, prices and pictures',
+    'হোটেলের তথ্য, Wi-Fi, প্রোমো, রুমের তালিকা': 'Hotel details, Wi-Fi, promos, room list', 'টিভি রিস্টার্ট, পিন, আপডেট': 'Restart TVs, PIN, updates',
+    'রিপোর্ট ও বিক্রির হিসাব': 'Reports & sales', 'বিক্রি, ইনভয়েস, এক্সেল ও পিডিএফ': 'Sales, invoices, Excel & PDF', 'ইউজার তৈরি ও কাজের লগ দেখা': 'Create users, see the activity log',
+    'সব অনুমতি': 'Full access', 'অনুমতি': 'Access', 'নতুন ইউজার তৈরির সময় ঠিক করে দিন সে কোন কোন পাতা দেখতে ও কী কী করতে পারবে।': 'When creating a user, choose which pages they can see and what they can do.',
+    'রোল (শুরুর অনুমতি ঠিক করে দেয়)': 'Role (sets the starting access)', 'এই ইউজার কী কী পারবে': 'What this user can do', 'ম্যানেজার / মালিক সব কিছু পারেন।': 'A manager / owner can do everything.',
+    'অন্তত একটা অনুমতি দিন': 'Give at least one permission', 'ম্যানেজার বা ইউজার-ব্যবস্থাপনার অনুমতি শুধু ম্যানেজার দিতে পারেন': 'Only a manager can give manager or user-management access',
+    'ম্যানেজারের তথ্য শুধু ম্যানেজার বদলাতে পারেন': 'Only a manager can change a manager',
+
+    // ---- check-out bill
+    'চেক-আউট ও বিল': 'Check-out & bill', '১. রুম ভাড়া': '1. Room rent', 'রাত': 'Nights', 'প্রতি রাতের ভাড়া (৳)': 'Rate per night (৳)', '২. রুম সার্ভিস (': '2. Room service (',
+    'টি অর্ডার)': ' orders)', 'রুম সার্ভিস মোট': 'Room service total', '৩. অন্যান্য চার্জ': '3. Other charges', '৪. ছাড়, সার্ভিস চার্জ ও ভ্যাট': '4. Discount, service charge & VAT',
+    'লন্ড্রি': 'Laundry', 'মিনিবার': 'Minibar', 'এক্সট্রা বেড': 'Extra bed', 'লেট চেক-আউট': 'Late check-out', 'গাড়ি / ট্রান্সপোর্ট': 'Car / transport', 'রেস্টুরেন্ট': 'Restaurant',
+    '+ লন্ড্রি': '+ Laundry', '+ মিনিবার': '+ Minibar', '+ এক্সট্রা বেড': '+ Extra bed', '+ লেট চেক-আউট': '+ Late check-out', '+ গাড়ি / ট্রান্সপোর্ট': '+ Car / transport',
+    '+ রেস্টুরেন্ট': '+ Restaurant', '+ অন্য চার্জ': '+ Other charge', '৳ টাকা': '৳ taka', '% শতাংশ': '% percent', 'ছাড়ের কারণ': 'Discount reason',
+    'যেমন: নিয়মিত অতিথি, কর্পোরেট রেট': 'e.g. regular guest, corporate rate', 'সার্ভিস চার্জ (%)': 'Service charge (%)', 'ভ্যাট (%)': 'VAT (%)', 'পেমেন্ট': 'Payment',
+    '— বাছুন —': '— choose —', 'ক্যাশ': 'Cash', 'কার্ড': 'Card', 'বিকাশ': 'bKash', 'নগদ (মোবাইল)': 'Nagad', 'ব্যাংক': 'Bank', 'বাকি': 'Due', 'অন্যান্য': 'Other',
+    'পরিমাণ': 'Qty', 'দর (৳)': 'Rate (৳)', 'সার্ভিস চার্জ': 'Service charge', 'ভ্যাট': 'VAT', 'ছাড় (': 'Discount (', 'সার্ভিস চার্জ (': 'Service charge (', 'ভ্যাট (': 'VAT (',
+    '🖨 খসড়া বিল দেখুন': '🖨 Preview bill', '✔ চেক-আউট ও ইনভয়েস তৈরি': '✔ Check out & create invoice', 'খসড়া · DRAFT': 'DRAFT',
+    'চেক-আউট করলে ইনভয়েস তৈরি হয় (রিপোর্ট পাতায় সব ইনভয়েস থাকে), টিভিতে নাম মুছে “সম্মানিত অতিথি” আসে, আর YouTube ও Netflix-এর লগইন মোছা হয়।':
+      'Checking out creates the invoice (every invoice is on the Reports page), shows “Valued guest” on the TV and clears YouTube and Netflix sign-ins.',
+    'অন্য চার্জের বিবরণ লিখুন': 'Describe the other charge', 'চেক-আউট করবেন? সর্বমোট বিল': 'Check out? Grand total', 'পেমেন্ট:': 'Payment:',
+    'রাত বা রুম ভাড়া ঠিক নয়': 'Nights or room rate is not valid', 'ছাড় ঠিক নয়': 'Discount is not valid', 'অতিরিক্ত লাইন ঠিক নয়': 'Extra lines are not valid',
+    'চেক-আউট বিলে ভ্যাট (%) — ০ = নেই': 'VAT on check-out bills (%) — 0 = none', 'চেক-আউট বিলে সার্ভিস চার্জ (%) — ০ = নেই': 'Service charge on check-out bills (%) — 0 = none',
+    'চেক-ইন': 'Check-in', 'চেক-আউট': 'Check-out',
+
+    // ---- order bills
+    '🖨 অর্ডারের বিল': '🖨 Order bills', 'প্রতিটি অর্ডারে দুটি বিল: কিচেন কপি (রান্নার জন্য) আর অতিথির বিল (দামসহ)।': 'Every order has two bills: the kitchen copy (for cooking) and the guest bill (with prices).',
+    'কাগজ': 'Paper', '৮০ মিমি রসিদ প্রিন্টার': '80 mm receipt printer', 'A4 / A5 প্রিন্টার': 'A4 / A5 printer', 'নতুন অর্ডার এলে নিজে থেকে দুটি বিল প্রিন্ট': 'Print both bills automatically for new orders',
+    '🖨 দুটি বিল': '🖨 Both bills', 'কিচেন কপি': 'Kitchen copy', 'অতিথির বিল': 'Guest bill', 'কিচেন কপি · KOT': 'KITCHEN COPY · KOT', 'অতিথির বিল · GUEST BILL': 'GUEST BILL',
+    'অর্ডার #': 'Order #', 'অতিথি:': 'Guest:', '· অতিথি:': '· Guest:', 'নোট:': 'Note:', 'মোট': 'Total', 'টি আইটেম': ' items', 'বিল নম্বর:': 'Bill no:', 'রুম:': 'Room:',
+    'করে': 'each', 'এই বিল চেক-আউটের সময় রুমের বিলে যোগ হবে।': 'This bill is added to the room bill at check-out.', 'অতিথির স্বাক্ষর': 'Guest signature', 'ধন্যবাদ': 'Thank you',
+
+    // ---- sales report
+    'শুরুর তারিখ': 'From', 'শেষের তারিখ': 'To', 'হিসাব দেখুন': 'Show', 'শেষ ৭ দিন': 'Last 7 days', 'এই মাস': 'This month', 'গত মাস': 'Last month', 'এই বছর': 'This year',
+    '⬇ এক্সেল': '⬇ Excel', '🖨 পিডিএফ / প্রিন্ট': '🖨 PDF / print', 'থেকে': 'to', '— চেক-আউট ও ইনভয়েস থেকে বিক্রির হিসাব।': '— sales from check-outs and invoices.',
+    'এছাড়া': 'Also,', 'টি রুম সার্ভিস অর্ডার (': ' room-service orders (', ') এখনো বিলে ওঠেনি (অতিথি এখনো আছেন)।': ') are not billed yet (guests still in).',
+    'মোট বিক্রি': 'Total sales', 'রুম ভাড়া': 'Room rent', 'রুম সার্ভিস': 'Room service', 'ভ্যাট + সার্ভিস চার্জ': 'VAT + service charge', 'রুম অনুযায়ী বিক্রি': 'Sales by room',
+    'অতিথি অনুযায়ী বিক্রি': 'Sales by guest', 'পেমেন্ট অনুযায়ী': 'By payment', 'সব ইনভয়েস (': 'All invoices (', 'টি)': ')', 'এই সময়ে কোনো বিক্রি নেই।': 'No sales in this period.',
+    'খুঁজুন: রুম, অতিথি বা ইনভয়েস নম্বর': 'Search: room, guest or invoice number', 'এই সময়ে কোনো ইনভয়েস নেই।': 'No invoices in this period.', 'নম্বর': 'Number',
+    'দিনে রুম সার্ভিস আয়': 'Room-service income per day', 'আলাদা ইনভয়েস (চেক-আউট ছাড়া)': 'Separate invoice (without check-out)',
+    'থাকার মাঝখানে বিল দিতে চাইলে। রুমের অপরিশোধিত রুম সার্ভিস অর্ডারগুলো নিজে থেকে যোগ হয়। চেক-আউটের বিল “চেক-আউট” পাতা থেকে করুন।':
+      'For a bill in the middle of a stay. The room’s unpaid room-service orders are added automatically. Make the check-out bill on the “Check-out” page.',
+    'শেষের তারিখ শুরুর আগে': 'The end date is before the start date', 'বিক্রির রিপোর্ট · SALES REPORT': 'SALES REPORT', 'রুম অনুযায়ী': 'By room', 'অতিথি অনুযায়ী': 'By guest',
+    'সব ইনভয়েস': 'All invoices', 'শুরুর তারিখ ঠিক নয়': 'The start date is not valid', 'শেষের তারিখ ঠিক নয়': 'The end date is not valid', 'সময়সীমা ১০ বছরের বেশি নয়': 'The period cannot be longer than 10 years',
+    'হিসাব': 'Account', ' থেকে ': ' to ', 'এছাড়া ': 'Also, ', 'মোট ': 'Total ', 'টি': '',
+
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',
@@ -233,7 +283,7 @@
     'অ্যাডমিন প্যানেল শুধু স্টাফ নেটওয়ার্ক থেকে খোলা যায়।': 'The admin panel only opens from the staff network.', 'সেবার মেয়াদ শেষ হয়েছে। নবায়নের জন্য সেবাদাতার সাথে যোগাযোগ করুন:': 'The subscription has ended. Contact your service provider to renew:'
   };
 
-  var BN = 'ঀ-৿';
+  var BN = 'ঀ-৲৴-৿'; // Bangla letters, not the ৳ sign
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   // Phrases (with a space, punctuation, emoji or digit) are replaced inside longer text; single words only
   // when they are the whole text, so names of hotels, guests and dishes stay as typed.
@@ -253,15 +303,16 @@
     return s.replace(RE, function (m) { return D[m]; }).replace(/[০-৯]/g, function (d) { return BND.indexOf(d); });
   }
   var skip = function (el) { return !el || (el.closest && el.closest('[data-notr],script,style,textarea')); };
+  var skipA = function (el) { return el.closest && el.closest('[data-notr]'); }; // attributes: placeholders of text boxes too
   function walk(root) {
     if (root.nodeType === 3) { if (!skip(root.parentElement)) { var v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
-    if (root.nodeType !== 1 || skip(root)) return;
+    if (root.nodeType !== 1 || skipA(root)) return;
     ['placeholder', 'title', 'aria-label', 'data-l'].forEach(function (a) { var v = root.getAttribute && root.getAttribute(a); if (v && /[ঀ-৿]/.test(v)) root.setAttribute(a, tr(v)); });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     var n;
     while ((n = w.nextNode())) {
       if (n.nodeType === 1) {
-        if (skip(n)) continue;
+        if (skipA(n)) continue;
         ['placeholder', 'title', 'aria-label', 'data-l'].forEach(function (a) { var v = n.getAttribute(a); if (v && /[ঀ-৿]/.test(v)) n.setAttribute(a, tr(v)); });
       } else if (!skip(n.parentElement)) {
         var t = tr(n.nodeValue);

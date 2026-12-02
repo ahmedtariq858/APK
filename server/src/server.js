@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms, KINDS } from './db.js';
+import { xlsx } from './xlsx.js';
 import {
   sha256, hashPassword, verifyPassword, randomToken,
   parseCidrs, ipAllowed, normalizeIp, todayKey
@@ -84,8 +85,19 @@ const ROLE_PERMS = {
   technician: ['dashboard', 'tv']
 };
 const PLATFORM_PERMS = ['hotels', 'apk'];
+/** Everything a hotel user can be given, one by one, when the user is created. */
+const HOTEL_PERMS = ['dashboard', 'checkin', 'orders.view', 'orders.manage', 'notices', 'menu', 'content', 'tv', 'reports', 'users'];
+/** A user's own permission list (chosen at creation) wins over the role's defaults; managers always have all. */
+const permsOf = (user) => {
+  if (!user) return [];
+  if (user.role === 'superadmin' || user.role === 'manager' || user.perms == null) return ROLE_PERMS[user.role] || [];
+  try {
+    const p = typeof user.perms === 'string' ? JSON.parse(user.perms) : user.perms;
+    return Array.isArray(p) ? p.filter((x) => HOTEL_PERMS.includes(x)) : ROLE_PERMS[user.role] || [];
+  } catch { return ROLE_PERMS[user.role] || []; }
+};
 const can = (user, perm) => {
-  const p = ROLE_PERMS[user?.role] || [];
+  const p = permsOf(user);
   if (PLATFORM_PERMS.includes(perm)) return p.includes(perm);
   return p.includes('*') || p.includes(perm);
 };
@@ -150,14 +162,53 @@ export function createServer(opts = {}) {
     return [...lines.values()].map((l) => ({ ...l, amount: l.qty * l.price }));
   }
 
+  const PAYMENTS = ['cash', 'card', 'bkash', 'nagad', 'bank', 'due', 'other'];
+  const pct = (v, name) => {
+    const n = v === '' || v == null ? 0 : Number(v);
+    if (!(n >= 0 && n <= 100)) throw bad(`${name} ০–১০০%`);
+    return Math.round(n * 100) / 100;
+  };
+  /** Extra bill lines typed by staff: [{desc, qty, price}] → invoice lines. */
+  function extraLines(extra) {
+    if (extra == null) return [];
+    if (!Array.isArray(extra)) throw bad('অতিরিক্ত লাইন ঠিক নয়');
+    const out = [];
+    for (const x of extra.slice(0, 30)) {
+      const desc = String(x.desc || '').trim().slice(0, 120);
+      const qty = Number(x.qty) || 1;
+      const price = Math.round(Number(x.price));
+      if (!desc) continue;
+      if (!(qty > 0) || !Number.isFinite(price)) throw bad(`লাইন ঠিক নয়: ${desc}`);
+      out.push({ desc, qty, price, amount: Math.round(qty * price), kind: x.kind === 'room' ? 'room' : 'extra' });
+    }
+    return out;
+  }
+
+  /**
+   * The money on an invoice: subtotal − discount (taka, or percent with discountType 'pct'),
+   * then service charge on that, then VAT on (after discount + service charge).
+   */
+  function billTotals(lines, { discount = 0, discountType = 'amount', servicePct = 0, vatPct = 0 } = {}) {
+    const subtotal = lines.reduce((t, l) => t + l.amount, 0);
+    const d = Number(discount) || 0;
+    if (d < 0) throw bad('ছাড় ঠিক নয়');
+    const disc = Math.min(subtotal, Math.round(discountType === 'pct' ? (subtotal * pct(d, 'ছাড়')) / 100 : d));
+    const sp = pct(servicePct, 'সার্ভিস চার্জ'), vp = pct(vatPct, 'ভ্যাট');
+    const service = Math.round(((subtotal - disc) * sp) / 100);
+    const vat = Math.round(((subtotal - disc + service) * vp) / 100);
+    return { subtotal, discount: disc, servicePct: sp, serviceCharge: service, vatPct: vp, vat, total: subtotal - disc + service + vat };
+  }
+
   /** Saves an invoice (number counts up per hotel) and returns it. */
-  function createInvoice(hid, user, { room, guestName = '', from = null, to = null, lines, discount = 0, note = '' }) {
-    const subtotal = lines.reduce((s, l) => s + l.amount, 0);
-    const disc = Math.max(0, Math.min(subtotal, Math.round(Number(discount) || 0)));
+  function createInvoice(hid, user, { room, guestName = '', from = null, to = null, lines, note = '', discountNote = '', payment = '', ...money }) {
+    const m = billTotals(lines, money);
+    const pay = PAYMENTS.includes(payment) ? payment : '';
     const number = db.prepare('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM invoices WHERE hotel_id = ?').get(hid).n;
-    const info = db.prepare(`INSERT INTO invoices (hotel_id, number, room, guest_name, period_from, period_to, lines, subtotal, discount, total, note, created_by, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(hid, number, String(room), String(guestName).slice(0, 80), from, to, JSON.stringify(lines),
-      subtotal, disc, subtotal - disc, String(note).slice(0, 300), user?.username ?? null, Date.now());
+    const info = db.prepare(`INSERT INTO invoices (hotel_id, number, room, guest_name, period_from, period_to, lines, subtotal, discount, total, note, created_by, created_at,
+        discount_note, service_pct, service_charge, vat_pct, vat, payment)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(hid, number, String(room), String(guestName).slice(0, 80), from, to, JSON.stringify(lines),
+      m.subtotal, m.discount, m.total, String(note).slice(0, 300), user?.username ?? null, Date.now(),
+      String(discountNote).slice(0, 120), m.servicePct, m.serviceCharge, m.vatPct, m.vat, pay);
     const inv = mapInvoice(db.prepare('SELECT * FROM invoices WHERE id = ?').get(info.lastInsertRowid));
     audit(hid, user, 'invoice.create', { id: inv.id, label: inv.label, room, total: inv.total });
     return inv;
@@ -288,7 +339,7 @@ export function createServer(opts = {}) {
   /** The logged-in user plus `hid`: their hotel, or for the super admin the hotel they entered (may be null). */
   function sessionUser(token) {
     if (!token) return null;
-    const row = db.prepare(`SELECT u.id, u.username, u.display_name, u.role, u.hotel_id AS user_hotel,
+    const row = db.prepare(`SELECT u.id, u.username, u.display_name, u.role, u.perms, u.hotel_id AS user_hotel,
         s.hotel_id AS session_hotel, s.expires_at
       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND u.active = 1`).get(token);
     if (!row || row.expires_at < Date.now()) return null;
@@ -312,11 +363,11 @@ export function createServer(opts = {}) {
     next();
   };
   const platform_ = () => platform();
-  /** auth(perm) for hotel pages (needs a hotel); auth(perm, { platform: true }) for super-admin pages. */
+  /** auth(perm) for hotel pages (needs a hotel); auth(perm, { platform: true }) for super-admin pages. perm may be a list (any of). */
   const auth = (perm, { platform = false } = {}) => (req, res, next) => {
     const user = sessionUser(cookieToken(req));
     if (!user) return res.status(401).json({ error: 'লগইন করুন' });
-    if (perm && !can(user, perm)) return res.status(403).json({ error: 'এই কাজের অনুমতি নেই' });
+    if (perm && ![].concat(perm).some((p) => can(user, p))) return res.status(403).json({ error: 'এই কাজের অনুমতি নেই' });
     if (!platform && !user.hid) return res.status(409).json({ error: 'আগে একটা হোটেল বাছুন', needHotel: true });
     if (!platform && user.role !== 'superadmin' && licenseOf(getHotel(user.hid)).status === 'expired') {
       return res.status(402).json({ error: `সেবার মেয়াদ শেষ হয়েছে। নবায়নের জন্য সেবাদাতার সাথে যোগাযোগ করুন: ${platform_().supportPhone}`, expired: true });
@@ -519,7 +570,7 @@ export function createServer(opts = {}) {
 
   const publicUser = (u) => ({
     id: u.id, username: u.username, displayName: u.display_name, role: u.role,
-    perms: ROLE_PERMS[u.role]
+    perms: permsOf(u)
   });
   const publicHotel = (h) => (h ? { id: h.id, name: h.name, code: h.code, active: !!h.active, kind: h.kind || 'hotel' } : null);
 
@@ -827,27 +878,47 @@ export function createServer(opts = {}) {
     const r = getRoom(req.hid, req.params.room);
     if (!r) throw bad('অজানা রুম');
     const bill = roomBill(req.hid, r) || { lines: [], total: 0, orders: [] };
-    res.json({ room: r, orders: bill.orders, lines: bill.lines, total: bill.total });
+    const nights = r.checkin_at ? Math.max(1, Math.ceil((Date.now() - r.checkin_at) / DAY)) : 1;
+    res.json({ room: r, orders: bill.orders, lines: bill.lines, total: bill.total, nights, rate: r.rate || 0,
+      orderLines: orderLines(bill.orders), billing: content(req.hid).billing || { vatPct: 0, servicePct: 0 } });
   }));
 
+  /**
+   * Check-out: resets the room and makes the final invoice. Staff may set the nights and rate, add other charges
+   * (laundry, minibar…), a discount (taka or %), service charge, VAT and how the guest paid.
+   * Without those it bills like before: nights × check-in rate + unbilled room-service orders.
+   */
   api.post('/checkout', auth('checkin'), wrap((req, res) => {
     const hid = req.hid;
-    const r = getRoom(hid, (req.body || {}).room);
+    const b = req.body || {};
+    const r = getRoom(hid, b.room);
     if (!r) throw bad('অজানা রুম');
     const bill = roomBill(hid, r) || { lines: [], total: 0, orders: [] };
     const orders = bill.orders;
+    let lines;
+    if (b.nights != null || b.rate != null || b.extra != null) {
+      const nights = Math.round(Number(b.nights ?? 0));
+      const rate = Math.round(Number(b.rate ?? r.rate ?? 0));
+      if (!(nights >= 0 && nights <= 365) || !(rate >= 0)) throw bad('রাত বা রুম ভাড়া ঠিক নয়');
+      lines = [];
+      if (nights > 0 && rate > 0) lines.push({ desc: `রুম ভাড়া (Room ${r.number}) — ${nights} রাত`, qty: nights, price: rate, amount: nights * rate, kind: 'room' });
+      lines.push(...orderLines(orders), ...extraLines(b.extra));
+    } else lines = bill.lines;
+    const money = { discount: b.discount, discountType: b.discountType, servicePct: b.servicePct, vatPct: b.vatPct };
+    billTotals(lines, money); // validate before changing anything
     if (orders.length) db.prepare(`UPDATE orders SET billed = 1, updated_at = ? WHERE hotel_id = ? AND id IN (${orders.map(() => '?').join(',')})`)
       .run(Date.now(), hid, ...orders.map((o) => o.id));
     db.prepare("UPDATE rooms SET guest_name = NULL, checkin_at = NULL, checkout_at = NULL, rate = NULL, language = 'bn' WHERE hotel_id = ? AND number = ?")
       .run(hid, r.number);
     const delivery = sendCommand(hid, [r.number], 'clearGuestData', { packages: tvSettings(hid).clearPackages });
-    const invoice = bill.lines.length ? createInvoice(hid, req.user, {
-      room: r.number, guestName: r.guest_name || '', from: r.checkin_at, to: Date.now(), lines: bill.lines, note: 'চেক-আউট'
+    const invoice = lines.length ? createInvoice(hid, req.user, {
+      room: r.number, guestName: r.guest_name || '', from: r.checkin_at, to: Date.now(), lines, ...money,
+      discountNote: b.discountNote || '', payment: b.payment || '', note: String(b.note || '').trim() || 'চেক-আউট'
     }) : null;
-    audit(hid, req.user, 'checkout', { room: r.number, guest: r.guest_name, billed: orders.map((o) => o.id) });
+    audit(hid, req.user, 'checkout', { room: r.number, guest: r.guest_name, billed: orders.map((o) => o.id), invoice: invoice?.label });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
-    res.json({ ok: true, billedOrders: orders, total: bill.total, delivery, invoice });
+    res.json({ ok: true, billedOrders: orders, total: invoice ? invoice.total : bill.total, delivery, invoice });
   }));
 
   // Notices
@@ -1040,10 +1111,10 @@ export function createServer(opts = {}) {
   }));
 
   // Invoices
-  api.get('/invoices', auth('checkin'), wrap((req, res) => {
+  api.get('/invoices', auth(['checkin', 'reports']), wrap((req, res) => {
     res.json({ invoices: db.prepare('SELECT * FROM invoices WHERE hotel_id = ? ORDER BY id DESC LIMIT 300').all(req.hid).map(mapInvoice) });
   }));
-  api.get('/invoices/:id', auth('checkin'), wrap((req, res) => {
+  api.get('/invoices/:id', auth(['checkin', 'reports']), wrap((req, res) => {
     const inv = db.prepare('SELECT * FROM invoices WHERE id = ? AND hotel_id = ?').get(Number(req.params.id), req.hid);
     if (!inv) return res.status(404).json({ error: 'ইনভয়েস নেই' });
     res.json({ invoice: mapInvoice(inv) });
@@ -1068,18 +1139,11 @@ export function createServer(opts = {}) {
     if (!Number.isFinite(f) || !Number.isFinite(t) || t < f) throw bad('সময়সীমা ঠিক নয়');
     const orders = includeOrders ? db.prepare(`SELECT * FROM orders WHERE hotel_id = ? AND room = ? AND billed = 0 AND status != 'cancelled'
       AND created_at >= ? AND created_at <= ?`).all(hid, r.number, f, t).map(mapOrder) : [];
-    const lines = orderLines(orders);
-    if (!Array.isArray(extra)) throw bad('অতিরিক্ত লাইন ঠিক নয়');
-    for (const x of extra.slice(0, 30)) {
-      const desc = String(x.desc || '').trim().slice(0, 120);
-      const qty = Number(x.qty) || 1;
-      const price = Math.round(Number(x.price));
-      if (!desc) continue;
-      if (!(qty > 0) || !Number.isFinite(price)) throw bad(`লাইন ঠিক নয়: ${desc}`);
-      lines.push({ desc, qty, price, amount: Math.round(qty * price), kind: 'extra' });
-    }
+    const lines = [...orderLines(orders), ...extraLines(extra)];
     if (!lines.length) throw bad('ইনভয়েসে কিছু নেই — অর্ডার নেই, অতিরিক্ত লাইনও দেওয়া হয়নি');
-    const inv = createInvoice(hid, req.user, { room: r.number, guestName: guestName || r.guest_name || '', from: f, to: t, lines, discount, note });
+    const { discountType, servicePct, vatPct, discountNote = '', payment = '' } = req.body || {};
+    const inv = createInvoice(hid, req.user, { room: r.number, guestName: guestName || r.guest_name || '', from: f, to: t, lines,
+      discount, discountType, servicePct, vatPct, discountNote, payment, note });
     if (orders.length) db.prepare(`UPDATE orders SET billed = 1, updated_at = ? WHERE hotel_id = ? AND id IN (${orders.map(() => '?').join(',')})`)
       .run(Date.now(), hid, ...orders.map((o) => o.id));
     res.json({ invoice: inv });
@@ -1088,9 +1152,14 @@ export function createServer(opts = {}) {
   // Reports
   api.get('/reports', auth('reports'), wrap((req, res) => {
     const hid = req.hid;
-    const days = Math.max(1, Math.min(90, Number(req.query.days) || 7));
-    const since = Date.now() - days * 86400000;
-    const orders = db.prepare("SELECT created_at, total, items FROM orders WHERE hotel_id = ? AND created_at >= ? AND status != 'cancelled'").all(hid, since);
+    let days = Math.max(1, Math.min(90, Number(req.query.days) || 7));
+    let since = Date.now() - days * 86400000, until = Date.now();
+    if (req.query.from) { // a date range (Bangladesh dates), as on the sales report
+      since = bdDay(req.query.from, 'শুরুর');
+      until = req.query.to ? bdDay(req.query.to, 'শেষের') + DAY - 1 : Date.now();
+      days = Math.max(1, Math.round((until - since) / DAY));
+    }
+    const orders = db.prepare("SELECT created_at, total, items FROM orders WHERE hotel_id = ? AND created_at BETWEEN ? AND ? AND status != 'cancelled'").all(hid, since, until);
     const byDay = {};
     const top = {};
     for (const o of orders) {
@@ -1104,9 +1173,9 @@ export function createServer(opts = {}) {
         top[it.name_bn].revenue += it.qty * it.price;
       }
     }
-    const offline = db.prepare('SELECT room, SUM(minutes) AS minutes FROM offline_minutes WHERE hotel_id = ? AND day >= ? GROUP BY room ORDER BY minutes DESC')
-      .all(hid, todayKey(since));
-    const inv = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS total FROM invoices WHERE hotel_id = ? AND created_at >= ?').get(hid, since);
+    const offline = db.prepare('SELECT room, SUM(minutes) AS minutes FROM offline_minutes WHERE hotel_id = ? AND day >= ? AND day <= ? GROUP BY room ORDER BY minutes DESC')
+      .all(hid, todayKey(since), todayKey(until));
+    const inv = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS total FROM invoices WHERE hotel_id = ? AND created_at BETWEEN ? AND ?').get(hid, since, until);
     res.json({
       days,
       invoices: { count: inv.n, total: inv.total },
@@ -1116,36 +1185,138 @@ export function createServer(opts = {}) {
     });
   }));
 
+  /** "2026-12-01" (Bangladesh date) → start of that day as a timestamp. */
+  const bdDay = (v, name) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+    if (!m) throw bad(`${name} তারিখ ঠিক নয়`);
+    return Date.UTC(+m[1], +m[2] - 1, +m[3]) - BD_OFFSET;
+  };
+  const bdDate = (ts) => new Date(ts + BD_OFFSET).toISOString().slice(0, 10);
+  /**
+   * Sales from first to last date (both included): every invoice split into room rent / room service / other,
+   * discount, service charge, VAT and total, added up per room and per guest.
+   */
+  function salesReport(hid, q) {
+    const today = bdDate(Date.now());
+    const fromS = q.from || today.slice(0, 8) + '01', toS = q.to || today;
+    const from = bdDay(fromS, 'শুরুর'), to = bdDay(toS, 'শেষের') + DAY - 1;
+    if (to < from) throw bad('শেষের তারিখ শুরুর আগে');
+    if (to - from > 3700 * DAY) throw bad('সময়সীমা ১০ বছরের বেশি নয়');
+    const rows = db.prepare('SELECT * FROM invoices WHERE hotel_id = ? AND created_at BETWEEN ? AND ? ORDER BY created_at').all(hid, from, to).map(mapInvoice);
+    const sum = (l, k) => l.filter((x) => (x.kind || 'extra') === k).reduce((t, x) => t + x.amount, 0);
+    const invoices = rows.map((i) => ({
+      id: i.id, label: i.label, date: i.created_at, room: i.room, guest: i.guest_name || '', from: i.period_from, to: i.period_to,
+      rent: sum(i.lines, 'room'), service: sum(i.lines, 'order'), other: sum(i.lines, 'extra'),
+      subtotal: i.subtotal, discount: i.discount, discountNote: i.discount_note || '', serviceCharge: i.service_charge || 0,
+      vat: i.vat || 0, total: i.total, payment: i.payment || '', by: i.created_by || ''
+    }));
+    const keys = ['rent', 'service', 'other', 'subtotal', 'discount', 'serviceCharge', 'vat', 'total'];
+    const add = (acc, i) => { acc.count++; for (const k of keys) acc[k] += i[k]; return acc; };
+    const blank = (extra) => ({ ...extra, count: 0, ...Object.fromEntries(keys.map((k) => [k, 0])) });
+    const byRoom = {}, byGuest = {}, byPayment = {};
+    for (const i of invoices) {
+      add(byRoom[i.room] ??= blank({ room: i.room }), i);
+      const g = byGuest[`${i.guest}|${i.room}`] ??= blank({ guest: i.guest || '—', room: i.room, first: i.date, last: i.date });
+      add(g, i); g.last = i.date;
+      add(byPayment[i.payment || ''] ??= blank({ payment: i.payment || '' }), i);
+    }
+    const unbilled = db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS amount FROM orders WHERE hotel_id = ? AND billed = 0
+      AND status != 'cancelled' AND created_at BETWEEN ? AND ?`).get(hid, from, to);
+    return {
+      from: fromS, to: toS, invoices,
+      totals: invoices.reduce(add, blank({})),
+      byRoom: Object.values(byRoom).sort((a, b) => a.room.localeCompare(b.room, 'en', { numeric: true })),
+      byGuest: Object.values(byGuest).sort((a, b) => b.total - a.total),
+      byPayment: Object.values(byPayment).sort((a, b) => b.total - a.total),
+      unbilled: { orders: unbilled.n, amount: unbilled.amount }
+    };
+  }
+  api.get('/sales', auth('reports'), wrap((req, res) => res.json(salesReport(req.hid, req.query))));
+
+  /** The same report as an Excel file: summary, per room, per guest, every invoice. ?lang=en for English headings. */
+  const PAY_NAMES = { bn: { cash: 'ক্যাশ', card: 'কার্ড', bkash: 'বিকাশ', nagad: 'নগদ (মোবাইল)', bank: 'ব্যাংক', due: 'বাকি', other: 'অন্যান্য', '': '—' },
+    en: { cash: 'Cash', card: 'Card', bkash: 'bKash', nagad: 'Nagad', bank: 'Bank', due: 'Due', other: 'Other', '': '—' } };
+  api.get('/sales.xlsx', auth('reports'), wrap((req, res) => {
+    const r = salesReport(req.hid, req.query);
+    const en = req.query.lang === 'en';
+    const L = en
+      ? { sum: 'Summary', room: 'Room', guest: 'Guest', inv: 'Invoices', invNo: 'Invoice', date: 'Date', rent: 'Room rent', service: 'Room service', other: 'Other',
+        subtotal: 'Subtotal', discount: 'Discount', sc: 'Service charge', vat: 'VAT', total: 'Total', count: 'Invoices', first: 'First invoice', last: 'Last invoice', tot: 'Total', pay: 'Payment', note: 'Discount note',
+        stay: 'Stay', by: 'By', period: 'Period', hotel: 'Hotel', unbilled: 'Room-service orders not billed yet', byRoom: 'By room', byGuest: 'By guest', byPay: 'By payment' }
+      : { sum: 'সারাংশ', room: 'রুম', guest: 'অতিথি', inv: 'ইনভয়েস', invNo: 'ইনভয়েস', date: 'তারিখ', rent: 'রুম ভাড়া', service: 'রুম সার্ভিস', other: 'অন্যান্য',
+        subtotal: 'উপমোট', discount: 'ছাড়', sc: 'সার্ভিস চার্জ', vat: 'ভ্যাট', total: 'সর্বমোট', count: 'ইনভয়েস সংখ্যা', first: 'প্রথম ইনভয়েস', last: 'শেষ ইনভয়েস', tot: 'মোট', pay: 'পেমেন্ট', note: 'ছাড়ের কারণ',
+        stay: 'থাকার সময়', by: 'তৈরি করেছেন', period: 'সময়কাল', hotel: 'হোটেল', unbilled: 'এখনো বিল হয়নি এমন রুম সার্ভিস অর্ডার', byRoom: 'রুম অনুযায়ী', byGuest: 'অতিথি অনুযায়ী', byPay: 'পেমেন্ট অনুযায়ী' };
+    const P = PAY_NAMES[en ? 'en' : 'bn'];
+    const H = (...a) => a.map((v) => ({ v, bold: true }));
+    const money = (x) => [x.rent, x.service, x.other, x.subtotal, x.discount, x.serviceCharge, x.vat, x.total];
+    const moneyH = [L.rent, L.service, L.other, L.subtotal, L.discount, L.sc, L.vat, L.total];
+    const d = (ts) => (ts ? new Date(ts + BD_OFFSET).toISOString().slice(0, 16).replace('T', ' ') : '');
+    const t = r.totals;
+    const buf = xlsx([
+      { name: L.sum, widths: [34, 16], rows: [
+        H(L.hotel, getHotel(req.hid).name), [L.period, `${r.from} → ${r.to}`], [],
+        [L.count, t.count], [L.rent, t.rent], [L.service, t.service], [L.other, t.other], [L.subtotal, t.subtotal],
+        [L.discount, t.discount], [L.sc, t.serviceCharge], [L.vat, t.vat], H(L.total, t.total), [],
+        H(L.byPay, ''), ...r.byPayment.map((p) => [P[p.payment] || p.payment, p.total]), [],
+        [L.unbilled, r.unbilled.amount]] },
+      { name: L.byRoom, widths: [10, 10, ...moneyH.map(() => 14)], rows: [H(L.room, L.count, ...moneyH), ...r.byRoom.map((x) => [x.room, x.count, ...money(x)]),
+        H(L.tot, t.count, ...money(t))] },
+      { name: L.byGuest, widths: [26, 10, 10, 18, 18, 14], rows: [H(L.guest, L.room, L.count, L.first, L.last, L.total),
+        ...r.byGuest.map((g) => [g.guest, g.room, g.count, d(g.first), d(g.last), g.total])] },
+      { name: L.inv, widths: [16, 17, 8, 24, 30, ...moneyH.map(() => 13), 12, 18, 12], rows: [H(L.invNo, L.date, L.room, L.guest, L.stay, ...moneyH, L.pay, L.note, L.by),
+        ...r.invoices.map((i) => [i.label, d(i.date), i.room, i.guest, `${d(i.from)} → ${d(i.to)}`, ...money(i), P[i.payment] || i.payment, i.discountNote, i.by]),
+        H(L.tot, '', '', '', '', ...money(t))] }
+    ]);
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', `attachment; filename="sales-${r.from}-to-${r.to}.xlsx"`);
+    res.send(buf);
+  }));
+
   api.get('/audit', auth('users'), wrap((req, res) => {
     res.json({ log: db.prepare('SELECT * FROM audit_log WHERE hotel_id = ? ORDER BY id DESC LIMIT 300').all(req.hid) });
   }));
 
   // Users of this hotel
   api.get('/users', auth('users'), wrap((req, res) => {
-    res.json({ users: db.prepare('SELECT id, username, display_name, role, active, created_at FROM users WHERE hotel_id = ? ORDER BY id').all(req.hid) });
+    res.json({
+      users: db.prepare('SELECT id, username, display_name, role, perms, active, created_at FROM users WHERE hotel_id = ? ORDER BY id').all(req.hid)
+        .map(({ perms, ...u }) => ({ ...u, custom: perms != null && u.role !== 'manager', perms: permsOf({ ...u, perms }) })),
+      roleDefaults: ROLE_PERMS, allPerms: HOTEL_PERMS
+    });
   }));
   api.post('/users', auth('users'), wrap((req, res) => {
-    const { id, username, displayName = '', role, password, active = true } = req.body || {};
+    const { id, username, displayName = '', role, password, active = true, perms } = req.body || {};
     if (!HOTEL_ROLES.includes(role)) throw bad('রোল ঠিক নয়');
+    // Chosen access: only listed hotel permissions; managers always get everything.
+    let permsJson = null;
+    if (role !== 'manager' && Array.isArray(perms)) {
+      const list = [...new Set(perms.map(String))].filter((x) => HOTEL_PERMS.includes(x));
+      if (!list.length) throw bad('অন্তত একটা অনুমতি দিন');
+      permsJson = JSON.stringify(list);
+    }
+    // Only a manager (or the platform owner) may hand out manager rights or user management.
+    const isBoss = req.user.role === 'manager' || req.user.role === 'superadmin';
+    if (!isBoss && (role === 'manager' || (permsJson && JSON.parse(permsJson).includes('users')))) throw bad('ম্যানেজার বা ইউজার-ব্যবস্থাপনার অনুমতি শুধু ম্যানেজার দিতে পারেন');
     if (id) {
       const target = db.prepare('SELECT * FROM users WHERE id = ? AND hotel_id = ?').get(Number(id), req.hid);
       if (!target) return res.status(404).json({ error: 'ইউজার নেই' });
       if (Number(id) === req.user.id && (role !== 'manager' || !active)) throw bad('নিজের ম্যানেজার অনুমতি সরানো যাবে না');
-      db.prepare('UPDATE users SET display_name = ?, role = ?, active = ? WHERE id = ?').run(displayName, role, active ? 1 : 0, target.id);
+      if (!isBoss && target.role === 'manager') throw bad('ম্যানেজারের তথ্য শুধু ম্যানেজার বদলাতে পারেন');
+      db.prepare('UPDATE users SET display_name = ?, role = ?, active = ?, perms = ? WHERE id = ?').run(displayName, role, active ? 1 : 0, permsJson, target.id);
       if (password) {
         if (String(password).length < 6) throw bad('পাসওয়ার্ড কমপক্ষে ৬ অক্ষর');
         db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(password), target.id);
         db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
       }
       if (!active) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
-      audit(req.hid, req.user, 'user.update', { id, role, active });
+      audit(req.hid, req.user, 'user.update', { id, role, active, perms: permsJson && JSON.parse(permsJson) });
     } else {
       if (!/^[a-zA-Z0-9_.-]{3,30}$/.test(String(username || ''))) throw bad('ইউজারনেম ৩–৩০ অক্ষর (a-z, 0-9)');
       if (!password || String(password).length < 6) throw bad('পাসওয়ার্ড কমপক্ষে ৬ অক্ষর');
       if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) throw bad('এই ইউজারনেম আগেই আছে (সব হোটেল মিলিয়ে ইউজারনেম আলাদা হতে হবে)');
-      db.prepare('INSERT INTO users (hotel_id, username, display_name, pass_hash, role, created_at) VALUES (?,?,?,?,?,?)')
-        .run(req.hid, username, displayName, hashPassword(password), role, Date.now());
-      audit(req.hid, req.user, 'user.create', { username, role });
+      db.prepare('INSERT INTO users (hotel_id, username, display_name, pass_hash, role, perms, created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(req.hid, username, displayName, hashPassword(password), role, permsJson, Date.now());
+      audit(req.hid, req.user, 'user.create', { username, role, perms: permsJson && JSON.parse(permsJson) });
     }
     res.json({ ok: true });
   }));
