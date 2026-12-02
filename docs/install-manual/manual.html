@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Atithi TV — ইন্সটলেশন ম্যানুয়াল</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", "Noto Sans Bengali", sans-serif; color: #1c2233; font-size: 10.6pt; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #e9edf3; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 16mm; position: relative; page-break-after: always; overflow: hidden; background: #fff; margin: 0 auto 6mm; }
+.page:last-child { page-break-after: auto; }
+@media print { body { background: #fff; } .page { margin: 0; } }
+h1 { font-size: 25pt; line-height: 1.25; margin: 0 0 4mm; }
+h2 { font-size: 15.5pt; margin: 0 0 3.5mm; line-height: 1.35; display: flex; align-items: center; gap: 3mm; }
+h2 .n { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #6d28d9); color: #fff; display: grid; place-items: center; font-size: 13pt; }
+h2 small { display: block; font-size: 8.5pt; letter-spacing: .1em; color: #0891b2; font-weight: 700; text-transform: uppercase; }
+h3 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+code, .k { font-family: Consolas, "Courier New", monospace; background: #eef2f8; border: 1px solid #dde3ee; border-radius: 1.2mm; padding: 0 1.2mm; font-size: 9.4pt; white-space: nowrap; }
+pre { font-family: Consolas, "Courier New", monospace; background: #0f172a; color: #e2e8f0; border-radius: 2.5mm; padding: 3mm 4mm; font-size: 8.8pt; line-height: 1.5; margin: 1mm 0 3mm; white-space: pre-wrap; }
+pre .c { color: #7dd3fc; } pre .g { color: #86efac; } pre .y { color: #fde68a; }
+.muted { color: #5b6478; }
+.foot { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8a93a6; border-top: 1px solid #e3e7ef; padding-top: 2mm; }
+.box { border: 1px solid #e3e7ef; border-radius: 3mm; padding: 3.5mm 4.5mm; background: #fafbfe; margin-bottom: 3.5mm; }
+.box h3 { margin-top: 0; }
+.tip { border-left: 1.2mm solid #0891b2; background: #ecfeff; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; }
+.warn { border-left: 1.2mm solid #d97706; background: #fffbeb; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9.6pt; }
+th, td { border: 1px solid #dde3ee; padding: 1.8mm 2.5mm; text-align: left; vertical-align: top; }
+th { background: #f1f5fb; font-weight: 700; }
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2.2mm; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: .3mm; width: 6mm; height: 6mm; border-radius: 50%; background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 9pt; display: grid; place-items: center; }
+.check li { list-style: none; position: relative; padding-left: 6mm; }
+.check li::before { content: "☐"; position: absolute; left: 0; color: #0891b2; }
+.toc { display: grid; grid-template-columns: 9mm 1fr 14mm; gap: 1.6mm 2mm; font-size: 11pt; }
+.toc span:nth-child(3n+1) { color: #0891b2; font-weight: 800; }
+.toc span:nth-child(3n) { text-align: right; color: #8a93a6; }
+/* cover */
+.cover { background: #05070f; color: #eef2ff; padding: 0; }
+.cover .glow1, .cover .glow2 { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .45; }
+.cover .glow1 { width: 120mm; height: 120mm; background: #22d3ee; top: -40mm; left: -40mm; }
+.cover .glow2 { width: 130mm; height: 130mm; background: #8b5cf6; bottom: -40mm; right: -50mm; }
+.cover-in { position: relative; padding: 26mm 18mm 18mm; height: 100%; display: flex; flex-direction: column; }
+.cover img.logo { width: 78mm; height: 78mm; border-radius: 9mm; margin: 6mm auto 12mm; box-shadow: 0 0 30mm rgba(59,130,246,.35); }
+.cover h1 { text-align: center; font-size: 30pt; color: #fff; margin-bottom: 3mm; }
+.cover .sub { text-align: center; font-size: 13pt; color: #b8c2dc; margin: 0 auto; max-width: 150mm; }
+.cover .tags { display: flex; gap: 3mm; justify-content: center; margin-top: 10mm; flex-wrap: wrap; }
+.cover .tags span { border: 1px solid rgba(34,211,238,.45); color: #67e8f9; border-radius: 99px; padding: 1.5mm 5mm; font-size: 10pt; }
+.cover .bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid rgba(255,255,255,.15); padding-top: 6mm; font-size: 10.5pt; color: #cbd3e8; }
+.cover .bottom b { color: #fff; font-size: 14pt; }
+/* flowchart */
+.flow-page { padding: 11mm 12mm 14mm; }
+.flow-page h2 { margin-bottom: 1mm; }
+#flow { display: block; width: 100%; height: 252mm; }
+.legend { display: flex; gap: 6mm; font-size: 8.5pt; color: #5b6478; justify-content: center; margin-top: 1mm; }
+.legend i { display: inline-block; width: 4mm; height: 3mm; border-radius: .8mm; margin-right: 1.2mm; vertical-align: middle; }
+.term { background: #0b1220; color: #e2e8f0; border-radius: 2.5mm; padding: 3mm 4mm; font-family: Consolas, monospace; font-size: 8.6pt; line-height: 1.55; margin: 1mm 0 3mm; }
+.term .ok { color: #86efac; } .term .in { color: #fde68a; } .term .dim { color: #94a3b8; }
+.record td { height: 9mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. cover ============ -->
+<section class="page cover"><div class="glow1"></div><div class="glow2"></div>
+  <div class="cover-in">
+    <img class="logo" src="logo.webp" alt="Atithi TV">
+    <h1>ইন্সটলেশন ম্যানুয়াল</h1>
+    <p class="sub">হোটেলের রুমের টিভি, ডিজিটাল সাইনেজ আর শোরুম ডেমো টিভিতে অতিথি টিভি বসানোর ধাপে ধাপে নির্দেশনা ও ফ্লো চার্ট</p>
+    <div class="tags"><span>টেকনিশিয়ানের জন্য</span><span>প্রতি টিভিতে ~১০ মিনিট</span><span>ফ্যাক্টরি রিসেট লাগে না</span></div>
+    <div class="bottom"><div><b>অতিথি টিভি · Atithi TV</b><br>atithitv.com · অ্যাডমিন প্যানেল: app.atithitv.com/admin</div><div style="text-align:right">অ্যাপ ভার্সন 2.4.2<br>ডিসেম্বর ২০২৬</div></div>
+  </div>
+</section>
+
+<!-- ============ 2. overview ============ -->
+<section class="page">
+  <h2><span><small>শুরুর আগে</small>পুরো কাজটা এক নজরে</span></h2>
+  <p>অতিথি টিভি একটা Android TV অ্যাপ। টিভিতে বসালে টিভি চালু হলেই হোটেলের স্ক্রিন আসে, আর সব নিয়ন্ত্রণ হয় অনলাইন অ্যাডমিন প্যানেল থেকে। সার্ভার (<code>app.atithitv.com</code>) আমাদের ক্লাউডে চলে — হোটেলে কোনো কম্পিউটার বা সার্ভার বসাতে হয় না, শুধু টিভিতে ইন্টারনেট লাগে।</p>
+
+  <div class="toc" style="margin:4mm 0 4mm;gap:1mm 2mm">
+    <span>১</span><span>গ্রাহক (হোটেল) তৈরি — অ্যাডমিন প্যানেলে</span><span>পাতা ৪</span>
+    <span>২</span><span>ল্যাপটপ প্রস্তুত — একবারই</span><span>পাতা ৪</span>
+    <span>৩</span><span>টিভিতে ADB চালু ও ল্যাপটপের সাথে যুক্ত করা</span><span>পাতা ৫</span>
+    <span>৪</span><span>সেটআপ স্ক্রিপ্ট চালানো (setup-tv.bat)</span><span>পাতা ৬</span>
+    <span>৫</span><span>পরীক্ষা ও হোটেলকে বুঝিয়ে দেওয়া</span><span>পাতা ৭</span>
+    <span>৬</span><span>ল্যাপটপ ছাড়া (পেনড্রাইভ দিয়ে) ইনস্টল</span><span>পাতা ৮</span>
+    <span>৭</span><span>সমস্যা ও সমাধান · হোটেল মোড সরানো</span><span>পাতা ৯</span>
+    <span>৮</span><span>ইনস্টলেশন রেকর্ড শিট (প্রিন্ট করে পূরণ করুন)</span><span>পাতা ১০</span>
+  </div>
+  <p class="muted" style="margin-bottom:3mm">পুরো প্রক্রিয়ার ফ্লো চার্ট পরের পাতায় (পাতা ৩)।</p>
+
+  <div class="grid">
+    <div class="box"><h3>💻 যা সাথে নেবেন</h3>
+      <ul class="check">
+        <li>Windows ল্যাপটপ (Wi-Fi সহ)</li>
+        <li><b>platform-tools</b> ফোল্ডার (Google-এর adb)</li>
+        <li>সর্বশেষ APK আর ৫টা স্ক্রিপ্ট ফাইল (তালিকা পাতা ৪-এ)</li>
+        <li>একটা পেনড্রাইভ (APK কপি করা) — বিকল্প পথের জন্য</li>
+        <li>এই ম্যানুয়াল আর রেকর্ড শিট (পাতা ১০)</li>
+      </ul></div>
+    <div class="box"><h3>🏨 হোটেল থেকে যা জেনে নেবেন</h3>
+      <ul class="check">
+        <li>রুমের তালিকা (যেমন <code>101-110, 201-210</code>)</li>
+        <li>কোন রুমে কোন টিভি</li>
+        <li>Wi-Fi-এর নাম ও পাসওয়ার্ড (টিভির জন্য)</li>
+        <li>মালিক/ম্যানেজারের নাম — তার লগইন বানাতে</li>
+        <li>টিভির রিমোট — প্রতিটি টিভির</li>
+        <li>টিভির ব্র্যান্ড/মডেল (রেকর্ডের জন্য)</li>
+      </ul></div>
+  </div>
+
+  <h3>টিভি কি চলবে?</h3>
+  <table>
+    <tr><th>টিভি</th><th>চলবে?</th><th>মন্তব্য</th></tr>
+    <tr><td>Android TV / Google TV (Sony, TCL, Xiaomi, Walton, Rangs ইত্যাদি)</td><td>✔ হ্যাঁ</td><td>Android 7 বা নতুন। সবচেয়ে ভালো ফল।</td></tr>
+    <tr><td>AOSP / চাইনিজ বোর্ডের স্মার্ট টিভি (CVTE, Amlogic, MStar)</td><td>✔ হ্যাঁ</td><td>HDMI-র জন্য অ্যাপের নিজের ইনপুট প্লেয়ার আছে।</td></tr>
+    <tr><td>Samsung (Tizen), LG (webOS), নন-স্মার্ট টিভি</td><td>বক্স দিয়ে</td><td>এগুলো Android নয় — একটা Android TV বক্স HDMI-তে লাগিয়ে বক্সে বসান।</td></tr>
+  </table>
+
+  <div class="tip"><b>ভালো খবর:</b> টিভিতে কোড আর রুম নম্বর ল্যাপটপ থেকেই চলে যায় — রিমোট দিয়ে টাইপ করতে হয় না। পুরোনো টিভির রিমোটে কিছু বোতাম কাজ না করলেও সমস্যা নেই।</div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>২</span></div>
+</section>
+
+<!-- ============ 3. flowchart ============ -->
+<section class="page flow-page">
+  <h2><span><small>ফ্লো চার্ট</small>একটা হোটেলে ইনস্টলের পুরো পথ</span></h2>
+  <svg id="flow" viewBox="0 0 760 1390" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Noto Sans Bengali, sans-serif">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+      <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e11d48"/></marker>
+      <linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#0891b2"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+      <style>
+        .p { fill: #eff6ff; stroke: #3b82f6; stroke-width: 2; }
+        .d { fill: #fff7e6; stroke: #d97706; stroke-width: 2; }
+        .x { fill: #fff1f2; stroke: #e11d48; stroke-width: 2; }
+        .o { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.6; stroke-dasharray: 6 4; }
+        .l { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#ar); }
+        .ln { stroke: #475569; stroke-width: 2; fill: none; }
+        .lr { stroke: #e11d48; stroke-width: 2; fill: none; marker-end: url(#arR); }
+        .lo { stroke: #94a3b8; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+        .t { font-size: 16px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+        .s { font-size: 12.5px; fill: #334155; text-anchor: middle; }
+        .yes { font-size: 13px; font-weight: 800; fill: #15803d; }
+        .no { font-size: 13px; font-weight: 800; fill: #e11d48; }
+        .w { fill: #fff; font-size: 16px; font-weight: 800; text-anchor: middle; }
+        .mono { font-family: Consolas, monospace; }
+      </style>
+    </defs>
+
+    <!-- start -->
+    <rect x="300" y="8" width="160" height="40" rx="20" fill="url(#gp)"/><text class="w" x="380" y="34">শুরু</text>
+    <path class="l" d="M380 48 V78"/>
+    <!-- step 1 -->
+    <rect class="p" x="200" y="80" width="360" height="64" rx="10"/>
+    <text class="t" x="380" y="106">ধাপ ১ · অ্যাডমিন প্যানেলে গ্রাহক তৈরি</text>
+    <text class="s" x="380" y="128">রুমের তালিকা দিন · ৬ অক্ষরের টিভি কোড লিখে রাখুন</text>
+    <path class="l" d="M380 144 V174"/>
+    <!-- step 2 -->
+    <rect class="p" x="200" y="176" width="360" height="64" rx="10"/>
+    <text class="t" x="380" y="202">ধাপ ২ · ল্যাপটপ প্রস্তুত (একবারই)</text>
+    <text class="s" x="380" y="224">platform-tools + APK + স্ক্রিপ্ট এক ফোল্ডারে</text>
+    <path class="l" d="M380 240 V270"/>
+    <!-- step 3 -->
+    <rect class="p" x="200" y="272" width="360" height="64" rx="10"/>
+    <text class="t" x="380" y="298">টিভি চালু করে ইন্টারনেটে যুক্ত করুন</text>
+    <text class="s" x="380" y="320">ল্যাপটপ আর টিভি একই Wi-Fi / নেটওয়ার্কে</text>
+    <!-- no laptop: optional -->
+    <path class="lo" d="M560 304 H588"/>
+    <rect class="o" x="588" y="272" width="160" height="64" rx="10"/>
+    <text class="t" x="668" y="298" style="font-size:14px">ল্যাপটপ নেই?</text>
+    <text class="s" x="668" y="320">পেনড্রাইভ · অধ্যায় ৬</text>
+    <path class="l" d="M380 336 V354"/>
+
+    <!-- D1 android version -->
+    <polygon class="d" points="380,356 540,402 380,448 220,402"/>
+    <text class="t" x="380" y="398" style="font-size:15px">টিভির Android 11</text>
+    <text class="t" x="380" y="418" style="font-size:15px">বা নতুন?</text>
+    <path class="ln" d="M220 402 H140 V446"/><path class="l" d="M140 440 V448"/>
+    <text class="yes" x="176" y="394">হ্যাঁ</text>
+    <path class="ln" d="M540 402 H620 V446"/><path class="l" d="M620 440 V448"/>
+    <text class="no" x="566" y="394">না</text>
+    <rect class="p" x="30" y="450" width="220" height="70" rx="10"/>
+    <text class="t" x="140" y="476" style="font-size:14.5px">Wireless debugging চালু</text>
+    <text class="s mono" x="140" y="500">adb pair IP:port</text>
+    <text class="s" x="140" y="514" style="font-size:11px">+ টিভির ৬ অঙ্কের কোড</text>
+    <rect class="p" x="510" y="450" width="220" height="70" rx="10"/>
+    <text class="t" x="620" y="476" style="font-size:14.5px">ADB / USB debugging চালু</text>
+    <text class="s mono" x="620" y="500">adb connect IP:5555</text>
+    <text class="s" x="620" y="514" style="font-size:11px">(ফ্যাক্টরি মেনুতেও থাকতে পারে)</text>
+    <path class="ln" d="M140 520 V548 H380"/><path class="ln" d="M620 520 V548 H380"/>
+    <path class="l" d="M380 548 V566"/>
+
+    <!-- D2 connected? -->
+    <polygon class="d" points="380,568 540,612 380,656 220,612"/>
+    <text class="t" x="380" y="608" style="font-size:15px">adb-তে টিভি</text>
+    <text class="t" x="380" y="628" style="font-size:15px">যুক্ত হলো?</text>
+    <path class="lr" d="M220 612 H104"/>
+    <text class="no" x="190" y="604">না</text>
+    <rect class="x" x="14" y="584" width="90" height="56" rx="10"/>
+    <text class="t" x="59" y="608" style="font-size:13px">find-tv.bat</text>
+    <text class="s" x="59" y="628" style="font-size:11px">IP খুঁজুন</text>
+    <path class="lr" d="M59 584 V548 H138"/>
+    <text class="yes" x="390" y="676">হ্যাঁ</text>
+    <path class="l" d="M380 656 V686"/>
+
+    <!-- D3 kind -->
+    <polygon class="d" points="380,688 540,732 380,776 220,732"/>
+    <text class="t" x="380" y="728" style="font-size:15px">কোন ধরনের</text>
+    <text class="t" x="380" y="748" style="font-size:15px">অ্যাকাউন্ট?</text>
+    <path class="ln" d="M220 732 H160 V788"/><path class="l" d="M160 780 V790"/>
+    <text class="s" x="200" y="722" style="font-weight:700;font-size:12px">হোটেল / সাইনেজ</text>
+    <path class="ln" d="M540 732 H600 V788"/><path class="l" d="M600 780 V790"/>
+    <text class="s" x="572" y="722" style="font-weight:700;font-size:12px">শোরুম</text>
+    <rect class="p" x="40" y="792" width="240" height="56" rx="10"/>
+    <text class="t mono" x="160" y="818" style="font-size:15px">setup-tv.bat</text>
+    <text class="s" x="160" y="838">টিভির হোম = অতিথি টিভি</text>
+    <rect class="p" x="480" y="792" width="240" height="56" rx="10"/>
+    <text class="t mono" x="600" y="818" style="font-size:15px">setup-showroom.bat</text>
+    <text class="s" x="600" y="838">টিভির নিজের হোম থাকে</text>
+    <path class="ln" d="M160 848 V870 H380"/><path class="ln" d="M600 848 V870 H380"/>
+    <path class="l" d="M380 870 V888"/>
+
+    <!-- step 4 -->
+    <rect class="p" x="180" y="890" width="400" height="64" rx="10"/>
+    <text class="t" x="380" y="916">ধাপ ৪ · স্ক্রিপ্টে দিন: IP:port, টিভি কোড, রুম</text>
+    <text class="s" x="380" y="938">শেষে y চাপুন → টিভি রিস্টার্ট হবে</text>
+    <path class="l" d="M380 954 V972"/>
+
+    <!-- D4 works? -->
+    <polygon class="d" points="380,974 560,1022 380,1070 200,1022"/>
+    <text class="t" x="380" y="1012" style="font-size:14.5px">হোটেল স্ক্রিন এলো, আর</text>
+    <text class="t" x="380" y="1032" style="font-size:14.5px">ড্যাশবোর্ডে রুম সবুজ?</text>
+    <path class="lr" d="M560 1022 H596"/>
+    <text class="no" x="566" y="1012">না</text>
+    <rect class="x" x="596" y="990" width="156" height="64" rx="10"/>
+    <text class="t" x="674" y="1016" style="font-size:14px">সমস্যা ও সমাধান</text>
+    <text class="s" x="674" y="1038">অধ্যায় ৭</text>
+    <path class="lr" d="M674 990 V922 H582"/>
+    <text class="yes" x="390" y="1090">হ্যাঁ</text>
+    <path class="l" d="M380 1070 V1098"/>
+
+    <!-- step 5 -->
+    <rect class="p" x="180" y="1100" width="400" height="56" rx="10"/>
+    <text class="t" x="380" y="1124">ধাপ ৫ · পরীক্ষা</text>
+    <text class="s" x="380" y="1144">চেক-ইনে নাম, রুম সার্ভিস অর্ডার, নোটিশ</text>
+    <path class="l" d="M380 1156 V1172"/>
+
+    <!-- D5 more TVs -->
+    <polygon class="d" points="380,1174 520,1210 380,1246 240,1210"/>
+    <text class="t" x="380" y="1216" style="font-size:15px">আরো টিভি বাকি?</text>
+    <path class="ln" d="M240 1210 H8 V304"/><path class="l" d="M8 304 H198"/>
+    <text class="yes" x="196" y="1202">হ্যাঁ</text>
+    <text class="s" x="96" y="296" style="font-size:11.5px;font-weight:700">পরের টিভি</text>
+    <text class="no" x="392" y="1266">না</text>
+    <path class="l" d="M380 1246 V1272"/>
+
+    <!-- step 6 -->
+    <rect class="p" x="180" y="1274" width="400" height="56" rx="10"/>
+    <text class="t" x="380" y="1298">ধাপ ৬ · পিন বদলান, মালিককে বুঝিয়ে দিন</text>
+    <text class="s" x="380" y="1318">রেকর্ড শিট পূরণ করুন</text>
+    <path class="l" d="M380 1330 V1344"/>
+    <rect x="300" y="1346" width="160" height="38" rx="19" fill="url(#gp)"/><text class="w" x="380" y="1371">শেষ ✔</text>
+  </svg>
+  <div class="legend"><span><i style="background:#eff6ff;border:1.5px solid #3b82f6"></i>কাজ</span><span><i style="background:#fff7e6;border:1.5px solid #d97706"></i>সিদ্ধান্ত</span><span><i style="background:#fff1f2;border:1.5px solid #e11d48"></i>সমস্যা হলে</span><span><i style="background:#f8fafc;border:1.5px dashed #94a3b8"></i>বিকল্প পথ</span></div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৩</span></div>
+</section>
+
+<!-- ============ 4. steps 1-2 ============ -->
+<section class="page">
+  <h2><span class="n">১</span><span><small>অ্যাডমিন প্যানেলে · একবার প্রতি হোটেলে</small>গ্রাহক (হোটেল) তৈরি</span></h2>
+  <ol class="steps">
+    <li>ব্রাউজারে <code>https://app.atithitv.com/admin</code> খুলে সুপার অ্যাডমিন হিসেবে লগইন করুন।</li>
+    <li><b>🏨 সব গ্রাহক</b> → <b>নতুন গ্রাহক খুলুন</b>। ধরন বাছুন: <b>হোটেল</b> (রুমের টিভি), <b>ডিজিটাল সাইনেজ</b> (দোকান/রেস্টুরেন্টের স্ক্রিন) বা <b>শোরুম ডেমো</b>।</li>
+    <li>নাম, রুম নম্বর (যেমন <code>101-110, 201-210</code> — রেঞ্জ আর কমা চলে), মালিকের ইউজারনেম ও পাসওয়ার্ড, প্যাকেজ ও মাসিক ফি দিন → <b>হোটেল খুলুন</b>।</li>
+    <li>পর্দায় যে <b>টিভি কোড</b> (৬ অক্ষর, যেমন <code>K7Q2MX</code>) দেখায় সেটা রেকর্ড শিটে লিখে রাখুন। পরে “টিভি নিয়ন্ত্রণ” পাতাতেও পাওয়া যায়।</li>
+    <li>হোটেলের সব রুম তালিকায় আছে কি না দেখে নিন। বাদ পড়লে: <b>ঢুকুন</b> → <b>কনটেন্ট</b> → রুমের তালিকা।</li>
+  </ol>
+  <div class="tip">হোটেল তৈরি হলে নমুনা মেনু আর টিভির সব সেটিং নিজে থেকে তৈরি হয়। হোটেলের নাম, লোগো, Wi-Fi, মেনুর দাম পরে ঠিক করা যায় — ইনস্টলের আগে না করলেও চলে।</div>
+
+  <h2 style="margin-top:7mm"><span class="n">২</span><span><small>ল্যাপটপে · একবারই</small>ল্যাপটপ প্রস্তুত করা</span></h2>
+  <ol class="steps">
+    <li>Google-এর <b>SDK Platform-Tools for Windows</b> নামিয়ে আনজিপ করুন (developer.android.com/tools/releases/platform-tools)। একটা <code>platform-tools</code> ফোল্ডার পাবেন, ভেতরে <code>adb.exe</code>।</li>
+    <li>এই ফাইলগুলো <b>ওই platform-tools ফোল্ডারেই</b> রাখুন:
+      <table style="margin-top:2mm">
+        <tr><th>ফাইল</th><th>কাজ</th></tr>
+        <tr><td><code>atithi-tv-2.4.2-release.apk</code></td><td>টিভির অ্যাপ (Rangs টিভির জন্য <code>rangs-hotel-tv-…apk</code>)। ফোল্ডারে একটাই রাখুন — স্ক্রিপ্ট নিজে খুঁজে নেয়।</td></tr>
+        <tr><td><code>setup-tv.bat</code></td><td>হোটেল ও সাইনেজ টিভি সেটআপ</td></tr>
+        <tr><td><code>setup-showroom.bat</code></td><td>শোরুমের ডেমো টিভি সেটআপ</td></tr>
+        <tr><td><code>find-tv.bat</code> + <code>find-tv.ps1</code></td><td>নেটওয়ার্কে টিভির IP খোঁজা</td></tr>
+        <tr><td><code>restore-tv.bat</code></td><td>টিভিকে আগের মতো ফেরানো</td></tr>
+      </table></li>
+    <li>ফোল্ডারে ফাঁকা জায়গায় <b>Shift + রাইট-ক্লিক → Open PowerShell / Terminal here</b> চাপলে ওই ফোল্ডারে কমান্ড লেখার জানালা খোলে। <code>.\adb version</code> লিখে Enter — ভার্সন দেখালে ঠিক আছে।</li>
+  </ol>
+  <div class="warn">নতুন APK এলে শুধু ফোল্ডারের পুরোনো APK বদলে দিন। ফোল্ডারে দুটো <code>atithi*.apk</code> থাকলে কোনটা বসবে তা নিশ্চিত নয়।</div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৪</span></div>
+</section>
+
+<!-- ============ 5. step 3 adb ============ -->
+<section class="page">
+  <h2><span class="n">৩</span><span><small>প্রতিটি টিভিতে</small>টিভিতে ADB চালু করে ল্যাপটপের সাথে যুক্ত করা</span></h2>
+  <p>প্রথমে টিভিকে হোটেলের Wi-Fi (বা LAN)-এ যুক্ত করুন, আর ল্যাপটপকেও <b>একই</b> নেটওয়ার্কে রাখুন। তারপর Developer options চালু করুন:</p>
+  <div class="box"><b>Developer options চালু:</b> Settings → System (বা Device Preferences) → About → <b>Build</b>-এর ওপর OK <b>৭ বার</b> চাপুন → “You are now a developer”। এরপর Settings-এ <b>Developer options</b> দেখাবে।</div>
+
+  <div class="grid">
+    <div class="box" style="border-color:#93c5fd"><h3>ক) Android 11 বা নতুন টিভি</h3>
+      <ol class="steps">
+        <li>Developer options → <b>Wireless debugging</b> চালু।</li>
+        <li><b>Pair device with pairing code</b> চাপুন। টিভিতে একটা IP:port আর ৬ অঙ্কের কোড দেখাবে।</li>
+        <li>ল্যাপটপে লিখুন (টিভির দেখানো সংখ্যা দিয়ে):<pre>.\adb pair <span class="y">192.168.1.107:37215</span></pre>তারপর ৬ অঙ্কের কোড।</li>
+        <li>Wireless debugging-এর <b>মূল পাতায়</b> যে <b>IP address &amp; port</b> দেখায় (pairing port নয়) সেটা লিখে রাখুন — স্ক্রিপ্টে লাগবে।</li>
+      </ol>
+      <p class="muted" style="font-size:9pt">একই ল্যাপটপ-টিভি জোড়ায় pair একবারই। টিভি রিস্টার্টের পর port বদলায়।</p></div>
+    <div class="box" style="border-color:#fcd34d"><h3>খ) Android 7–10 টিভি</h3>
+      <ol class="steps">
+        <li>Developer options → <b>USB debugging</b> / <b>ADB debugging</b> চালু। কিছু টিভিতে <b>Network debugging</b> বা <b>ADB over network</b> নামে আলাদা সুইচ থাকে — সেটাও চালু।</li>
+        <li>টিভির IP দেখুন: Settings → Network → Wi-Fi → সংযুক্ত নেটওয়ার্ক।</li>
+        <li>ল্যাপটপে:<pre>.\adb connect <span class="y">192.168.1.104:5555</span></pre></li>
+        <li>টিভিতে “Allow USB debugging?” এলে <b>Always allow</b> টিক দিয়ে <b>OK</b>।</li>
+      </ol>
+      <p class="muted" style="font-size:9pt">কিছু চাইনিজ বোর্ডে ADB সুইচ ফ্যাক্টরি/সার্ভিস মেনুতে থাকে — মেনু খোলার কম্বিনেশন মডেলভেদে আলাদা, টিভির সার্ভিস ম্যানুয়াল বা ডিলারের কাছে জেনে নিন।</p></div>
+  </div>
+
+  <h3>যুক্ত হয়েছে কি না দেখা</h3>
+  <div class="term"><span class="dim">PS&gt;</span> .\adb devices<br>List of devices attached<br><span class="ok">192.168.1.107:41043&nbsp;&nbsp;&nbsp;device</span></div>
+  <p><code>device</code> লেখা থাকলে ঠিক আছে। <code>unauthorized</code> হলে টিভির পর্দায় অনুমতি দিন; <code>offline</code> হলে টিভির Wi-Fi বন্ধ-চালু করে আবার connect করুন।</p>
+
+  <h3>টিভির IP জানা না থাকলে: find-tv.bat</h3>
+  <p><code>find-tv.bat</code>-এ ডাবল-ক্লিক করুন। কয়েক সেকেন্ডে নেটওয়ার্কের সব ADB-চালু টিভির ঠিকানা, মডেল, Android ভার্সন আর কোন অ্যাপ বসানো আছে দেখায়, আর একটা <code>tv-list-….csv</code> ফাইলে সেভ করে (Excel-এ খোলে)। অনেক টিভির হোটেলে রুম মেলাতে খুব কাজে লাগে।</p>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৫</span></div>
+</section>
+
+<!-- ============ 6. step 4 script ============ -->
+<section class="page">
+  <h2><span class="n">৪</span><span><small>প্রতিটি টিভিতে · ~৩ মিনিট</small>সেটআপ স্ক্রিপ্ট চালানো</span></h2>
+  <p>হোটেল আর সাইনেজের টিভিতে <code>setup-tv.bat</code>, শোরুমের ডেমো টিভিতে <code>setup-showroom.bat</code>-এ ডাবল-ক্লিক করুন। স্ক্রিপ্ট তিনটা জিনিস জিজ্ঞেস করে:</p>
+  <div class="term">
+    ============================================================<br>
+    &nbsp;&nbsp;Atithi TV / Rangs Hotel TV - TV setup<br>
+    ============================================================<br>
+    TV-r IP:port likhun (jemon 192.168.1.107:41043): <span class="in">192.168.1.107:41043</span><br>
+    <span class="ok">[OK] Connected: 192.168.1.107:41043</span><br>
+    [i] App: com.atithitv.launcher<br>
+    [..] Install: atithi-tv-2.4.2-release.apk<br>
+    [..] Permission dicchi<br>
+    [..] TV-r nijer launcher bondho: com.google.android.tvlauncher<br>
+    [..] Hotel Launcher-ke Home app banachhi<br>
+    Grahok/hotel-er TV code din, jemon K7Q2MX - faka rakhle TV-te pore deben: <span class="in">K7Q2MX</span><br>
+    Room / screen number, jemon 101: <span class="in">101</span><br>
+    <span class="ok">[OK] Code ar room TV-te pathano holo</span><br>
+    ---------------- Check ----------------<br>
+    Home app&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: com.atithitv.launcher<br>
+    Auto-start&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: SYSTEM_ALERT_WINDOW: allow<br>
+    ---------------------------------------<br>
+    TV restart korbo? (y/n): <span class="in">y</span>
+  </div>
+  <table>
+    <tr><th style="width:32%">স্ক্রিপ্ট জিজ্ঞেস করে</th><th>কী দেবেন</th></tr>
+    <tr><td>TV-r IP:port</td><td>ধাপ ৩-এর ঠিকানা। Android 11+ হলে Wireless debugging-এর মূল পাতার IP:port, পুরোনো টিভিতে <code>IP:5555</code>।</td></tr>
+    <tr><td>TV code</td><td>ধাপ ১-এর ৬ অক্ষরের কোড। ফাঁকা রাখলে পরে টিভির রিমোটে দিতে হবে।</td></tr>
+    <tr><td>Room / screen number</td><td>এই টিভি যে রুমে (যেমন <code>101</code>)। সাইনেজে স্ক্রিন নম্বর (<code>1</code>, <code>2</code>…)।</td></tr>
+  </table>
+  <h3>স্ক্রিপ্ট নিজে যা করে</h3>
+  <ul>
+    <li>APK ইনস্টল করে (পুরোনো ভার্সন থাকলে আপডেট করে)।</li>
+    <li>“টিভি চালু হলে নিজে খুলবে” আর Home বোতামের অনুমতি দেয়।</li>
+    <li>টিভির নিজের হোম স্ক্রিন বন্ধ করে অতিথি টিভিকে Home অ্যাপ বানায় (শোরুম স্ক্রিপ্টে টিভির হোম থাকে)। কী কী বন্ধ করেছে তা <code>disabled-&lt;IP&gt;.txt</code>-এ সেভ রাখে — পরে <code>restore-tv.bat</code> এটা দিয়ে ফেরায়।</li>
+    <li>টিভি কোড আর রুম নম্বর টিভিতে পাঠায় — রিমোট লাগে না।</li>
+  </ul>
+  <div class="tip">শেষে <b>y</b> চাপলে টিভি রিস্টার্ট হয়। ৩০–৬০ সেকেন্ডে টিভি চালু হয়ে সরাসরি হোটেলের স্ক্রিন আসা উচিত — “সম্মানিত অতিথি” লেখা, হোটেলের নাম আর অ্যাপের টাইল।</div>
+  <div class="warn"><b>Rangs টিভি:</b> ফোল্ডারে <code>rangs-hotel-tv-…apk</code> রাখলে স্ক্রিপ্ট নিজে Rangs অ্যাপ চিনে নেয়। একই টিভিতে দুটো অ্যাপ থাকবে না — অন্যটা থাকলে স্ক্রিপ্ট মুছে দেয়।</div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৬</span></div>
+</section>
+
+<!-- ============ 7. step 5 test & handover ============ -->
+<section class="page">
+  <h2><span class="n">৫</span><span><small>প্রতিটি টিভি · তারপর পুরো হোটেল</small>পরীক্ষা ও হোটেলকে বুঝিয়ে দেওয়া</span></h2>
+  <h3>প্রতিটি টিভির পরীক্ষা (২ মিনিট)</h3>
+  <ul class="check">
+    <li>রিস্টার্টের পর টিভি নিজে থেকেই হোটেলের স্ক্রিনে আসে।</li>
+    <li>রিমোটের <b>Home</b> চাপলে হোটেলের স্ক্রিনেই ফেরে।</li>
+    <li>অ্যাডমিন প্যানেলের <b>ড্যাশবোর্ডে</b> ওই রুম <b>সবুজ</b> (● অনলাইন)।</li>
+    <li><b>চেক-ইন</b> পাতায় ওই রুমে একটা পরীক্ষার নাম দিন → কয়েক সেকেন্ডে টিভিতে “স্বাগতম, …” আসে।</li>
+    <li>টিভি থেকে রুম সার্ভিসে একটা অর্ডার দিন → অ্যাডমিনের <b>অর্ডার</b> পাতায় শব্দসহ আসে। তারপর অর্ডার বাতিল করুন।</li>
+    <li>YouTube, লাইভ টিভি / HDMI টাইল খোলে কি না দেখুন।</li>
+    <li>পরীক্ষা শেষে <b>চেক-আউট</b> করে রুম খালি করুন (চেক-ইনে ভাড়া না দিলে আর অর্ডার বাতিল করলে কোনো ইনভয়েস তৈরি হয় না)।</li>
+    <li>টিভির ব্যাকে বা রিমোটে রুম নম্বরের স্টিকার, আর রেকর্ড শিটে টিভির IP/মডেল লিখুন।</li>
+  </ul>
+
+  <h3>সব টিভি শেষে — নিরাপত্তা</h3>
+  <ol class="steps">
+    <li>অ্যাডমিন প্যানেল → <b>টিভি নিয়ন্ত্রণ</b> → <b>টিভি-অ্যাডমিন পিন</b> বদলান (ডিফল্ট <code>1234</code> রাখা যাবে না)। নতুন পিন শুধু মালিক আর টেকনিশিয়ান জানবেন।</li>
+    <li>প্রয়োজনে সর্বোচ্চ ভলিউম ঠিক করুন।</li>
+    <li>টিভির <b>Developer options / Wireless debugging</b> বন্ধ করে দিতে পারেন (পরে আবার সার্ভিস দিতে চালু করতে হবে)।</li>
+  </ol>
+
+  <h3>মালিককে বুঝিয়ে দেওয়া (১৫ মিনিট)</h3>
+  <table>
+    <tr><th style="width:34%">কী দেখাবেন</th><th>কোথায়</th></tr>
+    <tr><td>লগইন ও ভাষা (বাংলা/English)</td><td>app.atithitv.com/admin · ওপরের বোতাম</td></tr>
+    <tr><td>স্টাফের অ্যাকাউন্ট ও অনুমতি</td><td>ইউজার ও লগ → + নতুন ইউজার (কে কী পারবে টিক দিয়ে)</td></tr>
+    <tr><td>চেক-ইন, চেক-আউট ও বিল</td><td>চেক-ইন / চেক-আউট পাতা (রুম ভাড়া, অর্ডার, ছাড়, ভ্যাট)</td></tr>
+    <tr><td>রুম সার্ভিস অর্ডার ও দুটি বিল</td><td>অর্ডার পাতা (কিচেন কপি + অতিথির বিল)</td></tr>
+    <tr><td>নোটিশ ও প্রোমো</td><td>বার্তা ও নোটিশ · কনটেন্ট → প্রোমো স্লাইড</td></tr>
+    <tr><td>হোটেলের নাম, লোগো, Wi-Fi, মেনু</td><td>কনটেন্ট · রুম সার্ভিস মেনু</td></tr>
+    <tr><td>বিক্রির রিপোর্ট (এক্সেল/পিডিএফ)</td><td>রিপোর্ট ও ইনভয়েস</td></tr>
+  </table>
+  <div class="tip">টিভির পেছনের মেনু (টিভি-অ্যাডমিন) খুলতে রিমোটে <b>↑ ↑ ↓ ↓ ← → OK</b>, তারপর পিন। এটা শুধু স্টাফের জন্য — অতিথিদের জানাবেন না।</div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৭</span></div>
+</section>
+
+<!-- ============ 8. without laptop ============ -->
+<section class="page">
+  <h2><span class="n">৬</span><span><small>বিকল্প পথ</small>ল্যাপটপ ছাড়া — পেনড্রাইভ দিয়ে ইনস্টল</span></h2>
+  <p>ADB চালু করা না গেলে বা ল্যাপটপ না থাকলে। ফলাফল একই, শুধু কয়েকটা কাজ রিমোট দিয়ে করতে হয়।</p>
+  <ol class="steps">
+    <li>পেনড্রাইভে APK কপি করে টিভিতে লাগান।</li>
+    <li>টিভিতে <b>Unknown sources</b> / “Install unknown apps” চালু করুন (Settings → Security বা Apps → Special app access) — যে File Manager দিয়ে খুলবেন তার জন্য।</li>
+    <li>File Manager দিয়ে APK খুলে <b>Install</b> → <b>Open</b>।</li>
+    <li>প্রথমবার খুললে টিভি-অ্যাডমিন মেনু নিজে আসে। ঘরগুলো পূরণ করুন:
+      <table style="margin-top:2mm">
+        <tr><th>ঘর</th><th>কী দেবেন</th></tr>
+        <tr><td>সার্ভারের ঠিকানা</td><td>আগে থেকেই <code>https://app.atithitv.com</code> বসানো — বদলাবেন না</td></tr>
+        <tr><td>হোটেল কোড</td><td>৬ অক্ষরের টিভি কোড</td></tr>
+        <tr><td>রুম নম্বর</td><td>যেমন <code>101</code></td></tr>
+      </table>
+      তারপর <b>সেভ ও সংযোগ পরীক্ষা</b>। সবুজ ✔ এলে সংযোগ ঠিক।</li>
+    <li>একই পাতার চেকলিস্টে দুটো বোতাম চাপুন, দুটোই ✔ হতে হবে:
+      <ul><li><b>Home অ্যাপ বানান</b> → জিজ্ঞেস করলে অতিথি টিভি → <b>Always</b>।</li>
+        <li><b>টিভি চালু হলে নিজে খুলবে</b> → “Display over other apps” অনুমতি চালু।</li></ul></li>
+    <li>টিভি বন্ধ করে চালু করুন, তারপর ধাপ ৫-এর পরীক্ষা।</li>
+  </ol>
+  <div class="warn">কিছু Google TV মডেলে Home বোতাম সবসময় Google-এর নিজের হোমে যায়, আর টিভির নিজের হোম স্ক্রিন রিমোট দিয়ে বন্ধ করা যায় না। এমন টিভিতে পরে ল্যাপটপ দিয়ে <code>setup-tv.bat</code> চালাতে হবে।</div>
+
+  <h3>টিভি-অ্যাডমিন মেনু (রিমোট দিয়ে)</h3>
+  <p>যেকোনো সময় হোম স্ক্রিনে রিমোটে <b>↑ ↑ ↓ ↓ ← → OK</b> চাপুন, তারপর পিন (ডিফল্ট <code>1234</code>, ৫ বার ভুল হলে ৫ মিনিট লক)। এখান থেকে:</p>
+  <ul>
+    <li>হোটেল কোড, রুম নম্বর বদলানো — টিভি অন্য রুমে সরালে।</li>
+    <li>সংযোগ পরীক্ষা, টিভির Settings / Wi-Fi খোলা।</li>
+    <li><b>অ্যাপ থেকে বের হন</b> (সাময়িক) বা <b>স্থায়ীভাবে লঞ্চার বন্ধ</b>।</li>
+  </ul>
+
+  <h3>অ্যাপ আপডেট</h3>
+  <p>নতুন ভার্সন এলে প্রতিটি টিভিতে যেতে হয় না: অ্যাডমিন প্যানেল → <b>টিভি নিয়ন্ত্রণ</b> → APK আপলোড → <b>নতুন ভার্সন পাঠান</b>। কিছু টিভিতে পর্দায় “Install” চাপতে হয়।</p>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৮</span></div>
+</section>
+
+<!-- ============ 9. troubleshooting ============ -->
+<section class="page">
+  <h2><span class="n">৭</span><span><small>সমস্যা ও সমাধান</small>কিছু না মিললে</span></h2>
+  <table>
+    <tr><th style="width:36%">সমস্যা</th><th>সমাধান</th></tr>
+    <tr><td><code>adb.exe paoa jayni</code></td><td>স্ক্রিপ্টটা platform-tools ফোল্ডারে রাখুন, সেখান থেকে চালান।</td></tr>
+    <tr><td>“TV-te connect hoyni” / <code>failed to connect</code></td><td>টিভি আর ল্যাপটপ একই নেটওয়ার্কে কি না দেখুন। Android 11+ হলে আগে <code>adb pair</code>। হোটেলের Wi-Fi-তে “client isolation” চালু থাকলে ল্যাপটপ টিভি দেখতে পায় না — মোবাইল হটস্পটে দুটোকেই যুক্ত করে সেটআপ করুন, পরে টিভিকে হোটেলের Wi-Fi-তে ফেরান।</td></tr>
+    <tr><td><code>unauthorized</code></td><td>টিভির পর্দায় “Allow debugging?” → Always allow → OK।</td></tr>
+    <tr><td>টিভির IP জানা নেই / port বদলে গেছে</td><td><code>find-tv.bat</code> চালান, অথবা <code>.\adb mdns services</code>। Wireless debugging-এর port প্রতি রিস্টার্টে বদলায়।</td></tr>
+    <tr><td>“Install hoyni”</td><td>টিভিতে জায়গা কম কি না দেখুন। আগের অন্য key-এর অ্যাপ থাকলে স্ক্রিপ্ট নিজে মুছে নতুনটা বসায়; তবুও না হলে <code>.\adb -s IP:port uninstall com.atithitv.launcher</code> দিয়ে মুছে আবার চালান।</td></tr>
+    <tr><td>রিস্টার্টের পর কালো পর্দা</td><td>টিভির নিজের হোম বন্ধ হয়েছে কিন্তু অ্যাপ খোলেনি। ল্যাপটপ থেকে আবার <code>setup-tv.bat</code> চালান; না হলে <code>restore-tv.bat</code> দিয়ে টিভি আগের মতো করে আবার চেষ্টা করুন।</td></tr>
+    <tr><td>টিভি চালু হলে টিভির নিজের হোম আসে</td><td>অ্যাপের দুটো অনুমতি (Home আর “নিজে খুলবে”) নেই। টিভি-অ্যাডমিন চেকলিস্ট দেখুন বা স্ক্রিপ্ট আবার চালান।</td></tr>
+    <tr><td>ড্যাশবোর্ডে রুম লাল / “টিভি যুক্ত হয়নি”</td><td>টিভিতে ইন্টারনেট আছে কি না দেখুন (YouTube খুলুন)। টিভি-অ্যাডমিনে হোটেল কোড আর রুম নম্বর ঠিক কি না দেখে <b>সেভ ও সংযোগ পরীক্ষা</b>।</td></tr>
+    <tr><td>“✖ হোটেল কোড দিন”</td><td>অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ থেকে কোড দেখে টিভি-অ্যাডমিনে দিন।</td></tr>
+    <tr><td>রুম নম্বর তালিকায় নেই</td><td>ড্যাশবোর্ডে “যে টিভির রুম নম্বর তালিকায় নেই” অংশে দেখায়। কনটেন্ট → রুমের তালিকায় রুম যোগ করুন।</td></tr>
+    <tr><td>লাইভ টিভি / HDMI খোলে না</td><td>অ্যাডমিন → কনটেন্ট → লাইভ টিভি: “ইনপুট বাছাই পাতা” বাছুন। CVTE/AOSP টিভিতে অ্যাপ নিজের প্লেয়ারে HDMI দেখায়।</td></tr>
+    <tr><td>Netflix / Prime টাইল নেই</td><td>টিভিতে ওই অ্যাপ ইনস্টল না থাকলে টাইল লুকিয়ে থাকে। Play Store থেকে বসালে টাইল আসে।</td></tr>
+    <tr><td>রিমোটের কিছু বোতাম কাজ করে না (পুরোনো টিভি)</td><td>কোড আর রুম স্ক্রিপ্ট দিয়েই পাঠান — টাইপ করতে হয় না। টিভি-অ্যাডমিনে ঘরের ওপর OK চাপলে কিবোর্ড খোলে।</td></tr>
+  </table>
+
+  <h3>হোটেল মোড পুরো সরানো (টিভি বিক্রি / ফেরত)</h3>
+  <p>ল্যাপটপ থেকে <code>restore-tv.bat</code> চালান, একই IP:port দিন। বন্ধ করা সব অ্যাপ আবার চালু হয় আর চাইলে অতিথি টিভি অ্যাপ মুছে যায়। টিভি একদম আগের মতো হয় — ফ্যাক্টরি রিসেট লাগে না। রিমোট দিয়ে সাময়িক বের হতে: টিভি-অ্যাডমিন → অ্যাপ থেকে বের হন।</p>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৯</span></div>
+</section>
+
+<!-- ============ 10. record sheet ============ -->
+<section class="page">
+  <h2><span class="n">৮</span><span><small>প্রিন্ট করে পূরণ করুন</small>ইনস্টলেশন রেকর্ড শিট</span></h2>
+  <table>
+    <tr><td style="width:25%"><b>হোটেলের নাম</b></td><td style="width:25%"></td><td style="width:22%"><b>টিভি কোড</b></td><td></td></tr>
+    <tr><td><b>ঠিকানা</b></td><td colspan="3"></td></tr>
+    <tr><td><b>মালিক / ম্যানেজার</b></td><td></td><td><b>ইউজারনেম</b></td><td></td></tr>
+    <tr><td><b>টেকনিশিয়ান</b></td><td></td><td><b>তারিখ</b></td><td></td></tr>
+  </table>
+  <table class="record">
+    <tr><th style="width:6%">#</th><th style="width:11%">রুম</th><th style="width:20%">টিভি ব্র্যান্ড / মডেল</th><th style="width:9%">Android</th><th style="width:20%">IP:port</th><th style="width:8%">সবুজ ✔</th><th style="width:8%">টেস্ট ✔</th><th>মন্তব্য</th></tr>
+    <tr><td>১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৪</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৫</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৬</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৭</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৯</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১০</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <h3>হ্যান্ডওভার চেকলিস্ট</h3>
+  <ul class="check" style="columns:2;column-gap:8mm">
+    <li>সব রুম ড্যাশবোর্ডে সবুজ</li>
+    <li>টিভি-অ্যাডমিন পিন বদলানো হয়েছে</li>
+    <li>পরীক্ষার অতিথি চেক-আউট করা হয়েছে</li>
+    <li>মালিক লগইন করে দেখেছেন</li>
+    <li>স্টাফের অ্যাকাউন্ট তৈরি</li>
+    <li>হোটেলের নাম, লোগো, Wi-Fi, মেনু দেওয়া</li>
+  </ul>
+  <div style="display:flex;justify-content:space-between;margin-top:14mm">
+    <div style="border-top:1px solid #1c2233;width:42%;text-align:center;padding-top:1.5mm">টেকনিশিয়ানের স্বাক্ষর</div>
+    <div style="border-top:1px solid #1c2233;width:42%;text-align:center;padding-top:1.5mm">হোটেলের পক্ষে স্বাক্ষর</div>
+  </div>
+  <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>১০</span></div>
+</section>
+
+</body>
+</html>
