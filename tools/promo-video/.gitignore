@@ -3,3 +3,4 @@ raw/
 *.mp4
 *.wav
 data.json
+__pycache__/
