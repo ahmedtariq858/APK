@@ -131,7 +131,9 @@ class Bridge(private val a: MainActivity) {
             val info = tim?.getTvInputInfo(id)
             if (info != null && info.isPassthroughInput) {
                 // This TV shows inputs only in its own app (TCL), or OK was needed here before: go there directly.
-                if ((prefs.inputViaSystem || Launcher.inputsOnlyInTvApp(a)) && Launcher.openInputViaSystem(a, id)) return true
+                // (Rangs only: Atithi TV keeps the 2.4.2 behaviour, which works on its TVs.)
+                if (BuildConfig.BRAND == "rangs" && (prefs.inputViaSystem || Launcher.inputsOnlyInTvApp(a)) &&
+                    Launcher.openInputViaSystem(a, id)) return true
                 // Show it inside the app (works on boards that ignore the standard intent, e.g. CVTE/Amlogic);
                 // the player falls back to the system / the TV's Source menu if this board refuses.
                 val label = (info.loadCustomLabel(a) ?: info.loadLabel(a))?.toString() ?: "HDMI"
@@ -149,7 +151,16 @@ class Bridge(private val a: MainActivity) {
     /** The TV's own Source / Input menu, for boards whose inputs are not listed by Android. */
     @JavascriptInterface
     fun openInputMenu(): Boolean {
-        if (Launcher.openSourceMenu(a)) return true
+        if (BuildConfig.BRAND == "rangs") {
+            if (Launcher.openSourceMenu(a)) return true
+            return openLiveTv("")
+        }
+        // Atithi TV: as in 2.4.2. CVTE boards (Amlogic, Android 14 AOSP TVs): the TV's own Source menu.
+        if (Launcher.installed(a, "com.cvte.tv.globalui") &&
+            start(Intent().setClassName("com.cvte.tv.globalui", "com.cvte.tv.globalui.InputSourceActivity"))) return true
+        for (p in listOf("com.toptech.tvmenu", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui", "com.droidlogic.tvsource")) {
+            if (Launcher.installed(a, p) && (launchApp(p) || launchMainActivity(p))) return true
+        }
         return openLiveTv("")
     }
 
