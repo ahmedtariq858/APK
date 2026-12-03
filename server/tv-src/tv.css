@@ -124,7 +124,7 @@ body { background: transparent; }
 .scroll::-webkit-scrollbar { display: none; }
 
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vw; }
-.card { background: var(--panel-solid); border: 2px solid var(--line); border-radius: var(--r); padding: 2.4vh 1.6vw; display: flex; gap: 1.2vw; align-items: center; }
+.card { background: var(--panel-solid); border: 2px solid var(--line); border-radius: var(--r); padding: 2.4vh 1.6vw; display: flex; gap: 1.2vw; align-items: center; text-align: left; color: var(--text); font: inherit; }
 .card .ic { font-size: 2.8rem; }
 .card .t { font-size: 1.3rem; font-weight: 600; }
 .card .s { color: var(--muted); margin-top: 0.4vh; }
@@ -347,6 +347,19 @@ body { background: transparent; }
 .r-help p { margin: 0.8vh 0 0; font-size: 1.05rem; line-height: 1.5; color: rgba(255, 255, 255, 0.92); }
 .r-call { margin-top: 1.4vh; display: inline-block; background: #fff; color: #a8231f; border-radius: 99px; padding: 0.5vh 1.2vw; font-size: 1.05rem; }
 .r-lower .qrs:empty { display: none; }
+
+/* Rangs: input picker tiles */
+.brand-rangs .card .ic.in-ic { width: 9vh; height: 9vh; border-radius: 2vh; color: #fff; box-shadow: 0 0.8vh 1.8vh rgba(20, 28, 45, 0.18); }
+.brand-rangs .card .ic.in-ic svg { width: 5.2vh; height: 5.2vh; }
+.brand-rangs .card.in-card > span:last-child { display: block; }
+.brand-rangs .card .ic.in-av svg, .brand-rangs .card .ic.in-component svg { width: 6.6vh; height: 6.6vh; }
+.in-hdmi { background: linear-gradient(135deg, #2b3446 0%, #111723 100%) !important; }
+.in-tuner { background: linear-gradient(135deg, #ef5350 0%, #b71c1c 100%) !important; }
+.in-av, .in-component { background: linear-gradient(135deg, #3a4356 0%, #1b2130 100%) !important; }
+.in-pc { background: linear-gradient(135deg, #42a5f5 0%, #1565c0 100%) !important; }
+.in-other, .in-iptv { background: linear-gradient(135deg, #ff8a3d 0%, #e0521b 100%) !important; }
+.in-menu { background: linear-gradient(135deg, #8b95a8 0%, #5f687a 100%) !important; }
+.brand-rangs .card.focus .ic.in-ic, .brand-rangs .card:focus .ic.in-ic { box-shadow: 0 0 0 0.4vh #fff, 0 0 0 0.8vh rgba(215, 53, 50, 0.55); }
 
 /* ================= signage & showroom players ================= */
 #home.pl-home { position: fixed; top: 0; left: 0; right: 0; bottom: 0; padding: 0; display: block; background: #000; }

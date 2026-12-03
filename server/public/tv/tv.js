@@ -2591,8 +2591,8 @@
         openView("livetv", () => {
           const ch = lt.channels || [];
           viewEl.innerHTML = head(t("liveTv")) + `<div class="view-body"><div class="scroll"><div class="cards">
-          ${ch.length ? ch.map((c, i) => `<button class="card f" data-key="ch${i}" data-act="play" data-i="${i}">
-            <span class="ic">\u{1F4E1}</span><span><div class="t">${num(i + 1)}. ${esc(c.name)}</div></span></button>`).join("") : `<div class="empty">${t("noChannels")}</div>`}</div></div></div>`;
+          ${ch.length ? ch.map((c, i) => `<button class="card f in-card" data-key="ch${i}" data-act="play" data-i="${i}">
+            ${inputIc("iptv", "\u{1F4E1}")}<span><div class="t">${num(i + 1)}. ${esc(c.name)}</div></span></button>`).join("") : `<div class="empty">${t("noChannels")}</div>`}</div></div></div>`;
         });
         return;
       }
@@ -2604,6 +2604,18 @@
       openInputs(lt);
     }
     const INPUT_ICON = { hdmi: "\u{1F50C}", tuner: "\u{1F4E1}", av: "\u{1F39B}", component: "\u{1F39B}", pc: "\u{1F5A5}", other: "\u{1F4FA}" };
+    const jacks = (a, b, c) => [[4.4, a], [12, b], [19.6, c]].map(([x, col]) => `<circle cx="${x}" cy="12" r="3.9" fill="${col}" stroke="none"/><circle cx="${x}" cy="12" r="1.5" fill="#1b2130" stroke="none"/>`).join("");
+    const INPUT_SVG = {
+      hdmi: SV('<path d="M2.5 8.5h19v4.2l-2.3 2.8H4.8l-2.3-2.8z"/><path d="M6.5 11.8h11"/><path d="M8 15.5v3M16 15.5v3"/>'),
+      tuner: SV('<circle cx="12" cy="9.5" r="1.8"/><path d="M12 11.3V21M8.5 21h7M8.2 13.3a5.4 5.4 0 0 1 0-7.6M15.8 5.7a5.4 5.4 0 0 1 0 7.6M5.4 16.1a9.4 9.4 0 0 1 0-13.2M18.6 2.9a9.4 9.4 0 0 1 0 13.2"/>'),
+      av: SV(jacks("#ffd23f", "#ffffff", "#ff5a52")),
+      component: SV(jacks("#4cd07d", "#4a9bff", "#ff5a52")),
+      pc: SV('<rect x="2.5" y="3.5" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16v4.5"/>'),
+      other: RICON.livetv,
+      menu: SV('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
+      iptv: SV('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z" fill="currentColor"/><path d="M8 21h8"/>')
+    };
+    const inputIc = (type, emoji) => BRAND === "rangs" ? `<span class="ic in-ic in-${type}">${INPUT_SVG[type] || INPUT_SVG.other}</span>` : `<span class="ic">${emoji}</span>`;
     function tvInputs() {
       if (!A || !A.getTvInputs) return [];
       try {
@@ -2617,13 +2629,13 @@
         const list = tvInputs();
         const hasTuner = list.some((i) => i.type === "tuner");
         const cards = [];
-        if (!hasTuner) cards.push(`<button class="card f" data-key="in-tuner" data-act="tuner">
-        <span class="ic">\u{1F4E1}</span><span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
-        list.forEach((inp, i) => cards.push(`<button class="card f" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
-        <span class="ic">${INPUT_ICON[inp.type] || "\u{1F4FA}"}</span><span><div class="t">${esc(inp.label)}</div>
+        if (!hasTuner) cards.push(`<button class="card f in-card" data-key="in-tuner" data-act="tuner">
+        ${inputIc("tuner", "\u{1F4E1}")}<span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
+        list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
+        ${inputIc(INPUT_ICON[inp.type] ? inp.type : "other", INPUT_ICON[inp.type] || "\u{1F4FA}")}<span><div class="t">${esc(inp.label)}</div>
         <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}</div></span></button>`));
-        cards.push(`<button class="card f" data-key="in-menu" data-act="inputmenu">
-        <span class="ic">\u2630</span><span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
+        cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
+        ${inputIc("menu", "\u2630")}<span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
         viewEl.innerHTML = head(t("chooseInput")) + `<div class="view-body"><div class="scroll">
         <div class="empty" style="padding-top:0">${t(list.length ? "inputHint" : A && !A.getTvInputs ? "oldApp" : "noInputs")}</div>
         <div class="cards">${cards.join("")}</div></div></div>`;
