@@ -122,7 +122,7 @@ th { background: #f1f5fb; font-weight: 700; }
     <tr><td>Samsung (Tizen), LG (webOS), নন-স্মার্ট টিভি</td><td>বক্স দিয়ে</td><td>এগুলো Android নয় — একটা Android TV বক্স HDMI-তে লাগিয়ে বক্সে বসান।</td></tr>
   </table>
 
-  <div class="tip"><b>ভালো খবর:</b> টিভিতে কোড আর রুম নম্বর ল্যাপটপ থেকেই চলে যায় — রিমোট দিয়ে টাইপ করতে হয় না। পুরোনো টিভির রিমোটে কিছু বোতাম কাজ না করলেও সমস্যা নেই।</div>
+  <div class="tip"><b>ভালো খবর:</b> প্রতিটি টিভির নিজের ৬ অঙ্কের <b>টিভি টোকেন</b> (সুপার অ্যাডমিন দেন) আর রুম নম্বর ল্যাপটপ থেকেই চলে যায় — রিমোট দিয়ে টাইপ করতে হয় না। পুরোনো টিভির রিমোটে কিছু বোতাম কাজ না করলেও সমস্যা নেই।</div>
   <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>২</span></div>
 </section>
 
@@ -158,7 +158,7 @@ th { background: #f1f5fb; font-weight: 700; }
     <!-- step 1 -->
     <rect class="p" x="200" y="80" width="360" height="64" rx="10"/>
     <text class="t" x="380" y="106">ধাপ ১ · অ্যাডমিন প্যানেলে গ্রাহক তৈরি</text>
-    <text class="s" x="380" y="128">রুমের তালিকা দিন · ৬ অক্ষরের টিভি কোড লিখে রাখুন</text>
+    <text class="s" x="380" y="128">রুমের তালিকা দিন · টিভি প্রতি একটা ৬ অঙ্কের টোকেন বানান</text>
     <path class="l" d="M380 144 V174"/>
     <!-- step 2 -->
     <rect class="p" x="200" y="176" width="360" height="64" rx="10"/>
@@ -227,7 +227,7 @@ th { background: #f1f5fb; font-weight: 700; }
 
     <!-- step 4 -->
     <rect class="p" x="180" y="890" width="400" height="64" rx="10"/>
-    <text class="t" x="380" y="916">ধাপ ৪ · স্ক্রিপ্টে দিন: IP:port, টিভি কোড, রুম</text>
+    <text class="t" x="380" y="916">ধাপ ৪ · স্ক্রিপ্টে দিন: IP:port, টিভি টোকেন, রুম</text>
     <text class="s" x="380" y="938">শেষে y চাপুন → টিভি রিস্টার্ট হবে</text>
     <path class="l" d="M380 954 V972"/>
 
@@ -277,7 +277,8 @@ th { background: #f1f5fb; font-weight: 700; }
     <li>ব্রাউজারে <code>https://app.atithitv.com/admin</code> খুলে সুপার অ্যাডমিন হিসেবে লগইন করুন।</li>
     <li><b>🏨 সব গ্রাহক</b> → <b>নতুন গ্রাহক খুলুন</b>। ধরন বাছুন: <b>হোটেল</b> (রুমের টিভি), <b>ডিজিটাল সাইনেজ</b> (দোকান/রেস্টুরেন্টের স্ক্রিন) বা <b>শোরুম ডেমো</b>।</li>
     <li>নাম, রুম নম্বর (যেমন <code>101-110, 201-210</code> — রেঞ্জ আর কমা চলে), মালিকের ইউজারনেম ও পাসওয়ার্ড, প্যাকেজ ও মাসিক ফি দিন → <b>হোটেল খুলুন</b>।</li>
-    <li>পর্দায় যে <b>টিভি কোড</b> (৬ অক্ষর, যেমন <code>K7Q2MX</code>) দেখায় সেটা রেকর্ড শিটে লিখে রাখুন। পরে “টিভি নিয়ন্ত্রণ” পাতাতেও পাওয়া যায়।</li>
+    <li><b>🔑 টিভি টোকেন</b> পাতায় গ্রাহক বাছুন → <b>টিভির সীমা</b> দিন (চুক্তির টিভির সংখ্যা) → <b>কয়টি</b>-তে টিভির সংখ্যা দিয়ে <b>টোকেন বানান</b>। প্রতিটি টিভির জন্য আলাদা ৬ অঙ্কের টোকেন (যেমন <code>482913</code>)।</li>
+    <li><b>🖨 অব্যবহৃত টোকেনের তালিকা</b> প্রিন্ট করে টেকনিশিয়ানকে দিন। একটা টোকেন একটা টিভিতেই চলে — প্রথম যে টিভিতে দেওয়া হয়, টোকেন সেই টিভির হয়ে যায়। ৩০ দিনে ব্যবহার না হলে মেয়াদ শেষ।</li>
     <li>হোটেলের সব রুম তালিকায় আছে কি না দেখে নিন। বাদ পড়লে: <b>ঢুকুন</b> → <b>কনটেন্ট</b> → রুমের তালিকা।</li>
   </ol>
   <div class="tip">হোটেল তৈরি হলে নমুনা মেনু আর টিভির সব সেটিং নিজে থেকে তৈরি হয়। হোটেলের নাম, লোগো, Wi-Fi, মেনুর দাম পরে ঠিক করা যায় — ইনস্টলের আগে না করলেও চলে।</div>
@@ -349,9 +350,9 @@ th { background: #f1f5fb; font-weight: 700; }
     [..] Permission dicchi<br>
     [..] TV-r nijer launcher bondho: com.google.android.tvlauncher<br>
     [..] Hotel Launcher-ke Home app banachhi<br>
-    Grahok/hotel-er TV code din, jemon K7Q2MX - faka rakhle TV-te pore deben: <span class="in">K7Q2MX</span><br>
+    Ei TV-r 6 digit TV token din (super admin dey), jemon 482913 - faka rakhle TV-te pore deben: <span class="in">482913</span><br>
     Room / screen number, jemon 101: <span class="in">101</span><br>
-    <span class="ok">[OK] Code ar room TV-te pathano holo</span><br>
+    <span class="ok">[OK] Token ar room TV-te pathano holo</span><br>
     ---------------- Check ----------------<br>
     Home app&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: com.atithitv.launcher<br>
     Auto-start&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: SYSTEM_ALERT_WINDOW: allow<br>
@@ -361,7 +362,7 @@ th { background: #f1f5fb; font-weight: 700; }
   <table>
     <tr><th style="width:32%">স্ক্রিপ্ট জিজ্ঞেস করে</th><th>কী দেবেন</th></tr>
     <tr><td>TV-r IP:port</td><td>ধাপ ৩-এর ঠিকানা। Android 11+ হলে Wireless debugging-এর মূল পাতার IP:port, পুরোনো টিভিতে <code>IP:5555</code>।</td></tr>
-    <tr><td>TV code</td><td>ধাপ ১-এর ৬ অক্ষরের কোড। ফাঁকা রাখলে পরে টিভির রিমোটে দিতে হবে।</td></tr>
+    <tr><td>6 digit TV token</td><td>টোকেন তালিকা থেকে <b>এই টিভির জন্য একটা</b> অব্যবহৃত টোকেন — প্রতিটি টিভিতে আলাদা। দেওয়ার পর তালিকায় টিক দিন। ফাঁকা রাখলে পরে টিভির রিমোটে দিতে হবে।</td></tr>
     <tr><td>Room / screen number</td><td>এই টিভি যে রুমে (যেমন <code>101</code>)। সাইনেজে স্ক্রিন নম্বর (<code>1</code>, <code>2</code>…)।</td></tr>
   </table>
   <h3>স্ক্রিপ্ট নিজে যা করে</h3>
@@ -369,7 +370,7 @@ th { background: #f1f5fb; font-weight: 700; }
     <li>APK ইনস্টল করে (পুরোনো ভার্সন থাকলে আপডেট করে)।</li>
     <li>“টিভি চালু হলে নিজে খুলবে” আর Home বোতামের অনুমতি দেয়।</li>
     <li>টিভির নিজের হোম স্ক্রিন বন্ধ করে অতিথি টিভিকে Home অ্যাপ বানায় (শোরুম স্ক্রিপ্টে টিভির হোম থাকে)। কী কী বন্ধ করেছে তা <code>disabled-&lt;IP&gt;.txt</code>-এ সেভ রাখে — পরে <code>restore-tv.bat</code> এটা দিয়ে ফেরায়।</li>
-    <li>টিভি কোড আর রুম নম্বর টিভিতে পাঠায় — রিমোট লাগে না।</li>
+    <li>টিভি টোকেন আর রুম নম্বর টিভিতে পাঠায় — রিমোট লাগে না। টিভি সার্ভারে যুক্ত হলেই টোকেনটা “চালু” হয়ে ওই টিভির সাথে আটকে যায়।</li>
   </ul>
   <div class="tip">শেষে <b>y</b> চাপলে টিভি রিস্টার্ট হয়। ৩০–৬০ সেকেন্ডে টিভি চালু হয়ে সরাসরি হোটেলের স্ক্রিন আসা উচিত — “সম্মানিত অতিথি” লেখা, হোটেলের নাম আর অ্যাপের টাইল।</div>
   <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৬</span></div>
@@ -424,7 +425,7 @@ th { background: #f1f5fb; font-weight: 700; }
       <table style="margin-top:2mm">
         <tr><th>ঘর</th><th>কী দেবেন</th></tr>
         <tr><td>সার্ভারের ঠিকানা</td><td>আগে থেকেই <code>https://app.atithitv.com</code> বসানো — বদলাবেন না</td></tr>
-        <tr><td>হোটেল কোড</td><td>৬ অক্ষরের টিভি কোড</td></tr>
+        <tr><td>টিভি টোকেন</td><td>এই টিভির ৬ অঙ্কের টোকেন (সুপার অ্যাডমিনের তালিকা থেকে)</td></tr>
         <tr><td>রুম নম্বর</td><td>যেমন <code>101</code></td></tr>
       </table>
       তারপর <b>সেভ ও সংযোগ পরীক্ষা</b>। সবুজ ✔ এলে সংযোগ ঠিক।</li>
@@ -438,7 +439,7 @@ th { background: #f1f5fb; font-weight: 700; }
   <h3>টিভি-অ্যাডমিন মেনু (রিমোট দিয়ে)</h3>
   <p>যেকোনো সময় হোম স্ক্রিনে রিমোটে <b>↑ ↑ ↓ ↓ ← → OK</b> চাপুন, তারপর পিন (ডিফল্ট <code>1234</code>, ৫ বার ভুল হলে ৫ মিনিট লক)। এখান থেকে:</p>
   <ul>
-    <li>হোটেল কোড, রুম নম্বর বদলানো — টিভি অন্য রুমে সরালে।</li>
+    <li>টিভি টোকেন, রুম নম্বর বদলানো — টিভি অন্য রুমে সরালে শুধু রুম বদলান, টোকেন একই থাকে।</li>
     <li>সংযোগ পরীক্ষা, টিভির Settings / Wi-Fi খোলা।</li>
     <li><b>অ্যাপ থেকে বের হন</b> (সাময়িক) বা <b>স্থায়ীভাবে লঞ্চার বন্ধ</b>।</li>
   </ul>
@@ -460,16 +461,17 @@ th { background: #f1f5fb; font-weight: 700; }
     <tr><td>“Install hoyni”</td><td>টিভিতে জায়গা কম কি না দেখুন। আগের অন্য key-এর অ্যাপ থাকলে স্ক্রিপ্ট নিজে মুছে নতুনটা বসায়; তবুও না হলে <code>.\adb -s IP:port uninstall com.atithitv.launcher</code> দিয়ে মুছে আবার চালান।</td></tr>
     <tr><td>রিস্টার্টের পর কালো পর্দা</td><td>টিভির নিজের হোম বন্ধ হয়েছে কিন্তু অ্যাপ খোলেনি। ল্যাপটপ থেকে আবার <code>setup-tv.bat</code> চালান; না হলে <code>restore-tv.bat</code> দিয়ে টিভি আগের মতো করে আবার চেষ্টা করুন।</td></tr>
     <tr><td>টিভি চালু হলে টিভির নিজের হোম আসে</td><td>অ্যাপের দুটো অনুমতি (Home আর “নিজে খুলবে”) নেই। টিভি-অ্যাডমিন চেকলিস্ট দেখুন বা স্ক্রিপ্ট আবার চালান।</td></tr>
-    <tr><td>ড্যাশবোর্ডে রুম লাল / “টিভি যুক্ত হয়নি”</td><td>টিভিতে ইন্টারনেট আছে কি না দেখুন (YouTube খুলুন)। টিভি-অ্যাডমিনে হোটেল কোড আর রুম নম্বর ঠিক কি না দেখে <b>সেভ ও সংযোগ পরীক্ষা</b>।</td></tr>
-    <tr><td>“✖ হোটেল কোড দিন”</td><td>অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ থেকে কোড দেখে টিভি-অ্যাডমিনে দিন।</td></tr>
+    <tr><td>ড্যাশবোর্ডে রুম লাল / “টিভি যুক্ত হয়নি”</td><td>টিভিতে ইন্টারনেট আছে কি না দেখুন (YouTube খুলুন)। টিভি-অ্যাডমিনে টিভি টোকেন আর রুম নম্বর ঠিক কি না দেখে <b>সেভ ও সংযোগ পরীক্ষা</b>।</td></tr>
+    <tr><td>টোকেন ঠিক নয় / মেয়াদ শেষ / বন্ধ</td><td>তালিকার অব্যবহৃত একটা টোকেন দিন (২০ বার ভুল হলে ৩০ মিনিট অপেক্ষা)। মেয়াদ শেষ বা বন্ধ হলে সুপার অ্যাডমিন নতুন টোকেন দেবেন।</td></tr>
+    <tr><td>“টোকেন অন্য টিভিতে চালু আছে”</td><td>প্রতিটি টিভিতে আলাদা টোকেন। টিভি বদলালে: 🔑 টিভি টোকেন → ওই টোকেনে <b>রিসেট</b> → নতুন টিভিতে দিন।</td></tr>
     <tr><td>রুম নম্বর তালিকায় নেই</td><td>ড্যাশবোর্ডে “যে টিভির রুম নম্বর তালিকায় নেই” অংশে দেখায়। কনটেন্ট → রুমের তালিকায় রুম যোগ করুন।</td></tr>
     <tr><td>লাইভ টিভি / HDMI খোলে না</td><td>অ্যাডমিন → কনটেন্ট → লাইভ টিভি: “ইনপুট বাছাই পাতা” বাছুন। CVTE/AOSP টিভিতে অ্যাপ নিজের প্লেয়ারে HDMI দেখায়।</td></tr>
-    <tr><td>Netflix / Prime টাইল নেই</td><td>টিভিতে ওই অ্যাপ ইনস্টল না থাকলে টাইল লুকিয়ে থাকে। Play Store থেকে বসালে টাইল আসে।</td></tr>
-    <tr><td>রিমোটের কিছু বোতাম কাজ করে না (পুরোনো টিভি)</td><td>কোড আর রুম স্ক্রিপ্ট দিয়েই পাঠান — টাইপ করতে হয় না। টিভি-অ্যাডমিনে ঘরের ওপর OK চাপলে কিবোর্ড খোলে।</td></tr>
+    <tr><td>Netflix / Prime টাইল নেই</td><td>অ্যাপ ইনস্টল না থাকলে টাইল লুকানো থাকে — Play Store থেকে বসান।</td></tr>
+    <tr><td>রিমোটের কিছু বোতাম কাজ করে না (পুরোনো টিভি)</td><td>টোকেন আর রুম স্ক্রিপ্ট দিয়েই পাঠান — টাইপ করতে হয় না। টিভি-অ্যাডমিনে ঘরের ওপর OK চাপলে কিবোর্ড খোলে।</td></tr>
   </table>
 
   <h3>হোটেল মোড পুরো সরানো (টিভি বিক্রি / ফেরত)</h3>
-  <p>ল্যাপটপ থেকে <code>restore-tv.bat</code> চালান, একই IP:port দিন। বন্ধ করা সব অ্যাপ আবার চালু হয় আর চাইলে অতিথি টিভি অ্যাপ মুছে যায়। টিভি একদম আগের মতো হয় — ফ্যাক্টরি রিসেট লাগে না। রিমোট দিয়ে সাময়িক বের হতে: টিভি-অ্যাডমিন → অ্যাপ থেকে বের হন।</p>
+  <p>ল্যাপটপ থেকে <code>restore-tv.bat</code> চালান, একই IP:port দিন। বন্ধ করা সব অ্যাপ চালু হয়, চাইলে অ্যাপ মুছে যায় — ফ্যাক্টরি রিসেট লাগে না।</p>
   <div class="foot"><span>অতিথি টিভি · ইন্সটলেশন ম্যানুয়াল</span><span>৯</span></div>
 </section>
 
@@ -477,26 +479,26 @@ th { background: #f1f5fb; font-weight: 700; }
 <section class="page">
   <h2><span class="n">৮</span><span><small>প্রিন্ট করে পূরণ করুন</small>ইনস্টলেশন রেকর্ড শিট</span></h2>
   <table>
-    <tr><td style="width:25%"><b>হোটেলের নাম</b></td><td style="width:25%"></td><td style="width:22%"><b>টিভি কোড</b></td><td></td></tr>
+    <tr><td style="width:25%"><b>হোটেলের নাম</b></td><td style="width:25%"></td><td style="width:22%"><b>টিভির সীমা</b></td><td></td></tr>
     <tr><td><b>ঠিকানা</b></td><td colspan="3"></td></tr>
     <tr><td><b>মালিক / ম্যানেজার</b></td><td></td><td><b>ইউজারনেম</b></td><td></td></tr>
     <tr><td><b>টেকনিশিয়ান</b></td><td></td><td><b>তারিখ</b></td><td></td></tr>
   </table>
   <table class="record">
-    <tr><th style="width:6%">#</th><th style="width:11%">রুম</th><th style="width:20%">টিভি ব্র্যান্ড / মডেল</th><th style="width:9%">Android</th><th style="width:20%">IP:port</th><th style="width:8%">সবুজ ✔</th><th style="width:8%">টেস্ট ✔</th><th>মন্তব্য</th></tr>
-    <tr><td>১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৪</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৫</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৬</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৭</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>৯</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>১০</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>১১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>১২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>১৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><th style="width:6%">#</th><th style="width:9%">রুম</th><th style="width:12%">টিভি টোকেন</th><th style="width:17%">টিভি ব্র্যান্ড / মডেল</th><th style="width:8%">Android</th><th style="width:16%">IP:port</th><th style="width:8%">সবুজ ✔</th><th style="width:8%">টেস্ট ✔</th><th>মন্তব্য</th></tr>
+    <tr><td>১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৪</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৫</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৬</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৭</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৯</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১০</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
   </table>
   <h3>হ্যান্ডওভার চেকলিস্ট</h3>
   <ul class="check" style="columns:2;column-gap:8mm">

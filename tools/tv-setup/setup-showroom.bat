@@ -94,7 +94,7 @@ set /p "ROOM=Room / screen number, jemon 101: "
 set "CFG=--es hotel %HCODE%"
 if not "%ROOM%"=="" set "CFG=%CFG% --es room %ROOM%"
 adb -s %TV% shell am broadcast -n %PKG%/%CLS%.ConfigReceiver %CFG%
-echo [OK] Code ar room TV-te pathano holo - upore "result=0, data=ok ..." dekhle thik ache
+echo [OK] Token ar room TV-te pathano holo - upore "result=0, data=ok ..." dekhle thik ache
 :skipcode
 echo.
 echo ---------------- Check ----------------
