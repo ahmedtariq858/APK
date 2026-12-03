@@ -2903,7 +2903,7 @@
       const lastSync = store.get("lastSync", 0);
       viewEl.innerHTML = `${head("\u099F\u09BF\u09AD\u09BF-\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \xB7 TV admin")}
       <div class="form">
-        <div class="field"><label>\u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \xB7 Hotel code <span style="color:var(--gold)">(\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u099F\u09BF\u09AD\u09BF \u09A8\u09BF\u09AF\u09BC\u09A8\u09CD\u09A4\u09CD\u09B0\u09A3)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || "")}" placeholder="\u09AF\u09C7\u09AE\u09A8 K7Q2MX" style="text-transform:uppercase"></div>
+        <div class="field"><label>\u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \xB7 TV token <span style="color:var(--gold)">(\u09EC \u0985\u0999\u09CD\u0995 \u2014 \u09B8\u09C1\u09AA\u09BE\u09B0 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09A6\u09C7\u09AC\u09C7\u09A8)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || "")}" placeholder="\u09AF\u09C7\u09AE\u09A8 482913" inputmode="numeric" style="text-transform:uppercase"></div>
         <div class="field"><label>\u09B0\u09C1\u09AE / \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 \xB7 Room / screen</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || "")}" inputmode="numeric"></div>
         ${cfg.serverLocked ? "" : `<div class="field"><label>\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0\u09C7\u09B0 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE \xB7 Server <span style="color:var(--gold)">(\u0996\u09BE\u09B2\u09BF = \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7\u0987 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? "" : cfg.serverUrl || "")}" placeholder="\u0996\u09BE\u09B2\u09BF \u09B0\u09BE\u0996\u09C1\u09A8 \xB7 or http://192.168.1.10:8080"></div>`}
       </div>
@@ -2960,7 +2960,7 @@
         const room = $("#in-room").value.trim();
         const hotelCode = $("#in-hotel").value.trim().toUpperCase();
         if (cfg.serverLocked && !hotelCode) {
-          viewRender = () => renderTvAdmin("\u2716 \u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \u09A6\u09BF\u09A8 \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u099F\u09BF\u09AD\u09BF \u09A8\u09BF\u09AF\u09BC\u09A8\u09CD\u09A4\u09CD\u09B0\u09A3 \u09AA\u09BE\u09A4\u09BE\u09AF\u09BC \u0986\u099B\u09C7");
+          viewRender = () => renderTvAdmin("\u2716 \u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \u09A6\u09BF\u09A8 \u2014 \u09EC \u0985\u0999\u09CD\u0995\u09C7\u09B0 \u099F\u09CB\u0995\u09C7\u09A8 \u09B8\u09C1\u09AA\u09BE\u09B0 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09A6\u09C7\u09AC\u09C7\u09A8");
           return rerenderView('[data-key="hcode"]');
         }
         if (!room) {
@@ -3300,8 +3300,14 @@
         try {
           const q = qs({ hotel: cfg.hotelCode || "", room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ""), model: String(cfg.model || "") });
           const r = yield fetch(apiBase() + "/api/tv/state?" + q, { cache: "no-store" });
+          if (r.status === 403 || r.status === 404 || r.status === 429) {
+            const j = yield r.json().catch(() => ({}));
+            showTokenProblem(j.error || String(r.status));
+            throw new Error(r.status);
+          }
           if (!r.ok) throw new Error(r.status);
           const s = yield r.json();
+          showTokenProblem("");
           lastPollOk = true;
           applyState(s);
           for (const c of s.commands || []) runCommand(c);
@@ -3316,8 +3322,35 @@
       const el = $("#conn");
       el.className = wsOk || lastPollOk ? "on" : apiBase() ? "off" : "";
     }
+    function showTokenProblem(msg) {
+      let el = document.getElementById("tokenerr");
+      if (!msg) {
+        if (el) el.remove();
+        return;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "tokenerr";
+        document.body.appendChild(el);
+      }
+      el.innerHTML = `<div class="te-in"><div class="te-t">\u26A0 ${esc(msg)}</div>
+      <div class="te-s">\u099F\u09BF\u09AD\u09BF-\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u0996\u09C1\u09B2\u09C7 (\u09B0\u09BF\u09AE\u09CB\u099F\u09C7 \u2191 \u2191 \u2193 \u2193 \u2190 \u2192 OK) \u09B8\u09A0\u09BF\u0995 \u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \u09A6\u09BF\u09A8 \xB7 Open TV admin and enter this TV's token</div></div>`;
+    }
     function applyState(s) {
       if (!s || String(s.room) !== String(cfg.room)) return;
+      if (s.tvToken && s.tvToken !== cfg.hotelCode) {
+        if (A && A.setConfig) {
+          try {
+            A.setConfig(JSON.stringify({ hotelCode: s.tvToken }));
+            cfg = loadConfig();
+          } catch (e) {
+          }
+        } else {
+          cfg.hotelCode = s.tvToken;
+          store.set("browserHotel", s.tvToken);
+        }
+        setTimeout(reconnect, 500);
+      }
       const prevGuestKey = state && state.guest ? state.guest.name + "|" + state.guest.checkinAt : "";
       const nextGuestKey = s.guest ? s.guest.name + "|" + s.guest.checkinAt : "";
       serverOffset = (s.serverTime || Date.now()) - Date.now();

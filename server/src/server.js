@@ -454,6 +454,82 @@ export function createServer(opts = {}) {
     throw bad('হোটেল কোড দিন (টিভি-অ্যাডমিন মেনুতে)');
   }
 
+  // ---------- per-TV tokens ----------
+  const TOKENS_ON = opts.tvTokens !== false;
+  const TOKEN_DAYS = 30; // an unused token can be put on a TV for 30 days
+  function newTokenValue() {
+    for (;;) {
+      const t = String(100000 + crypto.randomInt(900000));
+      if (!db.prepare('SELECT 1 FROM tv_tokens WHERE token = ?').get(t)) return t;
+    }
+  }
+  function createToken(hid, { kind = 'tv', status = 'new', deviceId = null, room = null, model = null, note = '', by = null } = {}) {
+    const now = Date.now();
+    const token = newTokenValue();
+    db.prepare(`INSERT INTO tv_tokens (hotel_id, token, kind, status, device_id, room, model, note, created_by, created_at, expires_at, activated_at, last_seen)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(hid, token, kind, status, deviceId, room, model, note, by, now,
+      kind === 'tv' && status === 'new' ? now + TOKEN_DAYS * 86400000 : null, status === 'active' ? now : null, status === 'active' ? now : null);
+    return db.prepare('SELECT * FROM tv_tokens WHERE token = ?').get(token);
+  }
+  // First start with tokens: every TV already connected gets its own token (it switches to it on its next connection).
+  if (TOKENS_ON) {
+    for (const d of db.prepare(`SELECT d.* FROM devices d JOIN hotels h ON h.id = d.hotel_id WHERE d.id NOT LIKE 'anon-%'
+        AND d.id NOT IN (SELECT device_id FROM tv_tokens WHERE device_id IS NOT NULL)`).all()) {
+      createToken(d.hotel_id, { status: 'active', deviceId: d.id, room: d.room, model: d.model, note: 'আগে থেকে চালু টিভি — নিজে থেকে দেওয়া', by: 'system' });
+    }
+  }
+  const tokenFails = new Map(); // ip -> timestamps of wrong tokens (stops guessing)
+  const tokenErr = (status, message) => Object.assign(new Error(message), { status, expose: true });
+  /**
+   * Who is this TV? `code` is its 6-digit token (or, for TVs from before tokens, the hotel code — then the
+   * device must already hold a token, which is handed back so the TV switches to it).
+   * Returns { hid, token, assign }.
+   */
+  function tvAuth(code, device, room, ip, { clientId } = {}) {
+    if (!TOKENS_ON) return { hid: tvHotel(code) };
+    const c = String(code || '').trim().toUpperCase();
+    const dev = device ? String(device) : '';
+    const now = Date.now();
+    if (/^\d{6}$/.test(c)) {
+      const k = normalizeIp(ip) || '?';
+      const fails = (tokenFails.get(k) || []).filter((t) => now - t < 30 * 60000);
+      if (fails.length >= 20) throw tokenErr(429, 'অনেকবার ভুল টোকেন — ৩০ মিনিট পর আবার চেষ্টা করুন');
+      const t = db.prepare('SELECT * FROM tv_tokens WHERE token = ?').get(c);
+      if (!t) { tokenFails.set(k, [...fails, now]); throw tokenErr(404, 'টোকেন ঠিক নয় — সুপার অ্যাডমিনের কাছ থেকে টিভির ৬ অঙ্কের টোকেন নিন'); }
+      const h = getHotel(t.hotel_id);
+      if (!h || !h.active) throw tokenErr(403, 'এই হোটেলের সেবা বন্ধ আছে');
+      if (t.status === 'revoked') throw tokenErr(403, 'এই টিভির টোকেন বন্ধ করা হয়েছে — সুপার অ্যাডমিনের সাথে যোগাযোগ করুন');
+      if (t.kind === 'demo') return { hid: t.hotel_id, token: t };
+      if (t.status === 'new') {
+        if (t.expires_at && t.expires_at < now) throw tokenErr(403, 'টোকেনের মেয়াদ শেষ (৩০ দিন) — নতুন টোকেন নিন');
+        if (!dev) throw tokenErr(403, 'টোকেনটি এখনো কোনো টিভিতে চালু হয়নি');
+        if (db.prepare("SELECT 1 FROM tv_tokens WHERE device_id = ? AND status = 'active' AND id != ?").get(dev, t.id)) {
+          // the TV had another token (moved hotel / re-installed): that one is released
+          db.prepare("UPDATE tv_tokens SET status = 'revoked', note = note || ' · অন্য টোকেনে বদলেছে' WHERE device_id = ? AND status = 'active'").run(dev);
+        }
+        db.prepare("UPDATE tv_tokens SET status = 'active', device_id = ?, room = ?, activated_at = ?, last_seen = ? WHERE id = ?").run(dev, room ? String(room) : null, now, now, t.id);
+        audit(t.hotel_id, { username: 'tv' }, 'token.activate', { token: t.token, room, device: dev });
+        notifyAdmins(t.hotel_id, { type: 'tokens.changed' });
+        return { hid: t.hotel_id, token: { ...t, status: 'active', device_id: dev } };
+      }
+      if (dev && t.device_id !== dev) throw tokenErr(403, 'এই টোকেন অন্য একটি টিভিতে চালু আছে — এই টিভির জন্য আলাদা টোকেন নিন');
+      if (!dev && clientId && !String(clientId).startsWith(t.device_id + '-') && !String(clientId).startsWith('ph-')) throw tokenErr(403, 'এই টোকেন অন্য একটি টিভির');
+      db.prepare('UPDATE tv_tokens SET last_seen = ?, room = COALESCE(?, room) WHERE id = ?').run(now, room ? String(room) : null, t.id);
+      return { hid: t.hotel_id, token: t };
+    }
+    // Old way (hotel code / nothing): only for a TV that already has a token — it gets told its token.
+    const hid = tvHotel(c);
+    let t = dev ? db.prepare("SELECT * FROM tv_tokens WHERE device_id = ? AND hotel_id = ? AND status = 'active'").get(dev, hid) : null;
+    if (!t && !dev && clientId) {
+      t = db.prepare("SELECT * FROM tv_tokens WHERE hotel_id = ? AND status = 'active' AND ? LIKE device_id || '-%'").get(hid, String(clientId));
+    }
+    if (!t && dev) throw tokenErr(403, 'এই টিভির জন্য টোকেন লাগবে — সুপার অ্যাডমিনের কাছ থেকে ৬ অঙ্কের টোকেন নিয়ে টিভি-অ্যাডমিনে দিন');
+    if (!t && !dev && !clientId) return { hid }; // alerts / command results carry no device: harmless
+    if (!t) throw tokenErr(403, 'এই টিভির জন্য টোকেন লাগবে');
+    db.prepare('UPDATE tv_tokens SET last_seen = ? WHERE id = ?').run(now, t.id);
+    return { hid, token: t, assign: t.token };
+  }
+
   // Health check first: Render may probe it on any domain (even atithitv.com, the landing site).
   app.get('/health', (req, res) => res.json({ ok: true, time: Date.now() }));
   app.use(compression()); // gzip: smaller pages, faster loads (WebSockets are not affected)
@@ -498,24 +574,25 @@ export function createServer(opts = {}) {
   tv.use(tvOnly);
 
   tv.get('/state', wrap((req, res) => {
-    const hid = tvHotel(req.query.hotel);
     const room = String(req.query.room || '');
     if (!room) throw bad('room দরকার');
+    const auth_ = tvAuth(req.query.hotel, req.query.device, room, req.socket.remoteAddress);
+    const hid = auth_.hid;
     touchDevice(hid, { id: req.query.device, room, ip: req.socket.remoteAddress, version: req.query.version, model: req.query.model });
     const commands = pendingCommands.get(key(hid, room)) || [];
     pendingCommands.delete(key(hid, room));
-    res.json({ ...roomState(hid, room), hotelName: getHotel(hid).name, commands });
+    res.json({ ...roomState(hid, room), hotelName: getHotel(hid).name, commands, ...(auth_.assign ? { tvToken: auth_.assign } : {}) });
   }));
 
   tv.post('/heartbeat', wrap((req, res) => {
     const { device, room, version, model, hotel } = req.body || {};
-    touchDevice(tvHotel(hotel), { id: device, room, ip: req.socket.remoteAddress, version, model });
+    touchDevice(tvAuth(hotel, device, room, req.socket.remoteAddress).hid, { id: device, room, ip: req.socket.remoteAddress, version, model });
     res.json({ ok: true });
   }));
 
   tv.post('/orders', wrap((req, res) => {
-    const { room, items, note = '', clientId, hotel } = req.body || {};
-    const hid = tvHotel(hotel);
+    const { room, items, note = '', clientId, hotel, device } = req.body || {};
+    const hid = tvAuth(hotel, device, null, req.socket.remoteAddress, { clientId: clientId || 'x' }).hid;
     const r = getRoom(hid, room);
     if (!r) throw bad('অজানা রুম');
     res.json(placeOrder(hid, r, { items, note, clientId }));
@@ -550,7 +627,7 @@ export function createServer(opts = {}) {
 
   tv.post('/alert', wrap((req, res) => {
     const { room, kind, message, hotel } = req.body || {};
-    const hid = tvHotel(hotel);
+    const hid = tvAuth(hotel, null, null, req.socket.remoteAddress).hid;
     const allowed = { pin_lockout: 'টিভি-অ্যাডমিন পিন ৫ বার ভুল দেওয়া হয়েছে', clear_failed: 'অতিথির লগইন মোছা যায়নি', exit: 'টিভিতে লঞ্চার থেকে বের হওয়া হয়েছে' };
     if (!allowed[kind]) throw bad('unknown alert');
     addAlert(hid, room ? String(room) : null, kind, message ? String(message).slice(0, 200) : allowed[kind]);
@@ -560,7 +637,7 @@ export function createServer(opts = {}) {
   // Command results from TVs that poll instead of using the WebSocket.
   tv.post('/result', wrap((req, res) => {
     const { room, id, command, ok, message, hotel } = req.body || {};
-    const hid = tvHotel(hotel);
+    const hid = tvAuth(hotel, null, null, req.socket.remoteAddress).hid;
     notifyAdmins(hid, { type: 'command.result', room, id, ok: !!ok, message: String(message || '').slice(0, 200) });
     if (command === 'clearGuestData' && !ok) addAlert(hid, room ? String(room) : null, 'clear_failed', 'অতিথির লগইন মোছা যায়নি (Device Owner চালু নেই?)');
     res.json({ ok: true });
@@ -897,6 +974,65 @@ export function createServer(opts = {}) {
     if (!fs.existsSync(file)) return res.status(404).json({ error: 'নেই' });
     res.download(file);
   });
+
+  // ---------- TV tokens (super admin only) ----------
+  const mapToken = (t) => ({ ...t, expired: t.status === 'new' && t.expires_at && t.expires_at < Date.now() });
+  const tokenUse = (hid) => db.prepare(`SELECT COUNT(*) AS n FROM tv_tokens WHERE hotel_id = ? AND kind = 'tv'
+    AND (status = 'active' OR (status = 'new' AND (expires_at IS NULL OR expires_at > ?)))`).get(hid, Date.now()).n;
+  api.get('/hotels/:id/tokens', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    const rows = db.prepare('SELECT * FROM tv_tokens WHERE hotel_id = ? ORDER BY kind DESC, (status = \'revoked\'), room, id').all(h.id).map(mapToken);
+    const lastSeen = Object.fromEntries(db.prepare('SELECT id, last_seen, ip, version FROM devices WHERE hotel_id = ?').all(h.id).map((d) => [d.id, d]));
+    res.json({ hotel: publicHotel(h), limit: h.tv_limit, used: tokenUse(h.id), days: TOKEN_DAYS,
+      tokens: rows.map((t) => ({ ...t, device: t.device_id ? lastSeen[t.device_id] || null : null })) });
+  }));
+  api.post('/hotels/:id/tokens', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    const n = Math.floor(Number(req.body?.count) || 0);
+    if (!(n >= 1 && n <= 200)) throw bad('একবারে ১–২০০টি টোকেন');
+    if (h.tv_limit != null && tokenUse(h.id) + n > h.tv_limit) throw bad(`টিভির সীমা ${h.tv_limit}টি — এখন ${tokenUse(h.id)}টি টোকেন চালু/অব্যবহৃত। সীমা বাড়ান বা পুরোনো টোকেন বন্ধ করুন।`);
+    const note = String(req.body?.note || '').trim().slice(0, 100);
+    const made = Array.from({ length: n }, () => createToken(h.id, { note, by: req.user.username }));
+    audit(h.id, req.user, 'token.create', { count: n });
+    res.json({ tokens: made.map(mapToken) });
+  }));
+  api.put('/hotels/:id/tv-limit', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    const v = req.body?.limit;
+    const lim = v === '' || v == null ? null : Math.floor(Number(v));
+    if (lim != null && !(lim >= 0 && lim <= 5000)) throw bad('সীমা ০–৫০০০');
+    db.prepare('UPDATE hotels SET tv_limit = ? WHERE id = ?').run(lim, h.id);
+    audit(h.id, req.user, 'token.limit', { limit: lim });
+    res.json({ ok: true, limit: lim });
+  }));
+  /** Revoke (TV disconnects at once) or reset (free again for another TV, 30 more days). */
+  api.post('/tokens/:id/:action', auth('hotels', { platform: true }), wrap((req, res) => {
+    const t = db.prepare('SELECT * FROM tv_tokens WHERE id = ?').get(Number(req.params.id));
+    if (!t) return res.status(404).json({ error: 'টোকেন নেই' });
+    const now = Date.now();
+    if (req.params.action === 'revoke') {
+      db.prepare("UPDATE tv_tokens SET status = 'revoked' WHERE id = ?").run(t.id);
+    } else if (req.params.action === 'reset') {
+      if (t.kind !== 'tv') throw bad('শুধু টিভির টোকেন');
+      if (t.status === 'revoked' && getHotel(t.hotel_id).tv_limit != null && tokenUse(t.hotel_id) >= getHotel(t.hotel_id).tv_limit) throw bad('টিভির সীমা পূর্ণ');
+      db.prepare("UPDATE tv_tokens SET status = 'new', device_id = NULL, model = NULL, activated_at = NULL, expires_at = ? WHERE id = ?").run(now + TOKEN_DAYS * 86400000, t.id);
+    } else throw bad('অজানা কাজ');
+    // the TV that used it is cut off right away
+    if (t.device_id) for (const set of tvSockets.values()) for (const ws of set) if (ws.deviceId === t.device_id) ws.terminate();
+    audit(t.hotel_id, req.user, 'token.' + req.params.action, { token: t.token, room: t.room });
+    res.json({ ok: true });
+  }));
+  /** The shared token of a hotel's demo link (any browser; not counted against the TV limit). */
+  api.post('/hotels/:id/demo-token', auth('hotels', { platform: true }), wrap((req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
+    const t = db.prepare("SELECT * FROM tv_tokens WHERE hotel_id = ? AND kind = 'demo' AND status = 'active'").get(h.id)
+      || createToken(h.id, { kind: 'demo', status: 'active', note: 'ডেমো লিংক', by: req.user.username });
+    res.json({ token: t.token });
+  }));
 
   api.post('/hotels/:id/enter', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
@@ -1605,10 +1741,10 @@ export function createServer(opts = {}) {
     if (url.pathname === '/ws/tv') {
       if (!ipAllowed(tvCidrs, req.socket.remoteAddress)) return socket.destroy();
       const room = url.searchParams.get('room');
-      let hid;
-      try { hid = tvHotel(url.searchParams.get('hotel')); } catch { return socket.destroy(); }
+      let a;
       if (!room) return socket.destroy();
-      wss.handleUpgrade(req, socket, head, (ws) => onTv(ws, req, url, hid));
+      try { a = tvAuth(url.searchParams.get('hotel'), url.searchParams.get('device'), room, req.socket.remoteAddress); } catch { return socket.destroy(); }
+      wss.handleUpgrade(req, socket, head, (ws) => onTv(ws, req, url, a.hid, a.assign));
     } else if (url.pathname === '/ws/admin') {
       if (!ipAllowed(adminCidrs, req.socket.remoteAddress)) return socket.destroy();
       const user = sessionUser(cookieToken(req));
@@ -1617,7 +1753,7 @@ export function createServer(opts = {}) {
     } else socket.destroy();
   });
 
-  function onTv(ws, req, url, hid) {
+  function onTv(ws, req, url, hid, assignToken) {
     const room = String(url.searchParams.get('room'));
     const k = key(hid, room);
     const dev = {
@@ -1626,12 +1762,13 @@ export function createServer(opts = {}) {
       version: url.searchParams.get('version'), model: url.searchParams.get('model')
     };
     ws.isAlive = true;
+    ws.deviceId = dev.id;
     ws.on('pong', () => { ws.isAlive = true; });
     if (!tvSockets.has(k)) tvSockets.set(k, new Set());
     tvSockets.get(k).add(ws);
     touchDevice(hid, dev);
     notifyAdmins(hid, { type: 'rooms.changed' });
-    send(ws, { type: 'state', state: { ...roomState(hid, room), hotelName: getHotel(hid).name } });
+    send(ws, { type: 'state', state: { ...roomState(hid, room), hotelName: getHotel(hid).name, ...(assignToken ? { tvToken: assignToken } : {}) } });
     for (const cmd of pendingCommands.get(k) || []) send(ws, { type: 'command', ...cmd });
     pendingCommands.delete(k);
     ws.on('message', (raw) => {
@@ -1704,7 +1841,7 @@ export function createServer(opts = {}) {
     return new Promise((r) => server.close(() => { db.close(); r(); }));
   }
 
-  return { server, app, db, close, roomState, bookingTick };
+  return { server, app, db, close, roomState, bookingTick, createToken };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

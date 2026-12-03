@@ -1741,3 +1741,32 @@ body {
   font-size: 1.2rem;
   padding: 1.4vh 1.6vw;
 }
+#tokenerr {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 3vh 4vw;
+  pointer-events: none;
+}
+#tokenerr .te-in {
+  background: #b3261e;
+  color: #fff;
+  border-radius: 1.6vh;
+  padding: 2vh 2.4vw;
+  box-shadow: 0 2vh 5vh rgba(0, 0, 0, 0.5);
+  max-width: 80vw;
+  text-align: center;
+}
+#tokenerr .te-t {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+#tokenerr .te-s {
+  font-size: 1.05rem;
+  margin-top: 0.8vh;
+  opacity: 0.92;
+}

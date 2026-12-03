@@ -310,3 +310,12 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .arrivals .arr { padding: 6px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .arrivals .arr:last-child { border-bottom: 0; }
 .arrivals .arr.late b { color: var(--bad); }
+
+/* TV tokens */
+.tok { font-family: ui-monospace, Consolas, monospace; font-size: 17px; letter-spacing: .12em; }
+.tok-top { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; }
+.tok-top > label { flex: 0 1 260px; }
+.tok-stats { display: flex; gap: 22px; margin-left: auto; }
+.tok-stats div { display: grid; text-align: center; }
+.tok-stats b { font-size: 24px; }
+.tok-stats span { font-size: 12.5px; color: var(--muted); }

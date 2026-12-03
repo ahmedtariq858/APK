@@ -999,7 +999,7 @@ import qrcode from 'qrcode-generator';
     const lastSync = store.get('lastSync', 0);
     viewEl.innerHTML = `${head('টিভি-অ্যাডমিন · TV admin')}
       <div class="form">
-        <div class="field"><label>হোটেল কোড · Hotel code <span style="color:var(--gold)">(অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || '')}" placeholder="যেমন K7Q2MX" style="text-transform:uppercase"></div>
+        <div class="field"><label>টিভি টোকেন · TV token <span style="color:var(--gold)">(৬ অঙ্ক — সুপার অ্যাডমিন দেবেন)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || '')}" placeholder="যেমন 482913" inputmode="numeric" style="text-transform:uppercase"></div>
         <div class="field"><label>রুম / স্ক্রিন নম্বর · Room / screen</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || '')}" inputmode="numeric"></div>
         ${cfg.serverLocked ? '' : `<div class="field"><label>সার্ভারের ঠিকানা · Server <span style="color:var(--gold)">(খালি = এই টিভিতেই সার্ভার)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? '' : (cfg.serverUrl || ''))}" placeholder="খালি রাখুন · or http://192.168.1.10:8080"></div>`}
       </div>
@@ -1051,7 +1051,7 @@ import qrcode from 'qrcode-generator';
     const room = $('#in-room').value.trim();
     const hotelCode = $('#in-hotel').value.trim().toUpperCase();
     if (cfg.serverLocked && !hotelCode) {
-      viewRender = () => renderTvAdmin('✖ হোটেল কোড দিন — অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ পাতায় আছে');
+      viewRender = () => renderTvAdmin('✖ টিভি টোকেন দিন — ৬ অঙ্কের টোকেন সুপার অ্যাডমিন দেবেন');
       return rerenderView('[data-key="hcode"]');
     }
     if (!room) {
@@ -1277,8 +1277,14 @@ import qrcode from 'qrcode-generator';
     try {
       const q = qs({ hotel: cfg.hotelCode || '', room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ''), model: String(cfg.model || '') });
       const r = await fetch(apiBase() + '/api/tv/state?' + q, { cache: 'no-store' });
+      if (r.status === 403 || r.status === 404 || r.status === 429) {
+        const j = await r.json().catch(() => ({}));
+        showTokenProblem(j.error || String(r.status));
+        throw new Error(r.status);
+      }
       if (!r.ok) throw new Error(r.status);
       const s = await r.json();
+      showTokenProblem('');
       lastPollOk = true;
       applyState(s);
       for (const c of s.commands || []) runCommand(c);
@@ -1291,8 +1297,23 @@ import qrcode from 'qrcode-generator';
     el.className = wsOk || lastPollOk ? 'on' : (apiBase() ? 'off' : '');
   }
 
+  /** Big notice when this TV's token is wrong, used elsewhere, expired or switched off ('' hides it). */
+  function showTokenProblem(msg) {
+    let el = document.getElementById('tokenerr');
+    if (!msg) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'tokenerr'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="te-in"><div class="te-t">⚠ ${esc(msg)}</div>
+      <div class="te-s">টিভি-অ্যাডমিন খুলে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) সঠিক টিভি টোকেন দিন · Open TV admin and enter this TV's token</div></div>`;
+  }
+
   function applyState(s) {
     if (!s || String(s.room) !== String(cfg.room)) return;
+    if (s.tvToken && s.tvToken !== cfg.hotelCode) {
+      // the server gave this TV its own token (TVs from before tokens): save it and use it from now on
+      if (A && A.setConfig) { try { A.setConfig(JSON.stringify({ hotelCode: s.tvToken })); cfg = loadConfig(); } catch (e) { /* old app: keeps the hotel code */ } }
+      else { cfg.hotelCode = s.tvToken; store.set('browserHotel', s.tvToken); }
+      setTimeout(reconnect, 500);
+    }
     const prevGuestKey = state && state.guest ? state.guest.name + '|' + state.guest.checkinAt : '';
     const nextGuestKey = s.guest ? s.guest.name + '|' + s.guest.checkinAt : '';
     serverOffset = (s.serverTime || Date.now()) - Date.now();

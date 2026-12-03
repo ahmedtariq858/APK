@@ -12,7 +12,7 @@ let srv, base, cookie = '';
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hoteltv-'));
 
 before(async () => {
-  srv = createServer({ dataDir, noBackup: true, adminCidrs: '', tvCidrs: '' });
+  srv = createServer({ dataDir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false }); // TV tokens: own test below
   await new Promise((r) => srv.server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${srv.server.address().port}`;
 });
@@ -612,4 +612,65 @@ test('advance bookings: no double booking, reminders, no-show alert, check-in mo
   assert.equal(all.find((x) => x.id === a.body.booking.id).status, 'checked_in');
   assert.equal((await call('POST', `/api/bookings/${b2.body.booking.id}/cancel`, { reason: 'plan changed' })).status, 200);
   await call('POST', '/api/checkout', { room: '201' });
+});
+
+test('TV tokens: one token per TV, made by the super admin, old TVs switched over automatically', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hoteltv-tok-'));
+  // a server without tokens first, with one TV already connected the old way
+  let s1 = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false });
+  await new Promise((r) => s1.server.listen(0, '127.0.0.1', r));
+  let b = `http://127.0.0.1:${s1.server.address().port}`;
+  const code = s1.db.prepare('SELECT code FROM hotels').get().code;
+  await fetch(`${b}/api/tv/state?hotel=${code}&room=101&device=old-tv-1`);
+  await s1.close();
+  // now with tokens
+  const s2 = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '' });
+  await new Promise((r) => s2.server.listen(0, '127.0.0.1', r));
+  b = `http://127.0.0.1:${s2.server.address().port}`;
+  let ck = '';
+  const c2 = async (m, p, body) => {
+    const r = await fetch(b + p, { method: m, headers: { 'Content-Type': 'application/json', cookie: ck }, body: body ? JSON.stringify(body) : undefined });
+    const sc = r.headers.get('set-cookie'); if (sc) ck = sc.split(';')[0];
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  const st = (q) => fetch(`${b}/api/tv/state?${new URLSearchParams(q)}`).then(async (r) => ({ status: r.status, body: await r.json() }));
+  // the old TV still works with the hotel code and is told its own token
+  const old = await st({ hotel: code, room: '101', device: 'old-tv-1' });
+  assert.equal(old.status, 200);
+  assert.match(old.body.tvToken, /^\d{6}$/);
+  // a new TV cannot join with the hotel code
+  assert.equal((await st({ hotel: code, room: '102', device: 'new-tv' })).status, 403);
+  // the super admin makes tokens; the hotel's manager cannot
+  await c2('POST', '/api/login', { username: 'admin', password: 'admin123' });
+  const hid = s2.db.prepare('SELECT id FROM hotels').get().id;
+  assert.equal((await c2('PUT', `/api/hotels/${hid}/tv-limit`, { limit: 2 })).status, 200);
+  const made = await c2('POST', `/api/hotels/${hid}/tokens`, { count: 1 });
+  assert.equal(made.status, 200);
+  assert.equal((await c2('POST', `/api/hotels/${hid}/tokens`, { count: 1 })).status, 400, 'limit 2: the old TV + one new');
+  const tok = made.body.tokens[0].token;
+  // first TV takes the token; another TV cannot use it
+  assert.equal((await st({ hotel: tok, room: '102', device: 'new-tv' })).status, 200);
+  assert.equal((await st({ hotel: tok, room: '103', device: 'other-tv' })).status, 403);
+  assert.equal((await st({ hotel: tok, room: '102', device: 'new-tv' })).status, 200, 'same TV keeps working');
+  // wrong tokens
+  assert.equal((await st({ hotel: '000001', room: '1', device: 'x' })).status, 404);
+  // revoke: the TV is out; reset: free for a replacement TV
+  const list = (await c2('GET', `/api/hotels/${hid}/tokens`)).body.tokens;
+  const t = list.find((x) => x.token === tok);
+  assert.equal(t.status, 'active');
+  assert.equal(t.room, '102');
+  await c2('POST', `/api/tokens/${t.id}/revoke`);
+  assert.equal((await st({ hotel: tok, room: '102', device: 'new-tv' })).status, 403);
+  await c2('POST', `/api/tokens/${t.id}/reset`);
+  assert.equal((await st({ hotel: tok, room: '102', device: 'replacement-tv' })).status, 200);
+  // the demo link token works in any browser
+  const demo = (await c2('POST', `/api/hotels/${hid}/demo-token`)).body.token;
+  assert.equal((await st({ hotel: demo, room: '101', device: 'browser-a' })).status, 200);
+  assert.equal((await st({ hotel: demo, room: '101', device: 'browser-b' })).status, 200);
+  // expired unused token
+  const exp = s2.createToken(hid, {});
+  s2.db.prepare('UPDATE tv_tokens SET expires_at = ? WHERE id = ?').run(Date.now() - 1000, exp.id);
+  assert.equal((await st({ hotel: exp.token, room: '104', device: 'late-tv' })).status, 403);
+  await s2.close();
+  fs.rmSync(dir, { recursive: true, force: true });
 });

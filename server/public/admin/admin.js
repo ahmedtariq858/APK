@@ -140,6 +140,7 @@
   const isHotel = () => kind() === 'hotel';
   const PAGES = [
     { id: 'hotels', label: '🏨 সব গ্রাহক', perm: 'hotels', render: pageHotels },
+    { id: 'tokens', label: '🔑 টিভি টোকেন', perm: 'hotels', render: pageTokens },
     { id: 'dashboard', label: 'ড্যাশবোর্ড', perm: 'dashboard', render: pageDashboard },
     { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
     { id: 'showroom', label: '🛒 শোরুম ডেমো', perm: 'content', render: pageShowroom, kinds: ['showroom'] },
@@ -294,6 +295,7 @@
           <td data-l="অবস্থা">${h.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-bad">বন্ধ</span>'}</td>
           <td class="cust-actions"><button class="btn sm primary" data-enter="${h.id}">ঢুকুন</button>
             <button class="btn sm" data-demo="${h.id}">🔗 ডেমো লিংক</button>
+            <button class="btn sm" data-tok="${h.id}">🔑 টোকেন</button>
             <button class="btn sm" data-pay="${h.id}">💳 পেমেন্ট</button>
             <button class="btn sm" data-hist="${h.id}">হিসাব</button>
             <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}
@@ -327,8 +329,9 @@
       await dialog(`✔ ${r.hotel.name} খোলা হয়েছে`, `<p>মালিককে এগুলো দিন:</p>
         <div class="card" style="margin:0"><div>অ্যাডমিন প্যানেল: <b>${esc(location.origin)}/admin/</b></div>
         <div>ইউজারনেম: <b>${esc(v.managerUsername)}</b></div><div>পাসওয়ার্ড: <b>${esc(v.managerPassword)}</b></div>
-        <div>টিভি কোড: <b style="font-size:20px;letter-spacing:.1em">${esc(r.hotel.code)}</b></div></div>`, 'ঠিক আছে');
-      go('hotels');
+        </div><p class="muted">প্রতিটি টিভির জন্য ৬ অঙ্কের টোকেন লাগবে — “🔑 টিভি টোকেন” পাতা থেকে বানিয়ে টেকনিশিয়ানকে দিন।</p>`, 'টোকেন বানাতে যান');
+      sessionStorage.setItem('tokHotel', r.hotel.id);
+      location.hash = 'tokens';
     });
     const showLeads = () => api('/leads').then(({ leads }) => {
       const open = leads.filter((l) => !l.done).length;
@@ -367,6 +370,7 @@
       await api('/platform', { method: 'PUT', body: Object.fromEntries(new FormData(e.target).entries()) });
       toast('✔ সেভ হয়েছে');
     });
+    $$('[data-tok]', el).forEach((b) => { b.onclick = () => { sessionStorage.setItem('tokHotel', b.dataset.tok); location.hash = 'tokens'; }; });
     // Live demo in the hotel owner's own browser: the guest screen + on-screen remote, and a ready WhatsApp message.
     $$('[data-demo]', el).forEach((b) => {
       b.onclick = guard(async () => {
@@ -375,7 +379,8 @@
         const { rooms } = await api('/rooms');
         await api('/hotels/leave', { method: 'POST' });
         const room = (rooms[0] && rooms[0].number) || '101';
-        const link = `${location.origin}/demo/?hotel=${h.code}&room=${encodeURIComponent(room)}`;
+        const demoToken = (await api(`/hotels/${h.id}/demo-token`, { method: 'POST' })).token;
+        const link = `${location.origin}/demo/?hotel=${demoToken}&room=${encodeURIComponent(room)}`;
         const who = h.managers[0] ? `ইউজারনেম: ${h.managers[0]}\nপাসওয়ার্ড: (আলাদা করে দেওয়া)` : 'ইউজারনেম ও পাসওয়ার্ড: (আলাদা করে দেওয়া)';
         const msg = `আসসালামু আলাইকুম। ${h.name}-এর জন্য অতিথি টিভির লাইভ ডেমো তৈরি:\n\n` +
           `১) টিভির স্ক্রিন — ল্যাপটপে খুলুন:\n${link}\n\n` +
@@ -461,6 +466,81 @@
         toast('✔ সেভ হয়েছে');
         go('hotels');
       });
+    });
+  }
+
+  // ---------------------------------------------------------------- TV tokens (super admin)
+  const TOK_ST = { new: ['অব্যবহৃত', 'p-info'], active: ['চালু', 'p-ok'], revoked: ['বন্ধ', 'p-mute'], expired: ['মেয়াদ শেষ', 'p-bad'] };
+  async function pageTokens(el) {
+    const { hotels } = await api('/hotels');
+    if (!hotels.length) { el.innerHTML = '<h2>🔑 টিভি টোকেন</h2><p class="muted">আগে একটা গ্রাহক খুলুন।</p>'; return; }
+    let hid = Number(sessionStorage.getItem('tokHotel')) || (hotel && hotel.id) || hotels[0].id;
+    if (!hotels.some((h) => h.id === hid)) hid = hotels[0].id;
+    const showRevoked = sessionStorage.getItem('tokRevoked') === '1';
+    const d = await api(`/hotels/${hid}/tokens`);
+    const st = (t) => (t.expired ? 'expired' : t.status);
+    const tv = d.tokens.filter((t) => t.kind === 'tv');
+    const demo = d.tokens.filter((t) => t.kind === 'demo' && t.status === 'active');
+    const count = (k) => tv.filter((t) => st(t) === k).length;
+    const rows = tv.filter((t) => showRevoked || t.status !== 'revoked');
+    el.innerHTML = `<h2>🔑 টিভি টোকেন</h2>
+      <p class="muted">প্রতিটি টিভি নিজের ৬ অঙ্কের টোকেন দিয়ে সার্ভারে যুক্ত হয়। একটা টোকেন একটা টিভিতেই চলে, আর শুধু সুপার অ্যাডমিন টোকেন বানাতে পারেন। অব্যবহৃত টোকেন ${d.days} দিন পর্যন্ত বসানো যায়।</p>
+      <div class="card tok-top">
+        <label>গ্রাহক<select id="tk-hotel">${hotels.map((h) => `<option value="${h.id}" ${h.id === hid ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select></label>
+        <label>টিভির সীমা (খালি = সীমাহীন)<span class="inline"><input type="number" id="tk-limit" min="0" value="${d.limit == null ? '' : d.limit}" placeholder="সীমাহীন"><button class="btn" id="tk-limit-save">সেভ</button></span></label>
+        <div class="tok-stats"><div><b>${d.used}</b>${d.limit != null ? ` / ${d.limit}` : ''}<span>চালু + অব্যবহৃত</span></div><div><b>${count('active')}</b><span>চালু টিভি</span></div>
+          <div><b>${count('new')}</b><span>অব্যবহৃত</span></div><div><b>${count('expired')}</b><span>মেয়াদ শেষ</span></div></div>
+      </div>
+      <div class="card"><h3>নতুন টোকেন</h3>
+        <div class="toolbar"><label class="inline-l">কয়টি <input type="number" id="tk-n" min="1" max="200" value="1" style="width:90px"></label>
+          <label class="inline-l">নোট <input id="tk-note" maxlength="100" placeholder="যেমন: ২য় তলার টিভি" style="width:240px"></label>
+          <button class="btn primary" id="tk-make">টোকেন বানান</button>
+          <button class="btn" id="tk-print">🖨 অব্যবহৃত টোকেনের তালিকা</button></div>
+        <p class="muted">টেকনিশিয়ান টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) টোকেন আর রুম নম্বর দেবেন। প্রথম যে টিভিতে টোকেন দেওয়া হয়, টোকেনটা সেই টিভির হয়ে যায়।</p></div>
+      <div class="card table-wrap"><div class="toolbar" style="justify-content:space-between"><h3 style="margin:0">টোকেনের তালিকা (${rows.length})</h3>
+          <label class="inline-l"><input type="checkbox" id="tk-rev" style="width:auto" ${showRevoked ? 'checked' : ''}> বন্ধ করা টোকেনও দেখান</label></div>
+        ${rows.length ? `<table><tr><th>টোকেন</th><th>অবস্থা</th><th>রুম</th><th>টিভি</th><th>শেষ সংকেত</th><th>তৈরি / মেয়াদ</th><th>নোট</th><th></th></tr>
+          ${rows.map((t) => `<tr><td><b class="tok">${esc(t.token)}</b></td><td><span class="pill ${TOK_ST[st(t)][1]}">${TOK_ST[st(t)][0]}</span></td>
+            <td>${esc(t.room || '—')}</td><td class="muted" style="font-size:12.5px">${t.device_id ? `${esc(t.model || (t.device && t.device.version ? 'v' + t.device.version : 'টিভি'))}${t.device && t.device.ip ? ' · ' + esc(t.device.ip) : ''}` : '—'}</td>
+            <td>${t.last_seen ? ago(t.last_seen) : '—'}</td>
+            <td class="muted" style="font-size:12.5px">${dt(t.created_at)}${t.status === 'new' && t.expires_at ? `<br>মেয়াদ ${dt(t.expires_at)}` : ''}</td>
+            <td class="muted" style="font-size:12.5px">${esc(t.note || '')}</td>
+            <td style="white-space:nowrap">${t.status !== 'revoked' ? `<button class="btn sm danger" data-rv="${t.id}">বন্ধ</button>` : ''}
+              ${t.status !== 'new' || t.expired ? `<button class="btn sm" data-rs="${t.id}">রিসেট</button>` : ''}
+              <button class="btn sm" data-cp="${esc(t.token)}">কপি</button></td></tr>`).join('')}</table>` : '<p class="muted">এখনো কোনো টোকেন নেই।</p>'}</div>
+      ${demo.length ? `<div class="card"><h3>ডেমো লিংকের টোকেন</h3><p>${demo.map((t) => `<b class="tok">${esc(t.token)}</b>`).join(' ')} — অনেক ব্রাউজারে চলে, টিভির সীমায় গোনা হয় না।
+        <button class="btn sm danger" data-rv="${demo[0].id}">টোকেন বন্ধ করুন</button></p></div>` : ''}`;
+
+    $('#tk-hotel', el).onchange = (e) => { sessionStorage.setItem('tokHotel', e.target.value); go('tokens'); };
+    $('#tk-rev', el).onchange = (e) => { sessionStorage.setItem('tokRevoked', e.target.checked ? '1' : '0'); go('tokens'); };
+    $('#tk-limit-save', el).onclick = guard(async () => {
+      await api(`/hotels/${hid}/tv-limit`, { method: 'PUT', body: { limit: $('#tk-limit', el).value } });
+      toast('✔ টিভির সীমা সেভ হয়েছে'); go('tokens');
+    });
+    $('#tk-make', el).onclick = guard(async () => {
+      const r = await api(`/hotels/${hid}/tokens`, { method: 'POST', body: { count: Number($('#tk-n', el).value), note: $('#tk-note', el).value } });
+      toast(`✔ ${r.tokens.length}টি টোকেন তৈরি হয়েছে: ${r.tokens.slice(0, 5).map((t) => t.token).join(', ')}${r.tokens.length > 5 ? ' …' : ''}`, 8000);
+      go('tokens');
+    });
+    $$('[data-rv]', el).forEach((b) => { b.onclick = guard(async () => {
+      if (!(await confirmBox('টোকেনটি বন্ধ করবেন? যে টিভিতে চালু আছে সেটা সাথে সাথে সার্ভার থেকে বিচ্ছিন্ন হবে।', 'টোকেন বন্ধ করুন'))) return;
+      await api(`/tokens/${b.dataset.rv}/revoke`, { method: 'POST' }); toast('✔ টোকেন বন্ধ হয়েছে'); go('tokens');
+    }); });
+    $$('[data-rs]', el).forEach((b) => { b.onclick = guard(async () => {
+      if (!(await confirmBox('টোকেনটি রিসেট করবেন? আগের টিভি বিচ্ছিন্ন হবে, আর টোকেনটা নতুন একটা টিভিতে বসানো যাবে।', 'রিসেট'))) return;
+      await api(`/tokens/${b.dataset.rs}/reset`, { method: 'POST' }); toast('✔ টোকেন রিসেট হয়েছে'); go('tokens');
+    }); });
+    $$('[data-cp]', el).forEach((b) => { b.onclick = guard(async () => {
+      try { await navigator.clipboard.writeText(b.dataset.cp); toast('✔ কপি হয়েছে: ' + b.dataset.cp); } catch (e) { window.prompt('কপি করুন:', b.dataset.cp); }
+    }); });
+    $('#tk-print', el).onclick = guard(async () => {
+      const h = hotels.find((x) => x.id === hid);
+      const free = tv.filter((t) => st(t) === 'new');
+      if (!free.length) { toast('কোনো অব্যবহৃত টোকেন নেই'); return; }
+      await printDoc(`টিভি টোকেন · ${h.name}`, `<p>প্রতিটি টিভিতে একটা টোকেন: টিভি-অ্যাডমিন (রিমোটে ↑ ↑ ↓ ↓ ← → OK) → <b>টিভি টোকেন</b> আর <b>রুম নম্বর</b> → সেভ ও সংযোগ পরীক্ষা। একটা টোকেন একটা টিভিতেই চলে।</p>
+        <table class="doc-lines"><tr><th>#</th><th>টোকেন</th><th>মেয়াদ</th><th>রুম নম্বর</th><th>টিভি মডেল</th><th>✔</th></tr>
+        ${free.map((t, i) => `<tr><td>${i + 1}</td><td><b style="font-size:18px;letter-spacing:.12em">${esc(t.token)}</b></td><td>${dt(t.expires_at)}</td><td></td><td></td><td></td></tr>`).join('')}</table>`,
+        { hotelName: { bn: h.name }, address: '', invoiceFooter: 'অতিথি টিভি' });
     });
   }
 
@@ -1431,9 +1511,9 @@
     const [{ settings: s, apk, apks = {}, hotelCode, canUploadApk }, d] = await Promise.all([api('/tv/settings'), api('/dashboard')]);
     const apkLine = (a) => (a ? `ভার্সন ${esc(a.versionName)} (code ${a.versionCode}) · ${(a.size / 1048576).toFixed(1)} MB · ${dt(a.uploadedAt)}` : 'এখনো আপলোড হয়নি');
     el.innerHTML = `<h2>টিভি নিয়ন্ত্রণ</h2>
-      ${hotelCode ? `<div class="card"><h3>এই হোটেলের টিভি কোড</h3>
-        <div style="font-size:34px;font-weight:800;letter-spacing:.15em;color:var(--accent)">${esc(hotelCode)}</div>
-        <p class="muted">নতুন টিভি বসানোর সময় টিভি-অ্যাডমিন মেনুতে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) সার্ভারের ঠিকানা <b>${esc(location.origin)}</b>, এই কোড আর রুম নম্বর দিন।</p></div>` : ''}
+      ${hotelCode ? `<div class="card"><h3>নতুন টিভি বসানো</h3>
+        <p>প্রতিটি টিভির জন্য আলাদা <b>৬ অঙ্কের টিভি টোকেন</b> লাগে — টোকেন দেন সুপার অ্যাডমিন${isSuper() ? ' (“🔑 টিভি টোকেন” পাতা)' : ''}।
+        টিভি-অ্যাডমিন মেনুতে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) টোকেন আর রুম নম্বর দিন। একটা টোকেন একটা টিভিতেই চলে।</p></div>` : ''}
       ${s.pinIsDefault ? '<div class="warnbox">⚠ পিন এখনো ডেমোর ১২৩৪। নিচ থেকে বদলান।</div>' : ''}
       <div class="card"><h3>নির্দেশ পাঠান</h3>
         <div class="toolbar"><button class="btn sm" id="selall">সব বাছুন</button><button class="btn sm" id="selnone">কোনোটাই না</button>

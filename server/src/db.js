@@ -244,6 +244,26 @@ function addColumns(db) {
     updated_at INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_bookings ON bookings(hotel_id, status, checkin_at)');
+  // Every TV connects with its own 6-digit token, made by the super admin (kind 'demo' = the shared token of a demo link).
+  db.exec(`CREATE TABLE IF NOT EXISTS tv_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL DEFAULT 'tv',
+    status TEXT NOT NULL DEFAULT 'new',
+    device_id TEXT,
+    room TEXT,
+    model TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER,
+    activated_at INTEGER,
+    last_seen INTEGER
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_tokens_hotel ON tv_tokens(hotel_id, status)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_tokens_device ON tv_tokens(device_id)');
+  if (!cols('hotels').includes('tv_limit')) db.exec('ALTER TABLE hotels ADD COLUMN tv_limit INTEGER'); // NULL = no limit
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */

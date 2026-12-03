@@ -306,6 +306,23 @@
     'আগেই চেক-ইন করবেন?': 'Check in early?', 'তবুও চেক-ইন করবেন?': 'Check in anyway?', 'চেক-ইন করুন': 'Check in', 'এখন আছেন': 'in now',
     'রুম বাছুন': 'Choose a room', 'চেক-ইনের তারিখ দিন': 'Enter the check-in date', 'চেক-আউট চেক-ইনের পরে হতে হবে': 'Check-out must be after check-in', 'বুকিং নেই': 'Booking not found',
 
+    // ---- TV tokens
+    '🔑 টিভি টোকেন': '🔑 TV tokens', '🔑 টোকেন': '🔑 Tokens', 'আগে একটা গ্রাহক খুলুন।': 'Create a customer first.',
+    'প্রতিটি টিভি নিজের ৬ অঙ্কের টোকেন দিয়ে সার্ভারে যুক্ত হয়। একটা টোকেন একটা টিভিতেই চলে, আর শুধু সুপার অ্যাডমিন টোকেন বানাতে পারেন। অব্যবহৃত টোকেন': 'Every TV connects with its own 6-digit token. A token works on one TV only, and only the super admin can make tokens. An unused token can be used for',
+    'দিন পর্যন্ত বসানো যায়।': 'days.', 'টিভির সীমা (খালি = সীমাহীন)': 'TV limit (empty = no limit)', 'চালু + অব্যবহৃত': 'in use + unused', 'চালু টিভি': 'TVs in use', 'অব্যবহৃত': 'Unused',
+    'মেয়াদ শেষ': 'Expired', 'নতুন টোকেন': 'New tokens', 'কয়টি': 'How many', 'যেমন: ২য় তলার টিভি': 'e.g. 2nd floor TVs', 'টোকেন বানান': 'Make tokens',
+    '🖨 অব্যবহৃত টোকেনের তালিকা': '🖨 List of unused tokens',
+    'টেকনিশিয়ান টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) টোকেন আর রুম নম্বর দেবেন। প্রথম যে টিভিতে টোকেন দেওয়া হয়, টোকেনটা সেই টিভির হয়ে যায়।': 'The technician enters the token and room number in the TV-admin menu (remote: ↑ ↑ ↓ ↓ ← → OK). The first TV a token is entered on owns it.',
+    'টোকেনের তালিকা (': 'Tokens (', 'বন্ধ করা টোকেনও দেখান': 'Show switched-off tokens too', 'টোকেন': 'Token', 'টিভি': 'TV', 'তৈরি / মেয়াদ': 'Made / expires',
+    'রিসেট': 'Reset', 'কপি': 'Copy', 'এখনো কোনো টোকেন নেই।': 'No tokens yet.', 'ডেমো লিংকের টোকেন': 'Demo link token',
+    '— অনেক ব্রাউজারে চলে, টিভির সীমায় গোনা হয় না।': '— works in any browser, not counted against the TV limit.', 'টোকেন বন্ধ করুন': 'Switch the token off',
+    '✔ টিভির সীমা সেভ হয়েছে': '✔ TV limit saved', 'টি টোকেন তৈরি হয়েছে:': ' tokens made:', 'টোকেনটি বন্ধ করবেন? যে টিভিতে চালু আছে সেটা সাথে সাথে সার্ভার থেকে বিচ্ছিন্ন হবে।': 'Switch off this token? The TV using it is disconnected at once.',
+    '✔ টোকেন বন্ধ হয়েছে': '✔ Token switched off', 'টোকেনটি রিসেট করবেন? আগের টিভি বিচ্ছিন্ন হবে, আর টোকেনটা নতুন একটা টিভিতে বসানো যাবে।': 'Reset this token? The old TV is disconnected and the token can go on a new TV.',
+    '✔ টোকেন রিসেট হয়েছে': '✔ Token reset', '✔ কপি হয়েছে:': '✔ Copied:', 'কোনো অব্যবহৃত টোকেন নেই': 'No unused tokens', 'টিভি টোকেন ·': 'TV tokens ·',
+    'নতুন টিভি বসানো': 'Installing a new TV', 'প্রতিটি টিভির জন্য ৬ অঙ্কের টোকেন লাগবে — “🔑 টিভি টোকেন” পাতা থেকে বানিয়ে টেকনিশিয়ানকে দিন।': 'Every TV needs a 6-digit token — make them on the “🔑 TV tokens” page and give them to the technician.',
+    'টোকেন বানাতে যান': 'Go to tokens', 'টোকেন ঠিক নয় — সুপার অ্যাডমিনের কাছ থেকে টিভির ৬ অঙ্কের টোকেন নিন': 'Wrong token — get the TV\'s 6-digit token from the super admin',
+    'একবারে ১–২০০টি টোকেন': '1–200 tokens at a time', 'সীমা ০–৫০০০': 'Limit 0–5000', 'টোকেন নেই': 'Token not found', 'টিভির সীমা পূর্ণ': 'The TV limit is reached',
+
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',

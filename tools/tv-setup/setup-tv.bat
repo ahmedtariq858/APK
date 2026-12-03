@@ -104,7 +104,7 @@ rem Hotel code and room from the laptop (old TVs: the remote gets stuck in text 
 rem No ( ) blocks here: a ")" typed in a prompt inside a block ends the block and breaks the script.
 echo.
 set HCODE=
-set /p "HCODE=Grahok/hotel-er TV code din, jemon K7Q2MX - faka rakhle TV-te pore deben: "
+set /p "HCODE=Ei TV-r 6 digit TV token din (super admin dey), jemon 482913 - faka rakhle TV-te pore deben: "
 if "%HCODE%"=="" goto :skipcode
 set ROOM=
 set /p "ROOM=Room / screen number, jemon 101: "
