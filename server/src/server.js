@@ -130,6 +130,8 @@ export function createServer(opts = {}) {
   let guestSecret = getKv(db, 'guestSecret');
   if (!guestSecret) { guestSecret = crypto.randomBytes(32).toString('hex'); setKv(db, 'guestSecret', guestSecret); }
   /** Key in the phone-menu QR: tied to hotel, room and this stay, so it stops working at check-out. */
+  /** Link a guest can open to see their invoice: invoice id + signature (no login; cannot be guessed). */
+  const invoiceToken = (hid, id) => `${id}.${crypto.createHmac('sha256', guestSecret).update(`invoice:${hid}:${id}`).digest('hex').slice(0, 16)}`;
   const guestToken = (hid, room) => crypto.createHmac('sha256', guestSecret).update(`${hid}:${room.number}:${room.checkin_at}`).digest('hex').slice(0, 20);
   const guestPath = (hid, room) => {
     if (!room?.guest_name || !room.checkin_at) return null;
@@ -278,7 +280,8 @@ export function createServer(opts = {}) {
   function invoiceFull(hid, id) {
     const row = db.prepare('SELECT * FROM invoices WHERE id = ? AND hotel_id = ?').get(Number(id), hid);
     if (!row) return null;
-    return { ...mapInvoice(row), payments: db.prepare('SELECT * FROM guest_payments WHERE hotel_id = ? AND invoice_id = ? ORDER BY id').all(hid, row.id) };
+    return { ...mapInvoice(row), payments: db.prepare('SELECT * FROM guest_payments WHERE hotel_id = ? AND invoice_id = ? ORDER BY id').all(hid, row.id),
+      share: `/i/${invoiceToken(hid, row.id)}` };
   }
   function settleInvoice(hid, invId) {
     const inv = db.prepare('SELECT total FROM invoices WHERE id = ?').get(invId);
@@ -477,7 +480,7 @@ export function createServer(opts = {}) {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!SITE_HOSTS.includes(host) || req.path === '/api/leads') return next();
     if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
-    if (/^\/(admin|api|tv|ws|apk|uploads|m|demo|vendor)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
+    if (/^\/(admin|api|tv|ws|apk|uploads|m|i|demo|vendor)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
     siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
   });
   app.use('/site', siteStatic); // preview on any address: /site/
@@ -602,7 +605,29 @@ export function createServer(opts = {}) {
     if (!out.duplicate) { recent.push(Date.now()); guestLimit.set(k, recent); }
     res.json(out);
   }));
+  // The guest's invoice from a link (WhatsApp / SMS). No ID numbers, no staff names.
+  guest.get('/invoice/:t', wrap((req, res) => {
+    const m = /^(\d+)\.([a-f0-9]{16})$/.exec(String(req.params.t));
+    const row = m && db.prepare('SELECT id, hotel_id FROM invoices WHERE id = ?').get(Number(m[1]));
+    const want = row && invoiceToken(row.hotel_id, row.id);
+    if (!row || !crypto.timingSafeEqual(Buffer.from(want), Buffer.from(m[0].padEnd(want.length).slice(0, want.length)))) {
+      return res.status(404).json({ error: 'ইনভয়েস পাওয়া যায়নি · Invoice not found' });
+    }
+    const inv = invoiceFull(row.hotel_id, row.id);
+    const c = content(row.hotel_id);
+    const gi = inv.guest_info || {};
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      hotel: { name: c.hotelName || { bn: getHotel(row.hotel_id).name }, logo: c.logo || '', address: c.address || '', phone: c.receptionPhone && c.receptionPhone !== '0' ? c.receptionPhone : '',
+        email: c.email || '', footer: c.invoiceFooter || '' },
+      invoice: { label: inv.label, created_at: inv.created_at, room: inv.room, guest_name: inv.guest_name, phone: gi.phone || '', period_from: inv.period_from, period_to: inv.period_to,
+        lines: inv.lines, subtotal: inv.subtotal, discount: inv.discount, discount_note: inv.discount_note, service_pct: inv.service_pct, service_charge: inv.service_charge,
+        vat_pct: inv.vat_pct, vat: inv.vat, total: inv.total, paid: inv.paid, due: inv.due, payment: inv.payment,
+        payments: inv.payments.map((x) => ({ created_at: x.created_at, kind: x.kind, method: x.method, amount: x.amount })) }
+    });
+  }));
   app.use('/api/guest', guest);
+  app.get(['/i', '/i/:t'], (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(PUBLIC_DIR, 'i', 'index.html')));
   app.use('/m', express.static(path.join(PUBLIC_DIR, 'm'), noCache));
   // Live demo in any browser: the guest screen with an on-screen remote (no TV needed).
   app.use('/demo', express.static(path.join(PUBLIC_DIR, 'demo'), noCache));

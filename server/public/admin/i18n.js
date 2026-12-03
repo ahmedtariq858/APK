@@ -282,6 +282,12 @@
     'বিল': 'Bill', 'তৈরি হয়েছে': 'created', 'চেক-ইনে অগ্রিম': 'Advance at check-in', 'এই রুমে এখন কোনো অতিথি নেই': 'There is no guest in this room now', 'পেমেন্ট নেই': 'Payment not found',
     'পেমেন্টের ধরন ঠিক নয়': 'Payment type is not valid',
 
+    // ---- send the invoice
+    '🖨 প্রিন্ট': '🖨 Print', '📲 WhatsApp-এ পাঠান': '📲 Send on WhatsApp', '🔗 লিংক কপি': '🔗 Copy link', '👁 অতিথি যেমন দেখবেন': '👁 View as guest',
+    'চেক-ইনে মোবাইল নম্বর দেওয়া ছিল না — WhatsApp খুললে নম্বর বাছতে হবে।': 'No mobile number was given at check-in — choose the contact in WhatsApp.',
+    '✔ বার্তা আর লিংক কপি হয়েছে': '✔ Message and link copied', 'কপি করুন:': 'Copy:', 'হালনাগাদ ইনভয়েস': 'Updated invoice', 'ইনভয়েস পাঠান': 'Send invoice',
+    'সর্বমোট': 'Grand total', 'পরিশোধ': 'Paid', 'WhatsApp / লিংক': 'WhatsApp / link',
+
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',

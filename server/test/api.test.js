@@ -562,3 +562,19 @@ test('stay: guest ID at check-in, advance + part payment, orders billed one by o
   assert.equal(si.due, 0);
   assert.ok(s.body.byPayment.some((p) => p.payment === 'bkash' && p.total >= 1000));
 });
+
+test('invoice link for the guest: opens without login, tampered links fail, no ID numbers', async () => {
+  const list = (await call('GET', '/api/invoices')).body.invoices;
+  const inv = (await call('GET', `/api/invoices/${list[0].id}`)).body.invoice;
+  assert.match(inv.share, /^\/i\/\d+\.[a-f0-9]{16}$/);
+  const tok = inv.share.slice(3);
+  const ok = await fetch(`${base}/api/guest/invoice/${tok}`);
+  assert.equal(ok.status, 200);
+  const j = await ok.json();
+  assert.equal(j.invoice.label, inv.label);
+  assert.equal(j.invoice.total, inv.total);
+  assert.ok(!JSON.stringify(j).includes('1990123456789'), 'no NID on the public page');
+  assert.equal((await fetch(`${base}/api/guest/invoice/${tok.replace(/.$/, (c) => (c === 'a' ? 'b' : 'a'))}`)).status, 404);
+  assert.equal((await fetch(`${base}/api/guest/invoice/${Number(tok.split('.')[0]) + 1}.${tok.split('.')[1]}`)).status, 404);
+  assert.equal((await fetch(`${base}/i/${tok}`)).status, 200, 'the page itself');
+});

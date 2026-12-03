@@ -714,7 +714,7 @@
         const r = await api('/checkout', { method: 'POST', body: { room: sel.value, nights: c.nights, rate: c.rate, extra: c.extra, ...c.money,
           discountNote: c.discountNote, payment: c.payment, note: c.note, payNow: c.payNow } });
         toast(r.delivery.delivered ? `✔ রুম ${sel.value} রিসেট হয়েছে` : `✔ রিসেট হয়েছে — টিভি অফলাইন, চালু হলে লগইন মোছা হবে`, 5000);
-        if (r.invoice && (await confirmBox(`${r.invoice.label} তৈরি হয়েছে (${taka(r.invoice.total)})। এখন প্রিন্ট করবেন?`, 'প্রিন্ট'))) await printInvoice(r.invoice);
+        if (r.invoice) await shareInvoice(r.invoice);
         go('checkout');
       });
     });
@@ -1356,6 +1356,44 @@
     window.print();
   }
 
+  /** Bangladeshi mobile → WhatsApp number (8801XXXXXXXXX); anything else: digits only. */
+  const waNumber = (p) => {
+    const d = String(p || '').replace(/\D/g, '');
+    if (/^01\d{9}$/.test(d)) return '88' + d;
+    if (/^8801\d{9}$/.test(d)) return d;
+    return d.length >= 8 ? d : '';
+  };
+  /**
+   * After check-out (or a due collected): print, send the invoice link on WhatsApp, or copy the link.
+   * The link opens the invoice on the guest's phone (no ID numbers on it). SMS comes later with a gateway account.
+   */
+  async function shareInvoice(inv, title) {
+    if (!inv.share) inv = (await api('/invoices/' + inv.id)).invoice;
+    const c = contentCache || (contentCache = (await api('/content')).content);
+    const url = location.origin + inv.share;
+    const hotelName = (c.hotelName && (c.hotelName.bn || c.hotelName.en)) || (hotel && hotel.name) || '';
+    const due = inv.due || 0;
+    const msg = `${hotelName}: ধন্যবাদ ${inv.guest_name || ''}। ইনভয়েস ${inv.label} · মোট ${taka(inv.total)} · পরিশোধ ${taka(inv.paid)}${due > 0 ? ` · বাকি ${taka(due)}` : ''}।\nবিল দেখুন: ${url}`;
+    const phone = (inv.guest_info && inv.guest_info.phone) || '';
+    const wa = `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(msg)}`;
+    const pending = dialog(title || `${inv.label} তৈরি হয়েছে`, `
+      <p>সর্বমোট <b>${taka(inv.total)}</b> · পরিশোধ <b>${taka(inv.paid)}</b>${due > 0 ? ` · বাকি <b style="color:var(--bad)">${taka(due)}</b>` : ''}</p>
+      <div class="share-btns">
+        <button type="button" class="btn" id="sh-print">🖨 প্রিন্ট</button>
+        <a class="btn wa" id="sh-wa" href="${esc(wa)}" target="_blank" rel="noopener">📲 WhatsApp-এ পাঠান${phone ? ` (${esc(phone)})` : ''}</a>
+        <button type="button" class="btn" id="sh-copy">🔗 লিংক কপি</button>
+        <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">👁 অতিথি যেমন দেখবেন</a>
+      </div>
+      ${phone ? '' : '<p class="muted">চেক-ইনে মোবাইল নম্বর দেওয়া ছিল না — WhatsApp খুললে নম্বর বাছতে হবে।</p>'}
+      <p class="muted" style="word-break:break-all">${esc(url)}</p>`, 'ঠিক আছে');
+    $('#sh-print').onclick = guard(() => printInvoice(inv));
+    $('#sh-copy').onclick = guard(async () => {
+      try { await navigator.clipboard.writeText(msg); toast('✔ বার্তা আর লিংক কপি হয়েছে'); }
+      catch (e) { window.prompt('কপি করুন:', msg); }
+    });
+    await pending;
+  }
+
   function printInvoice(inv) {
     const gi = inv.guest_info || {};
     const ids = [['মোবাইল', gi.phone], ['NID', gi.nid], ['পাসপোর্ট', gi.passport], ['ড্রাইভিং লাইসেন্স', gi.license]].filter((x) => x[1]);
@@ -1454,7 +1492,7 @@
         ${sales.invoices.length ? `<input id="inv-search" placeholder="খুঁজুন: রুম, অতিথি বা ইনভয়েস নম্বর" style="margin-bottom:10px">
           <table id="inv-table"><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th>${moneyHead}<th class="num">বাকি</th><th>পেমেন্ট</th><th></th></tr>
           ${sales.invoices.slice().reverse().map((i) => `<tr data-s="${esc((i.label + ' ' + i.room + ' ' + i.guest).toLowerCase())}"><td>${esc(i.label)}</td><td>${fmtDT(i.date)}</td><td>${esc(i.room)}</td><td>${esc(i.guest)}</td>${moneyCells(i)}<td class="num" style="color:${i.due > 0 ? 'var(--bad)' : 'inherit'}">${i.due ? taka(i.due) : '—'}</td><td>${esc(pay(i.payment))}</td>
-            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button>${i.due > 0 && can('checkin') ? ` <button class="btn sm primary" data-collect="${i.id}" data-due="${i.due}">আদায়</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো ইনভয়েস নেই।</p>'}</div>
+            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button> <button class="btn sm" data-share="${i.id}" title="WhatsApp / লিংক">📲</button>${i.due > 0 && can('checkin') ? ` <button class="btn sm primary" data-collect="${i.id}" data-due="${i.due}">আদায়</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো ইনভয়েস নেই।</p>'}</div>
       <div class="grid2">
         <div class="card"><h3>দিনে রুম সার্ভিস আয়</h3><div class="bar-chart">${r.byDay.map((x) => `<div class="bar-row"><span>${esc(x.day.slice(5))} · ${x.orders}টি</span><div class="b" style="width:${(x.revenue / maxRev) * 100}%"></div><span class="v">${taka(x.revenue)}</span></div>`).join('') || '<p class="muted">কোনো অর্ডার নেই</p>'}</div></div>
         <div class="card"><h3>সবচেয়ে বেশি অর্ডার</h3><table>${r.topItems.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}টি</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
@@ -1482,6 +1520,7 @@
     $$('[data-preset]', el).forEach((b) => { b.onclick = () => setRange(...rangePreset(b.dataset.preset)); });
     $('#rep-xlsx', el).onclick = () => { location.href = `/api/sales.xlsx?${q}&lang=${window.ADMIN_LANG || 'bn'}`; };
     $$('[data-print]', el).forEach((b) => { b.onclick = guard(async () => printInvoice((await api('/invoices/' + b.dataset.print)).invoice)); });
+    $$('[data-share]', el).forEach((b) => { b.onclick = guard(async () => shareInvoice((await api('/invoices/' + b.dataset.share)).invoice, 'ইনভয়েস পাঠান')); });
     $$('[data-collect]', el).forEach((b) => { b.onclick = guard(async () => {
       const v = await dialog('বাকি আদায়', `<p>বাকি: <b>${taka(b.dataset.due)}</b></p>
         <label>টাকা (৳)<input type="number" name="amount" min="1" value="${b.dataset.due}" required></label>
@@ -1489,7 +1528,7 @@
       if (!v) return;
       const r = await api(`/invoices/${b.dataset.collect}/payments`, { method: 'POST', body: { amount: Number(v.amount), method: v.method } });
       toast(r.invoice.due > 0 ? `✔ আদায় হয়েছে — এখনো বাকি ${taka(r.invoice.due)}` : '✔ পুরো বাকি আদায় হয়েছে');
-      if (await confirmBox('হালনাগাদ ইনভয়েস প্রিন্ট করবেন?', 'প্রিন্ট')) await printInvoice(r.invoice);
+      await shareInvoice(r.invoice, 'হালনাগাদ ইনভয়েস');
       go('reports');
     }); });
     const search = $('#inv-search', el);

@@ -283,3 +283,8 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .pay-now .amt { min-width: 190px; }
 .doc-lines tr.grp td { background: #f0f0f0; font-weight: 600; }
 .doc-lines tr.it td:nth-child(2) { padding-left: 18px; }
+
+/* share an invoice */
+.share-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.share-btns .btn { text-decoration: none; display: inline-flex; align-items: center; }
+.share-btns .btn.wa { background: #25d366; border-color: #25d366; color: #fff; font-weight: 600; }

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invoice</title>
+<style>
+  :root { --ink: #1c2233; --muted: #667085; --line: #e6e8ef; --accent: #b8862f; --bg: #f4f5f8; --bad: #c62828; --ok: #1b7f4b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Noto Sans Bengali", "Hind Siliguri", Roboto, system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 40px; }
+  .bar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 12px; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 9px 14px; font: inherit; cursor: pointer; }
+  .btn.p { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .doc { background: #fff; border-radius: 16px; padding: 20px 18px; box-shadow: 0 6px 24px rgba(16, 24, 40, .07); }
+  .hd { display: flex; gap: 14px; align-items: center; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+  .hd img { max-height: 54px; max-width: 120px; object-fit: contain; }
+  .hd .n { font-size: 20px; font-weight: 700; }
+  .hd .s { color: var(--muted); font-size: 13px; }
+  .tt { margin-left: auto; text-align: right; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 14px 0; font-size: 14px; }
+  .meta .k { color: var(--muted); font-size: 12.5px; }
+  .meta b { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+  td, th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .num { text-align: right; white-space: nowrap; }
+  tr.grp td { background: #f6f3ec; font-weight: 600; font-size: 13px; border-bottom: 0; }
+  tr.it td:first-child { padding-left: 14px; }
+  .q { color: var(--muted); font-size: 12.5px; }
+  tr.sum td { font-weight: 600; }
+  tr.big td { font-size: 18px; font-weight: 800; border-top: 2px solid var(--ink); }
+  tr.due td { color: var(--bad); font-weight: 800; font-size: 17px; }
+  tr.paid td { color: var(--ok); font-weight: 800; }
+  h3 { font-size: 15px; margin: 16px 0 4px; }
+  .ft { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .err { text-align: center; padding: 60px 20px; color: var(--muted); }
+  @media print { body { background: #fff; } .bar { display: none; } .doc { box-shadow: none; padding: 0; } .wrap { max-width: none; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><button class="btn" id="lang">English</button><button class="btn p" id="pdf">⬇ PDF সেভ / প্রিন্ট</button></div>
+  <div id="out" class="doc"><div class="err">…</div></div>
+</div>
+<script>
+(function () {
+  var T = {
+    bn: { invoice: 'ইনভয়েস', no: 'ইনভয়েস নম্বর', date: 'তারিখ', guest: 'অতিথি', room: 'রুম', mobile: 'মোবাইল', stay: 'থাকার সময়', item: 'বিবরণ', qty: 'পরিমাণ', amt: 'টাকা',
+      rs: 'রুম সার্ভিস · বিল নং', order: 'রুম সার্ভিস · অর্ডার', subtotal: 'উপমোট', discount: 'ছাড়', service: 'সার্ভিস চার্জ', vat: 'ভ্যাট', total: 'সর্বমোট',
+      payments: 'পেমেন্ট', paid: 'মোট পরিশোধিত', due: 'বাকি', refund: 'ফেরতযোগ্য', full: 'সম্পূর্ণ পরিশোধিত', pdf: '⬇ PDF সেভ / প্রিন্ট', other: 'English',
+      kind: { advance: 'অগ্রিম', partial: 'আংশিক', final: 'চেক-আউটে', collection: 'বাকি আদায়' },
+      pay: { cash: 'ক্যাশ', card: 'কার্ড', bkash: 'বিকাশ', nagad: 'নগদ', bank: 'ব্যাংক', due: 'বাকি', other: 'অন্যান্য' }, nf: 'ইনভয়েস পাওয়া যায়নি। লিংকটি ঠিক আছে কি না দেখুন।' },
+    en: { invoice: 'INVOICE', no: 'Invoice no', date: 'Date', guest: 'Guest', room: 'Room', mobile: 'Mobile', stay: 'Stay', item: 'Description', qty: 'Qty', amt: 'Amount',
+      rs: 'Room service · Bill', order: 'Room service · Order', subtotal: 'Subtotal', discount: 'Discount', service: 'Service charge', vat: 'VAT', total: 'Grand total',
+      payments: 'Payments', paid: 'Total paid', due: 'Balance due', refund: 'Refundable', full: 'Fully paid', pdf: '⬇ Save PDF / Print', other: 'বাংলা',
+      kind: { advance: 'Advance', partial: 'Part payment', final: 'At check-out', collection: 'Due collected' },
+      pay: { cash: 'Cash', card: 'Card', bkash: 'bKash', nagad: 'Nagad', bank: 'Bank', due: 'Due', other: 'Other' }, nf: 'Invoice not found. Please check the link.' }
+  };
+  var lang = 'bn';
+  try { lang = localStorage.getItem('inv.lang') || 'bn'; } catch (e) { /* ignore */ }
+  var data = null;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var tk = function (n) { return '৳ ' + Number(n || 0).toLocaleString('en-IN'); };
+  var when = function (ts) { return ts ? new Date(ts).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'; };
+  var tr = function (v) { return v && typeof v === 'object' ? (v[lang] || v.bn || v.en || '') : (v || ''); };
+
+  function render() {
+    var t = T[lang], h = data.hotel, inv = data.invoice;
+    document.documentElement.lang = lang;
+    document.getElementById('lang').textContent = t.other;
+    document.getElementById('pdf').textContent = t.pdf;
+    document.title = inv.label + ' · ' + tr(h.name);
+    var rows = '', last = null;
+    inv.lines.forEach(function (l) {
+      if (l.kind === 'order' && (l.orderId || l.billNo) !== last) {
+        last = l.orderId || l.billNo;
+        var sum = inv.lines.filter(function (x) { return x.kind === 'order' && (x.orderId || x.billNo) === last; }).reduce(function (a, x) { return a + x.amount; }, 0);
+        rows += '<tr class="grp"><td colspan="2">' + esc(String(l.billNo || '').charAt(0) === '#' ? t.order : t.rs) + ' ' + esc(l.billNo || '') + ' · ' + esc(when(l.at)) + '</td><td class="num">' + tk(sum) + '</td></tr>';
+      } else if (l.kind !== 'order') last = null;
+      rows += '<tr' + (l.kind === 'order' ? ' class="it"' : '') + '><td>' + esc(l.desc) + '<div class="q">' + l.qty + ' × ' + tk(l.price) + '</div></td><td></td><td class="num">' + tk(l.amount) + '</td></tr>';
+    });
+    var due = inv.due || 0;
+    var pays = (inv.payments || []).map(function (p) {
+      return '<tr><td>' + esc(when(p.created_at)) + '<div class="q">' + esc(t.kind[p.kind] || p.kind) + ' · ' + esc(t.pay[p.method] || p.method) + '</div></td><td class="num">' + tk(p.amount) + '</td></tr>';
+    }).join('');
+    document.getElementById('out').innerHTML =
+      '<div class="hd">' + (h.logo ? '<img src="' + esc(h.logo) + '" alt="">' : '') + '<div><div class="n">' + esc(tr(h.name)) + '</div>' +
+        '<div class="s">' + [esc(h.address), h.phone ? '☎ ' + esc(h.phone) : '', esc(h.email)].filter(Boolean).join(' · ') + '</div></div><div class="tt">' + t.invoice + '</div></div>' +
+      '<div class="meta"><div><div class="k">' + t.no + '</div><b>' + esc(inv.label) + '</b></div><div><div class="k">' + t.date + '</div>' + esc(when(inv.created_at)) + '</div>' +
+        '<div><div class="k">' + t.guest + '</div><b>' + esc(inv.guest_name || '—') + '</b></div><div><div class="k">' + t.room + '</div><b>' + esc(inv.room) + '</b></div>' +
+        (inv.phone ? '<div><div class="k">' + t.mobile + '</div>' + esc(inv.phone) + '</div>' : '') +
+        '<div><div class="k">' + t.stay + '</div>' + esc(when(inv.period_from)) + ' → ' + esc(when(inv.period_to)) + '</div></div>' +
+      '<table><tr><th>' + t.item + '</th><th></th><th class="num">' + t.amt + '</th></tr>' + rows +
+        '<tr class="sum"><td colspan="2">' + t.subtotal + '</td><td class="num">' + tk(inv.subtotal) + '</td></tr>' +
+        (inv.discount ? '<tr class="sum"><td colspan="2">' + t.discount + (inv.discount_note ? ' (' + esc(inv.discount_note) + ')' : '') + '</td><td class="num">− ' + tk(inv.discount) + '</td></tr>' : '') +
+        (inv.service_charge ? '<tr class="sum"><td colspan="2">' + t.service + ' (' + inv.service_pct + '%)</td><td class="num">' + tk(inv.service_charge) + '</td></tr>' : '') +
+        (inv.vat ? '<tr class="sum"><td colspan="2">' + t.vat + ' (' + inv.vat_pct + '%)</td><td class="num">' + tk(inv.vat) + '</td></tr>' : '') +
+        '<tr class="big"><td colspan="2">' + t.total + '</td><td class="num">' + tk(inv.total) + '</td></tr></table>' +
+      (pays ? '<h3>' + t.payments + '</h3><table>' + pays + '<tr class="sum"><td>' + t.paid + '</td><td class="num">' + tk(inv.paid) + '</td></tr>' +
+        (due > 0 ? '<tr class="due"><td>' + t.due + '</td><td class="num">' + tk(due) + '</td></tr>' : due < 0 ? '<tr class="paid"><td>' + t.refund + '</td><td class="num">' + tk(-due) + '</td></tr>' : '<tr class="paid"><td>✔ ' + t.full + '</td><td></td></tr>') + '</table>' : '') +
+      (h.footer ? '<div class="ft">' + esc(h.footer) + '</div>' : '');
+  }
+
+  document.getElementById('lang').onclick = function () { lang = lang === 'bn' ? 'en' : 'bn'; try { localStorage.setItem('inv.lang', lang); } catch (e) { /* ignore */ } if (data) render(); };
+  document.getElementById('pdf').onclick = function () { window.print(); };
+  var tok = location.pathname.split('/').filter(Boolean)[1] || '';
+  fetch('/api/guest/invoice/' + encodeURIComponent(tok)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+    if (!x.ok) throw new Error();
+    data = x.j; render();
+  }).catch(function () { document.getElementById('out').innerHTML = '<div class="err">' + T[lang].nf + '</div>'; });
+})();
+</script>
+</body>
+</html>
