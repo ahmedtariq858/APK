@@ -1,0 +1,77 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Inter:wght@300;400;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,"Noto Sans Bengali",sans-serif;color:#fff;background:#1b1036}
+.sky{position:absolute;inset:0;background:linear-gradient(180deg,#2b1b5e 0%,#7d3b8c 30%,#ef6f6c 52%,#ffb36b 62%,#ffd49a 66%)}
+.sun{position:absolute;left:1160px;top:470px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#fff4c9 0%,#ffd27a 45%,rgba(255,170,90,0) 70%)}
+.sea{position:absolute;left:0;right:0;top:650px;bottom:0;background:linear-gradient(180deg,#5a3c7a 0%,#2c2357 35%,#141432 100%)}
+.glow{position:absolute;left:1210px;top:650px;width:200px;height:430px;background:linear-gradient(180deg,rgba(255,214,140,.75),rgba(255,214,140,0));filter:blur(14px)}
+.waves{position:absolute;left:0;right:0;top:640px;height:200px;opacity:.5}
+.vig{position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,10,40,.55),rgba(20,10,40,0) 55%),linear-gradient(0deg,rgba(10,8,28,.8),rgba(10,8,28,0) 45%)}
+.wrap{position:relative;height:100%;padding:56px 84px 56px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:18px;font-size:30px;font-weight:700}
+.brand img{width:58px;height:58px;border-radius:15px}
+.wx{display:flex;gap:16px}
+.wx>div{padding:14px 24px;border-radius:20px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.25);text-align:center}
+.wx .b{font-size:36px;font-weight:700}.wx .s{font-size:17px;opacity:.85}
+.hero{margin-top:90px}
+.hi{font-size:30px;font-weight:600;opacity:.92}
+.nm{font-family:"Dancing Script",cursive;font-size:150px;line-height:1;margin:6px 0 4px;text-shadow:0 8px 40px rgba(60,10,60,.45)}
+.sub{font-size:27px;opacity:.9}
+.facts{display:flex;gap:14px;margin-top:34px}
+.fact{display:flex;align-items:center;gap:12px;padding:14px 22px 14px 14px;border-radius:18px;background:rgba(20,12,48,.38);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.18)}
+.fact i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.18)}
+.fact i svg{width:24px;height:24px}
+.fact .k{font-size:14px;opacity:.75}.fact .v{font-size:22px;font-weight:700}
+.bar{margin-top:auto;display:flex;align-items:center;gap:30px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:18px;width:118px;text-align:center;opacity:.92}
+.ic i{width:94px;height:94px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);backdrop-filter:blur(14px)}
+.ic i svg{width:40px;height:40px}
+.ic.on{opacity:1;font-weight:700;font-size:20px;transform:translateY(-10px)}
+.ic.on i{width:118px;height:118px;background:#fff;color:#7a2d84;border:0;box-shadow:0 0 0 8px rgba(255,255,255,.25),0 20px 50px rgba(40,10,60,.55)}
+.ic.on i svg{width:52px;height:52px}
+.card{position:absolute;right:84px;top:250px;width:460px;border-radius:28px;overflow:hidden;background:rgba(255,255,255,.14);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.3);box-shadow:0 30px 70px rgba(40,10,60,.4)}
+.qrs{position:absolute;right:84px;top:590px;width:460px;display:flex;gap:16px}.qc{flex:1;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.28);font-size:17px;font-weight:600}.qc .q{width:80px;height:80px;border-radius:8px;overflow:hidden;flex:none}
+.card .img{height:190px;background:radial-gradient(circle at 30% 40%,#ffe7a8,transparent 45%),linear-gradient(135deg,#ff8a5c,#c23b6f)}
+.card .img span{display:inline-block;margin:20px;background:#fff;color:#c23b6f;font-weight:800;font-size:15px;letter-spacing:2px;padding:6px 14px;border-radius:99px}
+.card .t{padding:20px 24px 24px}
+.card h3{font-size:30px}.card p{font-size:20px;opacity:.88;margin-top:6px}
+</style></head><body>
+<div class="sky"></div><div class="sun"></div><div class="sea"></div><div class="glow"></div>
+<svg class="waves" viewBox="0 0 1920 200" preserveAspectRatio="none"><g fill="none" stroke="#ffd7a8" stroke-width="2"><path d="M0 40 Q240 20 480 40 T960 40 T1440 40 T1920 40"/><path d="M0 90 Q240 70 480 90 T960 90 T1440 90 T1920 90" opacity=".6"/><path d="M0 150 Q240 130 480 150 T960 150 T1440 150 T1920 150" opacity=".35"/></g></svg>
+<div class="vig"></div>
+<div class="card"><div class="img"><span>আজ রাতে</span><div style="font-size:96px;text-align:right;margin:-70px 30px 0 0">🔥🍢</div></div><div class="t"><h3>সৈকতে বারবিকিউ</h3><p>সন্ধ্যা ৭টা – ১১টা · লাইভ মিউজিক</p></div></div>
+<div class="qrs"><div class="qc"><div class="q" data-qr="4"></div>Wi-Fi-তে যুক্ত হোন</div><div class="qc"><div class="q" data-qr="6"></div>ফোনে মেনু ও বিল</div></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.webp">Hotel Sea Pearl</div>
+    <div class="wx"><div><div class="b">07:45</div><div class="s">PM</div></div><div><div class="b">২৮°</div><div class="s">কক্সবাজার</div></div></div>
+  </div>
+  <div class="hero">
+    <div class="hi">শুভ সন্ধ্যা, স্বাগতম 🌅</div>
+    <div class="nm">Mr. Rahman</div>
+    <div class="sub">সমুদ্রের হাওয়ায় আপনার থাকা হোক আনন্দময়</div>
+    <div class="facts">
+      <div class="fact"><i data-ic="key"></i><div><div class="k">রুম</div><div class="v">১০১</div></div></div>
+      <div class="fact"><i data-ic="wifi"></i><div><div class="k">Wi-Fi</div><div class="v">SeaPearl-Guest</div></div></div>
+      <div class="fact"><i data-ic="lock"></i><div><div class="k">পাসওয়ার্ড</div><div class="v">welcome123</div></div></div>
+      <div class="fact"><i data-ic="clock"></i><div><div class="k">চেক-আউট</div><div class="v">৪ ডিসে, ১২:০০</div></div></div>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="ic on"><i data-ic="tv"></i>লাইভ টিভি</div>
+    <div class="ic"><i data-ic="youtube"></i>YouTube</div>
+    <div class="ic"><i data-ic="netflix"></i>Netflix</div>
+    <div class="ic"><i data-ic="prime"></i>Prime Video</div>
+    <div class="ic"><i data-ic="cast"></i>ফোন থেকে</div>
+    <div class="ic"><i data-ic="food"></i>রুম সার্ভিস</div>
+    <div class="ic"><i data-ic="bill"></i>আমার বিল</div>
+    <div class="ic"><i data-ic="bell"></i>হোটেল সেবা</div>
+    <div class="ic"><i data-ic="pin"></i>আশপাশে</div>
+    <div class="ic"><i data-ic="globe"></i>English</div>
+    <div class="ic"><i data-ic="gear"></i>সেটিংস</div>
+  </div>
+</div>
+<script src="icons.js"></script></body></html>

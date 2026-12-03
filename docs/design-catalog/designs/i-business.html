@@ -1,0 +1,71 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Inter:wght@300;400;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,"Noto Sans Bengali",sans-serif;color:#e8eef8;background:#0a1529}
+.bg{position:absolute;inset:0;background:radial-gradient(1200px 700px at 80% -10%,#1d3a6b 0%,transparent 60%),linear-gradient(180deg,#0c1a33,#08111f)}
+.lines{position:absolute;inset:0;opacity:.06;background-image:linear-gradient(#9fb6dd 1px,transparent 1px),linear-gradient(90deg,#9fb6dd 1px,transparent 1px);background-size:60px 60px}
+.wrap{position:relative;height:100%;padding:44px 64px 44px;display:flex;flex-direction:column;gap:26px}
+.bar{display:flex;align-items:center;gap:26px;padding:16px 24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(160,185,225,.16)}
+.bar img{width:50px;height:50px;border-radius:12px}
+.bar .h{font-size:26px;font-weight:700}
+.bar .sp{flex:1}
+.bar .it{display:flex;align-items:center;gap:10px;font-size:20px;color:#c4d2ea;padding-left:26px;border-left:1px solid rgba(160,185,225,.2)}
+.bar .it i{width:24px;height:24px;color:#6fb3ff}
+.bar .it b{color:#fff;font-size:24px}
+.grid{flex:1;display:grid;grid-template-columns:480px 1fr 470px;gap:26px;min-height:0}
+.panel{border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(160,185,225,.16);padding:28px}
+.guest .k{font-size:18px;color:#8fa6cc;letter-spacing:1px}
+.guest .n{font-size:54px;font-weight:800;margin:6px 0 2px}
+.guest .s{font-size:20px;color:#9fb2d4}
+.kv{margin-top:22px}
+.kv div{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(160,185,225,.12);font-size:20px}
+.kv span{color:#8fa6cc}.kv b{font-weight:700}
+.qrs{display:flex;gap:16px;margin-top:24px}
+.qc{flex:1;text-align:center;font-size:16px;color:#c4d2ea}
+.qc .q{width:150px;height:150px;margin:0 auto 10px;border-radius:10px;overflow:hidden;border:6px solid #fff}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:18px}
+.tl{border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(160,185,225,.16);padding:20px;display:flex;flex-direction:column;justify-content:space-between;font-size:20px;font-weight:600}
+.tl i{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(111,179,255,.15);color:#8cc4ff}
+.tl i svg{width:28px;height:28px}
+.tl small{display:block;font-size:15px;font-weight:400;color:#8fa6cc;margin-top:4px}
+.tl.on{background:linear-gradient(160deg,#2f7bff,#1c4fd1);border-color:#7fb0ff;box-shadow:0 0 0 4px rgba(111,179,255,.25),0 20px 40px rgba(20,60,160,.5)}
+.tl.on i{background:rgba(255,255,255,.2);color:#fff}.tl.on small{color:#d7e6ff}
+.side{display:flex;flex-direction:column;gap:22px}
+.slide{height:300px;border-radius:24px;overflow:hidden;position:relative;background:radial-gradient(circle at 75% 35%,#9fd4ff,transparent 40%),linear-gradient(135deg,#123d7a,#0a1f44);border:1px solid rgba(160,185,225,.25)}
+.slide .tg{position:absolute;left:22px;top:20px;background:#ffcc4d;color:#1b2a44;font-weight:800;font-size:14px;letter-spacing:2px;padding:6px 12px;border-radius:6px}
+.slide .em{position:absolute;right:26px;top:36px;font-size:100px}
+.slide h3{position:absolute;left:22px;bottom:52px;font-size:36px}
+.slide p{position:absolute;left:22px;bottom:22px;font-size:18px;color:#c9dcf5}
+.ev h4{font-size:20px;margin-bottom:10px}
+.ev div{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid rgba(160,185,225,.12);font-size:19px}
+.ev b{color:#6fb3ff;min-width:84px}
+</style></head><body><div class="bg"></div><div class="lines"></div>
+<div class="wrap">
+  <div class="bar"><img src="logo.webp"><div class="h">Hotel Sea Pearl · Business Suites</div><div class="sp"></div>
+    <div class="it"><i data-ic="clock"></i><b>19:45</b> বৃহস্পতি, ৩ ডিসে</div><div class="it"><i data-ic="sun"></i><b>২৮°C</b> কক্সবাজার</div><div class="it"><i data-ic="key"></i>রুম <b>১০১</b></div><div class="it"><i data-ic="globe"></i>বাংলা</div></div>
+  <div class="grid">
+    <div class="panel guest"><div class="k">শুভ সন্ধ্যা</div><div class="n">Mr. Rahman</div><div class="s">ABC Group · কর্পোরেট অতিথি</div>
+      <div class="kv"><div><span>Wi-Fi</span><b>SeaPearl-Biz</b></div><div><span>পাসওয়ার্ড</span><b>welcome123</b></div><div><span>চেক-আউট</span><b>৪ ডিসে, ১২:০০</b></div><div><span>রুম সার্ভিস অর্ডার</span><b>১টি চলছে</b></div></div>
+      <div class="qrs"><div class="qc"><div class="q" data-qr="61"></div>Wi-Fi</div><div class="qc"><div class="q" data-qr="62"></div>মেনু ও বিল</div></div></div>
+    <div class="tiles">
+      <div class="tl on"><i data-ic="tv"></i><div>লাইভ টিভি<small>খবর ও চ্যানেল</small></div></div>
+      <div class="tl"><i data-ic="youtube"></i><div>YouTube</div></div>
+      <div class="tl"><i data-ic="netflix"></i><div>Netflix</div></div>
+      <div class="tl"><i data-ic="prime"></i><div>Prime Video</div></div>
+      <div class="tl"><i data-ic="cast"></i><div>স্ক্রিন শেয়ার<small>ল্যাপটপ/ফোন থেকে</small></div></div>
+      <div class="tl"><i data-ic="food"></i><div>রুম সার্ভিস<small>২৪ ঘণ্টা</small></div></div>
+      <div class="tl"><i data-ic="bill"></i><div>আমার বিল<small>৳ ১২,৪৫০</small></div></div>
+      <div class="tl"><i data-ic="bell"></i><div>হোটেল সেবা<small>লন্ড্রি, গাড়ি</small></div></div>
+      <div class="tl"><i data-ic="pin"></i><div>আশপাশে</div></div>
+      <div class="tl"><i data-ic="spa"></i><div>জিম ও স্পা</div></div>
+      <div class="tl"><i data-ic="globe"></i><div>English</div></div>
+      <div class="tl"><i data-ic="gear"></i><div>সেটিংস</div></div>
+    </div>
+    <div class="side">
+      <div class="slide"><span class="tg">BUSINESS</span><span class="em">💼</span><h3>মিটিং রুম বুকিং</h3><p>প্রজেক্টর ও ভিডিও কল সুবিধা · রিসেপশনে কল করুন</p></div>
+      <div class="panel ev"><h4>আজকের ইভেন্ট</h4><div><b>০৭:০০</b>সকালের নাস্তা · লেভেল ২</div><div><b>১৩:০০</b>বিজনেস লাঞ্চ বুফে</div><div><b>২০:০০</b>রুফটপ ডিনার</div></div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script></body></html>

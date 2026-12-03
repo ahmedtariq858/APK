@@ -1,0 +1,105 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Inter:wght@300;400;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,"Noto Sans Bengali",sans-serif;color:#f6efe2;background:#0c0906}
+.bg{position:absolute;inset:0;background:
+  radial-gradient(900px 600px at 78% 18%,rgba(214,160,72,.35),transparent 60%),
+  radial-gradient(700px 500px at 12% 85%,rgba(160,80,40,.28),transparent 60%),
+  radial-gradient(1200px 800px at 50% 120%,rgba(60,30,12,.9),transparent 70%),
+  linear-gradient(160deg,#1a120b 0%,#0d0907 55%,#070504 100%)}
+.bokeh{position:absolute;border-radius:50%;filter:blur(2px)}
+.grain{position:absolute;inset:0;opacity:.07;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+.wrap{position:relative;height:100%;padding:56px 84px 60px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:22px}
+.brand img{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.brand .h{font-family:"Cormorant Garamond",serif;font-size:40px;font-weight:600;letter-spacing:.5px}
+.brand .s{font-size:15px;letter-spacing:5px;color:#c9a35f;text-transform:uppercase;margin-top:2px}
+.clock{text-align:right}
+.clock .t{font-size:64px;font-weight:300;letter-spacing:1px}
+.clock .t small{font-size:26px;margin-left:8px;color:#c9a35f;font-weight:400}
+.clock .d{font-size:21px;color:#bcae96;display:flex;gap:14px;justify-content:flex-end;align-items:center}
+.clock .d i{width:24px;height:24px;color:#e8c27a;display:inline-block}
+.mid{flex:1;display:flex;gap:56px;align-items:center;margin-top:10px}
+.hello{flex:1}
+.kick{display:flex;align-items:center;gap:16px;color:#d8b46f;font-size:22px;letter-spacing:6px;text-transform:uppercase}
+.kick:before{content:"";width:60px;height:1.5px;background:linear-gradient(90deg,transparent,#d8b46f)}
+.name{font-family:"Cormorant Garamond",serif;font-size:132px;font-weight:600;line-height:1.02;margin:14px 0 10px;
+  background:linear-gradient(180deg,#fff6e6 0%,#f0d39a 55%,#c08d42 100%);-webkit-background-clip:text;color:transparent}
+.msg{font-size:28px;color:#d4c7b0;font-weight:400}
+.chips{display:flex;gap:18px;margin-top:40px}
+.chip{display:flex;align-items:center;gap:16px;padding:18px 26px 18px 18px;border-radius:22px;background:rgba(255,240,215,.07);border:1px solid rgba(232,194,122,.22);backdrop-filter:blur(14px)}
+.chip i{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#f1cf8b,#b78339);color:#2a1c0b}
+.chip i svg{width:28px;height:28px}
+.chip .k{font-size:15px;color:#bba98c;letter-spacing:1px}
+.chip .v{font-size:24px;font-weight:600;margin-top:2px}
+.side{display:flex;flex-direction:column;gap:18px;flex:none}
+.qrs{display:flex;gap:18px}.qc{flex:1;display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:18px;background:rgba(255,240,215,.07);border:1px solid rgba(232,194,122,.22)}
+.qc .q{width:84px;height:84px;border-radius:8px;overflow:hidden;flex:none}.qc .k{font-size:14px;color:#bba98c}.qc .v{font-size:19px;font-weight:600}
+.promo{width:620px;height:330px;border-radius:30px;position:relative;overflow:hidden;flex:none;
+  background:radial-gradient(500px 300px at 70% 20%,#f6c66d,transparent 60%),linear-gradient(150deg,#6b2b12,#2a1209 70%);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,220,160,.25)}
+.promo .lights{position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(255,220,150,.5) 0 3px,transparent 4px),radial-gradient(circle at 35% 22%,rgba(255,220,150,.5) 0 3px,transparent 4px),radial-gradient(circle at 52% 28%,rgba(255,220,150,.5) 0 3px,transparent 4px),radial-gradient(circle at 68% 18%,rgba(255,220,150,.5) 0 3px,transparent 4px),radial-gradient(circle at 84% 26%,rgba(255,220,150,.5) 0 3px,transparent 4px)}
+.promo .plate{position:absolute;right:-110px;bottom:-130px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,#fff8ea 0 38%,#e9d8bb 39% 42%,#f9efdc 43% 60%,transparent 61%);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.promo .food{position:absolute;right:-10px;bottom:-10px;width:190px;height:130px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#e2862d,#9c3d12 70%);filter:blur(.5px)}
+.promo .cap{position:absolute;left:40px;top:40px;width:330px}
+.promo .tag{display:inline-block;background:#f3cf86;color:#2a1609;font-weight:700;font-size:15px;letter-spacing:3px;padding:7px 14px;border-radius:99px}
+.promo h3{font-family:"Cormorant Garamond",serif;font-size:52px;line-height:1;margin-top:18px}
+.promo p{font-size:22px;color:#f5dfba;margin-top:12px}
+.dots{position:absolute;left:40px;bottom:32px;display:flex;gap:8px}.dots b{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35)}.dots b:first-child{width:30px;border-radius:6px;background:#f3cf86}
+.dock{display:flex;gap:16px;align-self:center;align-items:flex-end;padding:22px 26px;border-radius:34px;background:rgba(20,13,8,.55);border:1px solid rgba(232,194,122,.16);backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.app{width:124px;height:150px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#efe4d0;font-size:18px;background:rgba(255,245,225,.05);border:1px solid rgba(255,230,190,.08)}
+.app i{width:66px;height:66px;border-radius:20px;display:grid;place-items:center;color:#fff}
+.app i svg{width:34px;height:34px}
+.app.on{width:176px;height:196px;background:linear-gradient(180deg,rgba(255,226,170,.22),rgba(255,226,170,.06));border:2px solid #e8c27a;box-shadow:0 0 0 6px rgba(232,194,122,.15),0 24px 50px rgba(0,0,0,.5);font-size:21px;font-weight:600;transform:translateY(-14px)}
+.app.on i{width:86px;height:86px;border-radius:26px}
+.app.on i svg{width:44px;height:44px}
+.g1{background:linear-gradient(135deg,#ff7a59,#c2261c)}.g2{background:linear-gradient(135deg,#ff4b4b,#b80d0d)}.g3{background:linear-gradient(135deg,#3a1a1a,#000)}.g3{color:#e50914!important}
+.g4{background:linear-gradient(135deg,#36c6f4,#1065a8)}.g5{background:linear-gradient(135deg,#9d7bff,#5a3bd1)}.g6{background:linear-gradient(135deg,#f4c56a,#c9852a)}
+.g7{background:linear-gradient(135deg,#4fd1a5,#16876a)}.g8{background:linear-gradient(135deg,#ffb36b,#e06a1b)}.g9{background:linear-gradient(135deg,#7bd3ff,#2c86d6)}.g10{background:linear-gradient(135deg,#c4a7ff,#7a52e0)}.g11{background:linear-gradient(135deg,#8f98ab,#4f5668)}
+.sep{width:1.5px;height:110px;background:linear-gradient(180deg,transparent,rgba(232,194,122,.4),transparent);align-self:center}
+.qr{position:absolute;right:84px;top:600px}
+</style></head><body><div class="bg"></div>
+<div class="bokeh" style="left:1320px;top:90px;width:140px;height:140px;background:rgba(255,200,110,.10)"></div>
+<div class="bokeh" style="left:1500px;top:220px;width:60px;height:60px;background:rgba(255,210,140,.16)"></div>
+<div class="bokeh" style="left:980px;top:60px;width:90px;height:90px;background:rgba(255,190,100,.08)"></div>
+<div class="bokeh" style="left:200px;top:700px;width:200px;height:200px;background:rgba(255,160,80,.06)"></div>
+<div class="grain"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.webp"><div><div class="h">Hotel Sea Pearl</div><div class="s">Cox's Bazar</div></div></div>
+    <div class="clock"><div class="t">07:45<small>PM</small></div><div class="d"><i data-ic="moon"></i>২৮°C · বৃহস্পতিবার, ৩ ডিসেম্বর</div></div>
+  </div>
+  <div class="mid">
+    <div class="hello">
+      <div class="kick"><span style="letter-spacing:0;font-size:26px;font-weight:600">শুভ সন্ধ্যা</span> · Good evening</div>
+      <div class="name">Mr. Rahman</div>
+      <div class="msg">আপনার থাকা আনন্দময় হোক — We hope you enjoy your stay</div>
+      <div class="chips">
+        <div class="chip"><i data-ic="key"></i><div><div class="k">রুম</div><div class="v">১০১</div></div></div>
+        <div class="chip"><i data-ic="wifi"></i><div><div class="k">Wi-Fi</div><div class="v">SeaPearl-Guest</div></div></div>
+        <div class="chip"><i data-ic="lock"></i><div><div class="k">পাসওয়ার্ড</div><div class="v">welcome123</div></div></div>
+        <div class="chip"><i data-ic="clock"></i><div><div class="k">চেক-আউট</div><div class="v">৪ ডিসে, ১২:০০</div></div></div>
+      </div>
+    </div>
+    <div class="side"><div class="promo"><div class="lights"></div><div class="plate"></div><div class="food"></div>
+      <div class="cap"><span class="tag">TONIGHT</span><h3>Rooftop<br>Buffet Dinner</h3><p>রাত ৮টা থেকে<br>ছাদে লাইভ মিউজিক</p></div>
+      <div class="dots"><b></b><b></b><b></b></div></div>
+      <div class="qrs"><div class="qc"><div class="q" data-qr="3"></div><div><div class="k">স্ক্যান করে</div><div class="v">Wi-Fi-তে যুক্ত হোন</div></div></div><div class="qc"><div class="q" data-qr="8"></div><div><div class="k">ফোনে</div><div class="v">মেনু ও বিল</div></div></div></div></div>
+  </div>
+  <div class="dock">
+    <div class="app on"><i class="g1" data-ic="tv"></i>লাইভ টিভি</div>
+    <div class="app"><i class="g2" data-ic="youtube"></i>YouTube</div>
+    <div class="app"><i class="g3" data-ic="netflix"></i>Netflix</div>
+    <div class="app"><i class="g4" data-ic="prime"></i>Prime Video</div>
+    <div class="app"><i class="g5" data-ic="cast"></i>ফোন থেকে</div>
+    <div class="sep"></div>
+    <div class="app"><i class="g6" data-ic="food"></i>রুম সার্ভিস</div>
+    <div class="app"><i class="g7" data-ic="bill"></i>আমার বিল</div>
+    <div class="app"><i class="g8" data-ic="bell"></i>হোটেল সেবা</div>
+    <div class="app"><i class="g9" data-ic="pin"></i>আশপাশে</div>
+    <div class="app"><i class="g10" data-ic="globe"></i>English</div>
+    <div class="app"><i class="g11" data-ic="gear"></i>সেটিংস</div>
+  </div>
+</div>
+<script src="icons.js"></script></body></html>

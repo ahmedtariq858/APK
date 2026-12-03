@@ -1,0 +1,63 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+Bengali:wght@400;600;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--c:#22e3ff;--m:#ff2bd6;--y:#ffe14d}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,"Noto Sans Bengali",sans-serif;color:#eaf6ff;background:#05060c}
+.sky{position:absolute;inset:0;background:radial-gradient(1000px 500px at 50% 75%,rgba(255,43,214,.25),transparent 60%),radial-gradient(800px 500px at 15% 10%,rgba(34,227,255,.18),transparent 60%),#05060c}
+.grid{position:absolute;left:-400px;right:-400px;bottom:-60px;height:520px;transform:perspective(500px) rotateX(62deg);transform-origin:bottom;
+  background-image:linear-gradient(rgba(255,43,214,.55) 2px,transparent 2px),linear-gradient(90deg,rgba(34,227,255,.45) 2px,transparent 2px);background-size:90px 90px;opacity:.45;mask-image:linear-gradient(0deg,#000,transparent)}
+.sunset{position:absolute;left:760px;top:420px;width:400px;height:200px;border-radius:200px 200px 0 0;background:repeating-linear-gradient(180deg,#ff2bd6 0 18px,transparent 18px 26px),linear-gradient(180deg,#ffe14d,#ff2bd6);opacity:.35;filter:blur(1px)}
+.wrap{position:relative;height:100%;padding:54px 80px 54px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:16px;font-weight:700;font-size:28px}
+.brand img{width:56px;height:56px;border-radius:14px;box-shadow:0 0 18px rgba(34,227,255,.6)}
+.clk{font-family:Orbitron,sans-serif;font-size:56px;font-weight:700;color:var(--c);text-shadow:0 0 12px var(--c),0 0 36px rgba(34,227,255,.6)}
+.clk small{font-size:22px;color:var(--m);text-shadow:0 0 10px var(--m);margin-left:10px}
+.mid{display:flex;justify-content:space-between;margin-top:50px}
+.hey{font-size:26px;color:#c6b7ff}
+.nm{font-family:Orbitron,sans-serif;font-size:92px;font-weight:900;margin:8px 0 10px;color:#fff;text-shadow:0 0 10px #fff,0 0 30px var(--m),0 0 70px var(--m)}
+.chips{display:flex;gap:16px;margin-top:26px}
+.chip{padding:14px 22px;border-radius:14px;border:1.5px solid rgba(34,227,255,.6);box-shadow:inset 0 0 18px rgba(34,227,255,.15),0 0 14px rgba(34,227,255,.25);background:rgba(5,6,12,.6)}
+.chip .k{font-size:15px;color:#8fe9ff}.chip .v{font-size:23px;font-weight:700}
+.right{width:560px;display:flex;flex-direction:column;gap:18px}
+.slide{height:300px;border-radius:22px;border:2px solid var(--m);box-shadow:0 0 22px rgba(255,43,214,.6),inset 0 0 30px rgba(255,43,214,.25);position:relative;overflow:hidden;background:radial-gradient(circle at 70% 40%,rgba(255,225,77,.6),transparent 35%),linear-gradient(135deg,#2a0a3c,#0a0a1f)}
+.slide .tg{position:absolute;left:22px;top:20px;font-family:Orbitron;font-size:15px;color:var(--y);letter-spacing:3px;text-shadow:0 0 8px var(--y)}
+.slide h3{position:absolute;left:22px;bottom:54px;font-size:42px;font-weight:800}
+.slide p{position:absolute;left:22px;bottom:24px;font-size:19px;color:#ffd0f4}
+.slide .em{position:absolute;right:30px;top:40px;font-size:110px;filter:drop-shadow(0 0 20px rgba(255,43,214,.8))}
+.qrs{display:flex;gap:18px}
+.qc{flex:1;display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;border:1.5px solid rgba(255,225,77,.6);box-shadow:0 0 14px rgba(255,225,77,.25);background:rgba(5,6,12,.7);font-size:18px;font-weight:600}
+.qc .q{width:92px;height:92px;border-radius:6px;overflow:hidden}
+.apps{margin-top:auto;display:flex;gap:16px;justify-content:center}
+.ap{width:128px;height:128px;border-radius:24px;border:1.5px solid rgba(34,227,255,.45);background:rgba(8,10,24,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:16px;color:#cdefff}
+.ap i{width:44px;height:44px;color:var(--c);filter:drop-shadow(0 0 6px var(--c))}
+.ap.on{width:150px;height:150px;border:2.5px solid var(--m);box-shadow:0 0 30px var(--m),inset 0 0 26px rgba(255,43,214,.4);color:#fff;font-weight:700;font-size:18px}
+.ap.on i{color:#fff;filter:drop-shadow(0 0 10px var(--m));width:54px;height:54px}
+</style></head><body><div class="sky"></div><div class="sunset"></div><div class="grid"></div>
+<div class="wrap">
+  <div class="top"><div class="brand"><img src="logo.webp">Hotel Sea Pearl · রুম ১০১</div><div class="clk">19:45<small>২৮°C</small></div></div>
+  <div class="mid">
+    <div>
+      <div class="hey">স্বাগতম 👾 Welcome back</div>
+      <div class="nm">MR. RAHMAN</div>
+      <div class="hey" style="color:#9fb0d8">আপনার রাত হোক রঙিন ও আনন্দময়</div>
+      <div class="chips">
+        <div class="chip"><div class="k">Wi-Fi</div><div class="v">SeaPearl-Guest</div></div>
+        <div class="chip"><div class="k">পাসওয়ার্ড</div><div class="v">welcome123</div></div>
+        <div class="chip"><div class="k">চেক-আউট</div><div class="v">৪ ডিসে, ১২:০০</div></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="slide"><span class="tg">TONIGHT</span><span class="em">🎧</span><h3>রুফটপ DJ নাইট</h3><p>রাত ৯টা থেকে · ফ্রি মকটেল</p></div>
+      <div class="qrs"><div class="qc"><div class="q" data-qr="31"></div>Wi-Fi-তে যুক্ত হোন</div><div class="qc"><div class="q" data-qr="32"></div>ফোনে মেনু ও বিল</div></div>
+    </div>
+  </div>
+  <div class="apps">
+    <div class="ap on"><i data-ic="tv"></i>লাইভ টিভি</div><div class="ap"><i data-ic="youtube"></i>YouTube</div><div class="ap"><i data-ic="netflix"></i>Netflix</div>
+    <div class="ap"><i data-ic="prime"></i>Prime Video</div><div class="ap"><i data-ic="cast"></i>ফোন থেকে</div><div class="ap"><i data-ic="food"></i>রুম সার্ভিস</div>
+    <div class="ap"><i data-ic="bill"></i>আমার বিল</div><div class="ap"><i data-ic="bell"></i>হোটেল সেবা</div><div class="ap"><i data-ic="pin"></i>আশপাশে</div>
+    <div class="ap"><i data-ic="globe"></i>English</div><div class="ap"><i data-ic="gear"></i>সেটিংস</div>
+  </div>
+</div>
+<script src="icons.js"></script></body></html>

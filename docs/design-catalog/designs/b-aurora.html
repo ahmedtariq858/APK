@@ -1,0 +1,103 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Inter:wght@300;400;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;font-family:Inter,"Noto Sans Bengali",sans-serif;color:#fff;background:#060718}
+.bg{position:absolute;inset:0;background:linear-gradient(180deg,#070920,#05061a)}
+.blob{position:absolute;border-radius:50%;filter:blur(110px);opacity:.75}
+.wrap{position:relative;height:100%;padding:54px 80px 56px;display:grid;grid-template-columns:minmax(0,1fr) 460px;grid-template-rows:auto 1fr auto;gap:0 56px}
+.top{grid-column:1/3;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:18px;font-weight:700;font-size:30px}
+.brand img{width:58px;height:58px;border-radius:15px}
+.brand span{font-weight:400;color:#b9c1ff;font-size:20px;margin-left:6px}
+.pills{display:flex;gap:14px}
+.pill{display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(20px);font-size:20px}
+.pill i{width:24px;height:24px;color:#ffd66b}
+.left{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:10px}
+.time{font-size:150px;font-weight:200;letter-spacing:-4px;line-height:1}
+.time b{font-weight:700;background:linear-gradient(90deg,#7ef0ff,#b48bff);-webkit-background-clip:text;color:transparent}
+.date{font-size:26px;color:#c7cbe8;margin:8px 0 38px 6px}
+.greet{font-size:30px;color:#d6d9f5}
+.greet b{display:block;font-size:72px;font-weight:800;margin-top:4px;letter-spacing:-1px}
+.right{grid-row:2/4;grid-column:2;display:flex;flex-direction:column;gap:22px;justify-content:flex-end;padding-bottom:4px}
+.glass{border-radius:30px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(26px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.stay{padding:22px 30px}
+.stay h4{font-size:20px;color:#c8cdf0;font-weight:600}
+.row{display:flex;align-items:center;gap:18px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.row:last-child{border:0;padding-bottom:0}
+.row i{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.row i svg{width:26px;height:26px}
+.row .k{font-size:16px;color:#aeb3da}.row .v{font-size:25px;font-weight:700}
+.slide{height:250px;border-radius:30px;overflow:hidden;position:relative;background:radial-gradient(circle at 75% 30%,#ffd28a,transparent 40%),linear-gradient(135deg,#ff6a88,#6a3cff);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.slide .tg{position:absolute;left:24px;top:22px;background:rgba(255,255,255,.9);color:#5b2bd6;font-weight:800;font-size:14px;letter-spacing:2px;padding:6px 12px;border-radius:99px}
+.slide h3{position:absolute;left:24px;bottom:46px;font-size:36px}.slide p{position:absolute;left:24px;bottom:20px;font-size:18px;opacity:.9}
+.slide .em{position:absolute;right:26px;top:40px;font-size:92px}
+.qrbox{display:flex;align-items:center;gap:22px;padding:22px 24px}
+.qrbox .q{width:130px;height:130px;border-radius:14px;overflow:hidden;flex:none;background:#fff;padding:6px}
+.qrbox .t{font-size:24px;font-weight:700}.qrbox .s{font-size:18px;color:#c3c7ea;margin-top:6px;line-height:1.4}
+.bottom{grid-column:1;display:flex;flex-direction:column;gap:26px}
+.posters{display:flex;gap:22px;align-items:flex-end}
+.poster{width:204px;height:146px;border-radius:24px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 20px;font-size:21px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+.poster i{position:absolute;right:16px;top:16px;width:54px;height:54px;color:rgba(255,255,255,.95)}
+.poster i svg{width:54px;height:54px}
+.poster small{display:block;font-size:15px;font-weight:500;opacity:.85}
+.poster.on{width:300px;height:196px;font-size:27px;outline:4px solid #fff;outline-offset:5px;box-shadow:0 0 60px rgba(150,120,255,.6),0 30px 60px rgba(0,0,0,.5)}
+.poster.on i,.poster.on i svg{width:70px;height:70px}
+.poster:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.35))}
+.poster>*{position:relative;z-index:1}
+.p1{background:radial-gradient(circle at 80% 20%,#ff9a6b,transparent 55%),linear-gradient(135deg,#ff3d6e,#7a1fd1)}
+.p2{background:radial-gradient(circle at 80% 20%,#ff8080,transparent 55%),linear-gradient(135deg,#ff2b2b,#8c0000)}
+.p3{background:radial-gradient(circle at 80% 20%,#5a0a0f,transparent 60%),linear-gradient(135deg,#1a1a1a,#000)}.p3 i{color:#e50914}
+.p4{background:radial-gradient(circle at 80% 20%,#7fe1ff,transparent 55%),linear-gradient(135deg,#1aa7e8,#0b3c8c)}
+.p5{background:radial-gradient(circle at 80% 20%,#c9b4ff,transparent 55%),linear-gradient(135deg,#7c5cff,#2a1a8c)}
+.rounds{display:flex;gap:26px;margin-top:6px}
+.rd{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:18px;color:#dfe2fa;width:118px;text-align:center}
+.rd i{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(16px)}
+.rd i svg{width:40px;height:40px}
+.c1{color:#ffd36b}.c2{color:#7ef0c8}.c3{color:#ffab70}.c4{color:#7ed0ff}.c5{color:#c6a8ff}.c6{color:#d7dbe8}
+.label{font-size:21px;color:#c3c8ee;font-weight:600;margin:26px 0 -6px}
+.badge{position:absolute;top:-8px;right:4px;background:#ff4f7b;color:#fff;font-size:15px;font-weight:800;border-radius:99px;padding:3px 10px}
+</style></head><body><div class="bg"></div>
+<div class="blob" style="left:-200px;top:-150px;width:900px;height:700px;background:#5b2bff"></div>
+<div class="blob" style="left:700px;top:-260px;width:900px;height:600px;background:#00c2d1;opacity:.55"></div>
+<div class="blob" style="left:1300px;top:420px;width:800px;height:700px;background:#ff3d9a;opacity:.45"></div>
+<div class="blob" style="left:300px;top:760px;width:900px;height:500px;background:#1f3dff;opacity:.5"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="logo.webp">Hotel Sea Pearl<span>· রুম ১০১</span></div>
+    <div class="pills"><div class="pill"><i data-ic="sun"></i>২৮°C কক্সবাজার</div><div class="pill"><i data-ic="globe"></i>বাংলা</div></div>
+  </div>
+  <div class="left">
+    <div class="time"><b>07</b>:45</div>
+    <div class="date">বৃহস্পতিবার, ৩ ডিসেম্বর</div>
+    <div class="greet">শুভ সন্ধ্যা,<b>Mr. Rahman 👋</b></div>
+  </div>
+  <div class="right">
+    <div class="slide"><span class="tg">অফার</span><span class="em">💆</span><h3>স্পা প্যাকেজ ২০% ছাড়</h3><p>আজ রাত ১০টা পর্যন্ত</p></div>
+    <div class="glass stay"><h4>আপনার থাকা</h4>
+      <div class="row"><i class="c1" data-ic="wifi"></i><div><div class="k">Wi-Fi</div><div class="v">SeaPearl-Guest</div></div></div>
+      <div class="row"><i class="c2" data-ic="lock"></i><div><div class="k">পাসওয়ার্ড</div><div class="v">welcome123</div></div></div>
+      <div class="row"><i class="c3" data-ic="clock"></i><div><div class="k">চেক-আউট</div><div class="v">৪ ডিসেম্বর, দুপুর ১২:০০</div></div></div>
+    </div>
+    <div class="glass qrbox"><div class="q" data-qr="11"></div><div><div class="t">ফোনে মেনু ও বিল</div><div class="s">স্ক্যান করে খাবার অর্ডার দিন, বিল দেখুন</div></div></div>
+  </div>
+  <div class="bottom">
+    <div class="label">বিনোদন</div>
+    <div class="posters">
+      <div class="poster p1 on"><i data-ic="tv"></i><small>Akash DTH · HDMI</small>লাইভ টিভি</div>
+      <div class="poster p2"><i data-ic="youtube"></i>YouTube</div>
+      <div class="poster p3"><i data-ic="netflix"></i>Netflix</div>
+      <div class="poster p4"><i data-ic="prime"></i>Prime Video</div>
+      <div class="poster p5"><i data-ic="cast"></i>ফোন থেকে টিভিতে</div>
+    </div>
+    <div class="rounds">
+      <div class="rd" style="position:relative"><i class="c1" data-ic="food"></i>রুম সার্ভিস<span class="badge">২</span></div>
+      <div class="rd"><i class="c2" data-ic="bill"></i>আমার বিল</div>
+      <div class="rd"><i class="c3" data-ic="bell"></i>হোটেল সেবা</div>
+      <div class="rd"><i class="c4" data-ic="pin"></i>আশপাশে ঘুরুন</div>
+      <div class="rd"><i class="c5" data-ic="spa"></i>স্পা ও জিম</div>
+      <div class="rd"><i class="c6" data-ic="gear"></i>সেটিংস</div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script></body></html>
