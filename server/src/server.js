@@ -266,13 +266,13 @@ export function createServer(opts = {}) {
       .all(hid, room.number, room.checkin_at);
   }
   const PAY_KINDS = ['advance', 'partial', 'final', 'collection'];
-  function addPayment(hid, user, { room, stay = null, invoiceId = null, kind, amount, method = '', note = '' }) {
+  function addPayment(hid, user, { room, stay = null, invoiceId = null, bookingId = null, kind, amount, method = '', note = '' }) {
     const a = Math.round(Number(amount));
     if (!(a > 0)) throw bad('টাকার পরিমাণ ঠিক নয়');
     if (!PAY_KINDS.includes(kind)) throw bad('পেমেন্টের ধরন ঠিক নয়');
     const m = PAYMENTS.includes(method) && method !== 'due' ? method : 'cash';
-    const info = db.prepare(`INSERT INTO guest_payments (hotel_id, room, stay, invoice_id, kind, amount, method, note, created_by, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(hid, String(room), stay, invoiceId, kind, a, m, String(note || '').slice(0, 200), user?.username ?? null, Date.now());
+    const info = db.prepare(`INSERT INTO guest_payments (hotel_id, room, stay, invoice_id, booking_id, kind, amount, method, note, created_by, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(hid, String(room), stay, invoiceId, bookingId, kind, a, m, String(note || '').slice(0, 200), user?.username ?? null, Date.now());
     audit(hid, user, 'payment.add', { room, kind, amount: a, method: m, invoiceId });
     return db.prepare('SELECT * FROM guest_payments WHERE id = ?').get(info.lastInsertRowid);
   }
@@ -932,7 +932,10 @@ export function createServer(opts = {}) {
     });
     const alerts = db.prepare('SELECT * FROM alerts WHERE hotel_id = ? AND seen = 0 ORDER BY id DESC LIMIT 20').all(hid);
     const unassigned = devices.filter((d) => !rooms.some((r) => r.number === d.room));
-    res.json({ rooms: out, alerts, unassignedDevices: unassigned });
+    // bookings arriving before the end of today (Bangladesh time), and late ones not yet arrived
+    const arrivals = db.prepare("SELECT * FROM bookings WHERE hotel_id = ? AND status = 'booked' AND checkin_at <= ? ORDER BY checkin_at")
+      .all(hid, endOfDay(now)).map(mapBooking);
+    res.json({ rooms: out, alerts, unassignedDevices: unassigned, arrivals });
   }));
 
   api.post('/alerts/seen', auth('dashboard'), wrap((req, res) => {
@@ -960,7 +963,7 @@ export function createServer(opts = {}) {
   // Check-in / check-out
   api.post('/checkin', auth('checkin'), wrap((req, res) => {
     const hid = req.hid;
-    const { room, guestName, language = 'bn', checkoutAt, rate, phone = '', nid = '', passport = '', license = '', advance, advanceMethod = 'cash' } = req.body || {};
+    const { room, guestName, language = 'bn', checkoutAt, rate, phone = '', nid = '', passport = '', license = '', advance, advanceMethod = 'cash', bookingId } = req.body || {};
     const clean = (v, max) => String(v || '').trim().slice(0, max);
     const ph = clean(phone, 20);
     if (ph && !/^[+\d][\d\s-]{5,19}$/.test(ph)) throw bad('মোবাইল নম্বর ঠিক নয়');
@@ -980,6 +983,14 @@ export function createServer(opts = {}) {
       .run(String(guestName).trim().slice(0, 80), language, now, co, rateN || null,
         ph || null, clean(nid, 30) || null, clean(passport, 30) || null, clean(license, 30) || null, hid, r.number);
     if (adv > 0) addPayment(hid, req.user, { room: r.number, stay: now, kind: 'advance', amount: adv, method: advanceMethod, note: 'চেক-ইনে অগ্রিম' });
+    if (bookingId) {
+      const bk = db.prepare("SELECT * FROM bookings WHERE id = ? AND hotel_id = ? AND status = 'booked'").get(Number(bookingId), hid);
+      if (bk) {
+        db.prepare("UPDATE bookings SET status = 'checked_in', room = ?, updated_at = ? WHERE id = ?").run(r.number, now, bk.id);
+        db.prepare('UPDATE guest_payments SET room = ?, stay = ? WHERE booking_id = ? AND hotel_id = ? AND invoice_id IS NULL').run(r.number, now, bk.id, hid);
+        audit(hid, req.user, 'booking.checkin', { id: bk.id, room: r.number });
+      }
+    }
     audit(hid, req.user, 'checkin', { room: r.number, guestName, advance: adv || undefined });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
@@ -1062,6 +1073,99 @@ export function createServer(opts = {}) {
     notifyAdmins(hid, { type: 'rooms.changed' });
     res.json({ ok: true, billedOrders: orders, total: invoice ? invoice.total : bill.total, delivery, invoice });
   }));
+
+  // ---------- advance bookings ----------
+  const REMIND_CHOICES = [1440, 180, 60, 0]; // minutes before check-in
+  const NOSHOW_AFTER = 3 * 3600000;
+  const bdWhen = (ts) => new Date(ts).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+  const mapBooking = (b) => ({ ...b, reminders: JSON.parse(b.reminders || '[]'), reminded: JSON.parse(b.reminded || '[]'),
+    advance: db.prepare('SELECT COALESCE(SUM(amount), 0) AS a FROM guest_payments WHERE booking_id = ?').get(b.id).a });
+  /** Another booking (still to come) of the same room overlapping [from, to). */
+  const bookingClash = (hid, room, from, to, exceptId = 0) => db.prepare(`SELECT * FROM bookings WHERE hotel_id = ? AND room = ? AND status = 'booked'
+    AND id != ? AND checkin_at < ? AND checkout_at > ? ORDER BY checkin_at LIMIT 1`).get(hid, room, exceptId, to, from);
+
+  api.get('/bookings', auth('checkin'), wrap((req, res) => {
+    const rows = req.query.scope === 'all'
+      ? db.prepare('SELECT * FROM bookings WHERE hotel_id = ? ORDER BY checkin_at DESC LIMIT 300').all(req.hid)
+      : db.prepare("SELECT * FROM bookings WHERE hotel_id = ? AND status = 'booked' ORDER BY checkin_at").all(req.hid);
+    res.json({ bookings: rows.map(mapBooking), now: Date.now() });
+  }));
+  api.post('/bookings', auth('checkin'), wrap((req, res) => {
+    const hid = req.hid;
+    const b = req.body || {};
+    const clean = (v, max) => String(v || '').trim().slice(0, max);
+    const r = getRoom(hid, b.room);
+    if (!r) throw bad('রুম বাছুন');
+    const name = clean(b.guestName, 80);
+    if (!name) throw bad('অতিথির নাম দিন');
+    const ci = Number(new Date(b.checkinAt)), co = Number(new Date(b.checkoutAt));
+    if (!Number.isFinite(ci)) throw bad('চেক-ইনের তারিখ দিন');
+    if (!Number.isFinite(co) || co <= ci) throw bad('চেক-আউট চেক-ইনের পরে হতে হবে');
+    const phone = clean(b.phone, 20);
+    if (phone && !/^[+\d][\d\s-]{5,19}$/.test(phone)) throw bad('মোবাইল নম্বর ঠিক নয়');
+    const rate = b.rate === '' || b.rate == null ? null : Math.round(Number(b.rate));
+    if (rate != null && !(rate >= 0)) throw bad('রুম ভাড়া ঠিক নয়');
+    const reminders = [...new Set((Array.isArray(b.reminders) ? b.reminders : []).map(Number))].filter((m) => REMIND_CHOICES.includes(m));
+    const id = Number(b.id) || 0;
+    const clash = bookingClash(hid, r.number, ci, co, id);
+    if (clash) throw bad(`রুম ${r.number} এই সময়ে ${clash.guest_name}-এর নামে বুকিং করা (${bdWhen(clash.checkin_at)} – ${bdWhen(clash.checkout_at)})`);
+    const now = Date.now();
+    // reminders whose time has already passed are not sent (e.g. "1 day before" for a booking made for tonight)
+    const reminded = reminders.filter((m) => ci - m * 60000 <= now);
+    const fields = [r.number, name, phone || null, clean(b.nid, 30) || null, clean(b.passport, 30) || null, clean(b.license, 30) || null,
+      ci, co, rate, clean(b.note, 300), JSON.stringify(reminders), JSON.stringify(reminded)];
+    let bookingId = id;
+    if (id) {
+      const old = db.prepare("SELECT * FROM bookings WHERE id = ? AND hotel_id = ? AND status = 'booked'").get(id, hid);
+      if (!old) return res.status(404).json({ error: 'বুকিং নেই' });
+      db.prepare(`UPDATE bookings SET room = ?, guest_name = ?, phone = ?, nid = ?, passport = ?, license = ?, checkin_at = ?, checkout_at = ?, rate = ?, note = ?,
+        reminders = ?, reminded = ?, noshow_alerted = 0, updated_at = ? WHERE id = ?`).run(...fields, now, id);
+      db.prepare('UPDATE guest_payments SET room = ? WHERE booking_id = ?').run(r.number, id);
+      audit(hid, req.user, 'booking.update', { id, room: r.number, guest: name });
+    } else {
+      bookingId = Number(db.prepare(`INSERT INTO bookings (room, guest_name, phone, nid, passport, license, checkin_at, checkout_at, rate, note, reminders, reminded,
+        hotel_id, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(...fields, hid, req.user.username, now, now).lastInsertRowid);
+      const adv = Math.round(Number(b.advance) || 0);
+      if (adv > 0) addPayment(hid, req.user, { room: r.number, bookingId, kind: 'advance', amount: adv, method: b.advanceMethod, note: 'বুকিংয়ে অগ্রিম' });
+      audit(hid, req.user, 'booking.create', { id: bookingId, room: r.number, guest: name, checkin: ci });
+    }
+    notifyAdmins(hid, { type: 'bookings.changed' });
+    res.json({ booking: mapBooking(db.prepare('SELECT * FROM bookings WHERE id = ?').get(bookingId)) });
+  }));
+  api.post('/bookings/:id/cancel', auth('checkin'), wrap((req, res) => {
+    const bk = db.prepare("SELECT * FROM bookings WHERE id = ? AND hotel_id = ? AND status = 'booked'").get(Number(req.params.id), req.hid);
+    if (!bk) return res.status(404).json({ error: 'বুকিং নেই' });
+    const status = req.body?.noShow ? 'no_show' : 'cancelled';
+    const why = String(req.body?.reason || '').trim().slice(0, 200);
+    db.prepare('UPDATE bookings SET status = ?, note = ?, updated_at = ? WHERE id = ?').run(status, why ? `${bk.note ? bk.note + ' · ' : ''}${why}` : bk.note, Date.now(), bk.id);
+    audit(req.hid, req.user, 'booking.' + status, { id: bk.id, room: bk.room, guest: bk.guest_name, reason: why || undefined });
+    notifyAdmins(req.hid, { type: 'bookings.changed' });
+    res.json({ ok: true });
+  }));
+  api.post('/bookings/:id/payments', auth('checkin'), wrap((req, res) => {
+    const bk = db.prepare("SELECT * FROM bookings WHERE id = ? AND hotel_id = ? AND status = 'booked'").get(Number(req.params.id), req.hid);
+    if (!bk) return res.status(404).json({ error: 'বুকিং নেই' });
+    addPayment(req.hid, req.user, { room: bk.room, bookingId: bk.id, kind: 'advance', amount: req.body?.amount, method: req.body?.method, note: 'বুকিংয়ে অগ্রিম' });
+    res.json({ booking: mapBooking(db.prepare('SELECT * FROM bookings WHERE id = ?').get(bk.id)) });
+  }));
+
+  /** Every minute: reminders before arrival, and "not arrived yet" a few hours after the check-in time. */
+  function bookingTick(now = Date.now()) {
+    for (const b of db.prepare("SELECT * FROM bookings WHERE status = 'booked' AND checkin_at < ?").all(now + 1441 * 60000)) {
+      const rem = JSON.parse(b.reminders || '[]'), done = JSON.parse(b.reminded || '[]');
+      const due = rem.filter((m) => !done.includes(m) && b.checkin_at - m * 60000 <= now);
+      if (due.length) {
+        const m = Math.min(...due);
+        const lead = m >= 1440 ? 'আগামীকাল' : m >= 60 ? `${Math.round(m / 60)} ঘণ্টা পর` : 'এখন';
+        addAlert(b.hotel_id, b.room, 'booking', `🔔 বুকিং: ${b.guest_name} · রুম ${b.room} · চেক-ইন ${lead} (${bdWhen(b.checkin_at)})${b.phone ? ' · ' + b.phone : ''}`);
+        db.prepare('UPDATE bookings SET reminded = ? WHERE id = ?').run(JSON.stringify([...done, ...due]), b.id);
+      }
+      if (!b.noshow_alerted && now > b.checkin_at + NOSHOW_AFTER) {
+        addAlert(b.hotel_id, b.room, 'booking_noshow', `⏰ ${b.guest_name} (রুম ${b.room}) এখনো আসেননি — চেক-ইন ছিল ${bdWhen(b.checkin_at)}। ফোন করুন বা বুকিং বাতিল করুন।`);
+        db.prepare('UPDATE bookings SET noshow_alerted = 1 WHERE id = ?').run(b.id);
+      }
+    }
+  }
 
   // Notices
   api.get('/notices', auth('notices'), wrap((req, res) => {
@@ -1578,6 +1682,7 @@ export function createServer(opts = {}) {
       const k = activeNotices(h.id, null, now).map((n) => n.id).join(',');
       if (k !== (lastNoticeKey.get(h.id) ?? '')) { lastNoticeKey.set(h.id, k); pushAllRooms(h.id); }
     }
+    try { bookingTick(now); } catch (e) { console.error('[bookings]', e.message); }
     for (const ws of adminSockets) send(ws, { type: 'tick' });
   }, 60000));
   // daily backup at startup + every 24 h, keep 14
@@ -1599,7 +1704,7 @@ export function createServer(opts = {}) {
     return new Promise((r) => server.close(() => { db.close(); r(); }));
   }
 
-  return { server, app, db, close, roomState };
+  return { server, app, db, close, roomState, bookingTick };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

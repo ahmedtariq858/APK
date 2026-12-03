@@ -223,6 +223,27 @@ function addColumns(db) {
     created_at INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS idx_gpay_stay ON guest_payments(hotel_id, room, stay)');
+  if (!cols('guest_payments').includes('booking_id')) db.exec('ALTER TABLE guest_payments ADD COLUMN booking_id INTEGER');
+  // Advance bookings: a room reserved for a guest from a future date, with reminders for the staff.
+  db.exec(`CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    room TEXT NOT NULL,
+    guest_name TEXT NOT NULL,
+    phone TEXT, nid TEXT, passport TEXT, license TEXT,
+    checkin_at INTEGER NOT NULL,
+    checkout_at INTEGER NOT NULL,
+    rate INTEGER,
+    note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'booked',
+    reminders TEXT NOT NULL DEFAULT '[]',
+    reminded TEXT NOT NULL DEFAULT '[]',
+    noshow_alerted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_bookings ON bookings(hotel_id, status, checkin_at)');
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */

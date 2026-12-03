@@ -578,3 +578,38 @@ test('invoice link for the guest: opens without login, tampered links fail, no I
   assert.equal((await fetch(`${base}/api/guest/invoice/${Number(tok.split('.')[0]) + 1}.${tok.split('.')[1]}`)).status, 404);
   assert.equal((await fetch(`${base}/i/${tok}`)).status, 200, 'the page itself');
 });
+
+test('advance bookings: no double booking, reminders, no-show alert, check-in moves the advance', async () => {
+  const H = 3600000, now = Date.now();
+  const mk = (b) => call('POST', '/api/bookings', b);
+  const a = await mk({ room: '201', guestName: 'Tania', phone: '01911-111111', checkinAt: new Date(now + 26 * H).toISOString(), checkoutAt: new Date(now + 50 * H).toISOString(),
+    rate: 3000, advance: 1500, advanceMethod: 'bkash', reminders: [1440, 180] });
+  assert.equal(a.status, 200);
+  assert.equal(a.body.booking.advance, 1500);
+  // the same room for overlapping dates is refused, the next day is fine
+  assert.equal((await mk({ room: '201', guestName: 'X', checkinAt: new Date(now + 40 * H).toISOString(), checkoutAt: new Date(now + 60 * H).toISOString() })).status, 400);
+  const b2 = await mk({ room: '201', guestName: 'Next', checkinAt: new Date(now + 50 * H).toISOString(), checkoutAt: new Date(now + 70 * H).toISOString() });
+  assert.equal(b2.status, 200);
+  assert.equal((await mk({ room: '201', guestName: 'X', checkinAt: new Date(now + 5 * H).toISOString(), checkoutAt: new Date(now + 2 * H).toISOString() })).status, 400);
+  // reminders: nothing yet; 1 day before; 3 hours before
+  const alerts = async () => (await call('GET', '/api/dashboard')).body.alerts.filter((x) => x.kind.startsWith('booking') && x.message.includes('Tania'));
+  srv.bookingTick(now);
+  assert.equal((await alerts()).length, 0);
+  srv.bookingTick(now + 3 * H);
+  assert.equal((await alerts()).length, 1);
+  srv.bookingTick(now + 3 * H + 60000);
+  assert.equal((await alerts()).length, 1, 'not repeated');
+  srv.bookingTick(now + 24 * H);
+  assert.equal((await alerts()).length, 2);
+  srv.bookingTick(now + 30 * H);
+  assert.ok((await alerts()).some((x) => x.kind === 'booking_noshow'), 'not arrived alert');
+  // check-in from the booking: booking done, the advance is on the stay
+  const ci = await call('POST', '/api/checkin', { room: '201', guestName: 'Tania', bookingId: a.body.booking.id, rate: 3000 });
+  assert.equal(ci.status, 200);
+  const co = await call('GET', '/api/checkout/201');
+  assert.equal(co.body.payments.reduce((t, p) => t + p.amount, 0), 1500);
+  const all = (await call('GET', '/api/bookings?scope=all')).body.bookings;
+  assert.equal(all.find((x) => x.id === a.body.booking.id).status, 'checked_in');
+  assert.equal((await call('POST', `/api/bookings/${b2.body.booking.id}/cancel`, { reason: 'plan changed' })).status, 200);
+  await call('POST', '/api/checkout', { room: '201' });
+});

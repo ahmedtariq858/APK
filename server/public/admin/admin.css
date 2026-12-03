@@ -288,3 +288,25 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .share-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .share-btns .btn { text-decoration: none; display: inline-flex; align-items: center; }
 .share-btns .btn.wa { background: #25d366; border-color: #25d366; color: #fff; font-weight: 600; }
+
+/* bookings */
+.cal { border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+.cal th { font-weight: 600; white-space: nowrap; padding: 2px 4px; color: var(--muted); }
+.cal td.cb { min-width: 58px; height: 26px; border-radius: 6px; padding: 0 4px; font-size: 11.5px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.cal td.fr { background: rgba(127, 127, 127, .08); }
+.cal td.fr:hover { background: rgba(34, 160, 90, .2); }
+.cal td.bk { background: #3b82f6; color: #fff; font-weight: 600; }
+.cal td.oc { background: #f59e0b; color: #1b1307; font-weight: 600; }
+.lg { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: middle; }
+.lg.bk { background: #3b82f6; } .lg.oc { background: #f59e0b; } .lg.fr { background: rgba(127, 127, 127, .2); }
+.bk-g { margin: 18px 0 8px; }
+.bkl { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.bkc { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid #3b82f6; border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
+.bkc.late { border-left-color: var(--bad); }
+.bkc .h { display: flex; justify-content: space-between; align-items: center; font-size: 16px; }
+.bkc .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.remind { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 12px; }
+.arrivals { border-left: 4px solid #3b82f6; }
+.arrivals .arr { padding: 6px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.arrivals .arr:last-child { border-bottom: 0; }
+.arrivals .arr.late b { color: var(--bad); }

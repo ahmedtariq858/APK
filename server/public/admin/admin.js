@@ -144,6 +144,7 @@
     { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
     { id: 'showroom', label: '🛒 শোরুম ডেমো', perm: 'content', render: pageShowroom, kinds: ['showroom'] },
     { id: 'checkin', label: 'চেক-ইন', perm: 'checkin', render: pageCheckin, kinds: ['hotel'] },
+    { id: 'bookings', label: '📅 বুকিং', perm: 'checkin', render: pageBookings, kinds: ['hotel'] },
     { id: 'checkout', label: 'চেক-আউট', perm: 'checkin', render: pageCheckout, kinds: ['hotel'] },
     { id: 'orders', label: 'অর্ডার', perm: 'orders.view', render: pageOrders, count: () => activeOrderCount, kinds: ['hotel'] },
     { id: 'notices', label: 'বার্তা ও নোটিশ', perm: 'notices', render: pageNotices },
@@ -224,8 +225,12 @@
       } else if (m.type === 'rooms.changed' || m.type === 'tick') {
         if (current === 'dashboard') debounceDash();
       } else if (m.type === 'alert') {
-        toast(`⚠ ${m.room ? 'রুম ' + m.room + ': ' : ''}${m.message}`, 7000);
+        if (String(m.kind || '').startsWith('booking')) ding();
+        toast(`⚠ ${m.room ? 'রুম ' + m.room + ': ' : ''}${m.message}`, String(m.kind || '').startsWith('booking') ? 15000 : 7000);
+        if (current === 'bookings') go('bookings');
         if (current === 'dashboard') debounceDash();
+      } else if (m.type === 'bookings.changed') {
+        if (current === 'bookings' && !document.querySelector('#bk-form:not(.hidden)')) go('bookings');
       } else if (m.type === 'command.result') {
         toast(`রুম ${m.room}: ${m.ok ? '✔' : '✖'} ${m.message || ''}`, 4000);
       }
@@ -472,6 +477,10 @@
       ${warnings.defaultPin && can('tv') ? '<div class="warnbox">⚠ টিভি-অ্যাডমিন পিন এখনো ১২৩৪। <a href="#tv">টিভি নিয়ন্ত্রণ</a> থেকে বদলান।</div>' : ''}
       ${d.alerts.length ? `<div class="alert"><b>সতর্কবার্তা:</b> ${d.alerts.slice(0, 4).map((a) => `${a.room ? 'রুম ' + esc(a.room) + ' — ' : ''}${esc(a.message)} (${ago(a.at)})`).join(' · ')}
         <button class="btn sm" id="seen">দেখা হয়েছে</button></div>` : ''}
+      ${H && d.arrivals && d.arrivals.length ? `<div class="card arrivals"><h3>📅 আজকের আগমন (${d.arrivals.length})</h3>
+        ${d.arrivals.map((b) => `<div class="arr ${b.checkin_at < Date.now() ? 'late' : ''}"><b>${esc(b.guest_name)}</b> · রুম ${esc(b.room)} · ${fmtDT(b.checkin_at)}${b.checkin_at < Date.now() ? ' · <span class="pill p-bad">সময় পেরিয়েছে</span>' : ''}
+          ${b.phone ? ` · ${esc(b.phone)}` : ''}${b.advance ? ` · অগ্রিম ${taka(b.advance)}` : ''}
+          ${can('checkin') ? `<button class="btn sm primary" data-arr="${b.id}">চেক-ইন</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="stats">
         <div class="stat"><div class="v">${online}</div><div class="k">টিভি অনলাইন</div></div>
         <div class="stat"><div class="v" style="color:var(--bad)">${offline}</div><div class="k">টিভি অফলাইন</div></div>
@@ -489,6 +498,7 @@
       <p class="muted" style="margin-top:16px">সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে। রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।</p>`;
     const seen = $('#seen', el);
     if (seen) seen.onclick = guard(async () => { await api('/alerts/seen', { method: 'POST' }); go('dashboard'); });
+    $$('[data-arr]', el).forEach((b) => { b.onclick = () => checkinFromBooking(d.arrivals.find((x) => String(x.id) === b.dataset.arr)); });
     $$('.room', el).forEach((c) => {
       c.onclick = () => {
         const r = d.rooms.find((x) => x.number === c.dataset.room);
@@ -499,12 +509,22 @@
     });
   }
 
+  function checkinFromBooking(b) {
+    sessionStorage.setItem('checkinBooking', JSON.stringify(b));
+    sessionStorage.setItem('room', b.room);
+    if (current === 'checkin') go('checkin'); else location.hash = 'checkin';
+  }
+
   async function pageCheckin(el) {
-    const { rooms } = await api('/rooms');
+    const [{ rooms }, { bookings }] = await Promise.all([api('/rooms'), api('/bookings')]);
     const pre = sessionStorage.getItem('room');
     sessionStorage.removeItem('room');
+    let bk = null;
+    try { bk = JSON.parse(sessionStorage.getItem('checkinBooking') || 'null'); } catch (e) { bk = null; }
+    sessionStorage.removeItem('checkinBooking');
     const def = new Date(); def.setDate(def.getDate() + 1); def.setHours(12, 0, 0, 0);
     el.innerHTML = `<h2>চেক-ইন</h2>
+      ${bk ? `<div class="warnbox">📅 বুকিং থেকে: <b>${esc(bk.guest_name)}</b> · রুম ${esc(bk.room)} · ${fmtDT(bk.checkin_at)} → ${fmtDT(bk.checkout_at)}${bk.advance ? ` · অগ্রিম <b>${taka(bk.advance)}</b> বিলে যোগ হবে` : ''}</div>` : ''}
       <form class="card" id="ci">
         <div class="grid2">
           <label>রুম নম্বর<select name="room" required>${rooms.map((r) => `<option value="${esc(r.number)}" ${r.number === pre ? 'selected' : ''}>${esc(r.number)}${r.guest_name ? ' — ' + esc(r.guest_name) + ' (আছেন)' : ''}</option>`).join('')}</select></label>
@@ -528,12 +548,22 @@
         <div style="margin-top:14px"><button class="btn primary">সেভ</button></div>
       </form>
       <p class="muted">সেভ করার সাথে সাথে টিভিতে নাম ওঠে। ড্যাশবোর্ডে রুমটা সবুজ থাকলে টিভি নতুন নাম পেয়েছে।</p>`;
+    const f = $('#ci', el);
+    if (bk) {
+      const set = (n, v) => { if (f.elements[n] && v != null) f.elements[n].value = v; };
+      set('room', bk.room); set('guestName', bk.guest_name); set('checkoutAt', toLocalInput(bk.checkout_at)); set('rate', bk.rate || '');
+      set('phone', bk.phone || ''); set('nid', bk.nid || ''); set('passport', bk.passport || ''); set('license', bk.license || '');
+    }
     $('#ci', el).onsubmit = guard(async (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target).entries());
       const room = rooms.find((r) => r.number === v.room);
       if (room && room.guest_name && !(await confirmBox(`রুম ${room.number}-এ ${room.guest_name} আছেন। নতুন অতিথি দিয়ে বদলাবেন?`, 'বদলান'))) return;
-      const r = await api('/checkin', { method: 'POST', body: { ...v, checkoutAt: v.checkoutAt ? new Date(v.checkoutAt).toISOString() : null } });
+      // a booking of this room starting before the new guest leaves
+      const until = v.checkoutAt ? Number(new Date(v.checkoutAt)) : Date.now() + 86400000;
+      const clash = bookings.find((b) => b.room === v.room && (!bk || b.id !== bk.id) && b.checkin_at < until && b.checkout_at > Date.now());
+      if (clash && !(await confirmBox(`রুম ${clash.room}-এ ${clash.guest_name}-এর বুকিং আছে (${fmtDT(clash.checkin_at)} থেকে)। তবুও চেক-ইন করবেন?`, 'চেক-ইন করুন'))) return;
+      const r = await api('/checkin', { method: 'POST', body: { ...v, bookingId: bk ? bk.id : undefined, checkoutAt: v.checkoutAt ? new Date(v.checkoutAt).toISOString() : null } });
       toast(r.tvOnline ? `✔ রুম ${v.room}: টিভিতে নাম পাঠানো হয়েছে` : `✔ সেভ হয়েছে — রুম ${v.room}-এর টিভি এখন অফলাইন, চালু হলে নাম পাবে`, 5000);
       e.target.reset();
     });
@@ -563,6 +593,147 @@
     return { subtotal, discount: disc, service, vat, total: subtotal - disc + service + vat };
   }
   const QUICK_CHARGES = ['লন্ড্রি', 'মিনিবার', 'এক্সট্রা বেড', 'লেট চেক-আউট', 'গাড়ি / ট্রান্সপোর্ট', 'রেস্টুরেন্ট'];
+
+  const REMIND = [[1440, '১ দিন আগে'], [180, '৩ ঘণ্টা আগে'], [60, '১ ঘণ্টা আগে'], [0, 'চেক-ইনের সময়']];
+  const dayStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
+  const dShort = (ts) => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
+
+  async function pageBookings(el) {
+    const scope = sessionStorage.getItem('bkScope') || 'upcoming';
+    const [{ bookings, now }, { rooms }, all] = await Promise.all([api('/bookings'), api('/rooms'), scope === 'all' ? api('/bookings?scope=all') : Promise.resolve(null)]);
+    const DAY = 86400000, t0 = dayStart(Date.now()), DAYS = 14;
+    const days = Array.from({ length: DAYS }, (_, i) => t0 + i * DAY);
+    // ---- 14-day room calendar
+    const cell = (r, ds) => {
+      const de = ds + DAY;
+      const night = ds + 14 * 3600000; // a day counts if the guest is there after 2 pm (the night), not just the check-out morning
+      const b = bookings.find((x) => x.room === r.number && x.checkin_at < de && x.checkout_at > night);
+      if (b) return `<td class="cb bk" data-bk="${b.id}" title="${esc(b.guest_name)} · ${fmtDT(b.checkin_at)} → ${fmtDT(b.checkout_at)}">${b.checkin_at >= ds ? esc(b.guest_name.split(' ')[0]) : ''}</td>`;
+      const occ = r.guest_name && r.checkin_at < de && (r.checkout_at || dayStart(Date.now()) + DAY) > night;
+      if (occ) return `<td class="cb oc" title="${esc(r.guest_name)} (এখন আছেন)">${ds === t0 ? esc(r.guest_name.split(' ')[0]) : ''}</td>`;
+      return `<td class="cb fr" data-free="${esc(r.number)}" data-day="${ds}"></td>`;
+    };
+    const today = bookings.filter((b) => b.checkin_at < t0 + DAY);
+    const tomorrow = bookings.filter((b) => b.checkin_at >= t0 + DAY && b.checkin_at < t0 + 2 * DAY);
+    const later = bookings.filter((b) => b.checkin_at >= t0 + 2 * DAY);
+    const card = (b) => {
+      const nights = Math.max(1, Math.round((b.checkout_at - b.checkin_at) / DAY));
+      const late = b.checkin_at < now;
+      return `<div class="bkc ${late ? 'late' : ''}">
+        <div class="h"><b>${esc(b.guest_name)}</b><span class="pill ${late ? 'p-bad' : 'p-info'}">রুম ${esc(b.room)}</span></div>
+        <div>${fmtDT(b.checkin_at)} → ${fmtDT(b.checkout_at)} · ${nights} রাত${b.rate ? ` · ${taka(b.rate)}/রাত` : ''}</div>
+        <div class="muted">${[b.phone, b.nid ? 'NID ' + b.nid : '', b.passport ? 'পাসপোর্ট ' + b.passport : ''].filter(Boolean).map(esc).join(' · ') || '—'}</div>
+        <div class="muted">${b.advance ? `অগ্রিম <b>${taka(b.advance)}</b> · ` : ''}🔔 ${b.reminders.length ? REMIND.filter(([m]) => b.reminders.includes(m)).map(([, l]) => l).join(', ') : 'রিমাইন্ডার নেই'}${b.note ? ' · ' + esc(b.note) : ''}</div>
+        <div class="acts"><button class="btn sm primary" data-ci="${b.id}">✔ চেক-ইন</button><button class="btn sm" data-ed="${b.id}">✏ বদলান</button>
+          <button class="btn sm" data-adv="${b.id}">+ অগ্রিম</button>${b.phone ? `<button class="btn sm" data-wa="${b.id}">📲 মনে করিয়ে দিন</button>` : ''}
+          <button class="btn sm danger" data-cx="${b.id}">✖ বাতিল</button></div></div>`;
+    };
+    const group = (title, list) => (list.length ? `<h3 class="bk-g">${title} (${list.length})</h3><div class="bkl">${list.map(card).join('')}</div>` : '');
+    const STATUS_BK = { booked: 'বুক করা', checked_in: 'চেক-ইন হয়েছে', cancelled: 'বাতিল', no_show: 'আসেননি' };
+    el.innerHTML = `<h2>📅 অগ্রিম বুকিং</h2>
+      <div class="toolbar"><button class="btn primary" id="bk-new">+ নতুন বুকিং</button>
+        <button class="btn ${scope === 'all' ? 'primary' : ''}" id="bk-scope">${scope === 'all' ? 'শুধু আসন্ন' : 'সব বুকিং (পুরোনোসহ)'}</button>
+        <span class="muted">রিমাইন্ডারের সময় হলে এই প্যানেলে শব্দসহ সতর্কবার্তা আসে, ড্যাশবোর্ডেও দেখায়।</span></div>
+      <form class="card hidden" id="bk-form"><h3 id="bk-title">নতুন বুকিং</h3><input type="hidden" name="id">
+        <div class="grid2">
+          <label>রুম<select name="room" required>${rooms.map((r) => `<option value="${esc(r.number)}">${esc(r.number)}</option>`).join('')}</select></label>
+          <label>অতিথির নাম<input name="guestName" required maxlength="80"></label>
+          <label>চেক-ইনের তারিখ ও সময়<input type="datetime-local" name="checkinAt" required></label>
+          <label>চেক-আউটের তারিখ ও সময়<input type="datetime-local" name="checkoutAt" required></label>
+          <label>মোবাইল নম্বর (ঐচ্ছিক)<input name="phone" maxlength="20" inputmode="tel"></label>
+          <label>রুম ভাড়া প্রতি রাত (৳)<input type="number" name="rate" min="0"></label>
+          <label>NID (ঐচ্ছিক)<input name="nid" maxlength="30"></label>
+          <label>পাসপোর্ট (ঐচ্ছিক)<input name="passport" maxlength="30"></label>
+          <label>ড্রাইভিং লাইসেন্স (ঐচ্ছিক)<input name="license" maxlength="30"></label>
+          <label>নোট<input name="note" maxlength="300" placeholder="যেমন: এয়ারপোর্ট পিকআপ, এক্সট্রা বেড"></label>
+          <label class="bk-adv">অগ্রিম (৳)<input type="number" name="advance" min="0"></label>
+          <label class="bk-adv">কীভাবে<select name="advanceMethod">${Object.entries(PAY_NAMES).filter(([k]) => k !== 'due').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        </div>
+        <div class="remind"><b>🔔 রিমাইন্ডার:</b> ${REMIND.map(([m, l]) => `<label class="inline-l"><input type="checkbox" name="r${m}" value="${m}" style="width:auto" ${m === 1440 || m === 180 ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+        <div class="toolbar" style="margin-top:12px"><button class="btn primary">সেভ</button><button type="button" class="btn" id="bk-cancel">বাতিল</button></div>
+      </form>
+      <div class="card table-wrap"><h3>রুম ক্যালেন্ডার — আগামী ${DAYS} দিন</h3>
+        <table class="cal"><tr><th>রুম</th>${days.map((d) => `<th>${dShort(d)}</th>`).join('')}</tr>
+          ${rooms.map((r) => `<tr><th>${esc(r.number)}</th>${days.map((d) => cell(r, d)).join('')}</tr>`).join('')}</table>
+        <p class="muted"><span class="lg bk"></span> বুকিং <span class="lg oc"></span> এখন অতিথি আছেন <span class="lg fr"></span> খালি — খালি ঘরে ক্লিক করলে সেই রুম ও দিনের বুকিং ফর্ম খোলে।</p></div>
+      ${bookings.length ? '' : '<p class="muted">কোনো আসন্ন বুকিং নেই।</p>'}
+      ${group('আজ (ও সময় পেরিয়ে যাওয়া)', today)}${group('আগামীকাল', tomorrow)}${group('পরে', later)}
+      ${all ? `<div class="card table-wrap"><h3>সব বুকিং (শেষ ৩০০)</h3><table><tr><th>অতিথি</th><th>রুম</th><th>চেক-ইন</th><th>চেক-আউট</th><th>অবস্থা</th><th class="num">অগ্রিম</th></tr>
+        ${all.bookings.map((b) => `<tr><td>${esc(b.guest_name)}</td><td>${esc(b.room)}</td><td>${fmtDT(b.checkin_at)}</td><td>${fmtDT(b.checkout_at)}</td><td>${STATUS_BK[b.status] || b.status}</td><td class="num">${b.advance ? taka(b.advance) : '—'}</td></tr>`).join('')}</table></div>` : ''}`;
+
+    const form = $('#bk-form', el);
+    const open = (b, roomNo, day) => {
+      form.reset();
+      form.classList.remove('hidden');
+      $('#bk-title', el).textContent = b ? `বুকিং বদলান: ${b.guest_name}` : 'নতুন বুকিং';
+      $$('.bk-adv', form).forEach((x) => x.classList.toggle('hidden', !!b));
+      const set = (n, v) => { if (form.elements[n]) form.elements[n].value = v == null ? '' : v; };
+      const ci = b ? b.checkin_at : (() => { const d = new Date(day || Date.now() + DAY); d.setHours(14, 0, 0, 0); return d.getTime(); })();
+      const co = b ? b.checkout_at : (() => { const d = new Date(ci + DAY); d.setHours(12, 0, 0, 0); return d.getTime(); })();
+      set('id', b ? b.id : ''); set('room', b ? b.room : roomNo || rooms[0]?.number); set('guestName', b ? b.guest_name : '');
+      set('checkinAt', toLocalInput(ci)); set('checkoutAt', toLocalInput(co));
+      ['phone', 'nid', 'passport', 'license', 'note'].forEach((k) => set(k, b ? b[k] : ''));
+      set('rate', b ? b.rate : '');
+      REMIND.forEach(([m]) => { form.elements['r' + m].checked = b ? b.reminders.includes(m) : m === 1440 || m === 180; });
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      form.elements.guestName.focus();
+    };
+    $('#bk-new', el).onclick = () => open(null);
+    $('#bk-cancel', el).onclick = () => form.classList.add('hidden');
+    $('#bk-scope', el).onclick = () => { sessionStorage.setItem('bkScope', scope === 'all' ? 'upcoming' : 'all'); go('bookings'); };
+    $$('[data-free]', el).forEach((c) => { c.onclick = () => open(null, c.dataset.free, Number(c.dataset.day)); });
+    const byId = (id) => bookings.find((b) => String(b.id) === String(id));
+    $$('[data-bk]', el).forEach((c) => { c.onclick = () => open(byId(c.dataset.bk)); });
+    $$('[data-ed]', el).forEach((c) => { c.onclick = () => open(byId(c.dataset.ed)); });
+    $$('[data-ci]', el).forEach((c) => { c.onclick = guard(async () => {
+      const b = byId(c.dataset.ci);
+      if (b.checkin_at > Date.now() + 6 * 3600000 && !(await confirmBox(`${b.guest_name}-এর চেক-ইন ${fmtDT(b.checkin_at)}। আগেই চেক-ইন করবেন?`, 'চেক-ইন'))) return;
+      checkinFromBooking(b);
+    }); });
+    $$('[data-cx]', el).forEach((c) => { c.onclick = guard(async () => {
+      const b = byId(c.dataset.cx);
+      const v = await dialog(`বুকিং বাতিল: ${b.guest_name}`, `<label>কারণ (ঐচ্ছিক)<input name="reason" maxlength="200"></label>
+        <label><span><input type="checkbox" name="noShow" style="width:auto"> অতিথি আসেননি (no-show)</span></label>
+        ${b.advance ? `<p class="muted">অগ্রিম ${taka(b.advance)} নেওয়া হয়েছিল — ফেরত দিলে কারণের ঘরে লিখে রাখুন।</p>` : ''}`, 'বাতিল করুন');
+      if (!v) return;
+      await api(`/bookings/${b.id}/cancel`, { method: 'POST', body: { reason: v.reason, noShow: !!v.noShow } });
+      toast('✔ বুকিং বাতিল হয়েছে'); go('bookings');
+    }); });
+    $$('[data-adv]', el).forEach((c) => { c.onclick = guard(async () => {
+      const b = byId(c.dataset.adv);
+      const v = await dialog(`অগ্রিম যোগ: ${b.guest_name}`, `<label>টাকা (৳)<input type="number" name="amount" min="1" required></label>
+        <label>কীভাবে<select name="method">${Object.entries(PAY_NAMES).filter(([k]) => k !== 'due').map(([k, x]) => `<option value="${k}">${x}</option>`).join('')}</select></label>`, 'যোগ করুন');
+      if (!v) return;
+      await api(`/bookings/${b.id}/payments`, { method: 'POST', body: { amount: Number(v.amount), method: v.method } });
+      toast('✔ অগ্রিম যোগ হয়েছে'); go('bookings');
+    }); });
+    $$('[data-wa]', el).forEach((c) => { c.onclick = guard(async () => bookingWhatsApp(byId(c.dataset.wa), 'remind')); });
+    form.onsubmit = guard(async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form).entries());
+      const body = { ...v, checkinAt: new Date(v.checkinAt).toISOString(), checkoutAt: new Date(v.checkoutAt).toISOString(),
+        reminders: REMIND.filter(([m]) => form.elements['r' + m].checked).map(([m]) => m) };
+      const r = await api('/bookings', { method: 'POST', body });
+      toast(v.id ? '✔ বুকিং বদলানো হয়েছে' : `✔ বুকিং হয়েছে — রুম ${r.booking.room}, ${fmtDT(r.booking.checkin_at)}`);
+      form.classList.add('hidden');
+      if (!v.id && r.booking.phone) await bookingWhatsApp(r.booking, 'confirm');
+      go('bookings');
+    });
+  }
+
+  /** WhatsApp to the guest: booking confirmation or a reminder before arrival. */
+  async function bookingWhatsApp(b, why) {
+    const c = contentCache || (contentCache = (await api('/content')).content);
+    const name = (c.hotelName && (c.hotelName.bn || c.hotelName.en)) || (hotel && hotel.name) || '';
+    const msg = (why === 'confirm' ? `${name}: প্রিয় ${b.guest_name}, আপনার বুকিং নিশ্চিত হয়েছে।` : `${name}: প্রিয় ${b.guest_name}, আপনার বুকিংয়ের কথা মনে করিয়ে দিচ্ছি।`)
+      + `\nরুম ${b.room} · চেক-ইন ${fmtDT(b.checkin_at)} · চেক-আউট ${fmtDT(b.checkout_at)}`
+      + (b.advance ? `\nঅগ্রিম পেয়েছি: ${taka(b.advance)}` : '')
+      + (c.receptionPhone && c.receptionPhone !== '0' ? `\nযোগাযোগ: ${c.receptionPhone}` : '');
+    const url = `https://wa.me/${waNumber(b.phone)}?text=${encodeURIComponent(msg)}`;
+    const v = await dialog(why === 'confirm' ? 'অতিথিকে বুকিং নিশ্চিতকরণ পাঠাবেন?' : 'অতিথিকে মনে করিয়ে দিন',
+      `<p style="white-space:pre-line">${esc(msg)}</p>`, '📲 WhatsApp-এ পাঠান');
+    if (v) window.open(url, '_blank', 'noopener');
+  }
 
   async function pageCheckout(el) {
     const { rooms } = await api('/rooms');

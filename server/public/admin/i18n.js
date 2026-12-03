@@ -288,6 +288,24 @@
     '✔ বার্তা আর লিংক কপি হয়েছে': '✔ Message and link copied', 'কপি করুন:': 'Copy:', 'হালনাগাদ ইনভয়েস': 'Updated invoice', 'ইনভয়েস পাঠান': 'Send invoice',
     'সর্বমোট': 'Grand total', 'পরিশোধ': 'Paid', 'WhatsApp / লিংক': 'WhatsApp / link',
 
+    // ---- advance bookings
+    '📅 বুকিং': '📅 Bookings', '📅 অগ্রিম বুকিং': '📅 Advance bookings', '+ নতুন বুকিং': '+ New booking', 'নতুন বুকিং': 'New booking', 'শুধু আসন্ন': 'Upcoming only',
+    'সব বুকিং (পুরোনোসহ)': 'All bookings (incl. past)', 'রিমাইন্ডারের সময় হলে এই প্যানেলে শব্দসহ সতর্কবার্তা আসে, ড্যাশবোর্ডেও দেখায়।': 'When a reminder is due, this panel shows an alert with a sound; it also appears on the dashboard.',
+    'চেক-ইনের তারিখ ও সময়': 'Check-in date & time', 'মোবাইল নম্বর (ঐচ্ছিক)': 'Mobile number (optional)', 'NID (ঐচ্ছিক)': 'NID (optional)', 'পাসপোর্ট (ঐচ্ছিক)': 'Passport (optional)',
+    'ড্রাইভিং লাইসেন্স (ঐচ্ছিক)': 'Driving licence (optional)', 'যেমন: এয়ারপোর্ট পিকআপ, এক্সট্রা বেড': 'e.g. airport pickup, extra bed', '🔔 রিমাইন্ডার:': '🔔 Reminders:',
+    '১ দিন আগে': '1 day before', '৩ ঘণ্টা আগে': '3 hours before', '১ ঘণ্টা আগে': '1 hour before', 'চেক-ইনের সময়': 'At check-in time', 'রিমাইন্ডার নেই': 'No reminder',
+    'রুম ক্যালেন্ডার — আগামী': 'Room calendar — next', 'বুকিং': 'Booking', 'এখন অতিথি আছেন': 'Guest in now', 'খালি — খালি ঘরে ক্লিক করলে সেই রুম ও দিনের বুকিং ফর্ম খোলে।': 'Free — click a free cell to book that room and day.',
+    'কোনো আসন্ন বুকিং নেই।': 'No upcoming bookings.', 'আজ (ও সময় পেরিয়ে যাওয়া)': 'Today (and overdue)', 'আগামীকাল': 'Tomorrow', 'পরে': 'Later',
+    '✔ চেক-ইন': '✔ Check in', '✏ বদলান': '✏ Edit', '+ অগ্রিম': '+ Advance', '📲 মনে করিয়ে দিন': '📲 Remind', '✖ বাতিল': '✖ Cancel', '/রাত': '/night',
+    'সব বুকিং (শেষ ৩০০)': 'All bookings (last 300)', 'বুক করা': 'Booked', 'চেক-ইন হয়েছে': 'Checked in', 'আসেননি': 'No-show', 'বুকিং বদলান:': 'Edit booking:',
+    'বুকিং বাতিল:': 'Cancel booking:', 'কারণ (ঐচ্ছিক)': 'Reason (optional)', 'অতিথি আসেননি (no-show)': 'Guest did not come (no-show)',
+    'নেওয়া হয়েছিল — ফেরত দিলে কারণের ঘরে লিখে রাখুন।': 'was taken — if refunded, note it in the reason.', 'বাতিল করুন': 'Cancel it', '✔ বুকিং বাতিল হয়েছে': '✔ Booking cancelled',
+    'অগ্রিম যোগ:': 'Add advance:', 'যোগ করুন': 'Add', '✔ অগ্রিম যোগ হয়েছে': '✔ Advance added', '✔ বুকিং বদলানো হয়েছে': '✔ Booking updated', '✔ বুকিং হয়েছে — রুম': '✔ Booked — room',
+    'অতিথিকে বুকিং নিশ্চিতকরণ পাঠাবেন?': 'Send the booking confirmation to the guest?', 'অতিথিকে মনে করিয়ে দিন': 'Remind the guest',
+    '📅 আজকের আগমন (': '📅 Arrivals today (', 'সময় পেরিয়েছে': 'overdue', '📅 বুকিং থেকে:': '📅 From booking:', 'বিলে যোগ হবে': 'goes onto the bill',
+    'আগেই চেক-ইন করবেন?': 'Check in early?', 'তবুও চেক-ইন করবেন?': 'Check in anyway?', 'চেক-ইন করুন': 'Check in', 'এখন আছেন': 'in now',
+    'রুম বাছুন': 'Choose a room', 'চেক-ইনের তারিখ দিন': 'Enter the check-in date', 'চেক-আউট চেক-ইনের পরে হতে হবে': 'Check-out must be after check-in', 'বুকিং নেই': 'Booking not found',
+
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',
