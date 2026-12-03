@@ -113,6 +113,12 @@ object Launcher {
         return false
     }
 
+    /**
+     * Boards that switch to HDMI for other apps but only show the picture in their own TV app
+     * (TCL Google TV, Realtek RTD6748): open inputs there straight away.
+     */
+    fun inputsOnlyInTvApp(c: Context) = installed(c, "com.tcl.tvinput")
+
     private fun isTvApp(c: Context, pkg: String) =
         pkg != c.packageName && (pkg in LIVE_TV_PACKAGES || pkg.startsWith("com.google.android.tv") || pkg == "com.android.tv")
 

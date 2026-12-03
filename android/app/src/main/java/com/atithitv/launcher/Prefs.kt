@@ -72,6 +72,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putString("mode", v).apply()
     val showroom: Boolean get() = mode == "showroom"
 
+    /** HDMI/AV open in the TV's own app (set on boards that do not show inputs inside other apps). */
+    var inputViaSystem: Boolean
+        get() = sp.getBoolean("inputViaSystem", false)
+        set(v) = sp.edit().putBoolean("inputViaSystem", v).apply()
+
     var idleMinutes: Int
         get() = sp.getInt("idleMinutes", 3)
         set(v) = sp.edit().putInt("idleMinutes", v.coerceIn(1, 60)).apply()

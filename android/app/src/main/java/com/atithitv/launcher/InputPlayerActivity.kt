@@ -160,7 +160,10 @@ class InputPlayerActivity : Activity() {
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
             // Hand this input to the TV's own app (it shows HDMI on every board); else its Source menu.
             try { tv.reset() } catch (e: Exception) { /* ignore */ }
-            if (Launcher.openInputViaSystem(this, inputId) || Launcher.openSourceMenu(this)) finish()
+            if (Launcher.openInputViaSystem(this, inputId)) {
+                Prefs(this).inputViaSystem = true // next time open inputs in the TV's own app straight away
+                finish()
+            } else if (Launcher.openSourceMenu(this)) finish()
             else show("$label — এই টিভিতে Source মেনু খোলা যায়নি। রিমোটের Source / Input বোতাম চাপুন।\nPress the Source / Input button on the remote.")
             return true
         }
