@@ -49,7 +49,7 @@ class MainActivity : Activity() {
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         web = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#0D1420"))
+            setBackgroundColor(Color.parseColor(if (BuildConfig.BRAND == "rangs") "#EEF0F4" else "#0D1420"))
             isFocusable = true
             isFocusableInTouchMode = true
             settings.apply {

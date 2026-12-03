@@ -1897,6 +1897,9 @@
         mirrorSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "\u09A8\u09BF\u099A\u09C7\u09B0 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09AE\u09BF\u09B0\u09B0 \u0985\u09CD\u09AF\u09BE\u09AA\u099F\u09BF \u0996\u09C1\u09B2\u09C1\u09A8", "\u09AB\u09CB\u09A8\u09C7 Screen Mirroring / Smart View / Cast \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8"],
         castPrivacy: "\u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 \u0995\u09CB\u09A8\u09CB \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09AC\u09BE \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09A4\u09C7 \u09B9\u09AF\u09BC \u09A8\u09BE\u0964",
         anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8",
+        rHelpT: "\u09B0\u09BF\u09AE\u09CB\u099F \u09A6\u09BF\u09AF\u09BC\u09C7 \u099A\u09BE\u09B2\u09BE\u09A8",
+        rHelp: "\u25B2 \u25BC \u09A6\u09BF\u09AF\u09BC\u09C7 \u09AC\u09BE\u09AE \u09AA\u09BE\u09B6\u09C7\u09B0 \u09AE\u09C7\u09A8\u09C1 \u09A5\u09C7\u0995\u09C7 \u09AC\u09BE\u099B\u09C1\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 OK \u099A\u09BE\u09AA\u09C1\u09A8\u0964 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09B8\u09AE\u09AF\u09BC Home \u099A\u09BE\u09AA\u09B2\u09C7 \u098F\u0987 \u09AA\u09BE\u09A4\u09BE\u09AF\u09BC \u09AB\u09BF\u09B0\u09AC\u09C7\u09A8\u0964",
+        rCall: "\u09B0\u09BF\u09B8\u09C7\u09AA\u09B6\u09A8",
         rowWatch: "\u09AC\u09BF\u09A8\u09CB\u09A6\u09A8",
         rowStay: "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A5\u09BE\u0995\u09BE",
         offers: "\u0985\u09AB\u09BE\u09B0",
@@ -1975,6 +1978,9 @@
         mirrorSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Open the screen-mirroring app below", "On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV"],
         castPrivacy: "No account or password is needed on the TV.",
         anyKey: "Press any button",
+        rHelpT: "Using the remote",
+        rHelp: "Pick from the menu on the left with \u25B2 \u25BC, then press OK. Press Home at any time to come back here.",
+        rCall: "Reception",
         rowWatch: "Watch",
         rowStay: "Your stay",
         offers: "Offers",
@@ -2428,43 +2434,69 @@
       focused = null;
     }
     const srMenuOpen = () => !!($("#sr-menu") && !$("#sr-menu").classList.contains("hidden"));
-    const ROWS = [
+    const SV = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    const RICON = {
+      livetv: SV('<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 2l4 3 4-3M8 21h8"/>'),
+      youtube: SV('<circle cx="12" cy="12" r="10"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/>'),
+      netflix: SV('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 3v18M16.5 3v18M3 12h18M3 7.5h4.5M3 16.5h4.5M16.5 7.5H21M16.5 16.5H21"/>'),
+      prime: SV('<rect x="2" y="6.5" width="13.5" height="11" rx="2"/><path d="M15.5 10.5L22 7v10l-6.5-3.5"/>'),
+      cast: SV('<path d="M4 8V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M2 12a9 9 0 0 1 9 9M2 16a5 5 0 0 1 5 5"/><circle cx="2.5" cy="20.5" r=".6" fill="currentColor"/>'),
+      roomservice: SV('<path d="M4 18a8 8 0 0 1 16 0z"/><path d="M12 10V8M10 8h4M2.5 21h19"/>'),
+      bill: SV('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3.5"/>'),
+      services: SV('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
+      nearby: SV('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/>'),
+      lang: SV('<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>'),
+      settings: SV('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+      room: SV('<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M16 7l3 3M19 4l2 2"/>'),
+      wifi: SV('<path d="M2 8.8a15 15 0 0 1 20 0M5 12.4a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/>'),
+      lock: SV('<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+      checkout: SV('<circle cx="12" cy="12" r="10"/><path d="M12 6.5V12l3.5 2"/>')
+    };
+    const RGROUPS = [
       { k: "rowWatch", ids: ["livetv", "youtube", "netflix", "prime", "cast"] },
       { k: "rowStay", ids: ["roomservice", "bill", "services", "nearby", "lang", "settings"] }
     ];
     function rangsHome(c, g, active, checkout) {
       const on = homeTiles().map((x) => x.id);
-      const card = (x) => `<button class="g-card f app-${x.id}" data-tile="${x.id}">
-      ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}
-      <span class="ic">${x.ic}</span><span class="lb">${esc(x.label || t(x.k))}</span></button>`;
+      const item = (x) => `<button class="r-item f" data-tile="${x.id}">
+      <span class="r-ic">${RICON[x.id] || ""}</span><span class="r-lb">${esc(x.label || t(x.k))}</span>
+      ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : '<span class="r-go">\u203A</span>'}</button>`;
+      const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc(v)}</div></div></div>`;
       const wifi = c.wifi && c.wifi.ssid;
       return `
-      <div class="g-top">
-        <div class="g-brand"><span class="rlogo">RANGS</span><span class="g-sep"></span>
-          ${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<span class="g-hotel">${esc(tr(c.hotelName) || "Hotel")}</span></div>
-        <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
+      <div class="r-top">
+        <div class="r-brand"><span class="r-word">RANGS</span><span class="r-sub">HOTEL TV</span>
+          ${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<span class="r-hotel">${esc(tr(c.hotelName) || "Hotel")}</span></div>
+        <div class="r-clock"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span><span class="date" id="clk-d"></span></div>
       </div>
-      <div class="g-hero">
-        <div class="g-hero-text">
-          <div class="hello">${esc(t("welcome"))}</div>
-          <h1>${esc(g ? g.name : t("guestDefault"))}</h1>
-          <p>${esc(tr(c.welcome))}</p>
-          <div class="g-facts">
-            <span>${t("room")}<b>${esc(num(cfg.room || "\u2014"))}</b></span>
-            ${wifi ? `<span>${t("wifi")}<b>${esc(c.wifi.ssid)}</b></span><span>${t("password")}<b>${esc(c.wifi.password || "\u2014")}</b></span>` : ""}
-            <span>${t("checkout")}<b>${esc(checkout)}</b></span>
-          </div>
-          ${qrCards()}
-        </div>
-        ${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : ""}
-      </div>
-      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
-      <div class="g-rows">
-        ${ROWS.map((row) => {
-        const items = row.ids.filter((id) => on.includes(id)).map((id) => TILES.find((x) => x.id === id));
-        return `<div class="g-row"><div class="g-row-t">${t(row.k)}</div><div class="g-cards">${items.map(card).join("")}</div></div>`;
+      <div class="r-body">
+        <nav class="r-menu">
+          ${RGROUPS.map((grp) => {
+        const items = grp.ids.filter((id) => on.includes(id)).map((id) => TILES.filter((x) => x.id === id)[0]);
+        return items.length ? `<div class="r-grp">${t(grp.k)}</div>${items.map(item).join("")}` : "";
       }).join("")}
-      </div>`;
+        </nav>
+        <section class="r-main">
+          <div class="r-hero">
+            <div class="hello">${esc(t("welcome"))}</div>
+            <h1>${esc(g ? g.name : t("guestDefault"))}</h1>
+            <p>${esc(tr(c.welcome))}</p>
+          </div>
+          <div class="r-facts">
+            ${fact("room", t("room"), num(cfg.room || "\u2014"))}
+            ${wifi ? fact("wifi", t("wifi"), c.wifi.ssid) + fact("lock", t("password"), c.wifi.password || "\u2014") : ""}
+            ${fact("checkout", t("checkout"), checkout)}
+          </div>
+          <div class="r-lower">
+            ${qrCards()}
+            ${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : `<div class="r-help">
+              <div class="r-help-ic">${RICON.settings}</div>
+              <div><div class="t">${t("rHelpT")}</div><p>${t("rHelp")}</p>
+              ${c.receptionPhone && c.receptionPhone !== "0" ? `<div class="r-call">${t("rCall")}: <b>${esc(num(c.receptionPhone))}</b></div>` : ""}</div></div>`}
+          </div>
+        </section>
+      </div>
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}`;
     }
     function tickClock() {
       const tEl = $("#clk-t"), dEl = $("#clk-d");
