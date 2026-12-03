@@ -568,9 +568,13 @@ import qrcode from 'qrcode-generator';
       ${x.id === 'roomservice' && active ? `<span class="badge">${num(active)}</span>` : '<span class="r-go">›</span>'}</button>`;
     const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc(v)}</div></div></div>`;
     const wifi = c.wifi && c.wifi.ssid;
+    if (g && g.checkoutAt) {
+      const d = new Date(g.checkoutAt);
+      checkout = num(d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' })) + ', ' + fmtTime(g.checkoutAt);
+    }
     return `
       <div class="r-top">
-        <div class="r-brand"><span class="r-word">RANGS</span><span class="r-sub">HOTEL TV</span>
+        <div class="r-brand"><img class="r-logo" src="rangs-logo.png" alt="RANGS"><span class="r-sub">HOTEL MODE TV</span>
           ${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ''}<span class="r-hotel">${esc(tr(c.hotelName) || 'Hotel')}</span></div>
         <div class="r-clock"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span><span class="date" id="clk-d"></span></div>
       </div>
@@ -588,9 +592,9 @@ import qrcode from 'qrcode-generator';
             <p>${esc(tr(c.welcome))}</p>
           </div>
           <div class="r-facts">
-            ${fact('room', t('room'), num(cfg.room || '—'))}
+            ${fact('room', t('room'), num(cfg.room || '—')).replace('class="r-fact"', 'class="r-fact r-room"')}
             ${wifi ? fact('wifi', t('wifi'), c.wifi.ssid) + fact('lock', t('password'), c.wifi.password || '—') : ''}
-            ${fact('checkout', t('checkout'), checkout)}
+            ${fact('checkout', t('checkout'), checkout).replace('class="r-fact"', 'class="r-fact r-co"')}
           </div>
           <div class="r-lower">
             ${qrCards()}
