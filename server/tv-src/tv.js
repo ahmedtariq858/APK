@@ -713,6 +713,7 @@ import qrcode from 'qrcode-generator';
 
   // ---- input picker: HDMI boxes, the TV tuner, AV … (whatever the TV reports) ----
   const INPUT_ICON = { hdmi: '🔌', tuner: '📡', av: '🎛', component: '🎛', pc: '🖥', other: '📺' };
+  // "● on" is shown for HDMI only: HDMI detects a powered device; boards report AV as connected even when nothing is plugged in.
   // Rangs: drawn icons in coloured tiles (Atithi keeps its emoji).
   const jacks = (a, b, c) => [[4.4, a], [12, b], [19.6, c]].map(([x, col]) =>
     `<circle cx="${x}" cy="12" r="3.9" fill="${col}" stroke="none"/><circle cx="${x}" cy="12" r="1.5" fill="#1b2130" stroke="none"/>`).join('');
@@ -742,7 +743,7 @@ import qrcode from 'qrcode-generator';
         ${inputIc('tuner', '📡')}<span><div class="t">${t('tvChannels')}</div><div class="s">TV / ATV / DTV</div></span></button>`);
       list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
         ${inputIc(INPUT_ICON[inp.type] ? inp.type : 'other', INPUT_ICON[inp.type] || '📺')}<span><div class="t">${esc(inp.label)}</div>
-        <div class="s">${inp.type === 'hdmi' ? 'HDMI' : inp.type === 'tuner' ? 'TV' : esc(inp.type.toUpperCase())}${inp.type !== 'tuner' && inp.state === 0 ? ` · <span class="in-on">● ${t('inputOn')}</span>` : ''}</div></span></button>`));
+        <div class="s">${inp.type === 'hdmi' ? 'HDMI' : inp.type === 'tuner' ? 'TV' : esc(inp.type.toUpperCase())}${inp.type === 'hdmi' && inp.state === 0 ? ` · <span class="in-on">● ${t('inputOn')}</span>` : ''}</div></span></button>`));
       cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
         ${inputIc('menu', '☰')}<span><div class="t">${t(list.length ? 'sourceMenu' : 'moreInputs')}</div><div class="s">${t('sourceMenu')}</div></span></button>`);
       viewEl.innerHTML = head(t('chooseInput')) + `<div class="view-body"><div class="scroll">

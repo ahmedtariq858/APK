@@ -2635,7 +2635,7 @@
         ${inputIc("tuner", "\u{1F4E1}")}<span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
         list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
         ${inputIc(INPUT_ICON[inp.type] ? inp.type : "other", INPUT_ICON[inp.type] || "\u{1F4FA}")}<span><div class="t">${esc(inp.label)}</div>
-        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}${inp.type !== "tuner" && inp.state === 0 ? ` \xB7 <span class="in-on">\u25CF ${t("inputOn")}</span>` : ""}</div></span></button>`));
+        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}${inp.type === "hdmi" && inp.state === 0 ? ` \xB7 <span class="in-on">\u25CF ${t("inputOn")}</span>` : ""}</div></span></button>`));
         cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
         ${inputIc("menu", "\u2630")}<span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
         viewEl.innerHTML = head(t("chooseInput")) + `<div class="view-body"><div class="scroll">
