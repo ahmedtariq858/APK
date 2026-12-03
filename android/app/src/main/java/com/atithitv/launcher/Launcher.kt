@@ -97,13 +97,27 @@ object Launcher {
      * but only if some app other than this one answers it.
      */
     fun openInputViaSystem(c: Context, inputId: String): Boolean {
-        val i = Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(inputId))
-        val ri = c.packageManager.queryIntentActivities(i, 0).firstOrNull { it.activityInfo.packageName != c.packageName } ?: return false
-        return startSafe(c, i.setClassName(ri.activityInfo.packageName, ri.activityInfo.name))
+        val uri = android.media.tv.TvContract.buildChannelUriForPassthroughInput(inputId)
+        val i = Intent(Intent.ACTION_VIEW, uri)
+        // Only a live-TV app may take it: on TCL TVs the only "handler" is the web browser's video player.
+        val ri = c.packageManager.queryIntentActivities(i, 0).firstOrNull { isTvApp(c, it.activityInfo.packageName) }
+        if (ri != null && startSafe(c, Intent(i).setClassName(ri.activityInfo.packageName, ri.activityInfo.name))) return true
+        // Boards whose TV app does not declare the intent but reads it (TCL, MediaTek, Realtek…): send it straight to that app.
+        val pm = c.packageManager
+        for (p in LIVE_TV_PACKAGES) {
+            if (!installed(c, p)) continue
+            val launch = pm.getLeanbackLaunchIntentForPackage(p) ?: pm.getLaunchIntentForPackage(p) ?: continue
+            val direct = Intent(Intent.ACTION_VIEW, uri).setComponent(launch.component).putExtra("inputId", inputId)
+            if (startSafe(c, direct)) return true
+        }
+        return false
     }
 
+    private fun isTvApp(c: Context, pkg: String) =
+        pkg != c.packageName && (pkg in LIVE_TV_PACKAGES || pkg.startsWith("com.google.android.tv") || pkg == "com.android.tv")
+
     /** Source-menu apps of common boards, most specific first. */
-    private val SOURCE_MENUS = listOf("com.toptech.tvmenu", "com.toptech.tv", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui",
+    private val SOURCE_MENUS = listOf("com.tcl.tv", "com.toptech.tvmenu", "com.toptech.tv", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui",
         "com.droidlogic.tvsource", "com.realtek.tv", "com.hisilicon.tvui")
 
     /** The TV's own Source / Input menu (where the guest can pick HDMI 1, 2 … with the TV's own app). */
@@ -123,7 +137,7 @@ object Launcher {
 
     /** Which board this is (shown on the "no picture" message so support can tell what TV it is). */
     fun boardName(c: Context): String {
-        val known = listOf("com.cvte.tv.globalui" to "CVTE", "com.toptech.tv" to "Toptech", "com.toptech.tvmenu" to "Toptech",
+        val known = listOf("com.tcl.tvinput" to "TCL", "com.cvte.tv.globalui" to "CVTE", "com.toptech.tv" to "Toptech", "com.toptech.tvmenu" to "Toptech",
             "com.mediatek.wwtv.tvcenter" to "MediaTek", "com.mstar.tv.tvplayer.ui" to "MStar", "com.droidlogic.tvinput" to "Amlogic",
             "com.realtek.tv" to "Realtek", "com.hisilicon.tvui" to "HiSilicon")
         val b = known.firstOrNull { installed(c, it.first) }?.second ?: android.os.Build.HARDWARE

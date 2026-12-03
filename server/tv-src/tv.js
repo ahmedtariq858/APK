@@ -87,7 +87,7 @@ import qrcode from 'qrcode-generator';
       castSteps: ['ফোন আর টিভি একই Wi-Fi-তে যুক্ত করুন (পাশের QR কোড স্ক্যান করুন)', 'YouTube, Chrome বা অন্য অ্যাপে Cast আইকন চাপুন', 'তালিকা থেকে এই টিভির নাম বাছুন — ভিডিও টিভিতে চলবে'],
       mirrorSteps: ['ফোন আর টিভি একই Wi-Fi-তে যুক্ত করুন (পাশের QR কোড স্ক্যান করুন)', 'নিচের স্ক্রিন মিরর অ্যাপটি খুলুন', 'ফোনে Screen Mirroring / Smart View / Cast চালু করে এই টিভির নাম বাছুন'],
       castPrivacy: 'টিভিতে আপনার কোনো অ্যাকাউন্ট বা পাসওয়ার্ড দিতে হয় না।',
-      anyKey: 'যেকোনো বোতাম চাপুন', rHelpT: 'রিমোট দিয়ে চালান', rHelp: '▲ ▼ দিয়ে বাম পাশের মেনু থেকে বাছুন, তারপর OK চাপুন। যেকোনো সময় Home চাপলে এই পাতায় ফিরবেন।', rCall: 'রিসেপশন', rowWatch: 'বিনোদন', rowStay: 'আপনার থাকা', offers: 'অফার',
+      anyKey: 'যেকোনো বোতাম চাপুন', inputOn: 'চালু আছে', rHelpT: 'রিমোট দিয়ে চালান', rHelp: '▲ ▼ দিয়ে বাম পাশের মেনু থেকে বাছুন, তারপর OK চাপুন। যেকোনো সময় Home চাপলে এই পাতায় ফিরবেন।', rCall: 'রিসেপশন', rowWatch: 'বিনোদন', rowStay: 'আপনার থাকা', offers: 'অফার',
       noMedia: 'এই স্ক্রিনের জন্য এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → সাইনেজ',
       noDemo: 'ডেমো ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → শোরুম',
       mediaFail: 'ছবিটা এই টিভিতে দেখানো যায়নি (খুব বড় বা নেট নেই) — এডমিন প্যানেল থেকে আবার আপলোড করুন, ১৯২০×১০৮০ মাপে',
@@ -118,7 +118,7 @@ import qrcode from 'qrcode-generator';
       castSteps: ['Join the same Wi-Fi as the TV (scan the QR code)', 'Tap the Cast icon in YouTube, Chrome or another app', 'Pick this TV from the list — the video plays on the TV'],
       mirrorSteps: ['Join the same Wi-Fi as the TV (scan the QR code)', 'Open the screen-mirroring app below', 'On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV'],
       castPrivacy: 'No account or password is needed on the TV.',
-      anyKey: 'Press any button', rHelpT: 'Using the remote', rHelp: 'Pick from the menu on the left with ▲ ▼, then press OK. Press Home at any time to come back here.', rCall: 'Reception', rowWatch: 'Watch', rowStay: 'Your stay', offers: 'Offers',
+      anyKey: 'Press any button', inputOn: 'on', rHelpT: 'Using the remote', rHelp: 'Pick from the menu on the left with ▲ ▼, then press OK. Press Home at any time to come back here.', rCall: 'Reception', rowWatch: 'Watch', rowStay: 'Your stay', offers: 'Offers',
       noMedia: 'No pictures or videos for this screen yet — admin panel → Signage',
       noDemo: 'No demo video yet — admin panel → Showroom',
       mediaFail: 'This picture could not be shown on this TV (too large or no internet) — upload it again at 1920×1080',
@@ -742,7 +742,7 @@ import qrcode from 'qrcode-generator';
         ${inputIc('tuner', '📡')}<span><div class="t">${t('tvChannels')}</div><div class="s">TV / ATV / DTV</div></span></button>`);
       list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
         ${inputIc(INPUT_ICON[inp.type] ? inp.type : 'other', INPUT_ICON[inp.type] || '📺')}<span><div class="t">${esc(inp.label)}</div>
-        <div class="s">${inp.type === 'hdmi' ? 'HDMI' : inp.type === 'tuner' ? 'TV' : esc(inp.type.toUpperCase())}</div></span></button>`));
+        <div class="s">${inp.type === 'hdmi' ? 'HDMI' : inp.type === 'tuner' ? 'TV' : esc(inp.type.toUpperCase())}${inp.type !== 'tuner' && inp.state === 0 ? ` · <span class="in-on">● ${t('inputOn')}</span>` : ''}</div></span></button>`));
       cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
         ${inputIc('menu', '☰')}<span><div class="t">${t(list.length ? 'sourceMenu' : 'moreInputs')}</div><div class="s">${t('sourceMenu')}</div></span></button>`);
       viewEl.innerHTML = head(t('chooseInput')) + `<div class="view-body"><div class="scroll">

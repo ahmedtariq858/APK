@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.ColorDrawable
 import android.media.tv.TvContract
 import android.media.tv.TvInputManager
 import android.media.tv.TvView
@@ -49,10 +51,14 @@ class InputPlayerActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        // Realtek/TCL (and other) boards draw HDMI on a hardware video plane *under* the app window:
+        // the window must be see-through or a black background hides the picture.
+        window.setFormat(PixelFormat.TRANSLUCENT)
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         inputId = intent.getStringExtra(EXTRA_INPUT) ?: ""
         label = intent.getStringExtra(EXTRA_LABEL) ?: "HDMI"
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         tv = TvView(this)
         root.addView(tv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         info = TextView(this).apply {
@@ -73,7 +79,8 @@ class InputPlayerActivity : Activity() {
             override fun onVideoAvailable(id: String) {
                 gotVideo = true; stuck = false
                 watchdog.let { main.removeCallbacks(it) }
-                flash(label)
+                Log.i(TAG, "video available $id")
+                flash("$label · ছবি না দেখালে OK চাপুন — টিভির নিজের অ্যাপে খুলবে\nNo picture? Press OK to open it in the TV's own app")
             }
             override fun onVideoUnavailable(id: String, reason: Int) {
                 gotVideo = false
@@ -129,7 +136,7 @@ class InputPlayerActivity : Activity() {
 
     /** This board does not let apps show the input: hand over to the system / the TV's own Source menu. */
     private fun fallback(why: String) {
-        Log.w(TAG, "fallback ($why) for $inputId")
+        Log.w(TAG, "fallback ($why) for $inputId on ${Launcher.boardName(this)}")
         if (isFinishing) return
         if (!Launcher.openInputViaSystem(this, inputId)) Launcher.openSourceMenu(this)
         finish()
@@ -150,8 +157,10 @@ class InputPlayerActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         KeepAliveService.touch()
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) { finish(); return true }
-        if (stuck && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
-            if (Launcher.openSourceMenu(this) || Launcher.openInputViaSystem(this, inputId)) finish()
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            // Hand this input to the TV's own app (it shows HDMI on every board); else its Source menu.
+            try { tv.reset() } catch (e: Exception) { /* ignore */ }
+            if (Launcher.openInputViaSystem(this, inputId) || Launcher.openSourceMenu(this)) finish()
             else show("$label — এই টিভিতে Source মেনু খোলা যায়নি। রিমোটের Source / Input বোতাম চাপুন।\nPress the Source / Input button on the remote.")
             return true
         }

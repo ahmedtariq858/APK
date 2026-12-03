@@ -1897,6 +1897,7 @@
         mirrorSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "\u09A8\u09BF\u099A\u09C7\u09B0 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09AE\u09BF\u09B0\u09B0 \u0985\u09CD\u09AF\u09BE\u09AA\u099F\u09BF \u0996\u09C1\u09B2\u09C1\u09A8", "\u09AB\u09CB\u09A8\u09C7 Screen Mirroring / Smart View / Cast \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8"],
         castPrivacy: "\u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 \u0995\u09CB\u09A8\u09CB \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09AC\u09BE \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09A4\u09C7 \u09B9\u09AF\u09BC \u09A8\u09BE\u0964",
         anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8",
+        inputOn: "\u099A\u09BE\u09B2\u09C1 \u0986\u099B\u09C7",
         rHelpT: "\u09B0\u09BF\u09AE\u09CB\u099F \u09A6\u09BF\u09AF\u09BC\u09C7 \u099A\u09BE\u09B2\u09BE\u09A8",
         rHelp: "\u25B2 \u25BC \u09A6\u09BF\u09AF\u09BC\u09C7 \u09AC\u09BE\u09AE \u09AA\u09BE\u09B6\u09C7\u09B0 \u09AE\u09C7\u09A8\u09C1 \u09A5\u09C7\u0995\u09C7 \u09AC\u09BE\u099B\u09C1\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 OK \u099A\u09BE\u09AA\u09C1\u09A8\u0964 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09B8\u09AE\u09AF\u09BC Home \u099A\u09BE\u09AA\u09B2\u09C7 \u098F\u0987 \u09AA\u09BE\u09A4\u09BE\u09AF\u09BC \u09AB\u09BF\u09B0\u09AC\u09C7\u09A8\u0964",
         rCall: "\u09B0\u09BF\u09B8\u09C7\u09AA\u09B6\u09A8",
@@ -1978,6 +1979,7 @@
         mirrorSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Open the screen-mirroring app below", "On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV"],
         castPrivacy: "No account or password is needed on the TV.",
         anyKey: "Press any button",
+        inputOn: "on",
         rHelpT: "Using the remote",
         rHelp: "Pick from the menu on the left with \u25B2 \u25BC, then press OK. Press Home at any time to come back here.",
         rCall: "Reception",
@@ -2633,7 +2635,7 @@
         ${inputIc("tuner", "\u{1F4E1}")}<span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
         list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
         ${inputIc(INPUT_ICON[inp.type] ? inp.type : "other", INPUT_ICON[inp.type] || "\u{1F4FA}")}<span><div class="t">${esc(inp.label)}</div>
-        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}</div></span></button>`));
+        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}${inp.type !== "tuner" && inp.state === 0 ? ` \xB7 <span class="in-on">\u25CF ${t("inputOn")}</span>` : ""}</div></span></button>`));
         cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
         ${inputIc("menu", "\u2630")}<span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
         viewEl.innerHTML = head(t("chooseInput")) + `<div class="view-body"><div class="scroll">

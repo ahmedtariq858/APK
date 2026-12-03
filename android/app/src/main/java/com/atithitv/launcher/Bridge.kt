@@ -113,7 +113,9 @@ class Bridge(private val a: MainActivity) {
                     else -> "other"
                 }
                 val label = (info.loadCustomLabel(a) ?: info.loadLabel(a)).toString()
-                out.put(JSONObject().put("id", info.id).put("label", label).put("type", type).put("passthrough", info.isPassthroughInput))
+                // 0 = connected (device on), 1 = standby, 2 = nothing plugged in
+                val state = try { tim.getInputState(info.id) } catch (e: Exception) { -1 }
+                out.put(JSONObject().put("id", info.id).put("label", label).put("type", type).put("passthrough", info.isPassthroughInput).put("state", state))
             }
         } catch (e: Exception) {
             Log.w(tag, "tv inputs", e)

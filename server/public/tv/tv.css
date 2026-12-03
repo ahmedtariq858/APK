@@ -1445,6 +1445,10 @@ body {
 .r-lower .qrs:empty {
   display: none;
 }
+.in-on {
+  color: var(--ok);
+  font-weight: 700;
+}
 .brand-rangs .card .ic.in-ic {
   width: 9vh;
   height: 9vh;

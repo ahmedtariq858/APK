@@ -348,6 +348,7 @@ body { background: transparent; }
 .r-call { margin-top: 1.4vh; display: inline-block; background: #fff; color: #a8231f; border-radius: 99px; padding: 0.5vh 1.2vw; font-size: 1.05rem; }
 .r-lower .qrs:empty { display: none; }
 
+.in-on { color: var(--ok); font-weight: 700; }
 /* Rangs: input picker tiles */
 .brand-rangs .card .ic.in-ic { width: 9vh; height: 9vh; border-radius: 2vh; color: #fff; box-shadow: 0 0.8vh 1.8vh rgba(20, 28, 45, 0.18); }
 .brand-rangs .card .ic.in-ic svg { width: 5.2vh; height: 5.2vh; }
