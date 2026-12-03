@@ -88,6 +88,48 @@ object Launcher {
         c.packageManager.getPackageInfo(pkg, 0); true
     } catch (e: PackageManager.NameNotFoundException) { false }
 
+    private fun startSafe(c: Context, i: Intent): Boolean = try {
+        c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    } catch (e: Exception) { Log.w(TAG, "start $i", e); false }
+
+    /**
+     * Ask the TV's own system app to switch to an HDMI/AV input (the standard passthrough intent),
+     * but only if some app other than this one answers it.
+     */
+    fun openInputViaSystem(c: Context, inputId: String): Boolean {
+        val i = Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(inputId))
+        val ri = c.packageManager.queryIntentActivities(i, 0).firstOrNull { it.activityInfo.packageName != c.packageName } ?: return false
+        return startSafe(c, i.setClassName(ri.activityInfo.packageName, ri.activityInfo.name))
+    }
+
+    /** Source-menu apps of common boards, most specific first. */
+    private val SOURCE_MENUS = listOf("com.toptech.tvmenu", "com.toptech.tv", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui",
+        "com.droidlogic.tvsource", "com.realtek.tv", "com.hisilicon.tvui")
+
+    /** The TV's own Source / Input menu (where the guest can pick HDMI 1, 2 … with the TV's own app). */
+    fun openSourceMenu(c: Context): Boolean {
+        if (installed(c, "com.cvte.tv.globalui") &&
+            startSafe(c, Intent().setClassName("com.cvte.tv.globalui", "com.cvte.tv.globalui.InputSourceActivity"))) return true
+        val pm = c.packageManager
+        for (p in SOURCE_MENUS) {
+            if (!installed(c, p)) continue
+            val i = pm.getLeanbackLaunchIntentForPackage(p) ?: pm.getLaunchIntentForPackage(p)
+                ?: pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).setPackage(p), 0).firstOrNull { it.activityInfo.exported }
+                    ?.let { Intent(Intent.ACTION_MAIN).setClassName(p, it.activityInfo.name) }
+            if (i != null && startSafe(c, i)) return true
+        }
+        return false
+    }
+
+    /** Which board this is (shown on the "no picture" message so support can tell what TV it is). */
+    fun boardName(c: Context): String {
+        val known = listOf("com.cvte.tv.globalui" to "CVTE", "com.toptech.tv" to "Toptech", "com.toptech.tvmenu" to "Toptech",
+            "com.mediatek.wwtv.tvcenter" to "MediaTek", "com.mstar.tv.tvplayer.ui" to "MStar", "com.droidlogic.tvinput" to "Amlogic",
+            "com.realtek.tv" to "Realtek", "com.hisilicon.tvui" to "HiSilicon")
+        val b = known.firstOrNull { installed(c, it.first) }?.second ?: android.os.Build.HARDWARE
+        return "$b · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}"
+    }
+
     /** Tuner / live-TV apps found on common Android TV boards (MediaTek, Amlogic, Realtek, CVTE…). */
     val LIVE_TV_PACKAGES = listOf(
         // Toptech / Realtek RTK2851-2853 boards (Zeasn TitanOS launcher), e.g. some Rangs AOSP TVs

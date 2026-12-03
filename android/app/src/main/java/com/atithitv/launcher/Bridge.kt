@@ -145,12 +145,7 @@ class Bridge(private val a: MainActivity) {
     /** The TV's own Source / Input menu, for boards whose inputs are not listed by Android. */
     @JavascriptInterface
     fun openInputMenu(): Boolean {
-        // CVTE boards (Amlogic, Android 14 AOSP TVs): the TV's own Source menu.
-        if (Launcher.installed(a, "com.cvte.tv.globalui") &&
-            start(Intent().setClassName("com.cvte.tv.globalui", "com.cvte.tv.globalui.InputSourceActivity"))) return true
-        for (p in listOf("com.toptech.tvmenu", "com.mediatek.wwtv.tvcenter", "com.mstar.tv.tvplayer.ui", "com.droidlogic.tvsource")) {
-            if (Launcher.installed(a, p) && (launchApp(p) || launchMainActivity(p))) return true
-        }
+        if (Launcher.openSourceMenu(a)) return true
         return openLiveTv("")
     }
 

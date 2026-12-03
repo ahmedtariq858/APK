@@ -41,6 +41,10 @@ class InputPlayerActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var inputId = ""
     private var label = ""
+    private var gotVideo = false
+    private var triedParent = false
+    private var stuck = false // no picture: OK opens the TV's own Source menu
+    private var lastReason = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,13 +70,47 @@ class InputPlayerActivity : Activity() {
         tv.setCallback(object : TvView.TvInputCallback() {
             override fun onConnectionFailed(id: String) { fallback("connection failed") }
             override fun onDisconnected(id: String) { fallback("disconnected") }
-            override fun onVideoAvailable(id: String) { flash("$label") }
+            override fun onVideoAvailable(id: String) {
+                gotVideo = true; stuck = false
+                watchdog.let { main.removeCallbacks(it) }
+                flash(label)
+            }
             override fun onVideoUnavailable(id: String, reason: Int) {
-                // Reason 0/… : usually nothing plugged in or the box is off.
-                show("$label — কোনো সিগন্যাল নেই · No signal\nকেবল আর বক্স চালু আছে কি না দেখুন · Back চাপলে ফিরে যাবেন")
+                gotVideo = false
+                lastReason = reason
+                Log.i(TAG, "video unavailable $id reason=$reason")
+                // 1 = tuning, 3 = buffering: still switching, keep waiting for the watchdog
+                if (reason == 1 || reason == 3) show("$label — চালু হচ্ছে… · Starting…")
             }
         })
         tune()
+    }
+
+    /**
+     * Some boards (e.g. Toptech/Realtek, MStar) accept the request but only show HDMI inside their own
+     * system app. If no picture comes within a few seconds, try the parent input, then let the TV's own
+     * app switch to this input; if there is none, explain and offer the TV's Source menu on OK.
+     */
+    private val watchdog = Runnable {
+        if (gotVideo || isFinishing) return@Runnable
+        val tim = getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
+        val parent = try { tim?.getTvInputInfo(inputId)?.parentId } catch (e: Exception) { null }
+        if (!triedParent && !parent.isNullOrBlank()) {
+            triedParent = true
+            Log.i(TAG, "no picture on $inputId, trying parent $parent")
+            try { tv.tune(parent, TvContract.buildChannelUriForPassthroughInput(parent)); armWatchdog(); return@Runnable } catch (e: Exception) { /* fall through */ }
+        }
+        if (Launcher.openInputViaSystem(this, inputId)) { Log.i(TAG, "handed $inputId to the system"); finish(); return@Runnable }
+        stuck = true
+        show("$label — ছবি আসছে না · No picture\n" +
+            "বক্স চালু ও কেবল লাগানো থাকলে: OK চাপুন — টিভির নিজের Source মেনু খুলবে, সেখান থেকে $label বাছুন\n" +
+            "If the box is on: press OK to open the TV's Source menu · Back = ফিরে যান\n" +
+            "(${Launcher.boardName(this)} · code $lastReason)")
+    }
+
+    private fun armWatchdog() {
+        main.removeCallbacks(watchdog)
+        main.postDelayed(watchdog, 7000)
     }
 
     private fun tune() {
@@ -82,6 +120,7 @@ class InputPlayerActivity : Activity() {
             if (tim?.getTvInputInfo(inputId) == null) return fallback("unknown input")
             show("$label — চালু হচ্ছে… · Back চাপলে ফিরে যাবেন")
             tv.tune(inputId, TvContract.buildChannelUriForPassthroughInput(inputId))
+            armWatchdog()
         } catch (e: Exception) {
             Log.w(TAG, "tune $inputId", e)
             fallback("tune error")
@@ -92,32 +131,30 @@ class InputPlayerActivity : Activity() {
     private fun fallback(why: String) {
         Log.w(TAG, "fallback ($why) for $inputId")
         if (isFinishing) return
-        val viaSystem = try {
-            startActivity(Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(inputId)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            true
-        } catch (e: Exception) { false }
-        if (!viaSystem && Launcher.installed(this, "com.cvte.tv.globalui")) {
-            try {
-                startActivity(Intent().setClassName("com.cvte.tv.globalui", "com.cvte.tv.globalui.InputSourceActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (e: Exception) { /* nothing else to try */ }
-        }
+        if (!Launcher.openInputViaSystem(this, inputId)) Launcher.openSourceMenu(this)
         finish()
     }
 
     private fun show(text: String) {
-        main.removeCallbacksAndMessages(null)
+        main.removeCallbacks(hideInfo)
         info.text = text
         info.visibility = View.VISIBLE
     }
 
+    private val hideInfo = Runnable { info.visibility = View.GONE }
     private fun flash(text: String) {
         show(text)
-        main.postDelayed({ info.visibility = View.GONE }, 3000)
+        main.postDelayed(hideInfo, 3000)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         KeepAliveService.touch()
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) { finish(); return true }
+        if (stuck && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+            if (Launcher.openSourceMenu(this) || Launcher.openInputViaSystem(this, inputId)) finish()
+            else show("$label — এই টিভিতে Source মেনু খোলা যায়নি। রিমোটের Source / Input বোতাম চাপুন।\nPress the Source / Input button on the remote.")
+            return true
+        }
         return super.onKeyDown(keyCode, event)
     }
 
