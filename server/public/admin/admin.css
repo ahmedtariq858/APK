@@ -274,3 +274,12 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .slip-note { border: 1px solid #000; padding: 4px; margin: 6px 0; font-weight: 700; }
 .slip-sign { margin-top: 28px; border-top: 1px solid #000; width: 60%; text-align: center; padding-top: 2px; }
 .slip-f { text-align: center; border-top: 1px dashed #000; margin-top: 8px; padding-top: 4px; font-size: 11px; }
+
+/* bills: room-service orders one by one */
+.bill-lines tr.grp td { background: rgba(127, 127, 127, .08); font-weight: 600; padding-top: 9px; }
+.bill-lines tr.it td:first-child { padding-left: 24px; }
+.bill-total tr.due td { font-size: 17px; font-weight: 700; border-top: 1px dashed var(--line); }
+.pay-now { margin-top: 10px; justify-content: flex-end; }
+.pay-now .amt { min-width: 190px; }
+.doc-lines tr.grp td { background: #f0f0f0; font-weight: 600; }
+.doc-lines tr.it td:nth-child(2) { padding-left: 18px; }

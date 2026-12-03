@@ -513,6 +513,18 @@
           <label>চেক-আউটের তারিখ ও সময়<input type="datetime-local" name="checkoutAt" value="${toLocalInput(def)}"></label>
           <label>রুম ভাড়া প্রতি রাত (৳) — ঐচ্ছিক, দিলে টিভির বিলে ও ইনভয়েসে যোগ হবে<input type="number" name="rate" min="0" placeholder="যেমন: 3500"></label>
         </div>
+        <h3 style="margin:18px 0 8px">অতিথির পরিচয় <span class="muted" style="font-weight:400;font-size:14px">— সব ঐচ্ছিক</span></h3>
+        <div class="grid2">
+          <label>মোবাইল নম্বর<input name="phone" maxlength="20" inputmode="tel" placeholder="যেমন: 01711-000000"></label>
+          <label>জাতীয় পরিচয়পত্র (NID)<input name="nid" maxlength="30"></label>
+          <label>পাসপোর্ট নম্বর<input name="passport" maxlength="30"></label>
+          <label>ড্রাইভিং লাইসেন্স নম্বর<input name="license" maxlength="30"></label>
+        </div>
+        <h3 style="margin:18px 0 8px">অগ্রিম পেমেন্ট <span class="muted" style="font-weight:400;font-size:14px">— ঐচ্ছিক</span></h3>
+        <div class="grid2">
+          <label>অগ্রিম (৳)<input type="number" name="advance" min="0" placeholder="0"></label>
+          <label>কীভাবে দিলেন<select name="advanceMethod">${Object.entries(PAY_NAMES).filter(([k]) => k !== 'due').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+        </div>
         <div style="margin-top:14px"><button class="btn primary">সেভ</button></div>
       </form>
       <p class="muted">সেভ করার সাথে সাথে টিভিতে নাম ওঠে। ড্যাশবোর্ডে রুমটা সবুজ থাকলে টিভি নতুন নাম পেয়েছে।</p>`;
@@ -527,6 +539,19 @@
     });
   }
 
+  const KIND_PAY = { advance: 'অগ্রিম', partial: 'আংশিক', final: 'চেক-আউটে', collection: 'বাকি আদায়' };
+  /** Room-service lines grouped by order: [{billNo, at, lines, sum}] (other lines are not included). */
+  function orderGroups(lines) {
+    const out = [];
+    for (const l of lines) {
+      if (l.kind !== 'order') continue;
+      const key = l.orderId || l.billNo || '';
+      let g = out[out.length - 1];
+      if (!g || g.key !== key) { g = { key, billNo: l.billNo, at: l.at, lines: [], sum: 0 }; out.push(g); }
+      g.lines.push(l); g.sum += l.amount;
+    }
+    return out;
+  }
   const PAY_NAMES = { cash: 'ক্যাশ', card: 'কার্ড', bkash: 'বিকাশ', nagad: 'নগদ (মোবাইল)', bank: 'ব্যাংক', due: 'বাকি', other: 'অন্যান্য' };
   /** Same sums as the server: discount, then service charge, then VAT on (after discount + service charge). */
   function billTotals(lines, { discount = 0, discountType = 'amount', servicePct = 0, vatPct = 0 }) {
@@ -553,15 +578,19 @@
       if (!sel.value) { box.innerHTML = occupied.length ? '' : '<p class="muted">এখন কোনো রুমে অতিথি নেই।</p>'; return; }
       const d = await api('/checkout/' + encodeURIComponent(sel.value));
       const svcTotal = d.orderLines.reduce((t, l) => t + l.amount, 0);
+      const ids = [['মোবাইল', d.room.guest_phone], ['NID', d.room.guest_nid], ['পাসপোর্ট', d.room.guest_passport], ['লাইসেন্স', d.room.guest_license]].filter((x) => x[1]);
+      const groups = orderGroups(d.orderLines);
       box.innerHTML = `<p><b>${esc(d.room.guest_name)}</b> · চেক-ইন ${dt(d.room.checkin_at)} · চেক-আউট ${dt(d.room.checkout_at)}</p>
+        ${ids.length ? `<p class="muted">${ids.map(([k, v]) => `${k}: <b>${esc(v)}</b>`).join(' · ')}</p>` : ''}
         <div class="bill">
           <h3>১. রুম ভাড়া</h3>
           <div class="bill-row"><label>রাত<input type="number" id="b-nights" min="0" max="365" value="${d.nights}"></label>
             <span class="x">×</span><label>প্রতি রাতের ভাড়া (৳)<input type="number" id="b-rate" min="0" value="${d.rate || ''}" placeholder="0"></label>
             <span class="x">=</span><b class="amt" id="b-rent"></b></div>
 
-          <h3>২. রুম সার্ভিস (${d.orders.length}টি অর্ডার)</h3>
-          ${d.orderLines.length ? `<table class="bill-lines">${d.orderLines.map((l) => `<tr><td>${esc(l.desc)}</td><td class="num">${l.qty} × ${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`).join('')}
+          <h3>২. রুম সার্ভিস (${groups.length}টি অর্ডার)</h3>
+          ${groups.length ? `<table class="bill-lines">${groups.map((g) => `<tr class="grp"><td colspan="2">🍽 ${String(g.billNo).startsWith('#') ? `অর্ডার <b>${esc(g.billNo)}</b> · এখনো পৌঁছানো হয়নি (চেক-আউটে বিল নং পাবে)` : `বিল নং <b>${esc(g.billNo)}</b>`} · ${fmtDT(g.at)}</td><td class="num">${taka(g.sum)}</td></tr>
+            ${g.lines.map((l) => `<tr class="it"><td>${esc(l.desc)}</td><td class="num">${l.qty} × ${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`).join('')}`).join('')}
             <tr class="sum"><td colspan="2">রুম সার্ভিস মোট</td><td class="num">${taka(svcTotal)}</td></tr></table>` : '<p class="muted">কোনো অপরিশোধিত অর্ডার নেই।</p>'}
 
           <h3>৩. অন্যান্য চার্জ</h3>
@@ -575,16 +604,36 @@
             <label>ছাড়ের কারণ<input id="b-dnote" maxlength="120" placeholder="যেমন: নিয়মিত অতিথি, কর্পোরেট রেট"></label>
             <label>সার্ভিস চার্জ (%)<input type="number" id="b-svc" min="0" max="100" step="0.5" value="${d.billing.servicePct || 0}"></label>
             <label>ভ্যাট (%)<input type="number" id="b-vat" min="0" max="100" step="0.5" value="${d.billing.vatPct || 0}"></label>
-            <label>পেমেন্ট<select id="b-pay"><option value="">— বাছুন —</option>${Object.entries(PAY_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
             <label>নোট<input id="b-note" maxlength="300"></label>
           </div>
 
+          <h3>৫. পেমেন্ট — অগ্রিম ও আংশিক</h3>
+          <div id="b-pays"></div>
+          <div class="bill-row"><label>নতুন পেমেন্ট নিন (৳)<input type="number" id="pp-amt" min="1"></label>
+            <label>কীভাবে<select id="pp-method">${Object.entries(PAY_NAMES).filter(([k]) => k !== 'due').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+            <button type="button" class="btn" id="pp-add">+ পেমেন্ট যোগ</button></div>
+
           <table class="bill-total" id="b-total"></table>
+          <div class="bill-row pay-now"><label>চেক-আউটে এখন নিচ্ছেন (৳)<input type="number" id="b-paynow" min="0"></label>
+            <label>কীভাবে<select id="b-pay">${Object.entries(PAY_NAMES).map(([k, v]) => `<option value="${k}">${k === 'due' ? 'বাকি রাখুন' : v}</option>`).join('')}</select></label>
+            <b class="amt" id="b-left"></b></div>
         </div>
         <div class="toolbar" style="margin-top:14px"><button class="btn" id="b-draft">🖨 খসড়া বিল দেখুন</button>
           <button class="btn primary" id="co-btn">✔ চেক-আউট ও ইনভয়েস তৈরি</button></div>
         <p class="muted">চেক-আউট করলে ইনভয়েস তৈরি হয় (রিপোর্ট পাতায় সব ইনভয়েস থাকে), টিভিতে নাম মুছে “সম্মানিত অতিথি” আসে, আর YouTube ও Netflix-এর লগইন মোছা হয়।</p>`;
 
+      let payments = d.payments || [];
+      const paidSoFar = () => payments.reduce((t, x) => t + x.amount, 0);
+      const drawPays = () => {
+        $('#b-pays', box).innerHTML = payments.length ? `<table class="bill-lines">${payments.map((x) => `<tr><td>${fmtDT(x.created_at)} · ${KIND_PAY[x.kind] || x.kind} · ${esc(PAY_NAMES[x.method] || x.method)}${x.note ? ` <span class="muted">(${esc(x.note)})</span>` : ''}</td>
+          <td class="num">${taka(x.amount)}</td><td class="num"><button type="button" class="btn sm danger" data-delpay="${x.id}" title="মুছুন">✕</button></td></tr>`).join('')}
+          <tr class="sum"><td>মোট পরিশোধিত</td><td class="num">${taka(paidSoFar())}</td><td></td></tr></table>` : '<p class="muted">এখনো কোনো অগ্রিম বা আংশিক পেমেন্ট নেই।</p>';
+        $$('[data-delpay]', box).forEach((b) => { b.onclick = guard(async () => {
+          if (!(await confirmBox('এই পেমেন্টটি মুছবেন?', 'মুছুন'))) return;
+          await api('/stay-payments/' + b.dataset.delpay, { method: 'DELETE' });
+          payments = payments.filter((x) => String(x.id) !== b.dataset.delpay); drawPays(); recalc(true);
+        }); });
+      };
       const extraBox = $('#b-extra', box);
       const addExtra = (desc = '', qty = 1, price = '') => {
         const row = document.createElement('div');
@@ -592,7 +641,7 @@
         row.innerHTML = `<input class="e-desc" placeholder="বিবরণ" value="${esc(desc)}"><input class="e-qty" type="number" min="1" step="any" value="${qty}" title="পরিমাণ">
           <span class="x">×</span><input class="e-price" type="number" step="any" placeholder="দর (৳)" value="${price}"><b class="amt"></b><button type="button" class="btn sm danger" title="সরান">✕</button>`;
         $('button', row).onclick = () => { row.remove(); recalc(); };
-        row.oninput = recalc;
+        row.oninput = () => recalc();
         extraBox.appendChild(row);
         $(desc ? '.e-price' : '.e-desc', row).focus();
         recalc();
@@ -609,9 +658,11 @@
         lines.push(...d.orderLines, ...extra.map((x) => ({ ...x, amount: Math.round(x.qty * x.price), kind: 'extra' })));
         const money = { discount: Number($('#b-disc', box).value) || 0, discountType: $('#b-dtype', box).value,
           servicePct: Number($('#b-svc', box).value) || 0, vatPct: Number($('#b-vat', box).value) || 0 };
-        return { nights, rate, extra, lines, money, discountNote: $('#b-dnote', box).value.trim(), payment: $('#b-pay', box).value, note: $('#b-note', box).value.trim() };
+        return { nights, rate, extra, lines, money, discountNote: $('#b-dnote', box).value.trim(), payment: $('#b-pay', box).value, note: $('#b-note', box).value.trim(),
+          payNow: $('#b-pay', box).value === 'due' ? 0 : Math.max(0, Math.round(Number($('#b-paynow', box).value) || 0)) };
       };
-      function recalc() {
+      let payNowTouched = false;
+      function recalc(resetPay) {
         const c = collect();
         $('#b-rent', box).textContent = taka(c.nights * c.rate);
         $$('.bill-row.extra', box).forEach((r) => { $('.amt', r).textContent = taka((Number($('.e-qty', r).value) || 1) * (Number($('.e-price', r).value) || 0)); });
@@ -620,10 +671,29 @@
           ${t.discount ? `<tr><td>ছাড়${c.money.discountType === 'pct' ? ` (${c.money.discount}%)` : ''}</td><td class="num">− ${taka(t.discount)}</td></tr>` : ''}
           ${t.service ? `<tr><td>সার্ভিস চার্জ (${c.money.servicePct}%)</td><td class="num">${taka(t.service)}</td></tr>` : ''}
           ${t.vat ? `<tr><td>ভ্যাট (${c.money.vatPct}%)</td><td class="num">${taka(t.vat)}</td></tr>` : ''}
-          <tr class="grand"><td>সর্বমোট</td><td class="num">${taka(t.total)}</td></tr>`;
+          <tr class="grand"><td>সর্বমোট</td><td class="num">${taka(t.total)}</td></tr>
+          ${paidSoFar() ? `<tr><td>আগে পরিশোধিত (অগ্রিম/আংশিক)</td><td class="num">− ${taka(paidSoFar())}</td></tr>` : ''}
+          <tr class="grand due"><td>${t.total - paidSoFar() < 0 ? 'অতিথিকে ফেরত দিতে হবে' : 'এখন পাওনা'}</td><td class="num">${taka(Math.abs(t.total - paidSoFar()))}</td></tr>`;
+        const owe = Math.max(0, t.total - paidSoFar());
+        const pn = $('#b-paynow', box);
+        if (!payNowTouched || resetPay) pn.value = owe;
+        const now2 = $('#b-pay', box).value === 'due' ? 0 : Math.max(0, Number(pn.value) || 0);
+        const left = owe - now2;
+        $('#b-left', box).innerHTML = left > 0 ? `বাকি থাকবে: <span style="color:var(--bad)">${taka(left)}</span>` : left < 0 ? `ফেরত: ${taka(-left)}` : '✔ পুরো পরিশোধ';
         return { c, t };
       }
-      ['#b-nights', '#b-rate', '#b-disc', '#b-dtype', '#b-svc', '#b-vat'].forEach((q) => { $(q, box).oninput = recalc; $(q, box).onchange = recalc; });
+      ['#b-nights', '#b-rate', '#b-disc', '#b-dtype', '#b-svc', '#b-vat'].forEach((q) => { $(q, box).oninput = () => recalc(); $(q, box).onchange = () => recalc(); });
+      $('#b-paynow', box).oninput = () => { payNowTouched = true; recalc(); };
+      $('#b-pay', box).onchange = () => recalc();
+      $('#pp-add', box).onclick = guard(async () => {
+        const amount = Math.round(Number($('#pp-amt', box).value) || 0);
+        if (!(amount > 0)) { toast('টাকার পরিমাণ লিখুন'); return; }
+        const r = await api('/stay-payments', { method: 'POST', body: { room: sel.value, amount, method: $('#pp-method', box).value } });
+        payments = r.payments; $('#pp-amt', box).value = '';
+        drawPays(); recalc(true);
+        toast(`✔ ${taka(amount)} পেমেন্ট যোগ হয়েছে`);
+      });
+      drawPays();
       recalc();
 
       $('#b-draft', box).onclick = guard(async () => {
@@ -631,14 +701,18 @@
         await printInvoice({ label: 'খসড়া · DRAFT', created_at: Date.now(), guest_name: d.room.guest_name, room: d.room.number,
           period_from: d.room.checkin_at, period_to: Date.now(), lines: c.lines, subtotal: t.subtotal, discount: t.discount,
           discount_note: c.discountNote, service_pct: c.money.servicePct, service_charge: t.service, vat_pct: c.money.vatPct, vat: t.vat,
-          total: t.total, payment: c.payment, note: c.note });
+          total: t.total, payment: c.payment, note: c.note, payments: payments.concat(c.payNow ? [{ created_at: Date.now(), kind: 'final', method: c.payment, amount: c.payNow }] : []),
+          paid: paidSoFar() + c.payNow, due: t.total - paidSoFar() - c.payNow,
+          guest_info: { phone: d.room.guest_phone, nid: d.room.guest_nid, passport: d.room.guest_passport, license: d.room.guest_license } });
       });
       $('#co-btn', box).onclick = guard(async () => {
         const { c, t } = recalc();
         if ($$('.bill-row.extra', box).some((r) => !$('.e-desc', r).value.trim() && Number($('.e-price', r).value))) { toast('অন্য চার্জের বিবরণ লিখুন'); return; }
-        if (!(await confirmBox(`রুম ${sel.value} চেক-আউট করবেন? সর্বমোট বিল ${taka(t.total)}`, 'চেক-আউট'))) return;
+        if (!(await confirmBox(`রুম ${sel.value} চেক-আউট করবেন? সর্বমোট বিল ${taka(t.total)}, পরিশোধ ${taka(paidSoFar() + c.payNow)}`, 'চেক-আউট'))) return;
+        const due = t.total - paidSoFar() - c.payNow;
+        if (due > 0 && !(await confirmBox(`${taka(due)} বাকি রেখে চেক-আউট করবেন? পরে রিপোর্ট পাতা থেকে আদায় করা যাবে।`, 'বাকি রেখে চেক-আউট'))) return;
         const r = await api('/checkout', { method: 'POST', body: { room: sel.value, nights: c.nights, rate: c.rate, extra: c.extra, ...c.money,
-          discountNote: c.discountNote, payment: c.payment, note: c.note } });
+          discountNote: c.discountNote, payment: c.payment, note: c.note, payNow: c.payNow } });
         toast(r.delivery.delivered ? `✔ রুম ${sel.value} রিসেট হয়েছে` : `✔ রিসেট হয়েছে — টিভি অফলাইন, চালু হলে লগইন মোছা হবে`, 5000);
         if (r.invoice && (await confirmBox(`${r.invoice.label} তৈরি হয়েছে (${taka(r.invoice.total)})। এখন প্রিন্ট করবেন?`, 'প্রিন্ট'))) await printInvoice(r.invoice);
         go('checkout');
@@ -672,7 +746,7 @@
       <div class="slip-f">মোট ${o.items.reduce((t, i) => t + i.qty, 0)}টি আইটেম</div></div>`;
     const bill = `<div class="slip">
       <div class="slip-h">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}<b>${esc(name)}</b>${c.address ? `<div>${esc(c.address)}</div>` : ''}<div><b>অতিথির বিল · GUEST BILL</b></div></div>
-      <div class="slip-meta">বিল নম্বর: ORD-${String(o.id).padStart(5, '0')}<br>তারিখ: ${when}<br>রুম: <b>${esc(o.room)}</b>${o.guest_name ? ` · অতিথি: ${esc(o.guest_name)}` : ''}</div>
+      <div class="slip-meta">বিল নম্বর: ${o.bill_label ? esc(o.bill_label) : 'ORD-' + String(o.id).padStart(5, '0')}<br>তারিখ: ${when}<br>রুম: <b>${esc(o.room)}</b>${o.guest_name ? ` · অতিথি: ${esc(o.guest_name)}` : ''}</div>
       <table class="slip-t"><tr><th>খাবার</th><th class="num">পরিমাণ</th><th class="num">টাকা</th></tr>
         ${o.items.map((i) => `<tr><td>${esc(i.name_bn)}<div class="en">${i.qty} × ${taka(i.price)}</div></td><td class="num">${i.qty}</td><td class="num">${taka(i.price * i.qty)}</td></tr>`).join('')}
         <tr class="tot"><td colspan="2">সর্বমোট</td><td class="num">${taka(o.total)}</td></tr></table>
@@ -705,7 +779,7 @@
       ${orders.length ? '' : '<p class="muted">কোনো অর্ডার নেই।</p>'}
       <div class="orders">${orders.map((o) => `<div class="order ${o.status === 'new' ? 'new' : ''}">
         <div class="h"><b>রুম ${esc(o.room)}</b>${statusPill(o.status)}</div>
-        <div class="muted">#${o.id} · ${dt(o.created_at)}${o.guest_name ? ' · ' + esc(o.guest_name) : ''}${o.billed ? ' · বিলে যোগ' : ''}</div>
+        <div class="muted">#${o.id}${o.bill_label ? ` · বিল নং <b>${esc(o.bill_label)}</b>` : ''} · ${dt(o.created_at)}${o.guest_name ? ' · ' + esc(o.guest_name) : ''}${o.billed ? ' · বিলে যোগ' : ''}</div>
         <ul>${o.items.map((i) => `<li>${i.qty}× ${esc(i.name_bn)} <span class="muted">${taka(i.price * i.qty)}</span></li>`).join('')}</ul>
         ${o.note ? `<div class="muted">নোট: ${esc(o.note)}</div>` : ''}
         <div class="slip-btns"><button class="btn sm" data-slip="${o.id}" data-w="both">🖨 দুটি বিল</button>
@@ -724,8 +798,10 @@
     $$('[data-st]', el).forEach((b) => {
       b.onclick = guard(async () => {
         if (b.dataset.st === 'cancelled' && !(await confirmBox('অর্ডারটি বাতিল করবেন?', 'বাতিল করুন'))) return;
-        await api(`/orders/${b.dataset.id}/status`, { method: 'POST', body: { status: b.dataset.st } });
+        const r = await api(`/orders/${b.dataset.id}/status`, { method: 'POST', body: { status: b.dataset.st } });
         refreshOrderCount();
+        // Delivered: the guest's bill for this order is made now — print it to hand over / get signed.
+        if (b.dataset.st === 'delivered' && r.order) { toast(`✔ বিল ${r.order.bill_label} তৈরি হয়েছে`); await printOrderBills(r.order, 'bill'); }
         go('orders');
       });
     });
@@ -1281,18 +1357,38 @@
   }
 
   function printInvoice(inv) {
+    const gi = inv.guest_info || {};
+    const ids = [['মোবাইল', gi.phone], ['NID', gi.nid], ['পাসপোর্ট', gi.passport], ['ড্রাইভিং লাইসেন্স', gi.license]].filter((x) => x[1]);
+    let n = 0, last = null;
+    const rows = inv.lines.map((l) => {
+      let head = '';
+      if (l.kind === 'order' && (l.orderId || l.billNo) !== last) {
+        last = l.orderId || l.billNo;
+        const sum = inv.lines.filter((x) => x.kind === 'order' && (x.orderId || x.billNo) === last).reduce((t, x) => t + x.amount, 0);
+        head = `<tr class="grp"><td colspan="4">রুম সার্ভিস · বিল নং <b>${esc(l.billNo || '')}</b> · ${fmtDT(l.at)}</td><td class="num">${taka(sum)}</td></tr>`;
+      } else if (l.kind !== 'order') last = null;
+      n++;
+      return head + `<tr${l.kind === 'order' ? ' class="it"' : ''}><td>${n}</td><td>${esc(l.desc)}</td><td class="num">${l.qty}</td><td class="num">${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`;
+    }).join('');
+    const pays = inv.payments || [];
+    const due = inv.due == null ? 0 : inv.due;
     return printDoc('ইনভয়েস · INVOICE', `
       <table class="doc-meta"><tr><td>ইনভয়েস নম্বর</td><td><b>${esc(inv.label)}</b></td><td>তারিখ</td><td>${fmtDT(inv.created_at)}</td></tr>
         <tr><td>অতিথি</td><td><b>${esc(inv.guest_name || '—')}</b></td><td>রুম</td><td><b>${esc(inv.room)}</b></td></tr>
+        ${ids.length ? `<tr><td>পরিচয়</td><td colspan="3">${ids.map(([k, v]) => `${k}: <b>${esc(v)}</b>`).join(' · ')}</td></tr>` : ''}
         <tr><td>সময়কাল</td><td colspan="3">${fmtDT(inv.period_from)} → ${fmtDT(inv.period_to)}</td></tr></table>
       <table class="doc-lines"><tr><th>#</th><th>বিবরণ</th><th class="num">পরিমাণ</th><th class="num">দর</th><th class="num">টাকা</th></tr>
-        ${inv.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td class="num">${l.qty}</td><td class="num">${taka(l.price)}</td><td class="num">${taka(l.amount)}</td></tr>`).join('')}
+        ${rows}
         <tr class="sum"><td colspan="4">উপমোট</td><td class="num">${taka(inv.subtotal)}</td></tr>
         ${inv.discount ? `<tr class="sum"><td colspan="4">ছাড়${inv.discount_note ? ` (${esc(inv.discount_note)})` : ''}</td><td class="num">− ${taka(inv.discount)}</td></tr>` : ''}
         ${inv.service_charge ? `<tr class="sum"><td colspan="4">সার্ভিস চার্জ (${inv.service_pct}%)</td><td class="num">${taka(inv.service_charge)}</td></tr>` : ''}
         ${inv.vat ? `<tr class="sum"><td colspan="4">ভ্যাট (${inv.vat_pct}%)</td><td class="num">${taka(inv.vat)}</td></tr>` : ''}
         <tr class="sum total"><td colspan="4">সর্বমোট</td><td class="num">${taka(inv.total)}</td></tr></table>
-      ${inv.payment ? `<p>পেমেন্ট: <b>${esc(PAY_NAMES[inv.payment] || inv.payment)}</b></p>` : ''}
+      ${pays.length ? `<h3>পেমেন্ট</h3><table class="doc-lines"><tr><th>তারিখ ও সময়</th><th>ধরন</th><th>মাধ্যম</th><th class="num">টাকা</th></tr>
+        ${pays.map((x) => `<tr><td>${fmtDT(x.created_at)}</td><td>${KIND_PAY[x.kind] || x.kind}</td><td>${esc(PAY_NAMES[x.method] || x.method)}</td><td class="num">${taka(x.amount)}</td></tr>`).join('')}
+        <tr class="sum"><td colspan="3">মোট পরিশোধিত</td><td class="num">${taka(inv.paid)}</td></tr>
+        <tr class="sum total"><td colspan="3">${due < 0 ? 'ফেরতযোগ্য' : 'বাকি'}</td><td class="num">${taka(Math.abs(due))}</td></tr></table>`
+        : (inv.payment ? `<p>পেমেন্ট: <b>${esc(PAY_NAMES[inv.payment] || inv.payment)}</b>${due > 0 ? ` · বাকি <b>${taka(due)}</b>` : ''}</p>` : '')}
       ${inv.note ? `<p>নোট: ${esc(inv.note)}</p>` : ''}
       <div class="doc-sign"><div>অতিথির স্বাক্ষর</div><div>হোটেলের পক্ষে${inv.created_by ? ' · ' + esc(inv.created_by) : ''}</div></div>`);
   }
@@ -1343,6 +1439,8 @@
         <div class="stat"><div class="v">${taka(T.other)}</div><div class="k">অন্যান্য</div></div>
         <div class="stat"><div class="v">${taka(T.discount)}</div><div class="k">ছাড়</div></div>
         <div class="stat"><div class="v">${taka(T.serviceCharge + T.vat)}</div><div class="k">ভ্যাট + সার্ভিস চার্জ</div></div>
+        <div class="stat"><div class="v">${taka(T.paid)}</div><div class="k">আদায় হয়েছে</div></div>
+        <div class="stat"><div class="v" style="color:${T.due > 0 ? 'var(--bad)' : 'inherit'}">${taka(T.due)}</div><div class="k">বাকি</div></div>
       </div>
       <div class="card table-wrap"><h3>রুম অনুযায়ী বিক্রি</h3>
         ${sales.byRoom.length ? `<table><tr><th>রুম</th><th class="num">ইনভয়েস</th>${moneyHead}</tr>
@@ -1354,9 +1452,9 @@
       ${sales.byPayment.length ? `<div class="card table-wrap"><h3>পেমেন্ট অনুযায়ী</h3><table>${sales.byPayment.map((p) => `<tr><td>${esc(pay(p.payment))}</td><td class="num">${p.count}টি</td><td class="num"><b>${taka(p.total)}</b></td></tr>`).join('')}</table></div>` : ''}
       <div class="card table-wrap"><h3>সব ইনভয়েস (${sales.invoices.length}টি)</h3>
         ${sales.invoices.length ? `<input id="inv-search" placeholder="খুঁজুন: রুম, অতিথি বা ইনভয়েস নম্বর" style="margin-bottom:10px">
-          <table id="inv-table"><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th>${moneyHead}<th>পেমেন্ট</th><th></th></tr>
-          ${sales.invoices.slice().reverse().map((i) => `<tr data-s="${esc((i.label + ' ' + i.room + ' ' + i.guest).toLowerCase())}"><td>${esc(i.label)}</td><td>${fmtDT(i.date)}</td><td>${esc(i.room)}</td><td>${esc(i.guest)}</td>${moneyCells(i)}<td>${esc(pay(i.payment))}</td>
-            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button></td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো ইনভয়েস নেই।</p>'}</div>
+          <table id="inv-table"><tr><th>নম্বর</th><th>তারিখ</th><th>রুম</th><th>অতিথি</th>${moneyHead}<th class="num">বাকি</th><th>পেমেন্ট</th><th></th></tr>
+          ${sales.invoices.slice().reverse().map((i) => `<tr data-s="${esc((i.label + ' ' + i.room + ' ' + i.guest).toLowerCase())}"><td>${esc(i.label)}</td><td>${fmtDT(i.date)}</td><td>${esc(i.room)}</td><td>${esc(i.guest)}</td>${moneyCells(i)}<td class="num" style="color:${i.due > 0 ? 'var(--bad)' : 'inherit'}">${i.due ? taka(i.due) : '—'}</td><td>${esc(pay(i.payment))}</td>
+            <td><button class="btn sm" data-print="${i.id}">🖨 প্রিন্ট</button>${i.due > 0 && can('checkin') ? ` <button class="btn sm primary" data-collect="${i.id}" data-due="${i.due}">আদায়</button>` : ''}</td></tr>`).join('')}</table>` : '<p class="muted">এই সময়ে কোনো ইনভয়েস নেই।</p>'}</div>
       <div class="grid2">
         <div class="card"><h3>দিনে রুম সার্ভিস আয়</h3><div class="bar-chart">${r.byDay.map((x) => `<div class="bar-row"><span>${esc(x.day.slice(5))} · ${x.orders}টি</span><div class="b" style="width:${(x.revenue / maxRev) * 100}%"></div><span class="v">${taka(x.revenue)}</span></div>`).join('') || '<p class="muted">কোনো অর্ডার নেই</p>'}</div></div>
         <div class="card"><h3>সবচেয়ে বেশি অর্ডার</h3><table>${r.topItems.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}টি</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
@@ -1384,6 +1482,16 @@
     $$('[data-preset]', el).forEach((b) => { b.onclick = () => setRange(...rangePreset(b.dataset.preset)); });
     $('#rep-xlsx', el).onclick = () => { location.href = `/api/sales.xlsx?${q}&lang=${window.ADMIN_LANG || 'bn'}`; };
     $$('[data-print]', el).forEach((b) => { b.onclick = guard(async () => printInvoice((await api('/invoices/' + b.dataset.print)).invoice)); });
+    $$('[data-collect]', el).forEach((b) => { b.onclick = guard(async () => {
+      const v = await dialog('বাকি আদায়', `<p>বাকি: <b>${taka(b.dataset.due)}</b></p>
+        <label>টাকা (৳)<input type="number" name="amount" min="1" value="${b.dataset.due}" required></label>
+        <label>কীভাবে<select name="method">${Object.entries(PAY_NAMES).filter(([k]) => k !== 'due').map(([k, x]) => `<option value="${k}">${x}</option>`).join('')}</select></label>`, 'আদায় করুন');
+      if (!v) return;
+      const r = await api(`/invoices/${b.dataset.collect}/payments`, { method: 'POST', body: { amount: Number(v.amount), method: v.method } });
+      toast(r.invoice.due > 0 ? `✔ আদায় হয়েছে — এখনো বাকি ${taka(r.invoice.due)}` : '✔ পুরো বাকি আদায় হয়েছে');
+      if (await confirmBox('হালনাগাদ ইনভয়েস প্রিন্ট করবেন?', 'প্রিন্ট')) await printInvoice(r.invoice);
+      go('reports');
+    }); });
     const search = $('#inv-search', el);
     if (search) search.oninput = () => { const v = search.value.trim().toLowerCase(); $$('#inv-table tr[data-s]', el).forEach((tr) => { tr.style.display = !v || tr.dataset.s.includes(v) ? '' : 'none'; }); };
 

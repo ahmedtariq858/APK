@@ -71,12 +71,12 @@
   var T = {
     bn: { menu: 'মেনু', bill: 'বিল', wifi: 'Wi-Fi', room: 'রুম', send: 'অর্ডার পাঠান', note: 'বিশেষ নির্দেশ (ঐচ্ছিক)', total: 'মোট',
       sent: '✔ অর্ডার পাঠানো হয়েছে — রুমে পৌঁছে দেওয়া হবে', myOrders: 'আপনার অর্ডার', noOrders: 'এখনো কোনো অর্ডার নেই', na: 'এখন পাওয়া যাচ্ছে না',
-      billNote: 'চেক-আউটের সময় রিসেপশনে পরিশোধ করুন। বিল প্রতি মিনিটে হালনাগাদ হয়।', empty: 'এখনো কোনো খরচ নেই', ssid: 'নেটওয়ার্ক',
+      billNote: 'চেক-আউটের সময় রিসেপশনে পরিশোধ করুন। বিল প্রতি মিনিটে হালনাগাদ হয়।', billNo: 'রুম সার্ভিস · বিল নং', orderNo: 'রুম সার্ভিস · অর্ডার (এখনো পৌঁছায়নি)', paid: 'পরিশোধিত (অগ্রিম/আংশিক)', due: 'এখন পাওনা', empty: 'এখনো কোনো খরচ নেই', ssid: 'নেটওয়ার্ক',
       password: 'পাসওয়ার্ড', copy: 'কপি', copied: 'কপি হয়েছে', off: 'রুম সার্ভিস অর্ডার এখন বন্ধ — রিসেপশনে ফোন করুন', call: 'রিসেপশন',
       st_new: 'নতুন', st_preparing: 'তৈরি হচ্ছে', st_delivered: 'পৌঁছেছে', st_cancelled: 'বাতিল', items: 'টি আইটেম', lang: 'English' },
     en: { menu: 'Menu', bill: 'Bill', wifi: 'Wi-Fi', room: 'Room', send: 'Place order', note: 'Special request (optional)', total: 'Total',
       sent: '✔ Order sent — it will be brought to your room', myOrders: 'Your orders', noOrders: 'No orders yet', na: 'Not available now',
-      billNote: 'Please pay at reception when you check out. The bill updates every minute.', empty: 'Nothing charged yet', ssid: 'Network',
+      billNote: 'Please pay at reception when you check out. The bill updates every minute.', billNo: 'Room service · Bill', orderNo: 'Room service · Order (not delivered yet)', paid: 'Paid (advance/part)', due: 'Balance due', empty: 'Nothing charged yet', ssid: 'Network',
       password: 'Password', copy: 'Copy', copied: 'Copied', off: 'Room-service orders are off right now — please call reception', call: 'Reception',
       st_new: 'New', st_preparing: 'Preparing', st_delivered: 'Delivered', st_cancelled: 'Cancelled', items: 'items', lang: 'বাংলা' }
   };
@@ -153,10 +153,15 @@
     $('bar').classList.add('hidden');
     var b = s.bill || { lines: [], total: 0 };
     $('main').innerHTML = '<div class="box"><h3>' + esc(t('bill')) + ' — ' + esc(t('room')) + ' ' + esc(s.room) + '</h3>' +
-      (b.lines.length ? b.lines.map(function (l) {
-        return '<div class="line"><span>' + esc(l.desc) + '<div class="q">' + l.qty + ' × ' + taka(l.price) + '</div></span><b>' + taka(l.amount) + '</b></div>';
+      (b.lines.length ? b.lines.map(function (l, i) {
+        var prev = b.lines[i - 1];
+        var head = l.kind === 'order' && (!prev || prev.orderId !== l.orderId)
+          ? '<div class="q" style="margin-top:10px;font-weight:700">' + esc(t(String(l.billNo || '').charAt(0) === '#' ? 'orderNo' : 'billNo')) + ' ' + esc(l.billNo || '') + ' · ' +
+            esc(new Date(l.at).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + '</div>' : '';
+        return head + '<div class="line"><span>' + esc(l.desc) + '<div class="q">' + l.qty + ' × ' + taka(l.price) + '</div></span><b>' + taka(l.amount) + '</b></div>';
       }).join('') : '<div class="muted">' + esc(t('empty')) + '</div>') +
-      '<div class="total"><span>' + esc(t('total')) + '</span><span>' + taka(b.total) + '</span></div></div>' +
+      '<div class="total"><span>' + esc(t('total')) + '</span><span>' + taka(b.total) + '</span></div>' +
+      (b.paid ? '<div class="line"><span>' + esc(t('paid')) + '</span><b>− ' + taka(b.paid) + '</b></div><div class="total"><span>' + esc(t('due')) + '</span><span>' + taka(b.due) + '</span></div>' : '') + '</div>' +
       '<p class="muted">' + esc(t('billNote')) + '</p>';
   }
 

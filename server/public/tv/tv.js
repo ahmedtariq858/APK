@@ -1881,6 +1881,10 @@
         cast: "\u09AB\u09CB\u09A8 \u09A5\u09C7\u0995\u09C7 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7",
         myBill: "\u0986\u09AE\u09BE\u09B0 \u09AC\u09BF\u09B2",
         total2: "\u09AE\u09CB\u099F \u09AC\u09BF\u09B2",
+        billNoL: "\u09B0\u09C1\u09AE \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8 \xB7 \u09AC\u09BF\u09B2 \u09A8\u0982",
+        orderL: "\u09B0\u09C1\u09AE \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8 \xB7 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 (\u098F\u0996\u09A8\u09CB \u09AA\u09CC\u0981\u099B\u09BE\u09AF\u09BC\u09A8\u09BF)",
+        paidL: "\u09AA\u09B0\u09BF\u09B6\u09CB\u09A7\u09BF\u09A4 (\u0985\u0997\u09CD\u09B0\u09BF\u09AE/\u0986\u0982\u09B6\u09BF\u0995)",
+        dueL: "\u098F\u0996\u09A8 \u09AA\u09BE\u0993\u09A8\u09BE",
         billNote: "\u099A\u09C7\u0995-\u0986\u0989\u099F\u09C7\u09B0 \u09B8\u09AE\u09AF\u09BC \u09B0\u09BF\u09B8\u09C7\u09AA\u09B6\u09A8\u09C7 \u09AA\u09B0\u09BF\u09B6\u09CB\u09A7 \u0995\u09B0\u09C1\u09A8\u0964 \u09B0\u09C1\u09AE \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8\u09C7\u09B0 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u09B8\u09BE\u09A5\u09C7 \u09B8\u09BE\u09A5\u09C7 \u09AC\u09BF\u09B2\u09C7 \u09AF\u09CB\u0997 \u09B9\u09AF\u09BC\u0964",
         noBill: "\u099A\u09C7\u0995-\u0987\u09A8\u09C7\u09B0 \u09AA\u09B0 \u098F\u0996\u09BE\u09A8\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 \u09AC\u09BF\u09B2 \u09A6\u09C7\u0996\u09BE\u09AC\u09C7",
         emptyBill: "\u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u0996\u09B0\u099A \u09A8\u09C7\u0987",
@@ -1963,6 +1967,10 @@
         cast: "Cast to TV",
         myBill: "My bill",
         total2: "Total",
+        billNoL: "Room service \xB7 Bill",
+        orderL: "Room service \xB7 Order (not delivered yet)",
+        paidL: "Paid (advance/part)",
+        dueL: "Balance due",
         billNote: "Please pay at reception when you check out. Room-service orders are added straight away.",
         noBill: "Your bill appears here after check-in",
         emptyBill: "Nothing charged yet",
@@ -2689,9 +2697,14 @@
         const b = state && state.bill;
         const qr = state && state.menuUrl && ((state.content || {}).qr || {}).menu !== false ? qrSvg(abs(state.menuUrl)) : "";
         viewEl.innerHTML = head(t("myBill")) + `<div class="view-body"><div class="scroll"><div class="box bill">
-        ${b && b.lines.length ? b.lines.map((l, i) => `<div class="line f" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
-          <span>${num(l.qty)} \xD7 ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`).join("") : `<div class="empty">${t(state && state.guest ? "emptyBill" : "noBill")}</div>`}
-        <div class="total"><span>${t("total2")}</span><span>${taka(b ? b.total : 0)}</span></div></div>
+        ${b && b.lines.length ? b.lines.map((l, i) => {
+          const prev = b.lines[i - 1];
+          const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc(l.billNo || "")}</b> \xB7 ${esc(num(new Date(l.at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" })))}, ${fmtTime(l.at)}</div>` : "";
+          return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
+          <span>${num(l.qty)} \xD7 ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
+        }).join("") : `<div class="empty">${t(state && state.guest ? "emptyBill" : "noBill")}</div>`}
+        <div class="total"><span>${t("total2")}</span><span>${taka(b ? b.total : 0)}</span></div>
+        ${b && b.paid ? `<div class="line"><span>${t("paidL")}</span><b>\u2212 ${taka(b.paid)}</b></div><div class="total"><span>${t("dueL")}</span><span>${taka(b.due)}</span></div>` : ""}</div>
         <div class="empty">${t("billNote")}</div></div>
         ${qr ? `<div class="side"><div class="box qrbox">${qr}<div>${t("billOnPhone")}</div></div></div>` : ""}</div>`;
       });

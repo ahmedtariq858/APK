@@ -197,6 +197,32 @@ function addColumns(db) {
   if (!inv.includes('vat')) db.exec('ALTER TABLE invoices ADD COLUMN vat INTEGER NOT NULL DEFAULT 0');
   if (!inv.includes('payment')) db.exec("ALTER TABLE invoices ADD COLUMN payment TEXT NOT NULL DEFAULT ''");
   db.exec('CREATE INDEX IF NOT EXISTS idx_invoices_hotel ON invoices(hotel_id, created_at)');
+  // Room-service bill number (per hotel, given when the order is delivered) and when it was delivered.
+  const o = cols('orders');
+  if (!o.includes('bill_no')) db.exec('ALTER TABLE orders ADD COLUMN bill_no INTEGER');
+  if (!o.includes('delivered_at')) db.exec('ALTER TABLE orders ADD COLUMN delivered_at INTEGER');
+  // Guest's mobile and ID documents (all optional), kept for the stay and copied onto the invoice.
+  const r = cols('rooms');
+  for (const c of ['guest_phone', 'guest_nid', 'guest_passport', 'guest_license']) if (!r.includes(c)) db.exec(`ALTER TABLE rooms ADD COLUMN ${c} TEXT`);
+  const inv2 = cols('invoices');
+  if (!inv2.includes('guest_info')) db.exec('ALTER TABLE invoices ADD COLUMN guest_info TEXT');
+  if (!inv2.includes('paid')) db.exec('ALTER TABLE invoices ADD COLUMN paid INTEGER'); // NULL = invoice from before payments were recorded
+  if (!inv2.includes('due')) db.exec('ALTER TABLE invoices ADD COLUMN due INTEGER');
+  // Money received from a guest: advance at check-in, part payments during the stay, the final payment, dues collected later.
+  db.exec(`CREATE TABLE IF NOT EXISTS guest_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    room TEXT NOT NULL,
+    stay INTEGER,
+    invoice_id INTEGER,
+    kind TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    method TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    created_by TEXT,
+    created_at INTEGER NOT NULL
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_gpay_stay ON guest_payments(hotel_id, room, stay)');
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */

@@ -83,6 +83,8 @@ body { background: transparent; }
 /* bill + cast */
 .bill { max-width: 62vw; }
 .bill .line { padding: 1.2vh 0.8vw; border-bottom: 1px dashed var(--line); font-size: 1.15rem; }
+.bill-grp { margin-top: 1.6vh; padding: 0.8vh 0.8vw; border-radius: 0.8vh; background: var(--gold-soft); color: var(--text); font-size: 1rem; }
+.bill .line.it { padding-left: 2vw; }
 .line.f.focus { transform: none; background: #273754 !important; border-radius: 0.6vh; box-shadow: none; }
 .castname { font-size: 2.6rem; font-weight: 700; color: var(--gold); margin-top: 0.6vh; }
 .steps { font-size: 1.35rem; line-height: 1.8; padding-left: 1.6em; margin: 3vh 0; }

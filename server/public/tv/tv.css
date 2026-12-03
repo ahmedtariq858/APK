@@ -317,6 +317,17 @@ body {
   border-bottom: 1px dashed var(--line);
   font-size: 1.15rem;
 }
+.bill-grp {
+  margin-top: 1.6vh;
+  padding: 0.8vh 0.8vw;
+  border-radius: 0.8vh;
+  background: var(--gold-soft);
+  color: var(--text);
+  font-size: 1rem;
+}
+.bill .line.it {
+  padding-left: 2vw;
+}
 .line.f.focus {
   transform: none;
   background: #273754 !important;

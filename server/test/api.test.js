@@ -514,3 +514,51 @@ test('login: password guessing is slowed down, security headers are set', async 
   assert.equal(r.headers.get('x-frame-options'), 'DENY');
   assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
 });
+
+test('stay: guest ID at check-in, advance + part payment, orders billed one by one, due collected later', async () => {
+  const demo = (await call('GET', '/api/hotels')).body.hotels.find((h) => h.name === 'ডেমো হোটেল');
+  await call('POST', `/api/hotels/${demo.id}/enter`);
+  const ci = await call('POST', '/api/checkin', { room: '105', guestName: 'Shafiq', rate: 2000, phone: '01711-000000', nid: '1990123456789', passport: '', advance: 1000, advanceMethod: 'bkash' });
+  assert.equal(ci.status, 200);
+  assert.equal((await call('POST', '/api/checkin', { room: '106', guestName: 'X', phone: 'abc' })).status, 400, 'bad mobile number');
+  const dish = srv.roomState(demo.id, '105').menu[0];
+  const order = async (cid, qty) => (await (await fetch(`${base}/api/tv/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hotel: demo.code, room: '105', items: [{ id: dish.id, qty }], clientId: cid }) })).json()).order;
+  const o1 = await order('stay-1', 1);
+  const o2 = await order('stay-2', 2);
+  // kitchen marks the first one delivered: it gets its bill number
+  const d = await call('POST', `/api/orders/${o1.id}/status`, { status: 'delivered' });
+  assert.match(d.body.order.bill_label, /^RS-\d{5}$/);
+  // a part payment during the stay
+  const pp = await call('POST', '/api/stay-payments', { room: '105', amount: 500, method: 'cash' });
+  assert.equal(pp.body.payments.length, 2);
+  const pre = await call('GET', '/api/checkout/105');
+  assert.equal(pre.body.room.guest_nid, '1990123456789');
+  assert.equal(pre.body.payments.reduce((t, p) => t + p.amount, 0), 1500);
+  // the two orders stay separate on the bill, each with its bill number and time
+  const ol = pre.body.orderLines;
+  assert.equal(ol.length, 2);
+  assert.notEqual(ol[0].orderId, ol[1].orderId);
+  assert.ok(ol.every((l) => l.billNo && l.at));
+  // check out paying 300 now, leaving the rest due
+  const co = await call('POST', '/api/checkout', { room: '105', nights: 1, rate: 2000, extra: [], payNow: 300, payment: 'cash' });
+  const inv = co.body.invoice;
+  const total = 2000 + dish.price * 3;
+  assert.equal(inv.total, total);
+  assert.equal(inv.paid, 1800);
+  assert.equal(inv.due, total - 1800);
+  assert.equal(inv.payments.length, 3);
+  assert.equal(inv.guest_info.phone, '01711-000000');
+  assert.equal(new Set(inv.lines.filter((l) => l.kind === 'order').map((l) => l.billNo)).size, 2, 'both orders have their own bill number');
+  const room = (await call('GET', '/api/rooms')).body.rooms.find((x) => x.number === '105');
+  assert.equal(room.guest_phone, null, 'guest details leave the room at check-out');
+  // the due is collected later
+  const col = await call('POST', `/api/invoices/${inv.id}/payments`, { amount: inv.due, method: 'card' });
+  assert.equal(col.body.invoice.due, 0);
+  const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  const s = await call('GET', `/api/sales?from=${today}&to=${today}`);
+  const si = s.body.invoices.find((i) => i.id === inv.id);
+  assert.equal(si.paid, total);
+  assert.equal(si.due, 0);
+  assert.ok(s.body.byPayment.some((p) => p.payment === 'bkash' && p.total >= 1000));
+});

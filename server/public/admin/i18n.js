@@ -265,6 +265,23 @@
     'সব ইনভয়েস': 'All invoices', 'শুরুর তারিখ ঠিক নয়': 'The start date is not valid', 'শেষের তারিখ ঠিক নয়': 'The end date is not valid', 'সময়সীমা ১০ বছরের বেশি নয়': 'The period cannot be longer than 10 years',
     'হিসাব': 'Account', ' থেকে ': ' to ', 'এছাড়া ': 'Also, ', 'মোট ': 'Total ', 'টি': '',
 
+    // ---- guest ID, advance / part payments, orders one by one
+    'অতিথির পরিচয়': 'Guest identity', '— সব ঐচ্ছিক': '— all optional', '— ঐচ্ছিক': '— optional', 'মোবাইল নম্বর': 'Mobile number', 'জাতীয় পরিচয়পত্র (NID)': 'National ID (NID)',
+    'পাসপোর্ট নম্বর': 'Passport number', 'ড্রাইভিং লাইসেন্স নম্বর': 'Driving licence number', 'অগ্রিম পেমেন্ট': 'Advance payment', 'অগ্রিম (৳)': 'Advance (৳)', 'কীভাবে দিলেন': 'Paid by',
+    'যেমন: 01711-000000': 'e.g. 01711-000000', 'মোবাইল নম্বর ঠিক নয়': 'Mobile number is not valid', 'অগ্রিমের পরিমাণ ঠিক নয়': 'Advance amount is not valid',
+    'মোবাইল': 'Mobile', 'পাসপোর্ট': 'Passport', 'লাইসেন্স': 'Licence', 'ড্রাইভিং লাইসেন্স': 'Driving licence', 'পরিচয়': 'Identity',
+    '২. রুম সার্ভিস (': '2. Room service (', '🍽 বিল নং': '🍽 Bill no', 'বিল নং': 'Bill no', 'রুম সার্ভিস · বিল নং': 'Room service · Bill no',
+    '৫. পেমেন্ট — অগ্রিম ও আংশিক': '5. Payments — advance & part', 'নতুন পেমেন্ট নিন (৳)': 'Take a payment (৳)', 'কীভাবে': 'Method', '+ পেমেন্ট যোগ': '+ Add payment',
+    'মোট পরিশোধিত': 'Total paid', 'এখনো কোনো অগ্রিম বা আংশিক পেমেন্ট নেই।': 'No advance or part payment yet.', 'এই পেমেন্টটি মুছবেন?': 'Delete this payment?',
+    'চেক-আউটে এখন নিচ্ছেন (৳)': 'Taking now at check-out (৳)', 'বাকি রাখুন': 'Leave as due', 'আগে পরিশোধিত (অগ্রিম/আংশিক)': 'Paid earlier (advance/part)',
+    'এখন পাওনা': 'Balance due', 'অতিথিকে ফেরত দিতে হবে': 'Refund to the guest', 'বাকি থাকবে:': 'Will remain due:', 'ফেরত:': 'Refund:', '✔ পুরো পরিশোধ': '✔ Fully paid',
+    'টাকার পরিমাণ লিখুন': 'Enter an amount', 'পেমেন্ট যোগ হয়েছে': 'payment added', 'বাকি রেখে চেক-আউট করবেন? পরে রিপোর্ট পাতা থেকে আদায় করা যাবে।': 'due — check out anyway? It can be collected later from the Reports page.',
+    'বাকি রেখে চেক-আউট': 'Check out with due', ', পরিশোধ': ', paid', 'এখনো পৌঁছানো হয়নি (চেক-আউটে বিল নং পাবে)': 'not delivered yet (gets a bill no at check-out)', 'অগ্রিম': 'Advance', 'আংশিক': 'Part payment', 'চেক-আউটে': 'At check-out', 'বাকি আদায়': 'Due collected',
+    'তারিখ ও সময়': 'Date & time', 'ধরন': 'Type', 'মাধ্যম': 'Method', 'ফেরতযোগ্য': 'Refundable', 'বাকি': 'Due', 'আদায় হয়েছে': 'Collected', 'আদায়': 'Collect',
+    'আদায় করুন': 'Collect', '✔ আদায় হয়েছে — এখনো বাকি': '✔ Collected — still due', '✔ পুরো বাকি আদায় হয়েছে': '✔ Due fully collected', 'হালনাগাদ ইনভয়েস প্রিন্ট করবেন?': 'Print the updated invoice?',
+    'বিল': 'Bill', 'তৈরি হয়েছে': 'created', 'চেক-ইনে অগ্রিম': 'Advance at check-in', 'এই রুমে এখন কোনো অতিথি নেই': 'There is no guest in this room now', 'পেমেন্ট নেই': 'Payment not found',
+    'পেমেন্টের ধরন ঠিক নয়': 'Payment type is not valid',
+
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',

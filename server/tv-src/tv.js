@@ -77,7 +77,7 @@ import qrcode from 'qrcode-generator';
       chooseInput: 'ইনপুট বাছুন', tvChannels: 'টিভি চ্যানেল', sourceMenu: 'টিভির Source মেনু', moreInputs: 'আরও ইনপুট (HDMI, AV)',
       inputHint: 'ডিশ বা সেট-টপ বক্স সাধারণত HDMI-তে থাকে', noInputs: 'এই টিভি ইনপুটের তালিকা দেয় না — Source মেনু থেকে বাছুন', oldApp: 'টিভির অ্যাপ পুরনো (২.১.০-এর আগের) — নতুন APK ইনস্টল করলে সব ইনপুট দেখাবে',
       clearItem: 'বাদ',
-      cast: 'ফোন থেকে টিভিতে', myBill: 'আমার বিল', total2: 'মোট বিল',
+      cast: 'ফোন থেকে টিভিতে', myBill: 'আমার বিল', total2: 'মোট বিল', billNoL: 'রুম সার্ভিস · বিল নং', orderL: 'রুম সার্ভিস · অর্ডার (এখনো পৌঁছায়নি)', paidL: 'পরিশোধিত (অগ্রিম/আংশিক)', dueL: 'এখন পাওনা',
       billNote: 'চেক-আউটের সময় রিসেপশনে পরিশোধ করুন। রুম সার্ভিসের অর্ডার সাথে সাথে বিলে যোগ হয়।',
       noBill: 'চেক-ইনের পর এখানে আপনার বিল দেখাবে', emptyBill: 'এখনো কোনো খরচ নেই',
       billOnPhone: 'ফোনে বিল দেখতে স্ক্যান করুন', orderOnPhone: 'ফোন থেকে অর্ডার দিতে স্ক্যান করুন',
@@ -108,7 +108,7 @@ import qrcode from 'qrcode-generator';
       chooseInput: 'Choose input', tvChannels: 'TV channels', sourceMenu: 'TV Source menu', moreInputs: 'More inputs (HDMI, AV)',
       inputHint: 'Satellite / set-top boxes are usually on HDMI', noInputs: 'This TV does not list its inputs — pick one in the Source menu', oldApp: 'The TV app is older than 2.1.0 — install the new APK to list every input',
       clearItem: 'Remove',
-      cast: 'Cast to TV', myBill: 'My bill', total2: 'Total',
+      cast: 'Cast to TV', myBill: 'My bill', total2: 'Total', billNoL: 'Room service · Bill', orderL: 'Room service · Order (not delivered yet)', paidL: 'Paid (advance/part)', dueL: 'Balance due',
       billNote: 'Please pay at reception when you check out. Room-service orders are added straight away.',
       noBill: 'Your bill appears here after check-in', emptyBill: 'Nothing charged yet',
       billOnPhone: 'Scan to see the bill on your phone', orderOnPhone: 'Scan to order from your phone',
@@ -800,10 +800,17 @@ import qrcode from 'qrcode-generator';
       const b = state && state.bill;
       const qr = state && state.menuUrl && ((state.content || {}).qr || {}).menu !== false ? qrSvg(abs(state.menuUrl)) : '';
       viewEl.innerHTML = head(t('myBill')) + `<div class="view-body"><div class="scroll"><div class="box bill">
-        ${b && b.lines.length ? b.lines.map((l, i) => `<div class="line f" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
-          <span>${num(l.qty)} × ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`).join('')
+        ${b && b.lines.length ? b.lines.map((l, i) => {
+          // Room-service orders one by one: a heading with the bill number, date and time
+          const prev = b.lines[i - 1];
+          const head = l.kind === 'order' && (!prev || prev.orderId !== l.orderId)
+            ? `<div class="bill-grp">${t(String(l.billNo || '').startsWith('#') ? 'orderL' : 'billNoL')} <b>${esc(l.billNo || '')}</b> · ${esc(num(new Date(l.at).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' })))}, ${fmtTime(l.at)}</div>` : '';
+          return head + `<div class="line f${l.kind === 'order' ? ' it' : ''}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
+          <span>${num(l.qty)} × ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
+        }).join('')
           : `<div class="empty">${t(state && state.guest ? 'emptyBill' : 'noBill')}</div>`}
-        <div class="total"><span>${t('total2')}</span><span>${taka(b ? b.total : 0)}</span></div></div>
+        <div class="total"><span>${t('total2')}</span><span>${taka(b ? b.total : 0)}</span></div>
+        ${b && b.paid ? `<div class="line"><span>${t('paidL')}</span><b>− ${taka(b.paid)}</b></div><div class="total"><span>${t('dueL')}</span><span>${taka(b.due)}</span></div>` : ''}</div>
         <div class="empty">${t('billNote')}</div></div>
         ${qr ? `<div class="side"><div class="box qrbox">${qr}<div>${t('billOnPhone')}</div></div></div>` : ''}</div>`;
     });
