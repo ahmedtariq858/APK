@@ -26,3 +26,15 @@ services:
         value: /var/data
       - key: ADMIN_PASSWORD
         sync: false   # set in the Render dashboard; only used when the database is first created
+      # Cloud backup (Backblaze B2 / Cloudflare R2 / AWS S3) — encrypted copy every night after 3 am.
+      # Set the values in the Render dashboard, never in this file.
+      - key: BACKUP_S3_ENDPOINT
+        sync: false   # e.g. s3.us-west-004.backblazeb2.com
+      - key: BACKUP_S3_BUCKET
+        sync: false
+      - key: BACKUP_S3_KEY_ID
+        sync: false
+      - key: BACKUP_S3_SECRET
+        sync: false
+      - key: BACKUP_ENCRYPT_KEY
+        sync: false   # 16+ characters; keep a copy offline — without it the cloud backups cannot be opened

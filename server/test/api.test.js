@@ -674,3 +674,124 @@ test('TV tokens: one token per TV, made by the super admin, old TVs switched ove
   await s2.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('backups: S3 signature matches the AWS test vectors', async () => {
+  const { signV4 } = await import('../src/backup.js');
+  const common = { method: 'GET', host: 'example.amazonaws.com', path: '/', id: 'AKIDEXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
+    region: 'us-east-1', service: 'service', date: new Date('2015-08-30T12:36:00Z'), payloadHash: sha256('') };
+  assert.match(signV4(common).authorization, /Signature=5fa00fa31553b73ebf1942676e86291e8372ff2a2260956d9b8aae1d763fbf31$/);
+  assert.match(signV4({ ...common, query: { Param2: 'value2', Param1: 'value1' } }).authorization, /Signature=b97d918cfa904a5beff61c982a1b6f458b799221646efd99d3219ec94cdf2500$/);
+});
+
+test('backups: encrypted cloud copy, keep-N, restore from cloud / file with password + RESTORE, safety copy', async () => {
+  const http = await import('node:http');
+  const crypto = await import('node:crypto');
+  // a tiny in-memory S3 that checks the payload hash it is told about
+  const store = new Map();
+  const s3 = http.createServer(async (req, res) => {
+    const c = []; for await (const x of req) c.push(x);
+    const body = Buffer.concat(c);
+    const u = new URL(req.url, 'http://x');
+    assert.match(req.headers.authorization || '', /^AWS4-HMAC-SHA256 Credential=KID\/\d{8}\/us-west-004\/s3\/aws4_request/);
+    const key = decodeURIComponent(u.pathname).replace(/^\/bkt\/?/, '');
+    if (req.method === 'PUT') {
+      assert.equal(req.headers['x-amz-content-sha256'], crypto.createHash('sha256').update(body).digest('hex'));
+      store.set(key, body); return res.end();
+    }
+    if (req.method === 'DELETE') { store.delete(key); res.statusCode = 204; return res.end(); }
+    if (u.searchParams.get('list-type') === '2') {
+      const pre = u.searchParams.get('prefix') || '';
+      const items = [...store.keys()].filter((k) => k.startsWith(pre)).sort();
+      return res.end(`<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated>${items.map((k) => `<Contents><Key>${k}</Key><LastModified>2026-01-01T00:00:00.000Z</LastModified><Size>${store.get(k).length}</Size></Contents>`).join('')}</ListBucketResult>`);
+    }
+    if (!store.has(key)) { res.statusCode = 404; return res.end('<Error><Code>NoSuchKey</Code><Message>not found</Message></Error>'); }
+    res.end(store.get(key));
+  });
+  await new Promise((r) => s3.listen(0, '127.0.0.1', r));
+  const { s3ConfigFromEnv } = await import('../src/backup.js');
+  const cfg = s3ConfigFromEnv({ BACKUP_S3_ENDPOINT: `http://127.0.0.1:${s3.address().port}`, BACKUP_S3_BUCKET: 'bkt', BACKUP_S3_KEY_ID: 'KID', BACKUP_S3_SECRET: 'sec', BACKUP_S3_REGION: 'us-west-004' });
+  assert.equal(s3ConfigFromEnv({ BACKUP_S3_ENDPOINT: 's3.us-west-004.backblazeb2.com', BACKUP_S3_BUCKET: 'b', BACKUP_S3_KEY_ID: 'k', BACKUP_S3_SECRET: 's' }).region, 'us-west-004');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hoteltv-bk-'));
+  let restarted = false;
+  const s2 = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false, cloud: cfg, backupKey: 'a-long-test-passphrase-123', onRestored: () => { restarted = true; } });
+  await new Promise((r) => s2.server.listen(0, '127.0.0.1', r));
+  const b2 = `http://127.0.0.1:${s2.server.address().port}`;
+  let ck = '';
+  const c2 = async (method, p, body, raw) => {
+    const r = await fetch(b2 + p, { method, headers: { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', cookie: ck }, body: raw || (body ? JSON.stringify(body) : undefined) });
+    const sc = r.headers.get('set-cookie'); if (sc) ck = sc.split(';')[0];
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  await c2('POST', '/api/login', { username: 'admin', password: 'admin123' });
+  fs.writeFileSync(path.join(dir, 'uploads', 'logo-test.png'), 'PNGDATA');
+
+  // cloud backup: encrypted (no plain SQLite inside), daily + monthly
+  const run = await c2('POST', '/api/cloud-backups/run');
+  assert.equal(run.status, 200, JSON.stringify(run.body));
+  assert.ok(run.body.cloud.lastOk);
+  const keys = [...store.keys()];
+  assert.equal(keys.filter((k) => k.startsWith('atithi-tv/daily/')).length, 1);
+  assert.equal(keys.filter((k) => k.startsWith('atithi-tv/monthly/')).length, 1);
+  const blob = store.get(keys[0]);
+  assert.equal(blob.subarray(0, 8).toString(), 'ATTVBAK1');
+  assert.ok(!blob.includes(Buffer.from('SQLite format 3')) && !blob.includes(Buffer.from('ডেমো হোটেল')));
+  // keep 30 daily: old ones are deleted
+  for (let i = 1; i <= 32; i++) store.set(`atithi-tv/daily/atithi-2020-01-${String(i).padStart(2, '0')}.atb`, blob);
+  await c2('POST', '/api/cloud-backups/run');
+  assert.equal([...store.keys()].filter((k) => k.startsWith('atithi-tv/daily/')).length, 30);
+  const listed = await c2('GET', '/api/cloud-backups');
+  assert.ok(listed.body.files.length >= 31);
+
+  // change something after the backup, then restore the cloud copy
+  const hotel = (await c2('GET', '/api/me')).body.hotel;
+  s2.db.prepare('UPDATE hotels SET name = ? WHERE id = ?').run('বদলে যাওয়া নাম', hotel.id);
+  fs.rmSync(path.join(dir, 'uploads', 'logo-test.png'));
+  const latest = listed.body.files.find((f) => f.kind === 'daily' && !f.name.includes('2020'));
+  const st = await c2('POST', '/api/restore/from', { source: 'cloud', name: latest.key });
+  assert.equal(st.status, 200, JSON.stringify(st.body));
+  assert.equal(st.body.staged.hotelNames[0], 'ডেমো হোটেল');
+  assert.equal(st.body.staged.uploads, 1);
+  assert.equal((await c2('POST', '/api/restore/apply', { id: st.body.staged.id, password: 'wrong', confirm: 'RESTORE' })).status, 400);
+  assert.equal((await c2('POST', '/api/restore/apply', { id: st.body.staged.id, password: 'admin123', confirm: 'restore' })).status, 400);
+  const ap = await c2('POST', '/api/restore/apply', { id: st.body.staged.id, password: 'admin123', confirm: 'RESTORE' });
+  assert.equal(ap.status, 200);
+  assert.equal((await c2('GET', '/api/me')).status, 503, 'locked while swapping');
+  for (let i = 0; i < 50 && !restarted; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(restarted);
+  await s2.close();
+  assert.ok(fs.existsSync(path.join(dir, 'backups', ap.body.safety)), 'safety copy kept');
+  assert.equal(fs.readFileSync(path.join(dir, 'uploads', 'logo-test.png'), 'utf8'), 'PNGDATA');
+
+  // "restart": the restored data is there and the restore is noted
+  const s3b = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false, cloud: cfg, backupKey: 'a-long-test-passphrase-123' });
+  assert.equal(s3b.db.prepare('SELECT name FROM hotels WHERE id = ?').get(hotel.id).name, 'ডেমো হোটেল');
+  await new Promise((r) => s3b.server.listen(0, '127.0.0.1', r));
+  const b3 = `http://127.0.0.1:${s3b.server.address().port}`;
+  ck = '';
+  const c3 = async (method, p, body, raw) => {
+    const r = await fetch(b3 + p, { method, headers: { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', cookie: ck }, body: raw || (body ? JSON.stringify(body) : undefined) });
+    const sc = r.headers.get('set-cookie'); if (sc) ck = sc.split(';')[0];
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  await c3('POST', '/api/login', { username: 'admin', password: 'admin123' });
+  const info = (await c3('GET', '/api/backups')).body;
+  assert.equal(info.lastRestore.by, 'admin');
+  assert.equal(info.safety.length, 1);
+  // upload: the safety copy (.tar.gz) checks out; junk and a wrong key are refused
+  const up = await c3('POST', '/api/restore/upload?name=x.tar.gz', null, fs.readFileSync(path.join(dir, 'backups', ap.body.safety)));
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  assert.equal(up.body.staged.hotelNames[0], 'বদলে যাওয়া নাম');
+  assert.equal((await c3('POST', '/api/restore/upload?name=junk', null, Buffer.from('hello world, not a backup'))).status, 400);
+  await s3b.close();
+  const s4 = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false, cloud: cfg, backupKey: 'some-other-passphrase-xyz' });
+  await new Promise((r) => s4.server.listen(0, '127.0.0.1', r));
+  const r4 = await fetch(`http://127.0.0.1:${s4.server.address().port}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'admin123' }) });
+  const ck4 = r4.headers.get('set-cookie').split(';')[0];
+  const bad = await fetch(`http://127.0.0.1:${s4.server.address().port}/api/restore/from`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: ck4 }, body: JSON.stringify({ source: 'cloud', name: latest.key }) });
+  assert.equal(bad.status, 400);
+  assert.match((await bad.json()).error, /চাবি/);
+  await s4.close();
+  s3.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});

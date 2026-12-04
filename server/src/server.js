@@ -4,12 +4,12 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
-import { once } from 'node:events';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms, KINDS } from './db.js';
 import { xlsx } from './xlsx.js';
+import * as bk from './backup.js';
 import {
   sha256, hashPassword, verifyPassword, randomToken,
   parseCidrs, ipAllowed, normalizeIp, todayKey
@@ -44,24 +44,6 @@ function endOfDay(v) {
     [y, m, d] = [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
   }
   return Date.UTC(y, m - 1, d, 23, 59, 59) - BD_OFFSET;
-}
-/** 512-byte tar (ustar) header for one regular file. */
-function tarHeader(name, size, mtimeMs) {
-  const b = Buffer.alloc(512);
-  b.write(name, 0, 100, 'utf8');
-  b.write('0000644\0', 100);
-  b.write('0000000\0', 108);
-  b.write('0000000\0', 116);
-  b.write(size.toString(8).padStart(11, '0') + '\0', 124);
-  b.write(Math.floor(mtimeMs / 1000).toString(8).padStart(11, '0') + '\0', 136);
-  b.write('        ', 148);
-  b.write('0', 156);
-  b.write('ustar\0', 257);
-  b.write('00', 263);
-  let sum = 0;
-  for (const x of b) sum += x;
-  b.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
-  return b;
 }
 /** paid_until moved on by whole calendar months, counted from today if the old period already ended. */
 function addMonths(from, months) {
@@ -387,6 +369,9 @@ export function createServer(opts = {}) {
   }
 
   // ---------- middleware ----------
+  // while a restore swaps the database in, nothing else may touch it
+  let restoring = false;
+  app.use((req, res, next) => (restoring ? res.status(503).json({ error: 'ব্যাকআপ ফেরানো হচ্ছে — সার্ভার রিস্টার্ট হচ্ছে, এক মিনিট পর আবার চেষ্টা করুন' }) : next()));
   app.use(express.json({ limit: '12mb' }));
 
   const cookieToken = (req) => {
@@ -437,6 +422,12 @@ export function createServer(opts = {}) {
     try { fn(req, res); } catch (e) {
       if (!e.expose) console.error(e);
       res.status(e.status || 500).json({ error: e.expose ? e.message : 'সার্ভারে সমস্যা হয়েছে' });
+    }
+  };
+  const awrap = (fn) => async (req, res) => {
+    try { await fn(req, res); } catch (e) {
+      if (!e.expose) console.error(e);
+      if (!res.headersSent) res.status(e.status || 500).json({ error: e.expose ? e.message : 'সার্ভারে সমস্যা হয়েছে' });
     }
   };
   const bad = (msg) => Object.assign(new Error(msg), { status: 400, expose: true });
@@ -919,61 +910,204 @@ export function createServer(opts = {}) {
   }));
 
   // ----- platform: backups (super admin only) -----
-  // Full backup = a consistent copy of the database (VACUUM INTO, takes well under a second for a
-  // database this size) + every uploaded image, streamed as .tar.gz. The server keeps running.
+  // Full backup = a consistent copy of the database (VACUUM INTO, well under a second at this size)
+  // + every uploaded file, as .tar.gz. The server keeps running.
+  const bdStamp = () => new Date(Date.now() + BD_OFFSET).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
   api.get('/backup', auth('hotels', { platform: true }), async (req, res) => {
-    const tmp = path.join(backupDir, `download-${Date.now()}.tmp`);
-    try {
-      db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
-    } catch (e) {
-      console.error('[backup]', e.message);
-      return res.status(500).json({ error: 'ব্যাকআপ বানানো যায়নি: ' + e.message });
-    }
-    const stamp = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
     res.set('Content-Type', 'application/gzip');
-    res.set('Content-Disposition', `attachment; filename="atithi-tv-backup-${stamp}.tar.gz"`);
-    const gz = zlib.createGzip();
-    gz.pipe(res);
-    const put = async (buf) => { if (!gz.write(buf)) await once(gz, 'drain'); };
-    const addFile = async (name, file) => {
-      const st = await fs.promises.stat(file);
-      await put(tarHeader(name, st.size, st.mtimeMs));
-      for await (const chunk of fs.createReadStream(file)) await put(chunk);
-      if (st.size % 512) await put(Buffer.alloc(512 - (st.size % 512)));
-    };
+    res.set('Content-Disposition', `attachment; filename="atithi-tv-backup-${bdStamp()}.tar.gz"`);
     try {
-      const meta = Buffer.from(JSON.stringify({ app: 'atithi-tv', createdAt: Date.now(), hotels: db.prepare('SELECT COUNT(*) AS n FROM hotels').get().n,
-        restore: 'Stop the server, put hotel.db and the uploads folder into DATA_DIR, start the server.' }, null, 2));
-      await put(tarHeader('backup.json', meta.length, Date.now()));
-      await put(meta);
-      if (meta.length % 512) await put(Buffer.alloc(512 - (meta.length % 512)));
-      await addFile('hotel.db', tmp);
-      for (const f of await fs.promises.readdir(uploadDir)) {
-        if (/^[\w.-]{1,90}$/.test(f)) await addFile(`uploads/${f}`, path.join(uploadDir, f));
-      }
-      await put(Buffer.alloc(1024));
-      gz.end();
+      await bk.writeArchive(db, uploadDir, backupDir, res);
       setKv(db, 'lastBackupDownload', Date.now());
       audit(null, req.user, 'backup.download');
     } catch (e) {
       console.error('[backup]', e.message);
-      res.destroy(e);
-    } finally {
-      fs.promises.unlink(tmp).catch(() => {});
+      if (!res.headersSent) res.status(500).json({ error: 'ব্যাকআপ বানানো যায়নি: ' + e.message });
+      else res.destroy(e);
     }
   });
-  // The automatic daily copies (database only, last 14 days).
+
+  // Cloud copy (S3-compatible: Backblaze B2, Cloudflare R2, AWS S3). Encrypted before it leaves the server.
+  const cloudCfg = opts.cloud !== undefined ? opts.cloud : bk.s3ConfigFromEnv();
+  const cloud = cloudCfg ? bk.s3Client(cloudCfg) : null;
+  const encKey = String(opts.backupKey !== undefined ? opts.backupKey : process.env.BACKUP_ENCRYPT_KEY || '');
+  const CLOUD_PREFIX = 'atithi-tv/';
+  const KEEP_DAILY = 30, KEEP_MONTHLY = 12;
+  let cloudRun = null;
+  const cloudInfo = () => ({ configured: !!cloud, keyOk: encKey.length >= 16, bucket: cloud?.bucket || null, host: cloud?.host || null,
+    keepDaily: KEEP_DAILY, keepMonthly: KEEP_MONTHLY, ...(getKv(db, 'cloudBackup') || {}), running: !!cloudRun });
+  /** One cloud backup: archive → encrypt → upload (daily + the month's first) → drop old ones. */
+  function cloudBackup() {
+    if (cloudRun) return cloudRun;
+    cloudRun = (async () => {
+      const st = getKv(db, 'cloudBackup') || {};
+      const now = Date.now();
+      const day = new Date(now + BD_OFFSET).toISOString().slice(0, 10);
+      const tmp = path.join(backupDir, `cloud-${now}.tar.gz`), encFile = tmp + '.atb';
+      try {
+        if (!cloud) throw new Error('ক্লাউড ব্যাকআপ চালু নেই');
+        if (encKey.length < 16) throw new Error('BACKUP_ENCRYPT_KEY নেই বা ১৬ অক্ষরের কম — চাবি ছাড়া ক্লাউডে পাঠানো হয় না');
+        await bk.archiveToFile(db, uploadDir, backupDir, tmp);
+        await bk.encryptFile(tmp, encFile, encKey);
+        const key = `${CLOUD_PREFIX}daily/atithi-${day}.atb`;
+        await cloud.putFile(key, encFile);
+        let lastMonth = st.lastMonth;
+        if (lastMonth !== day.slice(0, 7)) {
+          await cloud.putFile(`${CLOUD_PREFIX}monthly/atithi-${day.slice(0, 7)}.atb`, encFile);
+          lastMonth = day.slice(0, 7);
+        }
+        for (const [kind, keep] of [['daily', KEEP_DAILY], ['monthly', KEEP_MONTHLY]]) {
+          const all = (await cloud.list(`${CLOUD_PREFIX}${kind}/`)).filter((o) => o.key.endsWith('.atb'));
+          for (const o of all.slice(0, Math.max(0, all.length - keep))) await cloud.del(o.key).catch((e) => console.error('[cloud] delete', e.message));
+        }
+        const size = fs.statSync(encFile).size;
+        const next = { lastOk: Date.now(), lastDay: day, lastMonth, lastKey: key, lastSize: size, lastTry: now, lastError: null, fails: 0 };
+        setKv(db, 'cloudBackup', next);
+        return next;
+      } catch (e) {
+        console.error('[cloud backup]', e.message);
+        const next = { ...st, lastTry: now, lastError: e.message, fails: (st.fails || 0) + 1 };
+        setKv(db, 'cloudBackup', next);
+        return next;
+      } finally {
+        for (const f of [tmp, encFile]) await fs.promises.unlink(f).catch(() => {});
+        cloudRun = null;
+      }
+    })();
+    return cloudRun;
+  }
+  /** Hourly: once a day after 3 am (Bangladesh), or straight away when the last good one is over a day old. */
+  const cloudTick = () => {
+    if (!cloud || restoring) return null;
+    const st = getKv(db, 'cloudBackup') || {};
+    const now = Date.now();
+    const bd = new Date(now + BD_OFFSET);
+    if (st.lastDay === bd.toISOString().slice(0, 10)) return null;
+    if (bd.getUTCHours() < 3 && st.lastOk && now - st.lastOk < 26 * 3600000) return null;
+    if (st.lastError && st.lastTry && now - st.lastTry < 50 * 60000) return null; // failed just now: next hour
+    return cloudBackup();
+  };
+
+  const LOCAL_NAME = /^(hotel-\d{4}-\d{2}-\d{2}\.db|pre-restore-\d{8}-\d{4}\.tar\.gz)$/;
   api.get('/backups', auth('hotels', { platform: true }), wrap((req, res) => {
-    const files = fs.readdirSync(backupDir).filter((f) => /^hotel-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().reverse()
+    const list = (re) => fs.readdirSync(backupDir).filter((f) => re.test(f)).sort().reverse()
       .map((f) => { const st = fs.statSync(path.join(backupDir, f)); return { name: f, size: st.size, at: st.mtimeMs }; });
-    res.json({ files, lastDownload: getKv(db, 'lastBackupDownload') });
+    res.json({ files: list(/^hotel-\d{4}-\d{2}-\d{2}\.db$/), safety: list(/^pre-restore-\d{8}-\d{4}\.tar\.gz$/),
+      lastDownload: getKv(db, 'lastBackupDownload'), lastRestore: getKv(db, 'lastRestore'), cloud: cloudInfo() });
   }));
   api.get('/backups/:name', auth('hotels', { platform: true }), (req, res) => {
-    if (!/^hotel-\d{4}-\d{2}-\d{2}\.db$/.test(req.params.name)) return res.status(404).json({ error: 'নেই' });
+    if (!LOCAL_NAME.test(req.params.name)) return res.status(404).json({ error: 'নেই' });
     const file = path.join(backupDir, req.params.name);
     if (!fs.existsSync(file)) return res.status(404).json({ error: 'নেই' });
     res.download(file);
   });
+  api.get('/cloud-backups', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    if (!cloud) throw bad('ক্লাউড ব্যাকআপ চালু নেই');
+    let all;
+    try { all = await cloud.list(CLOUD_PREFIX); } catch (e) { throw bad(e.message); }
+    res.json({ files: all.filter((o) => /\/(daily|monthly)\/atithi-[\d-]+\.atb$/.test(o.key)).sort((a, b) => (a.key.includes('/monthly/') - b.key.includes('/monthly/')) || (a.key < b.key ? 1 : -1))
+      .map((o) => ({ ...o, kind: o.key.includes('/monthly/') ? 'monthly' : 'daily', name: o.key.split('/').pop() })) });
+  }));
+  api.post('/cloud-backups/run', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    if (!cloud) throw bad('ক্লাউড ব্যাকআপ চালু নেই');
+    const st = await cloudBackup();
+    audit(null, req.user, 'backup.cloud', { ok: !st.lastError });
+    if (st.lastError) throw bad(st.lastError);
+    res.json({ cloud: cloudInfo() });
+  }));
+
+  // ----- restore: check a backup first (stage), then swap it in and restart -----
+  const stageDir = path.join(backupDir, 'restore-stage');
+  let staged = null;
+  async function stageRestore(src, label) {
+    staged = null;
+    fs.rmSync(stageDir, { recursive: true, force: true });
+    fs.mkdirSync(stageDir, { recursive: true });
+    let file = src, kind = bk.fileKind(src);
+    if (kind === 'encrypted') {
+      if (!encKey) throw bad('এনক্রিপ্ট করা ব্যাকআপ খুলতে সার্ভারে BACKUP_ENCRYPT_KEY লাগবে');
+      file = path.join(stageDir, 'archive.tar.gz');
+      try { await bk.decryptFile(src, file, encKey); } catch (e) { throw bad(e.message); }
+      kind = 'gzip';
+    }
+    let meta = null, uploads = 0;
+    if (kind === 'gzip') {
+      let names;
+      try { names = await bk.extractArchive(file, stageDir); } catch (e) { throw bad('ব্যাকআপ খোলা গেল না: ' + e.message); }
+      if (!names.includes('hotel.db')) throw bad('ব্যাকআপে ডাটাবেস (hotel.db) নেই');
+      uploads = names.filter((n) => n.startsWith('uploads/')).length;
+      try { meta = JSON.parse(fs.readFileSync(path.join(stageDir, 'backup.json'), 'utf8')); } catch { /* older backup */ }
+      fs.rmSync(path.join(stageDir, 'archive.tar.gz'), { force: true });
+    } else if (kind === 'sqlite') {
+      fs.copyFileSync(src, path.join(stageDir, 'hotel.db'));
+    } else throw bad('এটা ব্যাকআপ ফাইল নয় — .tar.gz, .db বা .atb ফাইল দিন');
+    let summary;
+    try { summary = bk.inspectDb(path.join(stageDir, 'hotel.db')); } catch (e) { throw bad(e.message); }
+    staged = { id: crypto.randomBytes(8).toString('hex'), label, createdAt: meta?.createdAt || null, withUploads: kind === 'gzip', uploads, ...summary, stagedAt: Date.now() };
+    return staged;
+  }
+  api.post('/restore/upload', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    const tmp = path.join(backupDir, `upload-${Date.now()}.tmp`);
+    try {
+      let size = 0;
+      const MAX = 2 * 1024 * 1024 * 1024;
+      req.on('data', (c) => { size += c.length; if (size > MAX) req.destroy(new Error('ফাইল অনেক বড়')); });
+      await pipeline(req, fs.createWriteStream(tmp));
+      if (!size) throw bad('ফাইল খালি');
+      res.json({ staged: await stageRestore(tmp, String(req.query.name || 'আপলোড করা ফাইল').slice(0, 120)) });
+    } finally { fs.promises.unlink(tmp).catch(() => {}); }
+  }));
+  api.post('/restore/from', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    const { source, name } = req.body || {};
+    if (source === 'local') {
+      if (!LOCAL_NAME.test(String(name))) throw bad('ফাইল নেই');
+      const f = path.join(backupDir, name);
+      if (!fs.existsSync(f)) throw bad('ফাইল নেই');
+      return res.json({ staged: await stageRestore(f, `সার্ভারের কপি · ${name}`) });
+    }
+    if (source === 'cloud') {
+      if (!cloud) throw bad('ক্লাউড ব্যাকআপ চালু নেই');
+      if (!/^atithi-tv\/(daily|monthly)\/atithi-[\d-]+\.atb$/.test(String(name))) throw bad('ফাইল নেই');
+      const tmp = path.join(backupDir, `cloud-dl-${Date.now()}.atb`);
+      try {
+        try { await cloud.getToFile(name, tmp); } catch (e) { throw bad(e.message); }
+        return res.json({ staged: await stageRestore(tmp, `ক্লাউড · ${name.split('/').pop()}`) });
+      } finally { fs.promises.unlink(tmp).catch(() => {}); }
+    }
+    throw bad('উৎস ঠিক নয়');
+  }));
+  api.post('/restore/apply', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    const { id, password, confirm } = req.body || {};
+    if (!staged || staged.id !== id || Date.now() - staged.stagedAt > 30 * 60000) throw bad('ব্যাকআপটি আবার বেছে নিন (পরীক্ষার পর ৩০ মিনিট পার হয়েছে)');
+    if (String(confirm || '').trim() !== 'RESTORE') throw bad('নিশ্চিত করতে বড় হাতের অক্ষরে RESTORE লিখুন');
+    const u = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    if (!u || !verifyPassword(String(password || ''), u.pass_hash)) throw bad('পাসওয়ার্ড ভুল');
+    // a copy of everything as it is now, so a wrong restore can be undone
+    const safety = `pre-restore-${bdStamp()}.tar.gz`;
+    await bk.archiveToFile(db, uploadDir, backupDir, path.join(backupDir, safety));
+    const old = fs.readdirSync(backupDir).filter((f) => /^pre-restore-\d{8}-\d{4}\.tar\.gz$/.test(f)).sort();
+    for (const f of old.slice(0, -3)) fs.rmSync(path.join(backupDir, f), { force: true });
+    const info = { at: Date.now(), by: req.user.username, from: staged.label, backupCreatedAt: staged.createdAt, safety };
+    restoring = true;
+    res.json({ ok: true, restarting: true, safety });
+    setTimeout(() => {
+      try {
+        timers.forEach(clearInterval);
+        db.close();
+        const live = path.join(dataDir, 'hotel.db');
+        fs.copyFileSync(path.join(stageDir, 'hotel.db'), live + '.restore');
+        for (const sfx of ['-wal', '-shm']) fs.rmSync(live + sfx, { force: true });
+        fs.renameSync(live + '.restore', live);
+        if (staged.withUploads) {
+          for (const f of fs.readdirSync(path.join(stageDir, 'uploads'))) fs.copyFileSync(path.join(stageDir, 'uploads', f), path.join(uploadDir, f));
+        }
+        fs.writeFileSync(path.join(dataDir, 'restore-done.json'), JSON.stringify(info));
+        fs.rmSync(stageDir, { recursive: true, force: true });
+        console.log('[restore] done from', info.from, '— restarting');
+      } catch (e) { console.error('[restore] FAILED', e); }
+      (opts.onRestored || (() => process.exit(1)))();
+    }, 400);
+  }));
 
   // ---------- TV tokens (super admin only) ----------
   const mapToken = (t) => ({ ...t, expired: t.status === 'new' && t.expires_at && t.expires_at < Date.now() });
@@ -1833,15 +1967,31 @@ export function createServer(opts = {}) {
       if (process.env.BACKUP_COPY_DIR) fs.copyFileSync(file, path.join(process.env.BACKUP_COPY_DIR, path.basename(file)));
     } catch (e) { console.error('[backup]', e.message); }
   };
-  if (!opts.noBackup) { backup(); timers.push(setInterval(backup, 24 * 3600 * 1000)); }
+  if (!opts.noBackup) {
+    backup(); timers.push(setInterval(backup, 24 * 3600 * 1000));
+    if (cloud) {
+      const first = setTimeout(cloudTick, 90 * 1000); first.unref?.(); timers.push(first);
+      timers.push(setInterval(cloudTick, 3600 * 1000));
+    }
+  }
+  // a restore finished before this start: note it in the (restored) database
+  const restoreMarker = path.join(dataDir, 'restore-done.json');
+  if (fs.existsSync(restoreMarker)) {
+    try {
+      const info = JSON.parse(fs.readFileSync(restoreMarker, 'utf8'));
+      setKv(db, 'lastRestore', info);
+      audit(null, { username: info.by }, 'backup.restore', info);
+    } catch (e) { console.error('[restore] marker', e.message); }
+    fs.rmSync(restoreMarker, { force: true });
+  }
 
   function close() {
     timers.forEach(clearInterval);
     for (const ws of wss.clients) ws.terminate();
-    return new Promise((r) => server.close(() => { db.close(); r(); }));
+    return new Promise((r) => server.close(() => { try { db.close(); } catch { /* closed by a restore */ } r(); }));
   }
 
-  return { server, app, db, close, roomState, bookingTick, createToken };
+  return { server, app, db, close, roomState, bookingTick, createToken, cloudBackup, cloudTick };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

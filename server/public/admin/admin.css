@@ -124,6 +124,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 .alert { background: var(--bad-soft); color: var(--bad); border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; }
+.okbox { background: var(--ok-soft); color: var(--ok); border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; }
 
 .bar-chart { display: grid; gap: 6px; }
 .bar-row { display: grid; grid-template-columns: 90px 1fr 90px; gap: 10px; align-items: center; font-size: 13px; }

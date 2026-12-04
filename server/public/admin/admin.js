@@ -346,20 +346,7 @@
       $$('[data-lead]', el).forEach((b) => { b.onclick = guard(async () => { await api(`/leads/${b.dataset.lead}`, { method: 'POST', body: { done: b.dataset.done === '1' } }); showLeads(); }); });
     }).catch((e) => { $('#leads', el).innerHTML = `<h3>🌐 ওয়েবসাইটের ডেমো অনুরোধ</h3><div class="alert">${esc(e.message)}</div>`; });
     showLeads();
-    api('/backups').then(({ files, lastDownload }) => {
-      const days = lastDownload ? Math.floor((Date.now() - lastDownload) / 86400000) : null;
-      const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
-      $('#bk', el).innerHTML = `<h3>ব্যাকআপ</h3>
-        ${days == null || days >= 7 ? `<div class="warnbox">⚠ ${days == null ? 'এখনো কখনো ব্যাকআপ ডাউনলোড করা হয়নি।' : `শেষ ব্যাকআপ ${days} দিন আগে।`} সপ্তাহে অন্তত একবার ডাউনলোড করে নিজের কম্পিউটার বা Google Drive-এ রাখুন।</div>`
-          : `<p>শেষ ডাউনলোড: <b>${fmtDT(lastDownload)}</b></p>`}
-        <a class="btn primary" href="/api/backup" id="bk-dl">⬇ পূর্ণ ব্যাকআপ ডাউনলোড (সব হোটেলের তথ্য + ছবি)</a>
-        <p class="muted">সার্ভার চালু থাকে, টিভি বা হোটেলের কাজ থামে না। ফাইলটা (.tar.gz) নিরাপদে রাখুন — এতে সব হোটেলের অতিথি, অর্ডার ও ইনভয়েসের তথ্য আছে।</p>
-        <details><summary>সার্ভারের নিজের দৈনিক ব্যাকআপ (শুধু ডাটাবেস, শেষ ১৪ দিন)</summary>
-          ${files.length ? `<div class="table-wrap"><table>${files.map((f) => `<tr><td>${esc(f.name)}</td><td>${fmtDT(f.at)}</td><td class="num">${kb(f.size)}</td>
-            <td><a class="btn sm" href="/api/backups/${encodeURIComponent(f.name)}">ডাউনলোড</a></td></tr>`).join('')}</table></div>` : '<p class="muted">এখনো নেই।</p>'}
-        </details>`;
-      $('#bk-dl', el).onclick = () => toast('ব্যাকআপ তৈরি হচ্ছে — কয়েক সেকেন্ডে ডাউনলোড শুরু হবে', 5000);
-    }).catch((e) => { $('#bk', el).innerHTML = `<h3>ব্যাকআপ</h3><div class="alert">${esc(e.message)}</div>`; });
+    showBackups(el);
     $('#hf-kind', el).onchange = (e) => {
       const k = e.target.value;
       $('#hf-rooms-l', el).firstChild.textContent = k === 'hotel' ? 'রুম নম্বর (রেঞ্জ, কমা দিয়ে)' : 'স্ক্রিন নম্বর (যেমন 1-6)';
@@ -471,6 +458,105 @@
 
   // ---------------------------------------------------------------- TV tokens (super admin)
   const TOK_ST = { new: ['অব্যবহৃত', 'p-info'], active: ['চালু', 'p-ok'], revoked: ['বন্ধ', 'p-mute'], expired: ['মেয়াদ শেষ', 'p-bad'] };
+  // ---------------------------------------------------------------- backups (super admin)
+  const kbOf = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  function showBackups(el) {
+    const box = $('#bk', el);
+    api('/backups').then(({ files, safety, lastDownload, lastRestore, cloud }) => {
+      const days = lastDownload ? Math.floor((Date.now() - lastDownload) / 86400000) : null;
+      const cloudOk = cloud.configured && cloud.keyOk && cloud.lastOk && !cloud.lastError && Date.now() - cloud.lastOk < 2 * 86400000;
+      const cloudHtml = !cloud.configured || !cloud.keyOk
+        ? `<div class="warnbox">⚠ <b>ক্লাউড ব্যাকআপ চালু নেই।</b> ব্যাকআপ শুধু এই সার্ভারের ডিস্কে আছে — ডিস্ক নষ্ট হলে সব হারাবে।<br>
+            Render → hotel-tv → <b>Environment</b>-এ এগুলো দিন: <code>BACKUP_S3_ENDPOINT</code>, <code>BACKUP_S3_BUCKET</code>, <code>BACKUP_S3_KEY_ID</code>, <code>BACKUP_S3_SECRET</code>, <code>BACKUP_ENCRYPT_KEY</code> (১৬+ অক্ষর)।
+            ${cloud.configured && !cloud.keyOk ? '<br><b>BACKUP_ENCRYPT_KEY নেই বা ছোট</b> — চাবি ছাড়া ক্লাউডে পাঠানো হয় না।' : ''}</div>
+           <button class="btn" id="bk-key" type="button">🔑 এনক্রিপশন চাবি বানান</button>`
+        : `<div class="${cloudOk ? 'okbox' : 'warnbox'}" style="${cloudOk ? 'background:#e8f7ee;border:1px solid #9bd3b0;border-radius:10px;padding:10px 12px;margin:8px 0' : ''}">
+            ${cloud.lastOk ? `☁ শেষ ক্লাউড ব্যাকআপ: <b>${fmtDT(cloud.lastOk)}</b> (${kbOf(cloud.lastSize || 0)}, এনক্রিপ্ট করা)` : '☁ এখনো ক্লাউডে কোনো ব্যাকআপ হয়নি।'}
+            ${cloud.lastError ? `<br>❌ <b>শেষ চেষ্টা ব্যর্থ</b> (${fmtDT(cloud.lastTry)}): ${esc(cloud.lastError)}` : ''}
+            <br><span class="muted">Bucket: ${esc(cloud.bucket)} · প্রতি রাত ৩টার পর নিজে হয় · শেষ ${cloud.keepDaily} দিন + ${cloud.keepMonthly} মাসের কপি থাকে</span></div>
+           <div class="toolbar"><button class="btn primary" id="bk-cloud" type="button" ${cloud.running ? 'disabled' : ''}>☁ এখনই ক্লাউডে ব্যাকআপ</button>
+             <button class="btn" id="bk-cloud-list" type="button">ক্লাউডের ব্যাকআপ দেখুন / ফেরান</button></div>
+           <div id="bk-cloud-files"></div>`;
+      box.innerHTML = `<h3>ব্যাকআপ</h3>
+        ${lastRestore ? `<p class="muted">শেষ ফেরানো: ${fmtDT(lastRestore.at)} · ${esc(lastRestore.by || '')} · ${esc(lastRestore.from || '')}</p>` : ''}
+        ${cloudHtml}
+        <hr style="border:0;border-top:1px solid var(--line,#ddd);margin:14px 0">
+        ${days == null || days >= 7 ? `<p class="muted">${days == null ? 'হাতে কখনো ব্যাকআপ ডাউনলোড করা হয়নি।' : `শেষ ডাউনলোড ${days} দিন আগে।`} মাঝে মাঝে নিজের কম্পিউটারেও একটা রাখুন।</p>`
+          : `<p>শেষ ডাউনলোড: <b>${fmtDT(lastDownload)}</b></p>`}
+        <div class="toolbar"><a class="btn" href="/api/backup" id="bk-dl">⬇ পূর্ণ ব্যাকআপ ডাউনলোড (সব হোটেলের তথ্য + ছবি)</a>
+          <label class="btn" style="cursor:pointer">⤴ ফাইল থেকে ফেরান<input type="file" id="bk-file" accept=".gz,.tgz,.db,.atb" style="display:none"></label></div>
+        <p class="muted">ফাইলে সব হোটেলের অতিথি, অর্ডার ও ইনভয়েসের তথ্য আছে — নিরাপদে রাখুন।</p>
+        <details><summary>সার্ভারের নিজের দৈনিক কপি (শুধু ডাটাবেস, শেষ ১৪ দিন)${safety.length ? ' · ফেরানোর আগের কপি' : ''}</summary>
+          ${files.length || safety.length ? `<div class="table-wrap"><table>
+            ${safety.map((f) => `<tr><td>🛟 ফেরানোর আগের কপি<br><small>${esc(f.name)}</small></td><td>${fmtDT(f.at)}</td><td class="num">${kbOf(f.size)}</td>
+              <td><a class="btn sm" href="/api/backups/${encodeURIComponent(f.name)}">ডাউনলোড</a> <button class="btn sm" data-rl="${esc(f.name)}">ফেরান</button></td></tr>`).join('')}
+            ${files.map((f) => `<tr><td>${esc(f.name)}</td><td>${fmtDT(f.at)}</td><td class="num">${kbOf(f.size)}</td>
+              <td><a class="btn sm" href="/api/backups/${encodeURIComponent(f.name)}">ডাউনলোড</a> <button class="btn sm" data-rl="${esc(f.name)}">ফেরান</button></td></tr>`).join('')}</table></div>` : '<p class="muted">এখনো নেই।</p>'}
+        </details>`;
+      $('#bk-dl', box).onclick = () => toast('ব্যাকআপ তৈরি হচ্ছে — কয়েক সেকেন্ডে ডাউনলোড শুরু হবে', 5000);
+      $$('[data-rl]', box).forEach((b) => { b.onclick = guard(() => restoreFlow(api('/restore/from', { method: 'POST', body: { source: 'local', name: b.dataset.rl } }))); });
+      $('#bk-file', box).onchange = guard(async (e) => {
+        const f = e.target.files[0]; e.target.value = '';
+        if (f) await restoreFlow(api(`/restore/upload?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, raw: true }));
+      });
+      if ($('#bk-key', box)) $('#bk-key', box).onclick = () => {
+        const a = new Uint8Array(24); crypto.getRandomValues(a);
+        const key = Array.from(a, (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x % 57]).join('');
+        dialog('🔑 এনক্রিপশন চাবি', `<p>এই চাবিটা <b>শুধু আপনার ব্রাউজারে</b> বানানো হলো — সার্ভারে কোথাও যায়নি।</p>
+          <p><input readonly value="${key}" style="font-family:monospace;font-size:16px;width:100%" onclick="this.select()"></p>
+          <ol><li>Render → hotel-tv → Environment → <code>BACKUP_ENCRYPT_KEY</code> = এই চাবি।</li>
+          <li><b>কাগজে লিখে বা পাসওয়ার্ড ম্যানেজারে আলাদা রাখুন।</b> চাবি হারালে ক্লাউডের ব্যাকআপ আর খোলা যাবে না।</li>
+          <li>একবার বসানোর পর বদলাবেন না — বদলালে আগের ক্লাউড ব্যাকআপ নতুন চাবিতে খুলবে না।</li></ol>`, 'কপি করেছি');
+      };
+      if ($('#bk-cloud', box)) $('#bk-cloud', box).onclick = guard(async (e) => {
+        e.target.disabled = true; e.target.textContent = '☁ পাঠানো হচ্ছে…';
+        try { await api('/cloud-backups/run', { method: 'POST' }); toast('✔ ক্লাউডে ব্যাকআপ হয়েছে'); } finally { showBackups(el); }
+      });
+      if ($('#bk-cloud-list', box)) $('#bk-cloud-list', box).onclick = guard(async () => {
+        const out = $('#bk-cloud-files', box);
+        out.innerHTML = '<p class="muted">লোড হচ্ছে…</p>';
+        const { files: cf } = await api('/cloud-backups');
+        out.innerHTML = cf.length ? `<div class="table-wrap"><table><tr><th>ব্যাকআপ</th><th>ধরন</th><th>আকার</th><th></th></tr>
+          ${cf.map((f) => `<tr><td>${esc(f.name)}</td><td>${f.kind === 'monthly' ? 'মাসিক' : 'দৈনিক'}</td><td class="num">${kbOf(f.size)}</td>
+            <td><button class="btn sm" data-rc="${esc(f.key)}">ফেরান</button></td></tr>`).join('')}</table></div>` : '<p class="muted">ক্লাউডে এখনো কোনো ব্যাকআপ নেই।</p>';
+        $$('[data-rc]', out).forEach((b) => { b.onclick = guard(() => restoreFlow(api('/restore/from', { method: 'POST', body: { source: 'cloud', name: b.dataset.rc } }))); });
+      });
+    }).catch((e) => { box.innerHTML = `<h3>ব্যাকআপ</h3><div class="alert">${esc(e.message)}</div>`; });
+  }
+
+  /** Check the chosen backup, show what is in it, ask for password + RESTORE, swap it in, wait for the restart. */
+  async function restoreFlow(staging) {
+    toast('ব্যাকআপ পরীক্ষা করা হচ্ছে…', 20000);
+    const { staged: s } = await staging;
+    toast('✔ ব্যাকআপ ঠিক আছে', 1500);
+    const row = (k, v) => (v == null ? '' : `<tr><td>${k}</td><td><b>${esc(String(v))}</b></td></tr>`);
+    const r = await dialog('⚠ এই ব্যাকআপ ফেরাবেন?', `
+      <table class="doc-lines" style="margin:6px 0 10px">
+        ${row('ব্যাকআপ', s.label)}${row('ব্যাকআপের সময়', s.createdAt ? fmtDT(s.createdAt) : null)}${row('শেষ কাজ (বিল/অর্ডার)', s.lastActivity ? fmtDT(s.lastActivity) : null)}
+        ${row('হোটেল', `${s.hotels} — ${s.hotelNames.join(', ')}${s.hotels > s.hotelNames.length ? ' …' : ''}`)}${row('রুম', s.rooms)}${row('ইউজার', s.users)}
+        ${row('ইনভয়েস', s.invoices)}${row('অর্ডার', s.orders)}${row('বুকিং', s.bookings)}
+        ${row('ছবি/ফাইল', s.withUploads ? s.uploads : 'নেই (শুধু ডাটাবেস — এখনকার ছবি থাকবে)')}
+      </table>
+      <div class="warnbox">এখনকার <b>সব হোটেলের সব তথ্য</b> এই ব্যাকআপ দিয়ে বদলে যাবে। ব্যাকআপের পরে যা হয়েছে (চেক-ইন, অর্ডার, বিল) হারাবে।
+        ফেরানোর আগে এখনকার তথ্যের একটা কপি (🛟) সার্ভারে রাখা হবে। সার্ভার ৩০–৬০ সেকেন্ড বন্ধ থাকবে, টিভিগুলো নিজে আবার যুক্ত হবে।</div>
+      <label>আপনার পাসওয়ার্ড<input type="password" name="password" required autocomplete="current-password"></label>
+      <label>নিশ্চিত করতে লিখুন: <b>RESTORE</b><input name="confirm" required autocomplete="off" pattern="RESTORE" data-notr></label>`, 'ফেরান');
+    if (!r) return;
+    await api('/restore/apply', { method: 'POST', body: { id: s.id, password: r.password, confirm: r.confirm } });
+    const cover = document.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.88);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;text-align:center;padding:20px';
+    cover.innerHTML = '⏳ ব্যাকআপ ফেরানো হচ্ছে — সার্ভার রিস্টার্ট হচ্ছে…<br><small>এই পাতা নিজে আবার খুলবে। আবার লগইন করতে হতে পারে।</small>';
+    document.body.appendChild(cover);
+    const t0 = Date.now();
+    await new Promise((res) => setTimeout(res, 4000));
+    for (;;) {
+      try { const h = await fetch('/health', { cache: 'no-store' }); if (h.ok) break; } catch { /* still restarting */ }
+      if (Date.now() - t0 > 180000) { cover.innerHTML += '<br><br>অনেক সময় লাগছে — Render dashboard-এ সার্ভারের Logs দেখুন।'; return; }
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+    location.reload();
+  }
+
   async function pageTokens(el) {
     const { hotels } = await api('/hotels');
     if (!hotels.length) { el.innerHTML = '<h2>🔑 টিভি টোকেন</h2><p class="muted">আগে একটা গ্রাহক খুলুন।</p>'; return; }
