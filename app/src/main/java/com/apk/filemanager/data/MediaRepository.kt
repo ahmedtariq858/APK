@@ -57,10 +57,14 @@ class MediaRepository(private val context: Context) {
     }
 
     /** Total bytes per category, used for the storage breakdown on the home screen. */
-    suspend fun categorySizes(): Map<Category, Long> = withContext(Dispatchers.IO) {
+    suspend fun categorySizes(volumePath: String? = null): Map<Category, Long> = withContext(Dispatchers.IO) {
         listOf(Category.IMAGES, Category.VIDEOS, Category.AUDIO, Category.DOCUMENTS, Category.APKS, Category.ARCHIVES)
             .associateWith { cat ->
-                val (sel, args) = selectionFor(cat)
+                val (baseSel, baseArgs) = selectionFor(cat)
+                val sel = if (volumePath == null) baseSel
+                else "($baseSel) AND ${MediaStore.Files.FileColumns.DATA} LIKE ?"
+                val args = if (volumePath == null) baseArgs
+                else (baseArgs ?: emptyArray()) + "$volumePath/%"
                 var total = 0L
                 runCatching {
                     context.contentResolver.query(

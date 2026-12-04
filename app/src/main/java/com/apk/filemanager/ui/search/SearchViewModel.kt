@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,9 @@ data class SearchState(
 class SearchViewModel(app: Application, private val root: String?) : AndroidViewModel(app) {
     private val container = (app as FileManagerApp).container
     val searchRoot: String = root ?: container.fileRepository.rootPath
+
+    /** With no folder given, search every storage: internal, memory card and USB. */
+    private val searchRoots: List<String> by lazy { if (root != null) listOf(root) else container.volumes().map { it.path } }
 
     private val query = MutableStateFlow("")
     private val _state = MutableStateFlow(SearchState())
@@ -42,7 +46,10 @@ class SearchViewModel(app: Application, private val root: String?) : AndroidView
                 val showHidden = container.settingsRepository.settings.first().showHidden
                 val buffer = ArrayList<FileItem>()
                 var lastPush = 0L
-                container.fileRepository.search(searchRoot, q, showHidden).collect { item ->
+                val roots = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { searchRoots }
+                kotlinx.coroutines.flow.flowOf(*roots.toTypedArray())
+                    .flatMapConcat { container.fileRepository.search(it, q, showHidden) }
+                    .collect { item ->
                     buffer += item
                     val now = System.currentTimeMillis()
                     // Batch UI updates so huge result sets stay smooth.

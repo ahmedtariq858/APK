@@ -10,8 +10,11 @@ import com.apk.filemanager.data.FileItem
 import com.apk.filemanager.data.FileRepository
 import com.apk.filemanager.data.OperationProgress
 import com.apk.filemanager.data.SortBy
+import com.apk.filemanager.data.StorageVolumeInfo
 import com.apk.filemanager.data.sortedWith
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -53,6 +56,14 @@ class BrowserViewModel(app: Application, startPath: String?) : AndroidViewModel(
 
     val rootPath: String = repo.rootPath
 
+    /** All mounted storages (internal, memory card, USB), used for breadcrumbs and the volume switcher. */
+    private val _volumes = MutableStateFlow<List<StorageVolumeInfo>>(emptyList())
+    val volumes: StateFlow<List<StorageVolumeInfo>> = _volumes.asStateFlow()
+
+    fun refreshVolumes() {
+        viewModelScope.launch { _volumes.value = withContext(Dispatchers.IO) { container.volumes() } }
+    }
+
     private val _state = MutableStateFlow(BrowserState())
     val state: StateFlow<BrowserState> = _state.asStateFlow()
 
@@ -69,6 +80,7 @@ class BrowserViewModel(app: Application, startPath: String?) : AndroidViewModel(
     val scrollPositions = HashMap<String, Pair<Int, Int>>()
 
     init {
+        refreshVolumes()
         viewModelScope.launch {
             var first = true
             settingsRepo.settings.collectLatest { s ->
@@ -112,7 +124,10 @@ class BrowserViewModel(app: Application, startPath: String?) : AndroidViewModel(
         return true
     }
 
-    fun refresh() = load(currentPath, showSpinner = true)
+    fun refresh() {
+        refreshVolumes()
+        load(currentPath, showSpinner = true)
+    }
 
     private fun load(path: String, showSpinner: Boolean = false) {
         loadJob?.cancel()

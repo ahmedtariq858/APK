@@ -69,7 +69,7 @@ fun SearchScreen(
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     val scopeName = remember(vm.searchRoot) {
-        if (root == null) "Internal storage" else File(vm.searchRoot).name
+        if (root == null) "all storage" else File(vm.searchRoot).name
     }
 
     Scaffold(
@@ -133,7 +133,7 @@ fun SearchScreen(
                             selected = false,
                             selectionMode = false,
                             dimmed = false,
-                            subtitle = item.path.removePrefix(vm.searchRoot).substringBeforeLast('/').ifEmpty { "/" },
+                            subtitle = item.path.substringBeforeLast('/'),
                             onClick = {
                                 keyboard?.hide()
                                 if (item.isDirectory) onOpenFolder(item.path) else FileActions.open(context, item.file)

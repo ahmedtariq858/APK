@@ -4,11 +4,11 @@ A complete, fast file manager for Android built with Kotlin, Jetpack Compose and
 
 ## Features
 
-- **Home**: storage usage card with an animated per-category breakdown, category shortcuts, bookmarks and recent files.
-- **Browser**: list or grid view, breadcrumb path bar, sort by name, date, size or type, folders-first option, hidden files toggle, pull to refresh, and smooth slide transitions between folders that keep each folder's scroll position.
+- **Home**: a storage card for internal storage, each memory card (SD card) and each USB OTG drive, with an animated per-category breakdown. The cards update automatically when a card or drive is inserted or removed. Also category shortcuts, bookmarks and recent files.
+- **Browser**: list or grid view, a breadcrumb path bar whose first button switches between internal storage, SD card and USB drives, sort by name, date, size or type, folders-first option, hidden files toggle, pull to refresh, and smooth slide transitions between folders that keep each folder's scroll position.
 - **File operations**: multi-select (long press), copy, move, paste, rename, delete (with confirmation), new folder or file, compress to ZIP and extract ZIP. Copy, move, compress and extract show a cancellable progress dialog.
 - **Categories**: Images, Videos, Audio, Documents, Downloads, Apps (APK), Archives and Recent, read from the MediaStore index so they load instantly. Each has sort, filter and grid/list views.
-- **Search**: recursive name search that streams results as it finds them, either across the whole device or inside the current folder.
+- **Search**: recursive name search that streams results as it finds them, either across every storage (internal, SD card, USB) or inside the current folder.
 - **Open, share and properties**: opens files in other apps through `FileProvider`, including "Open with" and installing APKs. Shares one or many files. The properties view shows size, folder contents, modified date and access rights.
 - **Thumbnails**: image and video thumbnails through Coil, with memory and disk caching.
 - **Settings**: system, light or dark theme, Material You dynamic colour (Android 12+), and the file options above. Settings are saved with DataStore.
@@ -47,4 +47,4 @@ Or open the folder in Android Studio and press Run.
 
 ## Permissions
 
-On Android 11 and later the app asks for **All files access** (`MANAGE_EXTERNAL_STORAGE`), which a full file manager needs. On Android 8–10 it uses the classic read/write storage permissions. Google Play only allows `MANAGE_EXTERNAL_STORAGE` for apps whose core purpose needs it, and file managers qualify.
+On Android 11 and later the app asks for **All files access** (`MANAGE_EXTERNAL_STORAGE`), which a full file manager needs. On Android 8–10 it uses the classic read/write storage permissions. On those versions Android itself makes memory cards read-only for apps that use direct file access, so files on an SD card can be browsed, opened and copied to internal storage, but not changed in place. On Android 11 and later the SD card is fully writable. Google Play only allows `MANAGE_EXTERNAL_STORAGE` for apps whose core purpose needs it, and file managers qualify.

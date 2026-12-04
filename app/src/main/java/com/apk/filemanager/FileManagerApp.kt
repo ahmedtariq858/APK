@@ -10,6 +10,8 @@ import com.apk.filemanager.data.FileClipboard
 import com.apk.filemanager.data.FileRepository
 import com.apk.filemanager.data.MediaRepository
 import com.apk.filemanager.data.SettingsRepository
+import com.apk.filemanager.data.StorageVolumeInfo
+import com.apk.filemanager.data.StorageVolumes
 
 class FileManagerApp : Application(), ImageLoaderFactory {
 
@@ -35,9 +37,12 @@ class FileManagerApp : Application(), ImageLoaderFactory {
         .build()
 }
 
-class AppContainer(app: Application) {
+class AppContainer(private val app: Application) {
     val fileRepository = FileRepository()
     val mediaRepository = MediaRepository(app)
     val settingsRepository = SettingsRepository(app)
     val clipboard = FileClipboard()
+
+    /** Mounted volumes, re-read each call so inserted or removed cards show up. */
+    fun volumes(): List<StorageVolumeInfo> = StorageVolumes.list(app)
 }

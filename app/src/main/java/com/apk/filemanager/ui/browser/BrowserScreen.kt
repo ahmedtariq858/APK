@@ -54,6 +54,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Usb
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
@@ -108,6 +111,10 @@ import androidx.lifecycle.ViewModelProvider
 import com.apk.filemanager.data.FileItem
 import com.apk.filemanager.data.FileType
 import com.apk.filemanager.data.SortBy
+import com.apk.filemanager.data.StorageVolumeInfo
+import com.apk.filemanager.data.StorageVolumes
+import com.apk.filemanager.data.VolumeKind
+import com.apk.filemanager.util.formatSize
 import com.apk.filemanager.ui.components.ConfirmDialog
 import com.apk.filemanager.ui.components.EmptyState
 import com.apk.filemanager.ui.components.FileActionSheet
@@ -143,6 +150,8 @@ fun BrowserScreen(
         }
     )
     val state by vm.state.collectAsStateWithLifecycle()
+    val volumes by vm.volumes.collectAsStateWithLifecycle()
+    val volume = remember(state.path, volumes) { StorageVolumes.volumeFor(state.path, volumes) }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<BrowserDialog?>(null) }
@@ -205,7 +214,7 @@ fun BrowserScreen(
                     )
                 } else {
                     BrowserTopBar(
-                        title = folderTitle(state.path, vm.rootPath),
+                        title = folderTitle(state.path, volume),
                         state = state,
                         isBookmarked = state.path in state.settings.bookmarks,
                         onBack = { if (!vm.back()) onBack() },
@@ -220,7 +229,7 @@ fun BrowserScreen(
                         scrollBehavior = scrollBehavior,
                     )
                 }
-                Breadcrumbs(path = state.path, rootPath = vm.rootPath, onClick = vm::jumpTo)
+                Breadcrumbs(path = state.path, volume = volume, volumes = volumes, onClick = vm::jumpTo)
                 Box(Modifier.fillMaxWidth().height(2.dp)) {
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
@@ -427,29 +436,38 @@ private fun FolderContent(
     }
 }
 
-private fun folderTitle(path: String, root: String): String =
-    if (path == root || path.isEmpty()) "Internal storage" else File(path).name
+private fun folderTitle(path: String, volume: StorageVolumeInfo?): String = when {
+    path.isEmpty() -> ""
+    volume != null && path == volume.path -> volume.label
+    else -> File(path).name.ifEmpty { "/" }
+}
+
+private fun StorageVolumeInfo.icon() = when (kind) {
+    VolumeKind.SD_CARD -> Icons.Filled.SdCard
+    VolumeKind.USB -> Icons.Filled.Usb
+    VolumeKind.INTERNAL -> Icons.Filled.PhoneAndroid
+}
 
 @Composable
-private fun Breadcrumbs(path: String, rootPath: String, onClick: (String) -> Unit) {
-    val crumbs = remember(path, rootPath) {
-        val list = mutableListOf("Internal storage" to rootPath)
-        if (path.startsWith(rootPath) && path != rootPath) {
-            var acc = rootPath
-            path.removePrefix(rootPath).trim('/').split('/').forEach {
-                acc = "$acc/$it"
-                list += it to acc
-            }
-        } else if (!path.startsWith(rootPath) && path.isNotEmpty()) {
-            list.clear()
-            var acc = ""
-            path.trim('/').split('/').forEach {
-                acc = "$acc/$it"
-                list += it to acc
-            }
+private fun Breadcrumbs(
+    path: String,
+    volume: StorageVolumeInfo?,
+    volumes: List<StorageVolumeInfo>,
+    onClick: (String) -> Unit,
+) {
+    // First crumb is the storage root (internal / SD card / USB); the rest are the folders below it.
+    val crumbs = remember(path, volume) {
+        val list = mutableListOf<Pair<String, String>>()
+        val rootPath = volume?.path ?: ""
+        if (volume != null) list += volume.label to volume.path
+        var acc = rootPath
+        path.removePrefix(rootPath).trim('/').split('/').filter { it.isNotEmpty() }.forEach {
+            acc = "$acc/$it"
+            list += it to acc
         }
         list
     }
+    var volumeMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(crumbs.size) { if (crumbs.isNotEmpty()) listState.animateScrollToItem(crumbs.lastIndex) }
     LazyRow(
@@ -467,16 +485,48 @@ private fun Breadcrumbs(path: String, rootPath: String, onClick: (String) -> Uni
                     )
                 }
                 val last = i == crumbs.lastIndex
-                TextButton(onClick = { onClick(p) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    if (i == 0 && p == rootPath) {
-                        Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
+                val isRoot = i == 0 && volume != null
+                Box {
+                    TextButton(
+                        onClick = { if (isRoot && volumes.size > 1) volumeMenu = true else onClick(p) },
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
+                        if (isRoot) {
+                            Icon(volume!!.icon(), contentDescription = null, modifier = Modifier.padding(end = 4.dp))
+                        }
+                        Text(
+                            name,
+                            maxLines = 1,
+                            color = if (last) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        if (isRoot && volumes.size > 1) {
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Switch storage")
+                        }
                     }
-                    Text(
-                        name,
-                        maxLines = 1,
-                        color = if (last) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    if (isRoot) {
+                        DropdownMenu(expanded = volumeMenu, onDismissRequest = { volumeMenu = false }) {
+                            volumes.forEach { v ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(v.label)
+                                            Text(
+                                                "${v.free.formatSize()} free of ${v.total.formatSize()}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = { Icon(v.icon(), contentDescription = null) },
+                                    trailingIcon = {
+                                        if (v.path == volume?.path) RadioButton(selected = true, onClick = null)
+                                    },
+                                    onClick = { volumeMenu = false; onClick(v.path) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

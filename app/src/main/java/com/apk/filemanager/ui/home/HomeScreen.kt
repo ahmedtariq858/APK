@@ -36,6 +36,8 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -74,6 +76,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apk.filemanager.data.Category
 import com.apk.filemanager.data.FileItem
+import com.apk.filemanager.data.StorageVolumeInfo
+import com.apk.filemanager.data.VolumeKind
 import com.apk.filemanager.ui.components.FileIcon
 import com.apk.filemanager.ui.components.TypeBadge
 import com.apk.filemanager.ui.theme.FileColors
@@ -137,8 +141,16 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "storage") {
-                StorageCard(state, onClick = { onOpenFolder(vm.rootPath) })
+            if (state.volumes.isEmpty()) {
+                item(key = "storage_placeholder") { StorageCard(null, emptyMap(), onClick = {}) }
+            }
+            items(state.volumes, key = { "vol:" + it.path }) { vol ->
+                StorageCard(
+                    volume = vol,
+                    sizes = state.categorySizes[vol.path].orEmpty(),
+                    onClick = { onOpenFolder(vol.path) },
+                    modifier = Modifier.animateItem(),
+                )
             }
             item(key = "categories_title") { SectionTitle("Categories") }
             item(key = "categories") { CategoryGrid(onOpenCategory) }
@@ -159,7 +171,7 @@ fun HomeScreen(
                         Column(Modifier.weight(1f)) {
                             Text(bm.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                bm.path.removePrefix(vm.rootPath).ifEmpty { "/" },
+                                vm.volumeLabelFor(bm.path),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -207,60 +219,82 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StorageCard(state: HomeState, onClick: () -> Unit) {
-    val storage = state.storage
-    val target = storage?.usedFraction ?: 0f
+private fun StorageCard(
+    volume: StorageVolumeInfo?,
+    sizes: Map<Category, Long>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val target = volume?.usedFraction ?: 0f
     val anim = remember { Animatable(0f) }
     LaunchedEffect(target) { anim.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
+    val internal = volume == null || volume.kind == VolumeKind.INTERNAL
 
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (internal) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.tertiaryContainer,
+        ),
         shape = MaterialTheme.shapes.large,
     ) {
+        val accent = if (internal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+        val onContainer = if (internal) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    Modifier.size(44.dp).clip(CircleShape).background(accent),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                    Icon(
+                        when (volume?.kind) {
+                            VolumeKind.SD_CARD -> Icons.Filled.SdCard
+                            VolumeKind.USB -> Icons.Filled.Usb
+                            else -> Icons.Filled.PhoneAndroid
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.surface,
+                    )
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Internal storage", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (storage == null) "Calculating…"
-                        else "${storage.used.formatSize()} used of ${storage.total.formatSize()}",
+                        (volume?.label ?: "Internal storage") + if (volume?.readOnly == true) " (read-only)" else "",
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        if (volume == null) "Calculating…"
+                        else "${volume.used.formatSize()} used of ${volume.total.formatSize()}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        color = onContainer.copy(alpha = 0.8f),
                     )
                 }
                 Text(
                     "${(anim.value * 100).toInt()}%",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = accent,
                 )
             }
             Spacer(Modifier.height(16.dp))
 
             // Segmented bar: one colour per category, then "other" for the rest of used space.
-            val segments = remember(state.categorySizes, storage) {
-                if (storage == null || storage.total == 0L) emptyList()
+            val segments = remember(sizes, volume) {
+                if (volume == null || volume.total == 0L) emptyList()
                 else {
-                    val cats = state.categorySizes.filterValues { it > 0 }.map { (c, s) -> c.color() to s.toFloat() / storage.total }
+                    val cats = sizes.filterValues { it > 0 }.map { (c, s) -> c.color() to s.toFloat() / volume.total }
                     val catSum = cats.sumOf { it.second.toDouble() }.toFloat()
-                    cats + (FileColors.Other to (storage.usedFraction - catSum).coerceAtLeast(0f))
+                    cats + (FileColors.Other to (volume.usedFraction - catSum).coerceAtLeast(0f))
                 }
             }
             val track = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-            val primary = MaterialTheme.colorScheme.primary
             Canvas(Modifier.fillMaxWidth().height(12.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(track, cornerRadius = r)
-                if (segments.isEmpty()) {
-                    drawRoundRect(primary, size = Size(size.width * anim.value, size.height), cornerRadius = r)
+                if (segments.size <= 1) {
+                    drawRoundRect(accent, size = Size(size.width * anim.value, size.height), cornerRadius = r)
                 } else {
                     val scale = if (target == 0f) 0f else anim.value / target
                     var x = 0f
@@ -271,9 +305,9 @@ private fun StorageCard(state: HomeState, onClick: () -> Unit) {
                     }
                 }
             }
-            if (state.categorySizes.values.any { it > 0 }) {
+            if (sizes.values.any { it > 0 }) {
                 Spacer(Modifier.height(12.dp))
-                Legend(state.categorySizes)
+                Legend(sizes, onContainer)
             }
         }
     }
@@ -281,7 +315,7 @@ private fun StorageCard(state: HomeState, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend(sizes: Map<Category, Long>) {
+private fun Legend(sizes: Map<Category, Long>, textColor: Color) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         sizes.filterValues { it > 0 }.forEach { (cat, size) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +324,7 @@ private fun Legend(sizes: Map<Category, Long>) {
                 Text(
                     "${cat.title} ${size.formatSize()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    color = textColor.copy(alpha = 0.85f),
                 )
             }
         }
