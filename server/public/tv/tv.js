@@ -1900,6 +1900,30 @@
         castSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "YouTube, Chrome \u09AC\u09BE \u0985\u09A8\u09CD\u09AF \u0985\u09CD\u09AF\u09BE\u09AA\u09C7 Cast \u0986\u0987\u0995\u09A8 \u099A\u09BE\u09AA\u09C1\u09A8", "\u09A4\u09BE\u09B2\u09BF\u0995\u09BE \u09A5\u09C7\u0995\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8 \u2014 \u09AD\u09BF\u09A1\u09BF\u0993 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u099A\u09B2\u09AC\u09C7"],
         mirrorSteps: ["\u09AB\u09CB\u09A8 \u0986\u09B0 \u099F\u09BF\u09AD\u09BF \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u0995\u09B0\u09C1\u09A8 (\u09AA\u09BE\u09B6\u09C7\u09B0 QR \u0995\u09CB\u09A1 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8)", "\u09A8\u09BF\u099A\u09C7\u09B0 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09AE\u09BF\u09B0\u09B0 \u0985\u09CD\u09AF\u09BE\u09AA\u099F\u09BF \u0996\u09C1\u09B2\u09C1\u09A8", "\u09AB\u09CB\u09A8\u09C7 Screen Mirroring / Smart View / Cast \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C7 \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE \u09AC\u09BE\u099B\u09C1\u09A8"],
         castPrivacy: "\u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u0986\u09AA\u09A8\u09BE\u09B0 \u0995\u09CB\u09A8\u09CB \u0985\u09CD\u09AF\u09BE\u0995\u09BE\u0989\u09A8\u09CD\u099F \u09AC\u09BE \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09A6\u09BF\u09A4\u09C7 \u09B9\u09AF\u09BC \u09A8\u09BE\u0964",
+        requests: "\u09B8\u09C7\u09AC\u09BE \u0985\u09A8\u09C1\u09B0\u09CB\u09A7",
+        rqTitle: "\u09B8\u09C7\u09AC\u09BE \u0985\u09A8\u09C1\u09B0\u09CB\u09A7",
+        rqSub: "\u09AF\u09BE \u09A6\u09B0\u0995\u09BE\u09B0 \u09AC\u09BE\u099B\u09C1\u09A8 \u2014 \u09B9\u09BE\u0989\u09B8\u0995\u09BF\u09AA\u09BF\u0982 \u0986\u09AA\u09A8\u09BE\u09B0 \u09B0\u09C1\u09AE\u09C7 \u0986\u09B8\u09AC\u09C7",
+        myRequests: "\u0986\u09AA\u09A8\u09BE\u09B0 \u0985\u09A8\u09C1\u09B0\u09CB\u09A7",
+        noRequests: "\u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u0985\u09A8\u09C1\u09B0\u09CB\u09A7 \u09A8\u09C7\u0987",
+        rq_new: "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7",
+        rq_taken: "\u0986\u09B8\u099B\u09C7",
+        rq_done: "\u09B8\u09AE\u09CD\u09AA\u09A8\u09CD\u09A8",
+        rq_cancelled: "\u09AC\u09BE\u09A4\u09BF\u09B2",
+        rqSent: "\u2714 \u0985\u09A8\u09C1\u09B0\u09CB\u09A7 \u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7 \u2014 \u09B9\u09BE\u0989\u09B8\u0995\u09BF\u09AA\u09BF\u0982 \u09B6\u09C0\u0998\u09CD\u09B0\u0987 \u0986\u09B8\u099B\u09C7",
+        rqHint: "OK = \u09AA\u09BE\u09A0\u09BE\u09A8 \xB7 \u25C0 BACK = \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u09A8 \xB7 \u201C\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7\u201D \u0985\u09A8\u09C1\u09B0\u09CB\u09A7\u09C7 OK \u099A\u09BE\u09AA\u09B2\u09C7 \u09AC\u09BE\u09A4\u09BF\u09B2 \u0995\u09B0\u09BE \u09AF\u09BE\u09AF\u09BC",
+        howMany: "\u0995\u09AF\u09BC\u099F\u09BF \u09B2\u09BE\u0997\u09AC\u09C7?",
+        whichOne: "\u0995\u09CB\u09A8\u099F\u09BF \u09B2\u09BE\u0997\u09AC\u09C7?",
+        wakeTime: "\u0995\u0996\u09A8 \u09AB\u09CB\u09A8 \u0995\u09B0\u09C7 \u09A1\u09BE\u0995\u09AC?",
+        dndOn: "\u25CF \u099A\u09BE\u09B2\u09C1",
+        rqCancelQ: "\u098F\u0987 \u0985\u09A8\u09C1\u09B0\u09CB\u09A7 \u09AC\u09BE\u09A4\u09BF\u09B2 \u0995\u09B0\u09AC\u09C7\u09A8?",
+        rqYesCancel: "\u09B9\u09CD\u09AF\u09BE\u0981, \u09AC\u09BE\u09A4\u09BF\u09B2",
+        rqNo: "\u09A8\u09BE",
+        rqCancelled: "\u0985\u09A8\u09C1\u09B0\u09CB\u09A7 \u09AC\u09BE\u09A4\u09BF\u09B2 \u09B9\u09AF\u09BC\u09C7\u099B\u09C7",
+        rqFail: "\u09AA\u09BE\u09A0\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF \u2014 \u09B0\u09BF\u09B8\u09C7\u09AA\u09B6\u09A8\u09C7 \u09AB\u09CB\u09A8 \u0995\u09B0\u09C1\u09A8",
+        rqBy: "{n} \u09A8\u09BF\u09AF\u09BC\u09C7\u099B\u09C7\u09A8",
+        rqAt: "{t}-\u098F",
+        dndSet: "\u{1F6AB} \u09AC\u09BF\u09B0\u0995\u09CD\u09A4 \u0995\u09B0\u09AC\u09C7\u09A8 \u09A8\u09BE \u2014 \u099A\u09BE\u09B2\u09C1",
+        dndUnset: "\u09AC\u09BF\u09B0\u0995\u09CD\u09A4 \u0995\u09B0\u09AC\u09C7\u09A8 \u09A8\u09BE \u2014 \u09AC\u09A8\u09CD\u09A7",
         anyKey: "\u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8",
         inputOn: "\u099A\u09BE\u09B2\u09C1 \u0986\u099B\u09C7",
         rHelpT: "\u09B0\u09BF\u09AE\u09CB\u099F \u09A6\u09BF\u09AF\u09BC\u09C7 \u099A\u09BE\u09B2\u09BE\u09A8",
@@ -1986,6 +2010,30 @@
         castSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Tap the Cast icon in YouTube, Chrome or another app", "Pick this TV from the list \u2014 the video plays on the TV"],
         mirrorSteps: ["Join the same Wi-Fi as the TV (scan the QR code)", "Open the screen-mirroring app below", "On your phone turn on Screen Mirroring / Smart View / Cast and pick this TV"],
         castPrivacy: "No account or password is needed on the TV.",
+        requests: "Room requests",
+        rqTitle: "Room requests",
+        rqSub: "Pick what you need \u2014 housekeeping will come to your room",
+        myRequests: "Your requests",
+        noRequests: "No requests yet",
+        rq_new: "Sent",
+        rq_taken: "On the way",
+        rq_done: "Done",
+        rq_cancelled: "Cancelled",
+        rqSent: "\u2714 Request sent \u2014 housekeeping is on the way soon",
+        rqHint: "OK = send \xB7 \u25C0 BACK = go back \xB7 OK on a \u201CSent\u201D request cancels it",
+        howMany: "How many?",
+        whichOne: "Which one?",
+        wakeTime: "What time should we call?",
+        dndOn: "\u25CF On",
+        rqCancelQ: "Cancel this request?",
+        rqYesCancel: "Yes, cancel",
+        rqNo: "No",
+        rqCancelled: "Request cancelled",
+        rqFail: "Could not send \u2014 please call reception",
+        rqBy: "{n} is on it",
+        rqAt: "at {t}",
+        dndSet: "\u{1F6AB} Do not disturb \u2014 on",
+        dndUnset: "Do not disturb \u2014 off",
         anyKey: "Press any button",
         inputOn: "on",
         rHelpT: "Using the remote",
@@ -2094,6 +2142,7 @@
       { id: "prime", ic: "\u{1F3A5}", label: "Prime Video" },
       { id: "cast", ic: "\u{1F4F2}", k: "cast" },
       { id: "roomservice", ic: "\u{1F37D}", k: "roomService" },
+      { id: "requests", ic: "\u{1F9F9}", k: "requests" },
       { id: "bill", ic: "\u{1F9FE}", k: "myBill" },
       { id: "services", ic: "\u{1F6CE}", k: "services" },
       { id: "nearby", ic: "\u{1F5FA}", k: "nearby" },
@@ -2112,7 +2161,7 @@
     }
     function homeTiles() {
       const c = state && state.content || {};
-      return TILES.filter((x) => !appMissing(x.id) && (x.id !== "cast" || c.cast !== false) && (x.id !== "bill" || c.showBill !== false && state && state.guest));
+      return TILES.filter((x) => !appMissing(x.id) && (x.id !== "cast" || c.cast !== false) && (x.id !== "bill" || c.showBill !== false && state && state.guest) && (x.id !== "requests" || state && state.guest && state.service && state.service.on));
     }
     import_qrcode_generator.default.stringToBytes = import_qrcode_generator.default.stringToBytesFuncs["UTF-8"];
     const qrCache = {};
@@ -2243,7 +2292,7 @@
       ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
       <div class="tiles" style="grid-template-columns:repeat(${homeTiles().length},1fr)">
         ${homeTiles().map((x) => `<button class="tile f" data-tile="${x.id}">
-          ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}
+          ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}${x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : ""}
           <span class="ic">${x.ic}</span><span class="lb">${esc(x.label || t(x.k))}</span></button>`).join("")}
       </div>`;
       const bg = $("#bg");
@@ -2452,6 +2501,7 @@
       prime: SV('<rect x="2" y="6.5" width="13.5" height="11" rx="2"/><path d="M15.5 10.5L22 7v10l-6.5-3.5"/>'),
       cast: SV('<path d="M4 8V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M2 12a9 9 0 0 1 9 9M2 16a5 5 0 0 1 5 5"/><circle cx="2.5" cy="20.5" r=".6" fill="currentColor"/>'),
       roomservice: SV('<path d="M4 18a8 8 0 0 1 16 0z"/><path d="M12 10V8M10 8h4M2.5 21h19"/>'),
+      requests: SV('<path d="M15 3l-5.5 9.5M7 12.5h7l1.5 3.5-2 5H5.5l-1.5-5z"/><path d="M8 16.5v4.5M11.5 16.5v4.5"/>'),
       bill: SV('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h3.5"/>'),
       services: SV('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
       nearby: SV('<path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/>'),
@@ -2464,13 +2514,13 @@
     };
     const RGROUPS = [
       { k: "rowWatch", ids: ["livetv", "youtube", "netflix", "prime", "cast"] },
-      { k: "rowStay", ids: ["roomservice", "bill", "services", "nearby", "lang", "settings"] }
+      { k: "rowStay", ids: ["roomservice", "requests", "bill", "services", "nearby", "lang", "settings"] }
     ];
     function rangsHome(c, g, active, checkout) {
       const on = homeTiles().map((x) => x.id);
       const item = (x) => `<button class="r-item f" data-tile="${x.id}">
       <span class="r-ic">${RICON[x.id] || ""}</span><span class="r-lb">${esc(x.label || t(x.k))}</span>
-      ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : '<span class="r-go">\u203A</span>'}</button>`;
+      ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : '<span class="r-go">\u203A</span>'}</button>`;
       const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc(v)}</div></div></div>`;
       const wifi = c.wifi && c.wifi.ssid;
       if (g && g.checkoutAt) {
@@ -2680,6 +2730,139 @@
           <span class="big">${esc(num(c.receptionPhone || ""))}</span></div>
       </div></div></div>`;
       });
+    }
+    const RQIC = {
+      clean: SV('<path d="M15 3l-5.5 9.5M7 12.5h7l1.5 3.5-2 5H5.5l-1.5-5z"/><path d="M8 16.5v4.5M11.5 16.5v4.5"/>'),
+      towel: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14M9 13h6M9 16.5h6"/>'),
+      soap: SV('<rect x="6" y="9" width="12" height="12" rx="3"/><path d="M10 9V6h4v3M12 6V3.5M14 3.5h-4"/>'),
+      water: SV('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
+      repair: SV('<path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
+      alarm: SV('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M4 4l3 2.5M20 4l-3 2.5"/>'),
+      bag: SV('<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>'),
+      dnd: SV('<circle cx="12" cy="12" r="9"/><path d="M7 12h10"/>'),
+      bell: SV('<path d="M4 18a8 8 0 0 1 16 0z"/><path d="M12 10V8M10 8h4M2.5 21h19"/>')
+    };
+    const rqState = () => state && state.service || { on: false, items: [], requests: [] };
+    const openRq = () => (rqState().requests || []).filter((q) => q.status === "new" || q.status === "taken").length;
+    const WAKE_TIMES = ["05:00", "05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00"];
+    const clock12 = (hhmm) => {
+      const [h, m] = hhmm.split(":").map(Number);
+      return num((h + 11) % 12 + 1) + ":" + num(String(m).padStart(2, "0")) + (lang === "bn" ? h < 12 ? " am" : " pm" : h < 12 ? " am" : " pm");
+    };
+    let rqPick = null;
+    let rqBusy = false;
+    function openRequests() {
+      rqPick = null;
+      openView("requests", () => {
+        const sv = rqState();
+        const pick = rqPick;
+        const f = pick ? "" : " f";
+        const tile = (it) => `<button class="rq${f}${it.dnd && sv.dnd ? " on" : ""}" data-act="rq" data-id="${esc(it.id)}" data-key="rq-${esc(it.id)}">
+          <span class="rq-ic">${RQIC[it.icon] || RQIC.bell}</span><span class="rq-lb">${esc(tr(it.label))}</span>
+          ${it.dnd ? `<span class="rq-s">${sv.dnd ? t("dndOn") : ""}</span>` : it.options && it.options.length && it.id === "repair" ? `<span class="rq-s">${esc(it.options.slice(0, 4).map(tr).join(" \xB7 "))}</span>` : ""}</button>`;
+        const reqLine = (q) => {
+          const by = q.status === "taken" && q.by ? " \xB7 " + t("rqBy", { n: q.by }) : "";
+          const what = (q.detail && q.type !== "wakeup" ? tr(q.detail) + (q.qty > 1 ? " \xD7 " + num(q.qty) : "") : tr(q.label) + (q.qty > 1 ? " \xD7 " + num(q.qty) : "")) + (q.type === "wakeup" && q.detail ? " \xB7 " + clock12(tr(q.detail)) : "");
+          return `<div class="rq-line${q.status === "new" && !pick ? " f" : ""}" ${q.status === "new" ? `data-act="rqx" data-id="${q.id}" data-key="rqx-${q.id}"` : ""} tabindex="-1">
+          <span class="rq-lic">${RQIC[q.icon] || RQIC.bell}</span>
+          <div><b>${esc(what)}</b><div class="s"><span class="status st-${q.status === "taken" ? "preparing" : q.status === "done" ? "delivered" : q.status}">${t("rq_" + q.status)}</span>
+          ${esc(by)} \xB7 ${esc(fmtTime(q.status === "done" && q.doneAt ? q.doneAt : q.at))}</div></div></div>`;
+        };
+        let ask = "";
+        if (pick) {
+          const it = pick.item;
+          const btn = (val, label, key) => `<button class="btn f" data-act="rqp" data-v="${esc(val)}" data-key="rqp-${esc(key)}">${esc(label)}</button>`;
+          const body = pick.step === "opt" ? it.options.map((o, i) => btn(o.bn, tr(o), "o" + i)).join("") : pick.step === "qty" ? Array.from({ length: it.qty }, (_, i) => btn(String(i + 1), num(i + 1), "q" + i)).join("") : pick.step === "time" ? WAKE_TIMES.map((tm) => btn(tm, clock12(tm), tm)).join("") : btn("yes", t("rqYesCancel"), "yes") + btn("no", t("rqNo"), "no");
+          ask = `<div class="rq-ask"><div class="rq-ask-in"><div class="rq-ask-ic">${RQIC[pick.step === "cancel" ? "bell" : it.icon] || RQIC.bell}</div>
+          <h3>${esc(pick.step === "cancel" ? t("rqCancelQ") : tr(it.label))}</h3>
+          <p>${esc(pick.step === "opt" ? t("whichOne") : pick.step === "qty" ? (pick.detail ? pick.detailLabel + " \u2014 " : "") + t("howMany") : pick.step === "time" ? t("wakeTime") : "")}</p>
+          <div class="rq-ans">${body}</div></div></div>`;
+        }
+        viewEl.innerHTML = head(t("rqTitle")) + `<div class="view-body rq-body">
+        <div class="scroll"><p class="rq-sub">${esc(t("rqSub"))} \xB7 ${esc(t("room"))} ${esc(num(cfg.room || ""))}</p>
+          <div class="rq-grid">${(sv.items || []).map(tile).join("")}</div>
+          <p class="rq-hint">${esc(t("rqHint"))}</p></div>
+        <div class="side"><div class="box scroll" style="flex:1"><h3>${t("myRequests")}</h3>
+          ${(sv.requests || []).length ? sv.requests.map(reqLine).join("") : `<div class="empty">${t("noRequests")}</div>`}</div></div>
+      </div>${ask}`;
+      });
+    }
+    function rqPost(path, body) {
+      return __async(this, null, function* () {
+        const r = yield fetch(apiBase() + "/api/tv/" + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ hotel: cfg.hotelCode || "", device: cfg.deviceId, room: cfg.room }, body))
+        });
+        const j = yield r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || t("rqFail"));
+        return j;
+      });
+    }
+    function rqRefresh() {
+      fetch(apiBase() + "/api/tv/state?" + qs({ room: cfg.room, hotel: cfg.hotelCode || "", device: cfg.deviceId }), { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((s) => {
+        if (s) applyState(s);
+      }).catch(() => {
+      });
+    }
+    function rqSend(it, detail, qty) {
+      return __async(this, null, function* () {
+        if (rqBusy) return;
+        rqBusy = true;
+        rqPick = null;
+        rerenderView(`[data-key="rq-${it.id}"]`);
+        try {
+          yield rqPost("service", { type: it.id, detail: detail || "", qty: qty || 1, clientId: cfg.deviceId + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+          toast(t("rqSent"), 5e3);
+          rqRefresh();
+        } catch (e) {
+          toast("\u26A0 " + (e.message || t("rqFail")), 6e3);
+        } finally {
+          rqBusy = false;
+        }
+      });
+    }
+    function rqActivate(el) {
+      const sv = rqState();
+      const act = el.dataset.act;
+      if (act === "rq") {
+        const it = (sv.items || []).filter((x) => x.id === el.dataset.id)[0];
+        if (!it) return;
+        if (it.dnd) {
+          rqPost("dnd", { on: !sv.dnd }).then(() => {
+            toast(sv.dnd ? t("dndUnset") : t("dndSet"));
+            rqRefresh();
+          }).catch((e) => toast("\u26A0 " + e.message, 6e3));
+          return;
+        }
+        if (it.wakeup) rqPick = { item: it, step: "time" };
+        else if (it.options && it.options.length) rqPick = { item: it, step: "opt" };
+        else if (it.qty) rqPick = { item: it, step: "qty" };
+        else return rqSend(it);
+        rerenderView(".rq-ans .f");
+      } else if (act === "rqp") {
+        const pick = rqPick;
+        if (!pick) return;
+        const v = el.dataset.v;
+        if (pick.step === "cancel") {
+          rqPick = null;
+          if (v === "yes") rqPost("service/cancel", { id: pick.id }).then(() => {
+            toast(t("rqCancelled"));
+            rqRefresh();
+          }).catch((e) => toast("\u26A0 " + e.message, 6e3));
+          rerenderView();
+        } else if (pick.step === "opt") {
+          const o = pick.item.options.filter((x) => x.bn === v)[0];
+          if (pick.item.qty) {
+            rqPick = { item: pick.item, step: "qty", detail: v, detailLabel: o ? tr(o) : v };
+            rerenderView(".rq-ans .f");
+          } else rqSend(pick.item, v, 1);
+        } else if (pick.step === "qty") rqSend(pick.item, pick.detail, Number(v));
+        else if (pick.step === "time") rqSend(pick.item, v, 1);
+      } else if (act === "rqx") {
+        rqPick = { item: { icon: "bell", label: "" }, step: "cancel", id: Number(el.dataset.id) };
+        rerenderView('[data-key="rqp-no"]');
+      }
     }
     function openNearby() {
       openView("nearby", () => {
@@ -3048,6 +3231,7 @@
         if (tile === "livetv") openLiveTv();
         else if (tile === "youtube" || tile === "netflix" || tile === "prime") launchApp(tile);
         else if (tile === "roomservice") openRoomService();
+        else if (tile === "requests") openRequests();
         else if (tile === "bill") openBill();
         else if (tile === "cast") openCast();
         else if (tile === "services") openServices();
@@ -3061,6 +3245,7 @@
         return;
       }
       const act = el.dataset.act;
+      if (act === "rq" || act === "rqp" || act === "rqx") return rqActivate(el);
       if (act === "inc" || act === "dec") {
         const id = Number(el.dataset.id);
         cart[id] = Math.max(0, Math.min(20, (cart[id] || 0) + (act === "inc" ? 1 : -1)));
@@ -3133,6 +3318,11 @@
       if (!popupEl.classList.contains("hidden")) {
         const b = popupEl.querySelector('[data-act="dismiss"]');
         if (b) dismissPopup(b.dataset.id);
+        return true;
+      }
+      if (viewName === "requests" && rqPick) {
+        rqPick = null;
+        rerenderView();
         return true;
       }
       if (viewName) {

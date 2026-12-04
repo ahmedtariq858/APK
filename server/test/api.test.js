@@ -795,3 +795,104 @@ test('backups: encrypted cloud copy, keep-N, restore from cloud / file with pass
   s3.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('housekeeping: TV / phone requests, take → done, do-not-disturb, wake-up, late alert, check-out makes the room dirty', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hoteltv-hk-'));
+  const s2 = createServer({ dataDir: dir, noBackup: true, adminCidrs: '', tvCidrs: '', tvTokens: false });
+  await new Promise((r) => s2.server.listen(0, '127.0.0.1', r));
+  const b2 = `http://127.0.0.1:${s2.server.address().port}`;
+  const jar = { a: '', h: '' };
+  const c2 = (who) => async (method, p, body) => {
+    const r = await fetch(b2 + p, { method, headers: { 'Content-Type': 'application/json', cookie: jar[who] }, body: body ? JSON.stringify(body) : undefined });
+    const sc = r.headers.get('set-cookie'); if (sc) jar[who] = sc.split(';')[0];
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  const adm = c2('a'), hk = c2('h');
+  await adm('POST', '/api/login', { username: 'admin', password: 'admin123' });
+  // a housekeeping user: sees only housekeeping
+  assert.equal((await adm('POST', '/api/users', { username: 'rahim', displayName: 'Rahim Mia', role: 'housekeeping', password: 'secret12' })).status, 200);
+  await hk('POST', '/api/login', { username: 'rahim', password: 'secret12' });
+  assert.equal((await hk('GET', '/api/dashboard')).status, 403);
+  assert.equal((await hk('GET', '/api/housekeeping')).status, 200);
+
+  // no guest: the TV cannot ask
+  assert.equal((await adm('POST', '/api/tv/service', { room: '101', type: 'water', qty: 2 })).status, 400);
+  await adm('POST', '/api/checkin', { room: '101', guestName: 'Karim' });
+  let st = (await adm('GET', '/api/tv/state?room=101')).body;
+  assert.ok(st.service.on && st.service.items.some((i) => i.id === 'towels' && i.options.length === 4 && i.qty === 4));
+  const w = await adm('POST', '/api/tv/service', { room: '101', type: 'towels', detail: 'তোয়ালে', qty: 9, clientId: 'tv1-a' });
+  assert.equal(w.status, 200);
+  assert.equal(w.body.request.qty, 4, 'capped');
+  assert.equal((await adm('POST', '/api/tv/service', { room: '101', type: 'towels', detail: 'তোয়ালে', qty: 2, clientId: 'tv1-a' })).body.duplicate, true);
+  assert.equal((await adm('POST', '/api/tv/service', { room: '101', type: 'towels', detail: 'নেই', clientId: 'tv1-b' })).status, 400);
+  const again = await adm('POST', '/api/tv/service', { room: '101', type: 'towels', detail: 'তোয়ালে', qty: 2, clientId: 'tv1-c' });
+  assert.equal(again.body.request.id, w.body.request.id, 'same open request: number updated');
+  assert.equal(again.body.request.qty, 2);
+  const wake = await adm('POST', '/api/tv/service', { room: '101', type: 'wakeup', detail: '06:30', clientId: 'tv1-d' });
+  assert.ok(wake.body.request.dueAt > Date.now());
+  // phone (QR) works too
+  const q = new URLSearchParams(st.menuUrl.split('?')[1]);
+  const ph = await adm('POST', '/api/guest/service', { ...Object.fromEntries(q), type: 'repair', detail: 'AC', clientId: 'p1' });
+  assert.equal(ph.status, 200);
+  assert.equal(ph.body.request.maint, true);
+  // do not disturb
+  await adm('POST', '/api/tv/dnd', { room: '101', on: true });
+  st = (await adm('GET', '/api/tv/state?room=101')).body;
+  assert.equal(st.service.dnd, true);
+  assert.equal(st.service.requests.length, 3);
+
+  // staff: take, done → the TV sees it
+  let hkData = (await hk('GET', '/api/housekeeping')).body;
+  assert.equal(hkData.requests.filter((x) => x.status === 'new').length, 3);
+  assert.equal(hkData.rooms.find((r) => r.number === '101').dnd, true);
+  const tw = hkData.requests.find((x) => x.type === 'towels');
+  const t1 = await hk('POST', `/api/housekeeping/requests/${tw.id}`, { action: 'take' });
+  assert.equal(t1.body.request.status, 'taken');
+  assert.equal(t1.body.request.assignedName, 'Rahim Mia');
+  st = (await adm('GET', '/api/tv/state?room=101')).body;
+  assert.equal(st.service.requests.find((x) => x.id === tw.id).by, 'Rahim');
+  await hk('POST', `/api/housekeeping/requests/${tw.id}`, { action: 'done' });
+  // guest cancels a new one; can't cancel a done one
+  assert.equal((await adm('POST', '/api/tv/service/cancel', { room: '101', id: tw.id })).status, 400);
+  assert.equal((await adm('POST', '/api/tv/service/cancel', { room: '101', id: ph.body.request.id })).status, 200);
+  // asking for cleaning ends do-not-disturb
+  await adm('POST', '/api/tv/service', { room: '101', type: 'clean', clientId: 'tv1-e' });
+  assert.equal((await adm('GET', '/api/tv/state?room=101')).body.service.dnd, false);
+
+  // late: nobody took the cleaning within 15 min → alert; wake-up due → alert
+  s2.db.prepare("UPDATE service_requests SET created_at = created_at - 20 * 60000 WHERE type = 'clean'").run();
+  s2.db.prepare("UPDATE service_requests SET due_at = ? WHERE type = 'wakeup'").run(Date.now() - 1000);
+  s2.serviceTick();
+  const kinds = s2.db.prepare('SELECT kind FROM alerts').all().map((a) => a.kind);
+  assert.ok(kinds.includes('service_late') && kinds.includes('wakeup'));
+  s2.serviceTick();
+  assert.equal(s2.db.prepare("SELECT COUNT(*) AS n FROM alerts WHERE kind IN ('service_late','wakeup')").get().n, 2, 'alerted once');
+
+  // check-out: guest's open small requests dropped, room dirty, a cleaning job made; inspection on → inspect → ready
+  await adm('PUT', '/api/housekeeping/settings', { enabled: true, slaMinutes: 10, inspection: true, items: [{ id: 'luggage', on: false }], custom: [{ bn: 'ইস্ত্রি', en: 'Ironing' }] });
+  assert.ok(!(await adm('GET', '/api/tv/state?room=101')).body.service.items.some((i) => i.id === 'luggage'));
+  assert.ok((await adm('GET', '/api/tv/state?room=101')).body.service.items.some((i) => i.label.bn === 'ইস্ত্রি'));
+  await adm('POST', '/api/checkout', { room: '101' });
+  hkData = (await hk('GET', '/api/housekeeping')).body;
+  assert.equal(hkData.rooms.find((r) => r.number === '101').status, 'dirty');
+  const job = hkData.requests.find((x) => x.type === 'checkout_clean' && x.status === 'new');
+  assert.ok(job);
+  assert.ok(!hkData.requests.some((x) => x.type === 'clean' && x.status === 'new'), 'guest request dropped at check-out');
+  await hk('POST', `/api/housekeeping/requests/${job.id}`, { action: 'take' });
+  assert.equal((await hk('GET', '/api/housekeeping')).body.rooms.find((r) => r.number === '101').status, 'cleaning');
+  await hk('POST', `/api/housekeeping/requests/${job.id}`, { action: 'done' });
+  assert.equal((await hk('GET', '/api/housekeeping')).body.rooms.find((r) => r.number === '101').status, 'inspect');
+  assert.equal((await hk('PUT', '/api/housekeeping/settings', { enabled: false })).status, 403, 'settings need content permission');
+  await hk('POST', '/api/housekeeping/rooms/101', { status: 'ready' });
+  // check-in into a room under repair warns
+  await hk('POST', '/api/housekeeping/rooms/102', { status: 'ooo' });
+  assert.match((await adm('POST', '/api/checkin', { room: '102', guestName: 'X' })).body.hkWarning, /মেরামত/);
+  // marking a room dirty makes a cleaning job
+  await hk('POST', '/api/housekeeping/rooms/103', { status: 'dirty' });
+  assert.ok((await hk('GET', '/api/housekeeping')).body.requests.some((x) => x.room === '103' && x.type === 'room_clean'));
+  const rep = (await adm('GET', '/api/reports?days=1')).body.service;
+  assert.equal(rep.total, 3, 'requests cancelled at check-out are not counted');
+  assert.equal(rep.byStaff[0].name, 'Rahim Mia');
+  await s2.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+});

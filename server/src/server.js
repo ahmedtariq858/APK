@@ -62,13 +62,14 @@ function addMonths(from, months) {
 const ROLE_PERMS = {
   superadmin: ['*', 'hotels', 'apk'],
   manager: ['*'],
-  reception: ['dashboard', 'checkin', 'notices', 'orders.view'],
+  reception: ['dashboard', 'checkin', 'notices', 'orders.view', 'housekeeping'],
   kitchen: ['dashboard', 'orders.view', 'orders.manage', 'menu'],
-  technician: ['dashboard', 'tv']
+  technician: ['dashboard', 'tv', 'housekeeping'],
+  housekeeping: ['housekeeping']
 };
 const PLATFORM_PERMS = ['hotels', 'apk'];
 /** Everything a hotel user can be given, one by one, when the user is created. */
-const HOTEL_PERMS = ['dashboard', 'checkin', 'orders.view', 'orders.manage', 'notices', 'menu', 'content', 'tv', 'reports', 'users'];
+const HOTEL_PERMS = ['dashboard', 'checkin', 'orders.view', 'orders.manage', 'housekeeping', 'notices', 'menu', 'content', 'tv', 'reports', 'users'];
 /** A user's own permission list (chosen at creation) wins over the role's defaults; managers always have all. */
 const permsOf = (user) => {
   if (!user) return [];
@@ -83,7 +84,22 @@ const can = (user, perm) => {
   if (PLATFORM_PERMS.includes(perm)) return p.includes(perm);
   return p.includes('*') || p.includes(perm);
 };
-const HOTEL_ROLES = ['manager', 'reception', 'kitchen', 'technician'];
+const HOTEL_ROLES = ['manager', 'reception', 'kitchen', 'technician', 'housekeeping'];
+/** Requests a guest can send from the TV / phone (the hotel can switch each off and add its own). */
+const SERVICE_DEFS = [
+  { id: 'clean', icon: 'clean', bn: 'রুম পরিষ্কার করুন', en: 'Clean my room', clean: true },
+  { id: 'towels', icon: 'towel', bn: 'তোয়ালে / বিছানা', en: 'Towels / bedding', qty: 4,
+    options: [{ bn: 'তোয়ালে', en: 'Towels' }, { bn: 'বিছানার চাদর', en: 'Bed sheet' }, { bn: 'বালিশ', en: 'Pillow' }, { bn: 'কম্বল', en: 'Blanket' }] },
+  { id: 'toiletries', icon: 'soap', bn: 'সাবান / শ্যাম্পু / টুথব্রাশ', en: 'Soap / shampoo / toothbrush', qty: 4,
+    options: [{ bn: 'সাবান', en: 'Soap' }, { bn: 'শ্যাম্পু', en: 'Shampoo' }, { bn: 'টুথব্রাশ ও পেস্ট', en: 'Toothbrush & paste' }, { bn: 'টয়লেট পেপার', en: 'Toilet paper' }] },
+  { id: 'water', icon: 'water', bn: 'খাবার পানি', en: 'Drinking water', qty: 6 },
+  { id: 'repair', icon: 'repair', bn: 'কিছু নষ্ট হয়েছে', en: 'Something is broken', maint: true,
+    options: [{ bn: 'AC', en: 'AC' }, { bn: 'লাইট / ফ্যান', en: 'Light / fan' }, { bn: 'পানি / বাথরুম', en: 'Water / bathroom' }, { bn: 'টিভি', en: 'TV' },
+      { bn: 'দরজা / তালা', en: 'Door / lock' }, { bn: 'অন্য কিছু', en: 'Something else' }] },
+  { id: 'wakeup', icon: 'alarm', bn: 'ঘুম ভাঙানোর কল', en: 'Wake-up call', wakeup: true },
+  { id: 'luggage', icon: 'bag', bn: 'লাগেজ নিতে আসুন', en: 'Pick up my luggage' },
+  { id: 'dnd', icon: 'dnd', bn: 'বিরক্ত করবেন না', en: 'Do not disturb', dnd: true }
+];
 
 export function createServer(opts = {}) {
   const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -305,6 +321,7 @@ export function createServer(opts = {}) {
         ({ id, style, text: { bn: text_bn, en: text_en }, startsAt: starts_at, endsAt: ends_at })) : [],
       menu,
       orders: roomOrders(hid, room),
+      service: serviceState(hid, room),
       bill: (() => { const b = roomBill(hid, room); return b ? { lines: b.lines, total: b.total, paid: b.paid, due: b.due } : null; })(),
       menuUrl: guestPath(hid, room),
       license: { ordersOff: licenseOf(getHotel(hid)).status === 'expired' },
@@ -560,6 +577,174 @@ export function createServer(opts = {}) {
   app.use('/uploads', express.static(uploadDir, { maxAge: '7d', setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*') }));
   app.use('/apk', express.static(apkDir, noCache));
 
+  // ---------- housekeeping: guests' service requests and each room's cleaning state ----------
+  const HK_STATUSES = ['ready', 'dirty', 'cleaning', 'inspect', 'ooo'];
+  const CLEAN_TYPES = ['clean', 'checkout_clean', 'room_clean'];
+  const SYSTEM_TYPES = {
+    checkout_clean: { id: 'checkout_clean', icon: 'clean', bn: 'চেক-আউট পরিষ্কার', en: 'Check-out cleaning', clean: true },
+    room_clean: { id: 'room_clean', icon: 'clean', bn: 'রুম পরিষ্কার', en: 'Room cleaning', clean: true }
+  };
+  /** The hotel's settings, with the built-in requests filled in (new ones show up switched on). */
+  function serviceCfg(hid) {
+    const c = (content(hid) || {}).service || {};
+    const custom = Array.isArray(c.custom) ? c.custom.filter((x) => x && x.id && x.bn) : [];
+    const known = new Set([...SERVICE_DEFS.map((d) => d.id), ...custom.map((x) => x.id)]);
+    const items = (Array.isArray(c.items) ? c.items : []).filter((x) => x && known.has(x.id));
+    for (const id of known) if (!items.some((x) => x.id === id)) items.push({ id, on: true });
+    const sla = Number(c.slaMinutes);
+    return { enabled: c.enabled !== false, slaMinutes: Number.isFinite(sla) && sla >= 0 ? Math.min(sla, 600) : 15, inspection: !!c.inspection, items, custom };
+  }
+  /** Requests the guest can choose, in the hotel's order. */
+  function serviceItems(hid) {
+    const cfg = serviceCfg(hid);
+    const defs = new Map([...SERVICE_DEFS, ...cfg.custom.map((x) => ({ id: x.id, icon: x.icon || 'bell', bn: x.bn, en: x.en || x.bn, maint: !!x.maint, custom: true }))].map((d) => [d.id, d]));
+    return cfg.items.filter((x) => x.on !== false && defs.has(x.id)).map((x) => defs.get(x.id));
+  }
+  const serviceDef = (hid, type) => SYSTEM_TYPES[type] || serviceItems(hid).find((d) => d.id === type)
+    || [...SERVICE_DEFS, ...serviceCfg(hid).custom].find((d) => d.id === type);
+  const mapRequest = (q) => ({ id: q.id, room: q.room, guestName: q.guest_name, type: q.type, label: q.label, labelEn: q.label_en || q.label, qty: q.qty,
+    detail: q.detail, detailEn: q.detail_en || q.detail, note: q.note, status: q.status, source: q.source, maint: !!q.maint, dueAt: q.due_at,
+    assignedTo: q.assigned_to, assignedName: q.assigned_name, createdBy: q.created_by, createdAt: q.created_at, takenAt: q.taken_at, doneAt: q.done_at,
+    icon: (SYSTEM_TYPES[q.type] || SERVICE_DEFS.find((d) => d.id === q.type) || {}).icon || 'bell', late: !!q.alerted && !q.due_at });
+  const getRequest = (hid, id) => db.prepare('SELECT * FROM service_requests WHERE id = ? AND hotel_id = ?').get(Number(id), hid);
+
+  /** What the TV / phone shows: the choices, this stay's requests and do-not-disturb. */
+  function serviceState(hid, room) {
+    const cfg = serviceCfg(hid);
+    if (!cfg.enabled) return { on: false };
+    const since = room?.checkin_at || Date.now() - DAY;
+    const reqs = room ? db.prepare(`SELECT * FROM service_requests WHERE hotel_id = ? AND room = ? AND created_at >= ? AND source IN ('tv','phone')
+      ORDER BY (status IN ('new','taken')) DESC, created_at DESC LIMIT 10`).all(hid, room.number, since).map(mapRequest) : [];
+    return {
+      on: true, dnd: !!room?.dnd,
+      items: serviceItems(hid).map((d) => ({ id: d.id, icon: d.icon, label: { bn: d.bn, en: d.en }, qty: d.qty || 0,
+        options: (d.options || []).map((o) => ({ bn: o.bn, en: o.en })), wakeup: !!d.wakeup, dnd: !!d.dnd })),
+      requests: reqs.map((q) => ({ id: q.id, type: q.type, icon: q.icon, label: { bn: q.label, en: q.labelEn }, qty: q.qty, detail: q.detail ? { bn: q.detail, en: q.detailEn } : null,
+        status: q.status, by: q.assignedName ? q.assignedName.split(' ')[0] : '', at: q.createdAt, takenAt: q.takenAt, doneAt: q.doneAt, dueAt: q.dueAt }))
+    };
+  }
+  /** Next time (Bangladesh clock) a "HH:MM" wake-up call falls on. */
+  function nextBdTime(hhmm, now = Date.now()) {
+    const [h, m] = hhmm.split(':').map(Number);
+    const bd = new Date(now + BD_OFFSET);
+    let at = Date.UTC(bd.getUTCFullYear(), bd.getUTCMonth(), bd.getUTCDate(), h, m) - BD_OFFSET;
+    if (at <= now + 60000) at += DAY;
+    return at;
+  }
+  function hkChanged(hid, room) {
+    notifyAdmins(hid, { type: 'service.changed' });
+    if (room) pushRoom(hid, room);
+  }
+  function setRoomHk(hid, number, status, by) {
+    db.prepare('UPDATE rooms SET hk_status = ?, hk_by = ?, hk_at = ? WHERE hotel_id = ? AND number = ?').run(status, by || null, Date.now(), hid, String(number));
+  }
+  /** A new request — from the guest (TV / phone), from staff, or made by the system (check-out). */
+  function createRequest(hid, r, { type, qty, detail, note = '', source = 'tv', clientId = null, by = null }) {
+    const d = serviceDef(hid, type);
+    if (!d || d.dnd) throw bad('এই সেবা এখন বন্ধ আছে');
+    if ((source === 'tv' || source === 'phone') && !serviceCfg(hid).enabled) throw bad('এই সেবা এখন বন্ধ আছে');
+    if (clientId) {
+      const dup = db.prepare('SELECT * FROM service_requests WHERE hotel_id = ? AND client_id = ?').get(hid, String(clientId));
+      if (dup) return { request: mapRequest(dup), duplicate: true };
+    }
+    let det = null, detEn = null, due = null;
+    if (d.wakeup) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(detail || ''))) throw bad('ঘুম ভাঙানোর সময় দিন (যেমন 06:30)');
+      det = detEn = String(detail);
+      due = nextBdTime(det);
+    } else if (d.options && d.options.length) {
+      const o = d.options.find((x) => x.bn === detail || x.en === detail);
+      if (detail && !o) throw bad('বিকল্পটি ঠিক নয়');
+      if (o) { det = o.bn; detEn = o.en; }
+    } else if (detail) det = detEn = String(detail).slice(0, 60);
+    const n = d.qty ? Math.max(1, Math.min(d.qty, Math.round(Number(qty) || 1))) : 1;
+    // the same thing asked again while still open: just update the number
+    const open = db.prepare(`SELECT * FROM service_requests WHERE hotel_id = ? AND room = ? AND type = ? AND COALESCE(detail,'') = ? AND status IN ('new','taken')`)
+      .get(hid, r.number, d.id, det || '');
+    if (open && !d.wakeup) {
+      if (n !== open.qty) db.prepare('UPDATE service_requests SET qty = ? WHERE id = ?').run(n, open.id);
+      hkChanged(hid, r.number);
+      return { request: mapRequest(getRequest(hid, open.id)), duplicate: true };
+    }
+    if (source === 'tv' || source === 'phone') {
+      const openN = db.prepare("SELECT COUNT(*) AS n FROM service_requests WHERE hotel_id = ? AND room = ? AND status IN ('new','taken')").get(hid, r.number).n;
+      if (openN >= 8) throw bad('অনেকগুলো অনুরোধ এখনো খোলা আছে — রিসেপশনে ফোন করুন');
+    }
+    const info = db.prepare(`INSERT INTO service_requests (hotel_id, room, guest_name, type, label, label_en, qty, detail, detail_en, note, source, client_id, maint, due_at, created_by, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(hid, r.number, r.guest_name || null, d.id, d.bn, d.en || d.bn, n, det, detEn,
+      String(note || '').slice(0, 200), source, clientId ? String(clientId).slice(0, 80) : null, d.maint ? 1 : 0, due, by, Date.now());
+    if (d.clean && r.dnd) db.prepare('UPDATE rooms SET dnd = 0 WHERE hotel_id = ? AND number = ?').run(hid, r.number); // asking for cleaning ends "do not disturb"
+    const request = mapRequest(getRequest(hid, info.lastInsertRowid));
+    if (source === 'tv' || source === 'phone') notifyAdmins(hid, { type: 'service.new', request });
+    hkChanged(hid, r.number);
+    return { request };
+  }
+  /** Staff moves a request on: take · assign · release · done · cancel. */
+  function requestAction(hid, q, action, user, assignee) {
+    const now = Date.now();
+    const isClean = CLEAN_TYPES.includes(q.type);
+    if (action === 'take' || action === 'assign') {
+      if (!['new', 'taken'].includes(q.status)) throw bad('এই অনুরোধ আর খোলা নেই');
+      const u = action === 'assign' ? db.prepare('SELECT * FROM users WHERE hotel_id = ? AND username = ? AND active = 1').get(hid, String(assignee || '')) : user;
+      if (!u) throw bad('কর্মী পাওয়া যায়নি');
+      db.prepare("UPDATE service_requests SET status = 'taken', assigned_to = ?, assigned_name = ?, taken_at = COALESCE(taken_at, ?) WHERE id = ?")
+        .run(u.username, u.display_name || u.displayName || u.username, now, q.id);
+      if (isClean) setRoomHk(hid, q.room, 'cleaning', u.display_name || u.displayName || u.username);
+    } else if (action === 'release') {
+      if (q.status !== 'taken') throw bad('এই অনুরোধ কেউ নেয়নি');
+      db.prepare("UPDATE service_requests SET status = 'new', assigned_to = NULL, assigned_name = NULL, taken_at = NULL WHERE id = ?").run(q.id);
+      if (isClean) setRoomHk(hid, q.room, 'dirty', null);
+    } else if (action === 'done') {
+      if (!['new', 'taken'].includes(q.status)) throw bad('এই অনুরোধ আর খোলা নেই');
+      const who = user.display_name || user.displayName || user.username;
+      db.prepare("UPDATE service_requests SET status = 'done', done_at = ?, taken_at = COALESCE(taken_at, ?), assigned_to = COALESCE(assigned_to, ?), assigned_name = COALESCE(assigned_name, ?) WHERE id = ?")
+        .run(now, now, user.username, who, q.id);
+      if (isClean) setRoomHk(hid, q.room, serviceCfg(hid).inspection ? 'inspect' : 'ready', who);
+    } else if (action === 'cancel') {
+      if (!['new', 'taken'].includes(q.status)) throw bad('এই অনুরোধ আর খোলা নেই');
+      db.prepare("UPDATE service_requests SET status = 'cancelled', done_at = ? WHERE id = ?").run(now, q.id);
+    } else throw bad('কাজটি ঠিক নয়');
+    audit(hid, user, 'service.' + action, { id: q.id, room: q.room, type: q.type, to: assignee || undefined });
+    hkChanged(hid, q.room);
+    return mapRequest(getRequest(hid, q.id));
+  }
+  /** Check-out: room needs cleaning, guest's open small requests are dropped, "do not disturb" ends. */
+  function hkOnCheckout(hid, r) {
+    db.prepare("UPDATE service_requests SET status = 'cancelled', done_at = ? WHERE hotel_id = ? AND room = ? AND status = 'new' AND source IN ('tv','phone')")
+      .run(Date.now(), hid, r.number);
+    db.prepare('UPDATE rooms SET dnd = 0 WHERE hotel_id = ? AND number = ?').run(hid, r.number);
+    setRoomHk(hid, r.number, 'dirty', null);
+    const open = db.prepare(`SELECT 1 FROM service_requests WHERE hotel_id = ? AND room = ? AND type IN ('checkout_clean','room_clean') AND status IN ('new','taken')`).get(hid, r.number);
+    if (!open) createRequest(hid, { ...getRoom(hid, r.number), guest_name: null }, { type: 'checkout_clean', source: 'auto', by: 'system' });
+    else hkChanged(hid, r.number);
+  }
+  /** Every minute: requests nobody took in time, and wake-up calls that are due. */
+  function serviceTick(now = Date.now()) {
+    for (const h of db.prepare('SELECT id FROM hotels WHERE active = 1').all()) {
+      const cfg = serviceCfg(h.id);
+      let changed = false;
+      if (cfg.slaMinutes > 0) {
+        for (const q of db.prepare(`SELECT * FROM service_requests WHERE hotel_id = ? AND status = 'new' AND alerted = 0 AND due_at IS NULL
+          AND source IN ('tv','phone') AND created_at < ?`).all(h.id, now - cfg.slaMinutes * 60000)) {
+          db.prepare('UPDATE service_requests SET alerted = 1 WHERE id = ?').run(q.id);
+          addAlert(h.id, q.room, 'service_late', `রুম ${q.room}: “${q.label}${q.detail ? ' · ' + q.detail : ''}” ${cfg.slaMinutes} মিনিটেও কেউ নেয়নি`);
+          changed = true;
+        }
+      }
+      for (const q of db.prepare("SELECT * FROM service_requests WHERE hotel_id = ? AND status IN ('new','taken') AND alerted = 0 AND due_at IS NOT NULL AND due_at <= ?").all(h.id, now)) {
+        db.prepare('UPDATE service_requests SET alerted = 1 WHERE id = ?').run(q.id);
+        addAlert(h.id, q.room, 'wakeup', `⏰ রুম ${q.room}: ঘুম ভাঙানোর সময় (${q.detail}) — এখন ফোন করুন`);
+        changed = true;
+      }
+      if (changed) notifyAdmins(h.id, { type: 'service.changed' });
+    }
+  }
+  function setDnd(hid, r, on) {
+    db.prepare('UPDATE rooms SET dnd = ? WHERE hotel_id = ? AND number = ?').run(on ? 1 : 0, hid, r.number);
+    notifyAdmins(hid, { type: 'service.changed', dnd: { room: r.number, on: !!on } });
+    pushRoom(hid, r.number);
+  }
+
   // ---------- TV API (used by the launcher) ----------
   const tv = express.Router();
   tv.use(tvOnly);
@@ -587,6 +772,35 @@ export function createServer(opts = {}) {
     const r = getRoom(hid, room);
     if (!r) throw bad('অজানা রুম');
     res.json(placeOrder(hid, r, { items, note, clientId }));
+  }));
+
+  // Housekeeping / service requests from the TV (only while a guest is checked in).
+  const tvGuestRoom = (b, ip) => {
+    const hid = tvAuth(b.hotel, b.device, null, ip, { clientId: b.clientId || (b.device ? b.device + '-x' : 'x') }).hid;
+    const r = getRoom(hid, b.room);
+    if (!r) throw bad('অজানা রুম');
+    if (!r.guest_name) throw bad('এই রুমে এখন কোনো অতিথি চেক-ইন নেই');
+    return { hid, r };
+  };
+  tv.post('/service', wrap((req, res) => {
+    const b = req.body || {};
+    const { hid, r } = tvGuestRoom(b, req.socket.remoteAddress);
+    res.json(createRequest(hid, r, { type: String(b.type || ''), qty: b.qty, detail: b.detail, source: 'tv', clientId: b.clientId }));
+  }));
+  tv.post('/service/cancel', wrap((req, res) => {
+    const b = req.body || {};
+    const { hid, r } = tvGuestRoom(b, req.socket.remoteAddress);
+    const q = getRequest(hid, b.id);
+    if (!q || q.room !== r.number || q.status !== 'new' || !['tv', 'phone'].includes(q.source)) throw bad('এই অনুরোধ আর বাতিল করা যায় না');
+    db.prepare("UPDATE service_requests SET status = 'cancelled', done_at = ? WHERE id = ?").run(Date.now(), q.id);
+    hkChanged(hid, r.number);
+    res.json({ ok: true });
+  }));
+  tv.post('/dnd', wrap((req, res) => {
+    const b = req.body || {};
+    const { hid, r } = tvGuestRoom(b, req.socket.remoteAddress);
+    setDnd(hid, r, !!b.on);
+    res.json({ ok: true, dnd: !!b.on });
   }));
 
   /** A room-service order from the TV or from the guest's phone (prices always from the menu). */
@@ -660,6 +874,7 @@ export function createServer(opts = {}) {
       menu: db.prepare('SELECT id, category, name_bn, name_en, description_bn, description_en, price, image, available FROM menu_items WHERE hotel_id = ? ORDER BY sort, id').all(h.id)
         .map((m) => ({ ...m, available: !!m.available })),
       orders: roomOrders(h.id, r).slice(0, 20), bill: bill ? { lines: bill.lines, total: bill.total, paid: bill.paid, due: bill.due } : null,
+      service: serviceState(h.id, r),
       ordersOff: licenseOf(h).status === 'expired'
     });
   }));
@@ -672,6 +887,26 @@ export function createServer(opts = {}) {
     const out = placeOrder(h.id, r, { items: b.items, note: b.note, clientId: b.clientId ? `ph-${String(b.clientId).slice(0, 40)}` : null });
     if (!out.duplicate) { recent.push(Date.now()); guestLimit.set(k, recent); }
     res.json(out);
+  }));
+  guest.post('/service', wrap((req, res) => {
+    const b = req.body || {};
+    const { h, r } = guestRoom(b);
+    const k = key(h.id, r.number) + ':sr';
+    const recent = (guestLimit.get(k) || []).filter((t) => t > Date.now() - 3600000);
+    if (recent.length >= 20) throw bad('এক ঘণ্টায় অনেক অনুরোধ হয়েছে — রিসেপশনে ফোন করুন');
+    const out = b.type === 'dnd' ? (setDnd(h.id, r, !!b.on), { ok: true, dnd: !!b.on })
+      : createRequest(h.id, r, { type: String(b.type || ''), qty: b.qty, detail: b.detail, source: 'phone', clientId: b.clientId ? `ph-${String(b.clientId).slice(0, 40)}` : null });
+    if (!out.duplicate) { recent.push(Date.now()); guestLimit.set(k, recent); }
+    res.json(out);
+  }));
+  guest.post('/service/cancel', wrap((req, res) => {
+    const b = req.body || {};
+    const { h, r } = guestRoom(b);
+    const q = getRequest(h.id, b.id);
+    if (!q || q.room !== r.number || q.status !== 'new' || !['tv', 'phone'].includes(q.source)) throw bad('এই অনুরোধ আর বাতিল করা যায় না');
+    db.prepare("UPDATE service_requests SET status = 'cancelled', done_at = ? WHERE id = ?").run(Date.now(), q.id);
+    hkChanged(h.id, r.number);
+    res.json({ ok: true });
   }));
   // The guest's invoice from a link (WhatsApp / SMS). No ID numbers, no staff names.
   guest.get('/invoice/:t', wrap((req, res) => {
@@ -1264,7 +1499,10 @@ export function createServer(opts = {}) {
     audit(hid, req.user, 'checkin', { room: r.number, guestName, advance: adv || undefined });
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
-    res.json({ ok: true, tvOnline: (tvSockets.get(key(hid, r.number))?.size || 0) > 0 });
+    db.prepare('UPDATE rooms SET dnd = 0 WHERE hotel_id = ? AND number = ?').run(hid, r.number);
+    const HK_WARN = { dirty: 'রুমটি এখনো পরিষ্কার হয়নি', cleaning: 'রুমটি এখন পরিষ্কার হচ্ছে', inspect: 'রুমটির পরিদর্শন বাকি', ooo: 'রুমটি মেরামতের জন্য বন্ধ' };
+    notifyAdmins(hid, { type: 'service.changed' });
+    res.json({ ok: true, tvOnline: (tvSockets.get(key(hid, r.number))?.size || 0) > 0, hkWarning: HK_WARN[r.hk_status] || null });
   }));
 
   api.get('/checkout/:room', auth('checkin'), wrap((req, res) => {
@@ -1339,6 +1577,7 @@ export function createServer(opts = {}) {
       invoice = invoiceFull(hid, invoice.id);
     }
     audit(hid, req.user, 'checkout', { room: r.number, guest: r.guest_name, billed: orders.map((o) => o.id), invoice: invoice?.label });
+    try { hkOnCheckout(hid, r); } catch (e) { console.error('[housekeeping]', e.message); }
     pushRoom(hid, r.number);
     notifyAdmins(hid, { type: 'rooms.changed' });
     res.json({ ok: true, billedOrders: orders, total: invoice ? invoice.total : bill.total, delivery, invoice });
@@ -1683,6 +1922,80 @@ export function createServer(opts = {}) {
   }));
 
   // Reports
+  // ----- housekeeping (staff) -----
+  api.get('/housekeeping', auth('housekeeping'), wrap((req, res) => {
+    const hid = req.hid;
+    const bd = new Date(Date.now() + BD_OFFSET);
+    const dayStart = Date.UTC(bd.getUTCFullYear(), bd.getUTCMonth(), bd.getUTCDate()) - BD_OFFSET;
+    const requests = db.prepare(`SELECT * FROM service_requests WHERE hotel_id = ? AND (status IN ('new','taken') OR COALESCE(done_at, created_at) >= ?)
+      ORDER BY created_at DESC LIMIT 400`).all(hid, dayStart).map(mapRequest);
+    const rooms = db.prepare('SELECT number, floor, hk_status, hk_by, hk_at, dnd, guest_name, checkout_at FROM rooms WHERE hotel_id = ? ORDER BY CAST(number AS INTEGER), number').all(hid)
+      .map((r) => ({ number: r.number, floor: r.floor, status: r.hk_status || 'ready', by: r.hk_by, at: r.hk_at, dnd: !!r.dnd, guest: r.guest_name, checkoutAt: r.checkout_at }));
+    const staff = db.prepare('SELECT * FROM users WHERE hotel_id = ? AND active = 1 ORDER BY display_name').all(hid)
+      .filter((u) => can(u, 'housekeeping')).map((u) => ({ username: u.username, name: u.display_name || u.username, role: u.role }));
+    const done = requests.filter((q) => q.status === 'done' && q.doneAt >= dayStart && q.source !== 'auto');
+    const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 60000) : null);
+    const cfg = serviceCfg(hid);
+    res.json({
+      requests, rooms, staff, me: req.user.username,
+      settings: { ...cfg, defs: [...SERVICE_DEFS, ...cfg.custom.map((x) => ({ id: x.id, bn: x.bn, en: x.en || x.bn, icon: 'bell', maint: !!x.maint, custom: true }))] },
+      canSettings: can(req.user, 'content'),
+      stats: { done: done.length, avgTake: avg(done.filter((q) => q.takenAt && !q.dueAt).map((q) => q.takenAt - q.createdAt)), avgDone: avg(done.filter((q) => !q.dueAt).map((q) => q.doneAt - q.createdAt)) }
+    });
+  }));
+  api.post('/housekeeping/requests', auth('housekeeping'), wrap((req, res) => {
+    const b = req.body || {};
+    const r = getRoom(req.hid, b.room);
+    if (!r) throw bad('অজানা রুম');
+    const out = createRequest(req.hid, r, { type: String(b.type || ''), qty: b.qty, detail: b.detail, note: b.note, source: 'staff', by: req.user.username });
+    audit(req.hid, req.user, 'service.create', { room: r.number, type: b.type });
+    res.json(out);
+  }));
+  api.post('/housekeeping/requests/:id', auth('housekeeping'), wrap((req, res) => {
+    const q = getRequest(req.hid, req.params.id);
+    if (!q) throw bad('অনুরোধ নেই');
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id) || req.user;
+    res.json({ request: requestAction(req.hid, q, String((req.body || {}).action || ''), user, (req.body || {}).to) });
+  }));
+  api.post('/housekeeping/rooms/:number', auth('housekeeping'), wrap((req, res) => {
+    const hid = req.hid;
+    const r = getRoom(hid, req.params.number);
+    if (!r) throw bad('অজানা রুম');
+    const b = req.body || {};
+    if (b.dnd !== undefined) setDnd(hid, r, !!b.dnd);
+    if (b.status !== undefined) {
+      if (!HK_STATUSES.includes(b.status)) throw bad('অবস্থা ঠিক নয়');
+      const who = req.user.displayName || req.user.username;
+      setRoomHk(hid, r.number, b.status, who);
+      const openClean = db.prepare(`SELECT * FROM service_requests WHERE hotel_id = ? AND room = ? AND type IN ('clean','checkout_clean','room_clean') AND status IN ('new','taken')`).all(hid, r.number);
+      if (b.status === 'dirty' && !openClean.length) createRequest(hid, r, { type: 'room_clean', source: 'staff', by: req.user.username });
+      if (b.status === 'ready' || b.status === 'inspect') {
+        for (const q of openClean) db.prepare("UPDATE service_requests SET status = 'done', done_at = ?, assigned_to = COALESCE(assigned_to, ?), assigned_name = COALESCE(assigned_name, ?) WHERE id = ?").run(Date.now(), req.user.username, who, q.id);
+      }
+      audit(hid, req.user, 'room.hk', { room: r.number, status: b.status });
+      hkChanged(hid, r.number);
+    }
+    res.json({ ok: true });
+  }));
+  api.put('/housekeeping/settings', auth('content'), wrap((req, res) => {
+    const hid = req.hid;
+    const b = req.body || {};
+    const custom = (Array.isArray(b.custom) ? b.custom : []).slice(0, 20).map((x, i) => ({
+      id: /^c\d{1,6}$/.test(String(x.id)) ? String(x.id) : 'c' + (Date.now() % 1000000 + i),
+      bn: String(x.bn || '').trim().slice(0, 40), en: String(x.en || '').trim().slice(0, 40), icon: 'bell', maint: !!x.maint
+    })).filter((x) => x.bn);
+    const ids = new Set([...SERVICE_DEFS.map((d) => d.id), ...custom.map((x) => x.id)]);
+    const items = (Array.isArray(b.items) ? b.items : []).filter((x) => x && ids.has(x.id)).map((x) => ({ id: x.id, on: x.on !== false }));
+    for (const x of custom) if (!items.some((i) => i.id === x.id)) items.push({ id: x.id, on: true });
+    const sla = Math.round(Number(b.slaMinutes));
+    const c = content(hid) || {};
+    c.service = { enabled: b.enabled !== false, slaMinutes: Number.isFinite(sla) && sla >= 0 && sla <= 600 ? sla : 15, inspection: !!b.inspection, items, custom };
+    setKv(db, `content:${hid}`, c);
+    audit(hid, req.user, 'service.settings', { enabled: c.service.enabled, sla: c.service.slaMinutes });
+    pushAllRooms(hid);
+    res.json({ settings: serviceCfg(hid) });
+  }));
+
   api.get('/reports', auth('reports'), wrap((req, res) => {
     const hid = req.hid;
     let days = Math.max(1, Math.min(90, Number(req.query.days) || 7));
@@ -1709,7 +2022,25 @@ export function createServer(opts = {}) {
     const offline = db.prepare('SELECT room, SUM(minutes) AS minutes FROM offline_minutes WHERE hotel_id = ? AND day >= ? AND day <= ? GROUP BY room ORDER BY minutes DESC')
       .all(hid, todayKey(since), todayKey(until));
     const inv = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS total FROM invoices WHERE hotel_id = ? AND created_at BETWEEN ? AND ?').get(hid, since, until);
+    const sr = db.prepare("SELECT * FROM service_requests WHERE hotel_id = ? AND created_at BETWEEN ? AND ? AND status != 'cancelled'").all(hid, since, until);
+    const mins = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 60000) : null);
+    const group = (keyOf, nameOf) => {
+      const m = {};
+      for (const q of sr) {
+        const k = keyOf(q); if (!k) continue;
+        m[k] ??= { name: nameOf(q), count: 0, done: 0, take: [], finish: [] };
+        m[k].count++;
+        if (q.status === 'done') m[k].done++;
+        if (q.taken_at && !q.due_at) m[k].take.push(q.taken_at - q.created_at);
+        if (q.done_at && q.status === 'done' && !q.due_at) m[k].finish.push(q.done_at - q.created_at);
+      }
+      return Object.values(m).map((x) => ({ name: x.name, count: x.count, done: x.done, avgTake: mins(x.take), avgDone: mins(x.finish) })).sort((a, b) => b.count - a.count);
+    };
     res.json({
+      service: {
+        total: sr.length, open: sr.filter((q) => q.status === 'new' || q.status === 'taken').length, late: sr.filter((q) => q.alerted && !q.due_at).length,
+        byType: group((q) => q.type, (q) => q.label), byStaff: group((q) => (q.status === 'done' ? q.assigned_to : null), (q) => q.assigned_name || q.assigned_to)
+      },
       days,
       invoices: { count: inv.n, total: inv.total },
       byDay: Object.values(byDay).sort((a, b) => a.day.localeCompare(b.day)),
@@ -1954,6 +2285,7 @@ export function createServer(opts = {}) {
       if (k !== (lastNoticeKey.get(h.id) ?? '')) { lastNoticeKey.set(h.id, k); pushAllRooms(h.id); }
     }
     try { bookingTick(now); } catch (e) { console.error('[bookings]', e.message); }
+    try { serviceTick(now); } catch (e) { console.error('[housekeeping]', e.message); }
     for (const ws of adminSockets) send(ws, { type: 'tick' });
   }, 60000));
   // daily backup at startup + every 24 h, keep 14
@@ -1991,7 +2323,7 @@ export function createServer(opts = {}) {
     return new Promise((r) => server.close(() => { try { db.close(); } catch { /* closed by a restore */ } r(); }));
   }
 
-  return { server, app, db, close, roomState, bookingTick, createToken, cloudBackup, cloudTick };
+  return { server, app, db, close, roomState, bookingTick, createToken, cloudBackup, cloudTick, serviceTick };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

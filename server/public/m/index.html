@@ -52,6 +52,29 @@
   .copy { background: #1d2a40; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; margin-left: 8px; }
   #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--gold); border-radius: 99px; padding: 10px 18px; z-index: 9; max-width: 90vw; text-align: center; }
   .hidden { display: none !important; }
+  .dnd { display: flex; align-items: center; gap: 12px; }
+  .dnd .tx { flex: 1; } .dnd .tx b { display: block; } .dnd .tx span { color: var(--muted); font-size: 13px; }
+  .dnd.on { border-color: rgba(224,96,90,.55); background: rgba(224,96,90,.1); }
+  .sw { width: 52px; height: 30px; border-radius: 99px; border: 0; background: #2a3850; position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: var(--bad); } .sw.on::after { left: 25px; }
+  .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .sv { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px; color: var(--text); font: inherit; font-weight: 600; text-align: center; position: relative; }
+  .sv svg, .rqi svg { width: 34px; height: 34px; color: var(--gold); display: block; margin: 0 auto 6px; }
+  .sv .badge { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); }
+  .rq { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .rq:last-child { border-bottom: 0; }
+  .rqi svg { width: 26px; height: 26px; margin: 0; }
+  .rq .tx { flex: 1; min-width: 0; } .rq .q { color: var(--muted); font-size: 13px; }
+  .st-taken { background: rgba(80,150,230,.2); color: #7db3f0; } .st-done { background: rgba(79,191,127,.2); color: var(--ok); }
+  .x { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; }
+  #sheet { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; }
+  #sheet .in { width: 100%; max-width: 640px; margin: 0 auto; background: var(--panel); border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  #sheet h3 { margin: 0 0 4px; } #sheet .muted { margin: 0 0 14px; font-size: 14px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .opts button { background: #1d2a40; border: 1px solid var(--line); color: var(--text); border-radius: 12px; padding: 12px 6px; font: inherit; font-weight: 600; }
+  .opts button.on { border-color: var(--gold); color: var(--gold); background: rgba(217,178,106,.12); }
+  .row2 { display: flex; gap: 10px; } .row2 .btn { flex: 1; } .btn.ghost { background: #1d2a40; color: var(--text); }
 </style>
 </head>
 <body>
@@ -63,6 +86,7 @@
 <main id="main"><p class="muted">লোড হচ্ছে… · Loading…</p></main>
 <div class="bar hidden" id="bar"><div class="in"><textarea id="note" maxlength="300"></textarea><button class="btn" id="send"></button></div></div>
 <div id="toast" class="hidden"></div>
+<div id="sheet" class="hidden"></div>
 <script>
 (function () {
   'use strict';
@@ -73,14 +97,38 @@
       sent: '✔ অর্ডার পাঠানো হয়েছে — রুমে পৌঁছে দেওয়া হবে', myOrders: 'আপনার অর্ডার', noOrders: 'এখনো কোনো অর্ডার নেই', na: 'এখন পাওয়া যাচ্ছে না',
       billNote: 'চেক-আউটের সময় রিসেপশনে পরিশোধ করুন। বিল প্রতি মিনিটে হালনাগাদ হয়।', billNo: 'রুম সার্ভিস · বিল নং', orderNo: 'রুম সার্ভিস · অর্ডার (এখনো পৌঁছায়নি)', paid: 'পরিশোধিত (অগ্রিম/আংশিক)', due: 'এখন পাওনা', empty: 'এখনো কোনো খরচ নেই', ssid: 'নেটওয়ার্ক',
       password: 'পাসওয়ার্ড', copy: 'কপি', copied: 'কপি হয়েছে', off: 'রুম সার্ভিস অর্ডার এখন বন্ধ — রিসেপশনে ফোন করুন', call: 'রিসেপশন',
-      st_new: 'নতুন', st_preparing: 'তৈরি হচ্ছে', st_delivered: 'পৌঁছেছে', st_cancelled: 'বাতিল', items: 'টি আইটেম', lang: 'English' },
+      st_new: 'নতুন', st_preparing: 'তৈরি হচ্ছে', st_delivered: 'পৌঁছেছে', st_cancelled: 'বাতিল', items: 'টি আইটেম', lang: 'English',
+      service: 'সেবা', svTitle: 'কী লাগবে? এক চাপেই পাঠান', dnd: 'বিরক্ত করবেন না', dndOff: 'চালু করলে কেউ রুমে আসবে না', dndOnTx: 'চালু আছে — পরিষ্কার চাইলে নিজে থেকে বন্ধ হবে',
+      myRq: 'আপনার অনুরোধ', noRq: 'এখনো কোনো অনুরোধ নেই', rq_new: 'পাঠানো হয়েছে', rq_taken: 'আসছে', rq_done: 'হয়ে গেছে', rq_cancelled: 'বাতিল',
+      cancel: 'বাতিল', back: 'পেছনে', sendRq: 'পাঠান', howMany: 'কয়টা লাগবে?', which: 'কোনটা?', wake: 'কখন ঘুম ভাঙাবো?', rqSent: '✔ পাঠানো হয়েছে — স্টাফ শিগগির আসছে',
+      wakeSet: '✔ ঘুম ভাঙানোর সময় ঠিক হলো', cancelQ: 'অনুরোধটা বাতিল করবেন?', yes: 'হ্যাঁ, বাতিল', no: 'না', at: 'সময়' },
     en: { menu: 'Menu', bill: 'Bill', wifi: 'Wi-Fi', room: 'Room', send: 'Place order', note: 'Special request (optional)', total: 'Total',
       sent: '✔ Order sent — it will be brought to your room', myOrders: 'Your orders', noOrders: 'No orders yet', na: 'Not available now',
       billNote: 'Please pay at reception when you check out. The bill updates every minute.', billNo: 'Room service · Bill', orderNo: 'Room service · Order (not delivered yet)', paid: 'Paid (advance/part)', due: 'Balance due', empty: 'Nothing charged yet', ssid: 'Network',
       password: 'Password', copy: 'Copy', copied: 'Copied', off: 'Room-service orders are off right now — please call reception', call: 'Reception',
-      st_new: 'New', st_preparing: 'Preparing', st_delivered: 'Delivered', st_cancelled: 'Cancelled', items: 'items', lang: 'বাংলা' }
+      st_new: 'New', st_preparing: 'Preparing', st_delivered: 'Delivered', st_cancelled: 'Cancelled', items: 'items', lang: 'বাংলা',
+      service: 'Services', svTitle: 'Need something? One tap to ask', dnd: 'Do not disturb', dndOff: 'Turn on and nobody will come in', dndOnTx: 'On — it turns off by itself if you ask for cleaning',
+      myRq: 'Your requests', noRq: 'No requests yet', rq_new: 'Sent', rq_taken: 'On the way', rq_done: 'Done', rq_cancelled: 'Cancelled',
+      cancel: 'Cancel', back: 'Back', sendRq: 'Send', howMany: 'How many?', which: 'Which one?', wake: 'Wake you at?', rqSent: '✔ Sent — staff will be with you shortly',
+      wakeSet: '✔ Wake-up call set', cancelQ: 'Cancel this request?', yes: 'Yes, cancel', no: 'No', at: 'Time' }
   };
-  var lang = 'bn', tab = 'menu', s = null, cart = {}, sending = false;
+  var lang = 'bn', tab = 'menu', s = null, cart = {}, sending = false, pick = null;
+  var SV = function (b) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + b + '</svg>'; };
+  var IC = {
+    clean: SV('<path d="M15 3l-5.5 9.5M7 12.5h7l1.5 3.5-2 5H5.5l-1.5-5z"/><path d="M8 16.5v4.5M11.5 16.5v4.5"/>'),
+    towel: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 8h14M9 13h6M9 16.5h6"/>'),
+    soap: SV('<rect x="6" y="9" width="12" height="12" rx="3"/><path d="M10 9V6h4v3M12 6V3.5M14 3.5h-4"/>'),
+    water: SV('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
+    repair: SV('<path d="M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
+    alarm: SV('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M4 4l3 2.5M20 4l-3 2.5"/>'),
+    bag: SV('<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>'),
+    dnd: SV('<circle cx="12" cy="12" r="9"/><path d="M7 12h10"/>'),
+    bell: SV('<path d="M4 18a8 8 0 0 1 16 0z"/><path d="M12 10V8M10 8h4M2.5 21h19"/>')
+  };
+  var ic = function (k) { return IC[k] || IC.bell; };
+  var WAKE = ['05:00', '05:30', '06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'];
+  var clock = function (hm) { var a = hm.split(':').map(Number); return ((a[0] + 11) % 12 + 1) + ':' + String(a[1]).padStart(2, '0') + (a[0] < 12 ? ' am' : ' pm'); };
+  var ago = function (at) { var m = Math.max(0, Math.round((Date.now() - at) / 60000)); return lang === 'en' ? (m < 1 ? 'just now' : m + ' min ago') : (m < 1 ? 'এইমাত্র' : m + ' মিনিট আগে'); };
   var $ = function (id) { return document.getElementById(id); };
   var t = function (k) { return T[lang][k] || T.bn[k] || k; };
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -112,11 +160,13 @@
     $('lang').textContent = t('lang');
     var tabs = [['menu', t('menu')]];
     if (s.showBill) tabs.push(['bill', t('bill')]);
+    if (s.service && s.service.on) tabs.splice(1, 0, ['service', t('service')]);
     if (s.wifi && s.wifi.ssid) tabs.push(['wifi', t('wifi')]);
     if (!tabs.some(function (x) { return x[0] === tab; })) tab = 'menu';
     $('tabs').innerHTML = tabs.map(function (x) { return '<button data-tab="' + x[0] + '" class="' + (x[0] === tab ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('');
     $('note').placeholder = t('note');
-    if (tab === 'menu') renderMenu(); else if (tab === 'bill') renderBill(); else renderWifi();
+    if (tab === 'menu') renderMenu(); else if (tab === 'service') renderService(); else if (tab === 'bill') renderBill(); else renderWifi();
+    renderSheet();
   }
 
   function renderMenu() {
@@ -149,6 +199,64 @@
     }).filter(function (l) { return l.m; });
   }
 
+  function renderService() {
+    $('bar').classList.add('hidden');
+    var sv = s.service, open = {};
+    (sv.requests || []).forEach(function (q) { if (q.status === 'new' || q.status === 'taken') open[q.type] = 1; });
+    var items = sv.items.filter(function (d) { return !d.dnd; }), hasDnd = sv.items.some(function (d) { return d.dnd; });
+    var html = hasDnd ? '<div class="box dnd' + (sv.dnd ? ' on' : '') + '"><div class="rqi">' + IC.dnd + '</div><div class="tx"><b>' + esc(t('dnd')) + '</b><span>' +
+      esc(t(sv.dnd ? 'dndOnTx' : 'dndOff')) + '</span></div><button class="sw' + (sv.dnd ? ' on' : '') + '" data-dnd="1" aria-label="' + esc(t('dnd')) + '"></button></div>' : '';
+    html += '<div class="cat">' + esc(t('svTitle')) + '</div><div class="sgrid">' + items.map(function (d) {
+      return '<button class="sv" data-sv="' + esc(d.id) + '">' + (open[d.id] ? '<span class="badge"></span>' : '') + ic(d.icon) + esc(tr(d.label)) + '</button>';
+    }).join('') + '</div>';
+    var rq = sv.requests || [];
+    html += '<div class="box"><h3>' + esc(t('myRq')) + '</h3>' + (rq.length ? rq.map(function (q) {
+      var det = q.type === 'wakeup' && q.detail ? clock(tr(q.detail)) : tr(q.detail);
+      return '<div class="rq"><div class="rqi">' + ic(q.icon) + '</div><div class="tx"><div>' + esc(tr(q.label)) + (det ? ' · ' + esc(det) : '') + (q.qty > 1 ? ' × ' + q.qty : '') + '</div>' +
+        '<div class="q">' + esc(ago(q.at)) + (q.status === 'taken' && q.by ? ' · ' + esc(q.by) : '') + '</div></div>' +
+        (q.status === 'new' ? '<button class="x" data-cx="' + q.id + '">' + esc(t('cancel')) + '</button>' : '') +
+        '<span class="pill st-' + q.status + '">' + esc(t('rq_' + q.status)) + '</span></div>';
+    }).join('') : '<div class="muted">' + esc(t('noRq')) + '</div>') + '</div>';
+    $('main').innerHTML = html;
+  }
+  function renderSheet() {
+    var el = $('sheet');
+    if (!pick) { el.classList.add('hidden'); return; }
+    var d = pick.item, h = '';
+    if (pick.cancel) {
+      h = '<h3>' + esc(t('cancelQ')) + '</h3><p class="muted">' + esc(pick.text) + '</p><div class="row2"><button class="btn ghost" data-sh="close">' + esc(t('no')) + '</button>' +
+        '<button class="btn" data-sh="cx">' + esc(t('yes')) + '</button></div>';
+    } else {
+      var ask = d.wakeup ? t('wake') : d.options.length ? t('which') : t('howMany');
+      h = '<h3>' + ic(d.icon).replace('<svg ', '<svg style="width:22px;height:22px;vertical-align:-4px;color:var(--gold);margin-right:6px" ') + esc(tr(d.label)) + '</h3><p class="muted">' + esc(ask) + '</p>';
+      if (d.wakeup) h += '<div class="opts">' + WAKE.map(function (w) { return '<button data-opt="' + w + '" class="' + (pick.detail === w ? 'on' : '') + '">' + clock(w) + '</button>'; }).join('') + '</div>';
+      else if (d.options.length) h += '<div class="opts">' + d.options.map(function (o, i) { return '<button data-opt="' + i + '" class="' + (pick.detail === o.bn ? 'on' : '') + '">' + esc(tr(o)) + '</button>'; }).join('') + '</div>';
+      if (d.qty && (!d.options.length || pick.detail)) {
+        h += (d.options.length ? '<p class="muted">' + esc(t('howMany')) + '</p>' : '') + '<div class="opts">';
+        for (var n = 1; n <= d.qty; n++) h += '<button data-n="' + n + '" class="' + (pick.qty === n ? 'on' : '') + '">' + n + '</button>';
+        h += '</div>';
+      }
+      var ready = (!d.wakeup || pick.detail) && (!d.options.length || pick.detail);
+      h += '<div class="row2"><button class="btn ghost" data-sh="close">' + esc(t('back')) + '</button><button class="btn" data-sh="send"' + (ready && !sending ? '' : ' disabled') + '>' + esc(t('sendRq')) + '</button></div>';
+    }
+    el.innerHTML = '<div class="in">' + h + '</div>';
+    el.classList.remove('hidden');
+  }
+  function post(path, body, ok) {
+    sending = true; renderSheet();
+    body.h = auth.h; body.r = auth.r; body.k = auth.k;
+    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
+      .then(function () { pick = null; if (ok) toast(ok); load(false); })
+      .catch(function (e) { toast('⚠ ' + e.message); })
+      .then(function () { sending = false; renderSheet(); });
+  }
+  function svSend() {
+    var d = pick.item;
+    post('/api/guest/service', { type: d.id, qty: pick.qty, detail: pick.detail || '', clientId: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) },
+      d.wakeup ? t('wakeSet') : t('rqSent'));
+  }
+
   function renderBill() {
     $('bar').classList.add('hidden');
     var b = s.bill || { lines: [], total: 0 };
@@ -176,6 +284,21 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }
+    else if (b.dataset.sv) {
+      var d = s.service.items.filter(function (x) { return x.id === b.dataset.sv; })[0]; if (!d) return;
+      pick = { item: d, qty: 1, detail: '' };
+      if (!d.wakeup && !d.options.length && !d.qty) svSend(); else renderSheet();
+    }
+    else if (b.dataset.opt != null) { pick.detail = pick.item.wakeup ? b.dataset.opt : pick.item.options[Number(b.dataset.opt)].bn; renderSheet(); }
+    else if (b.dataset.n) { pick.qty = Number(b.dataset.n); renderSheet(); }
+    else if (b.dataset.sh === 'close') { pick = null; renderSheet(); }
+    else if (b.dataset.sh === 'send') { if (!sending) svSend(); }
+    else if (b.dataset.sh === 'cx') { if (!sending) post('/api/guest/service/cancel', { id: pick.id }, null); }
+    else if (b.dataset.cx) {
+      var q = s.service.requests.filter(function (x) { return x.id === Number(b.dataset.cx); })[0]; if (!q) return;
+      pick = { cancel: true, id: q.id, text: tr(q.label) + (q.qty > 1 ? ' × ' + q.qty : '') }; renderSheet();
+    }
+    else if (b.dataset.dnd) { if (!sending) post('/api/guest/service', { type: 'dnd', on: !s.service.dnd }, null); }
     else if (b.dataset.inc) { cart[b.dataset.inc] = Math.min(20, (cart[b.dataset.inc] || 0) + 1); renderMenu(); }
     else if (b.dataset.dec) { cart[b.dataset.dec] = Math.max(0, (cart[b.dataset.dec] || 0) - 1); renderMenu(); }
     else if (b.id === 'lang') { lang = lang === 'bn' ? 'en' : 'bn'; localStorage.setItem('m.lang', lang); render(); }
@@ -184,6 +307,7 @@
       if (navigator.clipboard) navigator.clipboard.writeText(s.wifi.password).then(done, function () {}); else done();
     }
   });
+  $('sheet').addEventListener('click', function (e) { if (e.target.id === 'sheet' && !sending) { pick = null; renderSheet(); } });
   $('send').onclick = function () {
     var lines = cartLines(); if (!lines.length || sending) return;
     sending = true; renderMenu();

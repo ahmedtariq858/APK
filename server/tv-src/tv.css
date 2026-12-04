@@ -303,11 +303,11 @@ body { background: transparent; }
 
 .r-body { flex: 1; display: flex; min-height: 0; }
 .r-menu { width: 27vw; flex: none; background: #ffffff; border-radius: 2vh; padding: 1.6vh 1vw; box-shadow: 0 1vh 3vh rgba(20, 28, 45, 0.10); display: flex; flex-direction: column; overflow: hidden; }
-.r-grp { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa1af; padding: 0.8vh 0.8vw 0.6vh; }
+.r-grp { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa1af; padding: 0.8vh 0.8vw 0.6vh; flex: none; }
 .r-grp + .r-item { margin-top: 0; }
 .r-item + .r-grp { margin-top: 1vh; }
 .r-item {
-  position: relative; display: flex; align-items: center; width: 100%; height: 6.3vh; flex: none; padding: 0 0.8vw;
+  position: relative; display: flex; align-items: center; width: 100%; height: 6.3vh; flex: 0 1 6.3vh; min-height: 4.4vh; padding: 0 0.8vw;
   border: 2px solid transparent; border-radius: 1.2vh; background: transparent; color: #1b2130; font: inherit; text-align: left;
 }
 .r-ic { width: 4.4vh; height: 4.4vh; flex: none; border-radius: 1vh; background: #fdeaea; color: #d73532; display: flex; align-items: center; justify-content: center; }
@@ -405,3 +405,37 @@ body { background: transparent; }
 #tokenerr .te-in { background: #b3261e; color: #fff; border-radius: 1.6vh; padding: 2vh 2.4vw; box-shadow: 0 2vh 5vh rgba(0, 0, 0, 0.5); max-width: 80vw; text-align: center; }
 #tokenerr .te-t { font-size: 1.6rem; font-weight: 700; }
 #tokenerr .te-s { font-size: 1.05rem; margin-top: 0.8vh; opacity: 0.92; }
+
+/* ---------- housekeeping requests ---------- */
+.rq-body .scroll { flex: 1; }
+.rq-sub { margin: 0 0 2vh; color: var(--muted); font-size: 1.05rem; }
+.rq-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; }
+.rq { position: relative; background: var(--panel-solid); border: 2px solid var(--line); border-radius: var(--r); min-height: 21vh; padding: 1.6vh 0.8vw;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; color: var(--text); font: inherit; text-align: center; }
+.rq-ic { width: 7.5vh; height: 7.5vh; color: var(--gold); display: block; }
+.rq-ic svg, .rq-lic svg, .rq-ask-ic svg { width: 100%; height: 100%; display: block; }
+.rq-lb { font-size: 1.15rem; font-weight: 600; line-height: 1.25; }
+.rq-s { font-size: 0.8rem; color: var(--muted); }
+.rq.on { border-color: var(--ok); }
+.rq.on .rq-s { color: var(--ok); font-weight: 600; }
+.rq-hint { color: var(--muted); font-size: 0.9rem; margin: 2.4vh 0 0; }
+.rq-line { display: flex; gap: 0.9vw; align-items: flex-start; padding: 1.1vh 0.4vw; border-bottom: 1px solid var(--line); }
+.rq-line b { font-weight: 600; }
+.rq-line .s { margin-top: 0.4vh; color: var(--muted); font-size: 0.9rem; }
+.rq-line.f.focus { transform: none; background: #273754 !important; border-radius: 0.6vh; box-shadow: none; }
+.rq-lic { width: 3.6vh; height: 3.6vh; flex: none; color: var(--gold); margin-top: 0.3vh; }
+.st-taken { background: rgba(80, 150, 230, 0.2); color: #7db3f0; }
+.rq-ask { position: absolute; inset: 0; background: rgba(5, 8, 14, 0.62); display: flex; align-items: center; justify-content: center; z-index: 5; }
+.rq-ask-in { background: var(--panel-solid); border: 2px solid var(--gold); border-radius: 2vh; padding: 3.5vh 3vw; text-align: center; max-width: 70vw; box-shadow: 0 2vh 6vh rgba(0, 0, 0, 0.6); }
+.rq-ask-ic { width: 8vh; height: 8vh; margin: 0 auto 1vh; color: var(--gold); }
+.rq-ask h3 { margin: 0; font-size: 1.6rem; }
+.rq-ask p { margin: 0.8vh 0 2.4vh; color: var(--muted); font-size: 1.1rem; }
+.rq-ans { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; }
+.rq-ans .btn { min-width: 7vw; font-size: 1.2rem; padding: 1.4vh 1.6vw; }
+/* Rangs: pearl theme */
+.brand-rangs .rq { background: #fff; border-color: rgba(20, 28, 45, 0.12); box-shadow: 0 0.5vh 1.6vh rgba(20, 28, 45, 0.07); }
+.brand-rangs .rq-ic, .brand-rangs .rq-lic, .brand-rangs .rq-ask-ic { color: #d73532; }
+.brand-rangs .rq-line.f.focus { background: #fff1f1 !important; }
+.brand-rangs .rq-ask { background: rgba(20, 24, 34, 0.45); }
+.brand-rangs .rq-ask-in { background: #fff; border-color: #d73532; }
+.brand-rangs .st-taken { background: rgba(25, 103, 210, 0.12); color: #1967d2; }

@@ -22,7 +22,7 @@ const SCHEMA = `
     username TEXT UNIQUE NOT NULL,
     display_name TEXT NOT NULL DEFAULT '',
     pass_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('superadmin','reception','kitchen','manager','technician')),
+    role TEXT NOT NULL CHECK (role IN ('superadmin','reception','kitchen','manager','technician','housekeeping')),
     active INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL
   );
@@ -264,6 +264,54 @@ function addColumns(db) {
   db.exec('CREATE INDEX IF NOT EXISTS idx_tokens_hotel ON tv_tokens(hotel_id, status)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_tokens_device ON tv_tokens(device_id)');
   if (!cols('hotels').includes('tv_limit')) db.exec('ALTER TABLE hotels ADD COLUMN tv_limit INTEGER'); // NULL = no limit
+  // New role "housekeeping": the role list is a CHECK on the users table, so older databases get the table rebuilt
+  // (same columns and rows; foreign keys off meanwhile, so logins are kept).
+  const usersSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").get()?.sql || '';
+  if (usersSql && !usersSql.includes("'housekeeping'")) {
+    const next = usersSql.replace(/^CREATE TABLE\s+("?)users\1/i, 'CREATE TABLE users_new').replace("'technician')", "'technician','housekeeping')");
+    if (next.includes('users_new') && next.includes("'housekeeping'")) {
+      db.exec('PRAGMA foreign_keys = OFF'); // node:sqlite turns them on by default: dropping users would delete every login
+      db.exec('BEGIN');
+      try {
+        db.exec(next);
+        db.exec('INSERT INTO users_new SELECT * FROM users; DROP TABLE users; ALTER TABLE users_new RENAME TO users;');
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+    }
+  }
+  // Housekeeping: each room's cleaning state, "do not disturb", and guests' service requests.
+  const rh = cols('rooms');
+  if (!rh.includes('hk_status')) db.exec("ALTER TABLE rooms ADD COLUMN hk_status TEXT NOT NULL DEFAULT 'ready'"); // ready|dirty|cleaning|inspect|ooo
+  if (!rh.includes('hk_by')) db.exec('ALTER TABLE rooms ADD COLUMN hk_by TEXT');
+  if (!rh.includes('hk_at')) db.exec('ALTER TABLE rooms ADD COLUMN hk_at INTEGER');
+  if (!rh.includes('dnd')) db.exec('ALTER TABLE rooms ADD COLUMN dnd INTEGER NOT NULL DEFAULT 0');
+  db.exec(`CREATE TABLE IF NOT EXISTS service_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hotel_id INTEGER NOT NULL,
+    room TEXT NOT NULL,
+    guest_name TEXT,
+    type TEXT NOT NULL,
+    label TEXT NOT NULL,
+    label_en TEXT,
+    qty INTEGER NOT NULL DEFAULT 1,
+    detail TEXT,
+    detail_en TEXT,
+    note TEXT,
+    status TEXT NOT NULL DEFAULT 'new',
+    source TEXT NOT NULL DEFAULT 'tv',
+    client_id TEXT,
+    maint INTEGER NOT NULL DEFAULT 0,
+    due_at INTEGER,
+    assigned_to TEXT,
+    assigned_name TEXT,
+    created_by TEXT,
+    created_at INTEGER NOT NULL,
+    taken_at INTEGER,
+    done_at INTEGER,
+    alerted INTEGER NOT NULL DEFAULT 0
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS idx_sr_hotel ON service_requests(hotel_id, status, created_at)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_sr_room ON service_requests(hotel_id, room, created_at)');
 }
 
 /** Version 1 (one hotel per server) → version 2: everything becomes hotel #1, 'admin' becomes the super admin. */
@@ -288,7 +336,7 @@ function migrateFromSingleHotel(db) {
     db.exec(`ALTER TABLE users RENAME TO users_v1;
       CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, hotel_id INTEGER REFERENCES hotels(id), username TEXT UNIQUE NOT NULL,
         display_name TEXT NOT NULL DEFAULT '', pass_hash TEXT NOT NULL,
-        role TEXT NOT NULL CHECK (role IN ('superadmin','reception','kitchen','manager','technician')),
+        role TEXT NOT NULL CHECK (role IN ('superadmin','reception','kitchen','manager','technician','housekeeping')),
         active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
       INSERT INTO users SELECT id, CASE WHEN username = 'admin' THEN NULL ELSE 1 END, username, display_name, pass_hash,
         CASE WHEN username = 'admin' THEN 'superadmin' ELSE role END, active, created_at FROM users_v1;

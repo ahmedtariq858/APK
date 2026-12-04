@@ -148,6 +148,7 @@
     { id: 'bookings', label: '📅 বুকিং', perm: 'checkin', render: pageBookings, kinds: ['hotel'] },
     { id: 'checkout', label: 'চেক-আউট', perm: 'checkin', render: pageCheckout, kinds: ['hotel'] },
     { id: 'orders', label: 'অর্ডার', perm: 'orders.view', render: pageOrders, count: () => activeOrderCount, kinds: ['hotel'] },
+    { id: 'housekeeping', label: '🧹 হাউসকিপিং', perm: 'housekeeping', render: pageHousekeeping, count: () => hkNewCount, kinds: ['hotel'] },
     { id: 'notices', label: 'বার্তা ও নোটিশ', perm: 'notices', render: pageNotices },
     { id: 'menu', label: 'রুম সার্ভিস মেনু', perm: 'menu', render: pageMenu, kinds: ['hotel'] },
     { id: 'content', label: 'কনটেন্ট', perm: 'content', render: pageContent },
@@ -191,9 +192,10 @@
     $('#app').classList.remove('hidden');
     if (standalone) startPolling(); else connectWs();
     refreshOrderCount();
+    refreshHkCount();
     go(location.hash.slice(1) || (isSuper() && !hotel ? 'hotels' : 'dashboard'));
   }
-  const ROLES = { manager: 'ম্যানেজার / মালিক', reception: 'রিসেপশন', kitchen: 'কিচেন / রুম সার্ভিস', technician: 'টেকনিশিয়ান' };
+  const ROLES = { manager: 'ম্যানেজার / মালিক', reception: 'রিসেপশন', kitchen: 'কিচেন / রুম সার্ভিস', technician: 'টেকনিশিয়ান', housekeeping: 'হাউসকিপিং' };
   const roleName = (r) => (r === 'superadmin' ? 'সুপার অ্যাডমিন' : ROLES[r] || r);
 
   async function refreshOrderCount() {
@@ -226,10 +228,21 @@
       } else if (m.type === 'rooms.changed' || m.type === 'tick') {
         if (current === 'dashboard') debounceDash();
       } else if (m.type === 'alert') {
-        if (String(m.kind || '').startsWith('booking')) ding();
+        if (String(m.kind || '').startsWith('booking') || m.kind === 'wakeup' || m.kind === 'service_late') ding();
+        if (m.kind === 'service_late' || m.kind === 'wakeup') hkRefreshSoon();
         toast(`⚠ ${m.room ? 'রুম ' + m.room + ': ' : ''}${m.message}`, String(m.kind || '').startsWith('booking') ? 15000 : 7000);
         if (current === 'bookings') go('bookings');
         if (current === 'dashboard') debounceDash();
+      } else if (m.type === 'service.new') {
+        if (can('housekeeping')) {
+          ding();
+          const q = m.request;
+          toast(`🛎 রুম ${q.room}: ${q.label}${q.detail ? ' · ' + q.detail : ''}${q.qty > 1 ? ' × ' + q.qty : ''}`, 7000);
+          refreshHkCount();
+          hkRefreshSoon();
+        }
+      } else if (m.type === 'service.changed') {
+        if (can('housekeeping')) { refreshHkCount(); hkRefreshSoon(); }
       } else if (m.type === 'bookings.changed') {
         if (current === 'bookings' && !document.querySelector('#bk-form:not(.hidden)')) go('bookings');
       } else if (m.type === 'command.result') {
@@ -243,9 +256,17 @@
     clearInterval(pollTimer);
     $('#live').classList.add('on');
     let lastIds = null;
+    let lastHk = null;
     pollTimer = setInterval(async () => {
       if ($('#app').classList.contains('hidden')) return clearInterval(pollTimer);
       try {
+        if (can('housekeeping') && isHotel()) {
+          const { requests } = await api('/housekeeping');
+          const ids = requests.filter((q) => q.status === 'new').map((q) => q.id);
+          if (lastHk && ids.some((id) => !lastHk.includes(id))) { ding(); toast('🛎 নতুন সেবা অনুরোধ', 6000); }
+          if (lastHk && ids.join() !== lastHk.join()) hkRefreshSoon();
+          lastHk = ids; hkNewCount = ids.length; renderNav();
+        }
         if (can('orders.view')) {
           const { orders } = await api('/orders?scope=active');
           const ids = orders.filter((o) => o.status === 'new').map((o) => o.id);
@@ -693,7 +714,7 @@
       ${bk ? `<div class="warnbox">📅 বুকিং থেকে: <b>${esc(bk.guest_name)}</b> · রুম ${esc(bk.room)} · ${fmtDT(bk.checkin_at)} → ${fmtDT(bk.checkout_at)}${bk.advance ? ` · অগ্রিম <b>${taka(bk.advance)}</b> বিলে যোগ হবে` : ''}</div>` : ''}
       <form class="card" id="ci">
         <div class="grid2">
-          <label>রুম নম্বর<select name="room" required>${rooms.map((r) => `<option value="${esc(r.number)}" ${r.number === pre ? 'selected' : ''}>${esc(r.number)}${r.guest_name ? ' — ' + esc(r.guest_name) + ' (আছেন)' : ''}</option>`).join('')}</select></label>
+          <label>রুম নম্বর<select name="room" required>${rooms.map((r) => `<option value="${esc(r.number)}" ${r.number === pre ? 'selected' : ''}>${esc(r.number)}${r.guest_name ? ' — ' + esc(r.guest_name) + ' (আছেন)' : ''}${!r.guest_name && r.hk_status && r.hk_status !== 'ready' ? ' · ⚠ ' + HK_NAMES[r.hk_status] : ''}</option>`).join('')}</select></label>
           <label>অতিথির নাম<input name="guestName" required maxlength="80" placeholder="যেমন: জনাব রহমান"></label>
           <label>ভাষা<select name="language"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
           <label>চেক-আউটের তারিখ ও সময়<input type="datetime-local" name="checkoutAt" value="${toLocalInput(def)}"></label>
@@ -731,6 +752,7 @@
       if (clash && !(await confirmBox(`রুম ${clash.room}-এ ${clash.guest_name}-এর বুকিং আছে (${fmtDT(clash.checkin_at)} থেকে)। তবুও চেক-ইন করবেন?`, 'চেক-ইন করুন'))) return;
       const r = await api('/checkin', { method: 'POST', body: { ...v, bookingId: bk ? bk.id : undefined, checkoutAt: v.checkoutAt ? new Date(v.checkoutAt).toISOString() : null } });
       toast(r.tvOnline ? `✔ রুম ${v.room}: টিভিতে নাম পাঠানো হয়েছে` : `✔ সেভ হয়েছে — রুম ${v.room}-এর টিভি এখন অফলাইন, চালু হলে নাম পাবে`, 5000);
+      if (r.hkWarning) setTimeout(() => toast(`⚠ রুম ${v.room}: ${r.hkWarning} — হাউসকিপিংকে জানান`, 8000), 5200);
       e.target.reset();
     });
   }
@@ -1780,6 +1802,194 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- housekeeping
+  const HK_NAMES = { ready: 'প্রস্তুত', dirty: 'অপরিষ্কার', cleaning: 'পরিষ্কার হচ্ছে', inspect: 'পরিদর্শন বাকি', ooo: 'মেরামত (বিক্রি বন্ধ)' };
+  const HK_ICON = { clean: '🧹', towel: '🛏', soap: '🧴', water: '💧', repair: '🔧', alarm: '⏰', bag: '🧳', dnd: '🚫', bell: '🛎' };
+  const SRC_NAMES = { tv: '📺 টিভি', phone: '📱 মোবাইল', staff: '👤 কর্মী', auto: '⚙ চেক-আউট' };
+  let hkNewCount = 0;
+  let hkFilter = sessionStorage.getItem('hkFilter') || '';
+  let hkTab = 'board';
+  const minsAgo = (t) => {
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    return m < 1 ? 'এইমাত্র' : m < 60 ? `${m} মিনিট আগে` : `${Math.floor(m / 60)} ঘণ্টা ${m % 60} মিনিট আগে`;
+  };
+  const minsLong = (a, b) => Math.max(0, Math.round((b - a) / 60000));
+  async function refreshHkCount() {
+    if (!can('housekeeping') || !isHotel()) return;
+    try { hkNewCount = (await api('/housekeeping')).requests.filter((q) => q.status === 'new').length; renderNav(); } catch (e) { /* ignore */ }
+  }
+  let hkTimer = null;
+  function hkRefreshSoon() {
+    clearTimeout(hkTimer);
+    hkTimer = setTimeout(() => {
+      // never redraw under someone who is choosing in a dialog or a dropdown
+      if (current !== 'housekeeping' || $('#dlg').open || (document.activeElement && document.activeElement.tagName === 'SELECT')) return;
+      go('housekeeping');
+    }, 400);
+  }
+
+  async function pageHousekeeping(el) {
+    const d = await api('/housekeeping');
+    hkNewCount = d.requests.filter((q) => q.status === 'new').length;
+    renderNav();
+    if (!hkFilter && me.role === 'technician') hkFilter = 'maint';
+    const sla = d.settings.slaMinutes;
+    const roomOf = Object.fromEntries(d.rooms.map((r) => [r.number, r]));
+    const show = (q) => (hkFilter === 'mine' ? q.status === 'new' || q.assignedTo === d.me
+      : hkFilter === 'maint' ? q.maint : true);
+    const reqs = d.requests.filter(show);
+    const col = (st) => reqs.filter((q) => (st === 'done' ? q.status === 'done' || q.status === 'cancelled' : q.status === st))
+      .sort((a, b) => (st === 'new' ? a.createdAt - b.createdAt : (b.doneAt || b.takenAt || 0) - (a.doneAt || a.takenAt || 0)));
+    const staffOpts = (sel) => `<option value="">${'কাউকে দিন ▾'}</option>` + d.staff.map((u) => `<option value="${esc(u.username)}" ${u.username === sel ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+    const card = (q) => {
+      const late = q.status === 'new' && !q.dueAt && sla > 0 && Date.now() - q.createdAt > sla * 60000;
+      const room = roomOf[q.room] || {};
+      const meta = [];
+      if (q.dueAt && (q.status === 'new' || q.status === 'taken')) meta.push(`<b>⏰ ${esc(q.detail)}-এ ফোন করুন</b>`);
+      if (q.status === 'new') meta.push(late ? `<b class="bad">${minsAgo(q.createdAt)} · সময় পার (${sla} মি.)</b>` : minsAgo(q.createdAt));
+      if (q.status === 'taken') meta.push(`${esc(q.assignedName || '')} · ${minsLong(q.takenAt, Date.now())} মিনিট ধরে`);
+      if (q.status === 'done') meta.push(`✔ ${esc(q.assignedName || '')} · ${minsLong(q.createdAt, q.doneAt)} মিনিটে শেষ`);
+      if (q.status === 'cancelled') meta.push('✖ বাতিল হয়েছে');
+      meta.push(SRC_NAMES[q.source] || '');
+      if (q.guestName) meta.push(esc(q.guestName));
+      if (room.dnd && q.status !== 'done') meta.push('🚫 বিরক্ত করবেন না');
+      if (q.maint) meta.push('🔧 মেরামত');
+      if (q.note) meta.push('“' + esc(q.note) + '”');
+      const btns = q.status === 'new' ? `<button class="btn sm primary" data-hk="take" data-id="${q.id}">আমি নিলাম</button>
+          <select class="sm" data-as="${q.id}">${staffOpts('')}</select>
+          <button class="btn sm" data-hk="done" data-id="${q.id}">✔ সম্পন্ন</button>
+          <button class="btn sm ghost" data-hk="cancel" data-id="${q.id}">বাতিল</button>`
+        : q.status === 'taken' ? `<button class="btn sm ok" data-hk="done" data-id="${q.id}">✔ সম্পন্ন</button>
+          <button class="btn sm" data-hk="release" data-id="${q.id}">ছেড়ে দিন</button>
+          <select class="sm" data-as="${q.id}">${staffOpts(q.assignedTo)}</select>` : '';
+      return `<div class="hk-card st-${q.status}${late ? ' late' : ''}">
+        <div class="hk-t">রুম ${esc(q.room)} · ${HK_ICON[q.icon] || '🛎'} ${esc(q.label)}${q.detail && !q.dueAt ? ' · <span>' + esc(q.detail) + '</span>' : ''}${q.qty > 1 ? ' × ' + q.qty : ''}</div>
+        <div class="hk-m">${meta.filter(Boolean).map((x) => `<span>${x}</span>`).join(' · ')}</div>${btns ? `<div class="hk-b">${btns}</div>` : ''}</div>`;
+    };
+    const cols = [['new', '🟠 নতুন'], ['taken', '🔵 কাজ চলছে'], ['done', '🟢 আজ শেষ']];
+    const counts = {};
+    for (const r of d.rooms) counts[r.status] = (counts[r.status] || 0) + 1;
+    const tabs = `<div class="tabs hk-tabs"><button class="btn ${hkTab === 'board' ? 'primary' : ''}" data-tab="board" type="button">অনুরোধ ও রুম</button>
+      ${d.canSettings ? `<button class="btn ${hkTab === 'settings' ? 'primary' : ''}" data-tab="settings" type="button">⚙ সেটিং</button>` : ''}</div>`;
+    if (hkTab === 'settings' && d.canSettings) { el.innerHTML = `<h2>🧹 হাউসকিপিং</h2>${tabs}<div id="hk-set"></div>`; hkSettings($('#hk-set', el), d); bindTabs(); return; }
+    el.innerHTML = `<h2>🧹 হাউসকিপিং</h2>${tabs}
+      <div class="toolbar hk-bar">
+        <span class="chips">${[['', 'সব'], ['mine', 'শুধু আমার'], ['maint', '🔧 শুধু মেরামত']].map(([k, v]) => `<button class="chip-b ${hkFilter === k ? 'on' : ''}" data-f="${k}" type="button">${v}</button>`).join('')}</span>
+        <button class="btn primary" id="hk-add" type="button">+ নতুন অনুরোধ</button>
+        <span class="muted">আজ শেষ: <b>${d.stats.done}</b>${d.stats.avgTake != null ? ` · গড়ে <b>${d.stats.avgTake}</b> মিনিটে নেওয়া` : ''}${d.stats.avgDone != null ? ` · <b>${d.stats.avgDone}</b> মিনিটে শেষ` : ''}</span>
+      </div>
+      ${d.settings.enabled ? '' : '<div class="warnbox">টিভি / মোবাইল থেকে অনুরোধ পাঠানো এখন বন্ধ (⚙ সেটিং)।</div>'}
+      <div class="hk-cols">${cols.map(([st, name]) => { const list = col(st); return `<div class="hk-col"><h4>${name} <span>${list.length}</span></h4>
+        ${list.map(card).join('') || '<p class="muted">কিছু নেই</p>'}</div>`; }).join('')}</div>
+      <div class="card"><h3>রুমের অবস্থা <span class="muted" style="font-weight:400;font-size:13px">— রুমে চাপ দিয়ে বদলান</span></h3>
+        <div class="hk-legend">${Object.entries(HK_NAMES).map(([k, v]) => `<span><i class="hk-${k}"></i>${v} (${counts[k] || 0})</span>`).join('')}<span>▁ = অতিথি আছেন · 🚫 = বিরক্ত করবেন না</span></div>
+        <div class="hk-rooms">${d.rooms.map((r) => `<button class="hk-room hk-${r.status}${r.guest ? ' occ' : ''}" data-room="${esc(r.number)}" type="button" title="${esc(r.guest || '')}">
+          ${esc(r.number)}<small>${r.dnd ? '🚫 ' : ''}${r.status === 'cleaning' && r.by ? esc(r.by.split(' ')[0]) : r.guest ? 'অতিথি' : HK_NAMES[r.status].split(' ')[0]}</small></button>`).join('')}</div></div>`;
+    bindTabs();
+    $$('[data-f]', el).forEach((b) => { b.onclick = () => { hkFilter = b.dataset.f; sessionStorage.setItem('hkFilter', hkFilter); go('housekeeping'); }; });
+    $$('[data-hk]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        if (b.dataset.hk === 'cancel' && !(await confirmBox('অনুরোধটি বাতিল করবেন?', 'বাতিল করুন'))) return;
+        b.disabled = true;
+        await api(`/housekeeping/requests/${b.dataset.id}`, { method: 'POST', body: { action: b.dataset.hk } });
+        go('housekeeping');
+      });
+    });
+    $$('[data-as]', el).forEach((s) => {
+      s.onchange = guard(async () => {
+        if (!s.value) return;
+        await api(`/housekeeping/requests/${s.dataset.as}`, { method: 'POST', body: { action: 'assign', to: s.value } });
+        s.blur();
+        toast('✔ কাজ দেওয়া হয়েছে');
+        go('housekeeping');
+      });
+    });
+    $$('[data-room]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        const r = roomOf[b.dataset.room];
+        const v = await dialog(`রুম ${r.number}${r.guest ? ' · ' + r.guest : ''}`, `
+          <label>রুমের অবস্থা<select name="status">${Object.entries(HK_NAMES).map(([k, n]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <p class="muted">“অপরিষ্কার” দিলে পরিষ্কারের কাজ তৈরি হয়। “প্রস্তুত” দিলে খোলা পরিষ্কারের কাজ শেষ হয়ে যায়।${r.by ? `<br>শেষ বদল: ${esc(r.by)}${r.at ? ' · ' + fmtDT(r.at) : ''}` : ''}</p>
+          ${r.dnd ? '<label class="inline-l"><input type="checkbox" name="dndOff" style="width:auto"> “বিরক্ত করবেন না” বন্ধ করুন</label>' : ''}`, 'সেভ');
+        if (!v) return;
+        await api(`/housekeeping/rooms/${encodeURIComponent(r.number)}`, { method: 'POST', body: { status: v.status, ...(v.dndOff ? { dnd: false } : {}) } });
+        go('housekeeping');
+      });
+    });
+    $('#hk-add', el).onclick = guard(async () => {
+      const choices = [];
+      for (const def of d.settings.defs.filter((x) => !x.dnd)) {
+        if (def.options && def.options.length) def.options.forEach((o) => choices.push({ type: def.id, detail: o.bn, name: `${HK_ICON[def.icon] || '🛎'} ${def.bn} — ${o.bn}`, qty: def.qty }));
+        else choices.push({ type: def.id, name: `${HK_ICON[def.icon] || '🛎'} ${def.bn}`, qty: def.qty, wakeup: def.wakeup });
+      }
+      const v = await dialog('+ নতুন অনুরোধ', `
+        <label>রুম<select name="room" required>${d.rooms.map((r) => `<option value="${esc(r.number)}">${esc(r.number)}${r.guest ? ' — ' + esc(r.guest) : ''}</option>`).join('')}</select></label>
+        <label>কী লাগবে<select name="c">${choices.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('')}</select></label>
+        <div class="grid2"><label>কয়টি<input type="number" name="qty" min="1" max="20" value="1"></label>
+          <label>ঘুম ভাঙানোর সময় (শুধু ⏰-এর জন্য)<input type="time" name="time" value="07:00"></label></div>
+        <label>নোট<input name="note" maxlength="200" placeholder="ঐচ্ছিক"></label>`, 'তৈরি করুন');
+      if (!v) return;
+      const c = choices[Number(v.c)];
+      await api('/housekeeping/requests', { method: 'POST', body: { room: v.room, type: c.type, detail: c.wakeup ? v.time : c.detail, qty: v.qty, note: v.note } });
+      toast('✔ অনুরোধ তৈরি হয়েছে');
+      go('housekeeping');
+    });
+    function bindTabs() { $$('[data-tab]', el).forEach((b) => { b.onclick = () => { hkTab = b.dataset.tab; go('housekeeping'); }; }); }
+  }
+
+  function hkSettings(box, d) {
+    const s = d.settings;
+    const defs = Object.fromEntries(d.settings.defs.map((x) => [x.id, x]));
+    let items = s.items.map((x) => ({ ...x }));
+    let custom = s.custom.map((x) => ({ ...x }));
+    const draw = () => {
+      box.innerHTML = `<form class="card" id="hk-sf">
+        <label class="inline-l"><input type="checkbox" name="enabled" ${s.enabled ? 'checked' : ''} style="width:auto"> টিভি ও মোবাইল থেকে অতিথির অনুরোধ চালু</label>
+        <div class="grid2" style="margin-top:10px">
+          <label>কত মিনিটে কেউ না নিলে লাল হবে ও সতর্কবার্তা যাবে (০ = কখনো না)<input type="number" name="sla" min="0" max="600" value="${s.slaMinutes}"></label>
+          <label class="inline-l" style="align-self:end"><input type="checkbox" name="inspection" ${s.inspection ? 'checked' : ''} style="width:auto"> পরিষ্কারের পর সুপারভাইজারের পরিদর্শন লাগবে</label>
+        </div>
+        <h3 style="margin:18px 0 6px">অতিথি যা চাইতে পারবেন <span class="muted" style="font-weight:400;font-size:13px">— টিক তুলে দিলে টিভিতে দেখাবে না · ▲▼ দিয়ে ক্রম</span></h3>
+        <table>${items.map((it, i) => { const df = defs[it.id] || custom.find((c) => c.id === it.id) || { bn: it.id }; return `<tr>
+          <td style="width:40px"><input type="checkbox" data-on="${i}" ${it.on !== false ? 'checked' : ''} style="width:auto"></td>
+          <td>${HK_ICON[df.icon] || '🛎'} ${esc(df.bn)} <span class="muted">${esc(df.en || '')}</span>${df.custom ? ' <span class="pill">নিজের</span>' : ''}</td>
+          <td style="white-space:nowrap"><button class="btn sm" type="button" data-up="${i}" ${i ? '' : 'disabled'}>▲</button> <button class="btn sm" type="button" data-down="${i}" ${i < items.length - 1 ? '' : 'disabled'}>▼</button>
+          ${df.custom ? ` <button class="btn sm danger" type="button" data-del="${esc(it.id)}">মুছুন</button>` : ''}</td></tr>`; }).join('')}</table>
+        <h3 style="margin:18px 0 6px">নিজের অনুরোধ যোগ করুন</h3>
+        <div class="grid2"><label>নাম (বাংলা)<input id="hk-cbn" maxlength="40" placeholder="যেমন: ইস্ত্রি করে দিন"></label><label>Name (English)<input id="hk-cen" maxlength="40" placeholder="e.g. Ironing"></label></div>
+        <label class="inline-l"><input type="checkbox" id="hk-cm" style="width:auto"> এটা মেরামতের কাজ (টেকনিশিয়ানও দেখবেন)</label>
+        <div class="toolbar" style="margin-top:8px"><button class="btn" type="button" id="hk-cadd">+ যোগ করুন</button></div>
+        <div class="toolbar" style="margin-top:16px"><button class="btn primary">সেভ করুন</button></div></form>`;
+      $$('[data-on]', box).forEach((c) => { c.onchange = () => { items[Number(c.dataset.on)].on = c.checked; }; });
+      const swap = (i, j) => { [items[i], items[j]] = [items[j], items[i]]; keep(); draw(); };
+      $$('[data-up]', box).forEach((b) => { b.onclick = () => swap(Number(b.dataset.up), Number(b.dataset.up) - 1); });
+      $$('[data-down]', box).forEach((b) => { b.onclick = () => swap(Number(b.dataset.down), Number(b.dataset.down) + 1); });
+      $$('[data-del]', box).forEach((b) => { b.onclick = () => { custom = custom.filter((c) => c.id !== b.dataset.del); items = items.filter((x) => x.id !== b.dataset.del); keep(); draw(); }; });
+      $('#hk-cadd', box).onclick = () => {
+        const bn = $('#hk-cbn', box).value.trim();
+        if (!bn) return toast('বাংলা নাম দিন');
+        const id = 'c' + (Date.now() % 1000000);
+        custom.push({ id, bn, en: $('#hk-cen', box).value.trim(), maint: $('#hk-cm', box).checked, custom: true, icon: 'bell' });
+        items.push({ id, on: true });
+        keep(); draw();
+      };
+      $('#hk-sf', box).onsubmit = guard(async (e) => {
+        e.preventDefault();
+        keep();
+        await api('/housekeeping/settings', { method: 'PUT', body: { enabled: s.enabled, slaMinutes: s.slaMinutes, inspection: s.inspection, items, custom } });
+        toast('✔ সেভ হয়েছে — টিভিগুলোতে এখনই দেখাবে');
+        go('housekeeping');
+      });
+    };
+    // remember the checkboxes / numbers before redrawing the list
+    const keep = () => {
+      const f = $('#hk-sf', box);
+      if (!f) return;
+      s.enabled = f.enabled.checked; s.inspection = f.inspection.checked; s.slaMinutes = Number(f.sla.value) || 0;
+    };
+    draw();
+  }
+
   async function pageReports(el) {
     const [defFrom, defTo] = rangePreset('month');
     const from = sessionStorage.getItem('repFrom') || defFrom, to = sessionStorage.getItem('repTo') || defTo;
@@ -1833,6 +2043,11 @@
       <div class="grid2">
         <div class="card"><h3>দিনে রুম সার্ভিস আয়</h3><div class="bar-chart">${r.byDay.map((x) => `<div class="bar-row"><span>${esc(x.day.slice(5))} · ${x.orders}টি</span><div class="b" style="width:${(x.revenue / maxRev) * 100}%"></div><span class="v">${taka(x.revenue)}</span></div>`).join('') || '<p class="muted">কোনো অর্ডার নেই</p>'}</div></div>
         <div class="card"><h3>সবচেয়ে বেশি অর্ডার</h3><table>${r.topItems.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.qty}টি</td><td class="num">${taka(x.revenue)}</td></tr>`).join('') || '<tr><td class="muted">—</td></tr>'}</table></div>
+        ${r.service && r.service.total ? `<div class="card"><h3>🧹 সেবা অনুরোধ <span class="muted" style="font-weight:400;font-size:13px">— মোট ${r.service.total}টি${r.service.late ? ` · ${r.service.late}টি সময় পার` : ''}${r.service.open ? ` · ${r.service.open}টি এখনো খোলা` : ''}</span></h3>
+          <div class="table-wrap"><table><tr><th>অনুরোধ</th><th class="num">মোট</th><th class="num">শেষ</th><th class="num">গড়ে নেওয়া</th><th class="num">গড়ে শেষ</th></tr>
+          ${r.service.byType.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.count}</td><td class="num">${x.done}</td><td class="num">${x.avgTake != null ? x.avgTake + ' মিনিট' : '—'}</td><td class="num">${x.avgDone != null ? x.avgDone + ' মিনিট' : '—'}</td></tr>`).join('')}</table></div>
+          ${r.service.byStaff.length ? `<h4 style="margin:12px 0 4px">কর্মী অনুযায়ী</h4><div class="table-wrap"><table><tr><th>কর্মী</th><th class="num">শেষ করেছেন</th><th class="num">গড়ে নেওয়া</th><th class="num">গড়ে শেষ</th></tr>
+          ${r.service.byStaff.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${x.done}</td><td class="num">${x.avgTake != null ? x.avgTake + ' মিনিট' : '—'}</td><td class="num">${x.avgDone != null ? x.avgDone + ' মিনিট' : '—'}</td></tr>`).join('')}</table></div>` : ''}</div>` : ''}
         <div class="card"><h3>কোন টিভি কতক্ষণ অফলাইন ছিল</h3><div class="bar-chart">${r.offline.map((x) => `<div class="bar-row"><span>রুম ${esc(x.room)}</span><div class="b" style="width:${(x.minutes / maxOff) * 100}%;background:var(--bad)"></div><span class="v">${x.minutes >= 60 ? (x.minutes / 60).toFixed(1) + ' ঘণ্টা' : x.minutes + ' মিনিট'}</span></div>`).join('') || '<p class="muted">সব টিভি অনলাইন ছিল</p>'}</div></div>
       </div>
       ${can('checkin') ? `<form class="card" id="invf"><h3>আলাদা ইনভয়েস (চেক-আউট ছাড়া)</h3>
@@ -1934,6 +2149,7 @@
     content: ['কনটেন্ট', 'হোটেলের তথ্য, Wi-Fi, প্রোমো, রুমের তালিকা'],
     tv: ['টিভি নিয়ন্ত্রণ', 'টিভি রিস্টার্ট, পিন, আপডেট'],
     reports: ['রিপোর্ট ও বিক্রির হিসাব', 'বিক্রি, ইনভয়েস, এক্সেল ও পিডিএফ'],
+    housekeeping: ['হাউসকিপিং', 'অতিথির সেবা অনুরোধ, রুম পরিষ্কারের অবস্থা'],
     users: ['ইউজার ও লগ', 'ইউজার তৈরি ও কাজের লগ দেখা']
   };
 
