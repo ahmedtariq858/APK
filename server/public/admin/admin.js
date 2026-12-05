@@ -659,10 +659,17 @@
     const orders = d.rooms.reduce((s, r) => s + r.activeOrders, 0);
     const floors = [...new Set(d.rooms.map((r) => r.floor))];
     const H = isHotel();
+    // alerts of a room are shown inside its card; the rest (no room / unknown room) stay in the top box
+    const byRoom = {};
+    const general = [];
+    for (const a of d.alerts) {
+      if (a.room != null && d.rooms.some((r) => r.number === String(a.room))) (byRoom[a.room] = byRoom[a.room] || []).push(a);
+      else general.push(a);
+    }
     el.innerHTML = `
       <h2>ড্যাশবোর্ড ${H ? '' : `<span class="pill p-info">${KIND_NAMES[kind()]}</span>`}</h2>
       ${warnings.defaultPin && can('tv') ? '<div class="warnbox">⚠ টিভি-অ্যাডমিন পিন এখনো ১২৩৪। <a href="#tv">টিভি নিয়ন্ত্রণ</a> থেকে বদলান।</div>' : ''}
-      ${d.alerts.length ? `<div class="alert"><b>সতর্কবার্তা:</b> ${d.alerts.slice(0, 4).map((a) => `${a.room ? 'রুম ' + esc(a.room) + ' — ' : ''}${esc(a.message)} (${ago(a.at)})`).join(' · ')}
+      ${general.length ? `<div class="alert"><b>সতর্কবার্তা:</b> ${general.slice(0, 4).map((a) => `${a.room ? 'রুম ' + esc(a.room) + ' — ' : ''}${esc(a.message)} (${ago(a.at)})`).join(' · ')}
         <button class="btn sm" id="seen">দেখা হয়েছে</button></div>` : ''}
       ${H && d.arrivals && d.arrivals.length ? `<div class="card arrivals"><h3>📅 আজকের আগমন (${d.arrivals.length})</h3>
         ${d.arrivals.map((b) => `<div class="arr ${b.checkin_at < Date.now() ? 'late' : ''}"><b>${esc(b.guest_name)}</b> · রুম ${esc(b.room)} · ${fmtDT(b.checkin_at)}${b.checkin_at < Date.now() ? ' · <span class="pill p-bad">সময় পেরিয়েছে</span>' : ''}
@@ -675,16 +682,26 @@
         <div class="stat"><div class="v">${orders}</div><div class="k">চলমান অর্ডার</div></div>` : `<div class="stat"><div class="v">${d.rooms.length}</div><div class="k">মোট স্ক্রিন</div></div>`}
       </div>
       ${floors.map((f) => `<div class="floor-title">${H ? 'ফ্লোর' : 'গ্রুপ'} ${esc(f || '—')}</div><div class="rooms">
-        ${d.rooms.filter((r) => r.floor === f).map((r) => `<div class="room ${r.tv}" data-room="${esc(r.number)}">
+        ${d.rooms.filter((r) => r.floor === f).map((r) => `<div class="room ${r.tv}${byRoom[r.number] ? ' has-alert' : ''}" data-room="${esc(r.number)}">
           <div class="n">${esc(r.number)} ${r.activeOrders ? `<span class="pill p-warn">${r.activeOrders} অর্ডার</span>` : ''}</div>
           <div class="g">${!H ? '<span class="muted">স্ক্রিন</span>' : r.guestName ? esc(r.guestName) : '<span class="muted">খালি</span>'}</div>
           <div class="s">${r.tv === 'online' ? '● অনলাইন' : r.tv === 'offline' ? '● অফলাইন · ' + ago(r.lastSeen) : 'টিভি যুক্ত হয়নি'}</div>
+          ${byRoom[r.number] ? `<div class="ralerts">${byRoom[r.number].slice(0, 3).map((a) => `<div class="ra">⚠ <span>${esc(a.message)}</span> <small>${ago(a.at)}</small></div>`).join('')}
+            ${byRoom[r.number].length > 3 ? `<div class="ra more">+${byRoom[r.number].length - 3} টি আরও</div>` : ''}
+            <button class="btn sm" type="button" data-seen-room="${esc(r.number)}">✓ দেখা হয়েছে</button></div>` : ''}
         </div>`).join('')}</div>`).join('')}
       ${d.unassignedDevices.length ? `<div class="card" style="margin-top:16px"><h3>যে টিভির রুম নম্বর তালিকায় নেই</h3>
         ${d.unassignedDevices.map((x) => `<div>${esc(x.room || '—')} · ${esc(x.ip)} · ${esc(x.model || '')} · ${ago(x.last_seen)}</div>`).join('')}</div>` : ''}
       <p class="muted" style="margin-top:16px">সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে। রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।</p>`;
     const seen = $('#seen', el);
     if (seen) seen.onclick = guard(async () => { await api('/alerts/seen', { method: 'POST' }); go('dashboard'); });
+    $$('[data-seen-room]', el).forEach((b) => {
+      b.onclick = guard(async (e) => {
+        e.stopPropagation(); // not a click on the room (which opens check-in / check-out)
+        await api('/alerts/seen', { method: 'POST', body: { room: b.dataset.seenRoom } });
+        go('dashboard');
+      });
+    });
     $$('[data-arr]', el).forEach((b) => { b.onclick = () => checkinFromBooking(d.arrivals.find((x) => String(x.id) === b.dataset.arr)); });
     $$('.room', el).forEach((c) => {
       c.onclick = () => {

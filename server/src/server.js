@@ -1435,7 +1435,7 @@ export function createServer(opts = {}) {
         activeOrders: nMap[r.number] || 0
       };
     });
-    const alerts = db.prepare('SELECT * FROM alerts WHERE hotel_id = ? AND seen = 0 ORDER BY id DESC LIMIT 20').all(hid);
+    const alerts = db.prepare('SELECT * FROM alerts WHERE hotel_id = ? AND seen = 0 ORDER BY id DESC LIMIT 100').all(hid);
     const unassigned = devices.filter((d) => !rooms.some((r) => r.number === d.room));
     // bookings arriving before the end of today (Bangladesh time), and late ones not yet arrived
     const arrivals = db.prepare("SELECT * FROM bookings WHERE hotel_id = ? AND status = 'booked' AND checkin_at <= ? ORDER BY checkin_at")
@@ -1444,7 +1444,10 @@ export function createServer(opts = {}) {
   }));
 
   api.post('/alerts/seen', auth('dashboard'), wrap((req, res) => {
-    db.prepare('UPDATE alerts SET seen = 1 WHERE hotel_id = ? AND seen = 0').run(req.hid);
+    // { room } clears one room's alerts (dashboard room card); no room clears all
+    const room = req.body && req.body.room != null ? String(req.body.room) : null;
+    if (room) db.prepare('UPDATE alerts SET seen = 1 WHERE hotel_id = ? AND seen = 0 AND room = ?').run(req.hid, room);
+    else db.prepare('UPDATE alerts SET seen = 1 WHERE hotel_id = ? AND seen = 0').run(req.hid);
     res.json({ ok: true });
   }));
 

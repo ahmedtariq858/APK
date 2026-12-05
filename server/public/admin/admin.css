@@ -101,6 +101,12 @@ label > input, label > select, label > textarea { margin-top: 4px; color: var(--
 .room .n { font-weight: 700; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
 .room .g { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .room .s { font-size: 12px; color: var(--muted); }
+.room.has-alert { border-color: var(--bad); border-left-color: var(--bad); background: var(--bad-soft); }
+.room .ralerts { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--bad); }
+.room .ra { font-size: 12.5px; line-height: 1.35; color: var(--bad); margin-bottom: 5px; overflow-wrap: anywhere; }
+.room .ra small { color: var(--muted); white-space: nowrap; }
+.room .ra.more { color: var(--muted); }
+.room .ralerts .btn { margin-top: 2px; }
 .floor-title { margin: 16px 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 
 table { width: 100%; border-collapse: collapse; }

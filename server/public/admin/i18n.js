@@ -370,7 +370,7 @@
     'এই অনুরোধ আর বাতিল করা যায় না': 'This request can no longer be cancelled', 'এই অনুরোধ কেউ নেয়নি': 'Nobody has taken this request', 'এই সেবা এখন বন্ধ আছে': 'This service is off right now',
     'কর্মী পাওয়া যায়নি': 'Staff member not found', 'কাজটি ঠিক নয়': 'Not a valid action', 'ঘুম ভাঙানোর সময় দিন (যেমন 06:30)': 'Enter the wake-up time (e.g. 06:30)',
     'বিকল্পটি ঠিক নয়': 'Not a valid choice', 'অনুরোধ নেই': 'Request not found', 'অবস্থা ঠিক নয়': 'Not a valid status', 'ঘুম ভাঙানোর সময়': 'wake-up time', '— এখন ফোন করুন': '— call now',
-    'মিনিটেও কেউ নেয়নি': 'min and nobody has taken it', '✖ বাতিল হয়েছে': '✖ Cancelled',
+    'মিনিটেও কেউ নেয়নি': 'min and nobody has taken it', '✖ বাতিল হয়েছে': '✖ Cancelled', '✓ দেখা হয়েছে': '✓ Seen', 'টি আরও': ' more',
 
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
