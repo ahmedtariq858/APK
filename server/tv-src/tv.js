@@ -353,7 +353,7 @@ import qrcode from 'qrcode-generator';
 
   function renderHome() {
     if (KIND() !== 'hotel') return renderPlayerHome();
-    if (homeKind) { stopPlayback(); homeKind = ''; homeEl.className = ''; document.body.classList.remove('sp-on'); }
+    if (homeKind) { stopPlayback(); homeKind = ''; homeEl.className = ''; if (document.body) document.body.classList.remove('sp-on'); }
     const c = (state && state.content) || {};
     const g = state && state.guest;
     const active = (state && state.orders || []).filter((o) => o.status === 'new' || o.status === 'preparing').length
@@ -540,7 +540,7 @@ import qrcode from 'qrcode-generator';
       homeEl.className = 'pl-home pl-' + kind + (split ? ' pl-split' : '');
       homeEl.innerHTML = split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
     }
-    document.body.classList.toggle('sp-on', split);
+    if (document.body) document.body.classList.toggle('sp-on', split);
     if (kind === 'signage') {
       const pl = signagePlaylist();
       if (split) renderSplit(c, sg, pl);
@@ -1290,7 +1290,7 @@ import qrcode from 'qrcode-generator';
       }
       tk.classList.remove('hidden');
     } else tk.classList.add('hidden');
-    document.body.classList.toggle('tk-on', !!ticker.length); // the split signage layout leaves room for it
+    if (document.body) document.body.classList.toggle('tk-on', !!ticker.length); // the split signage layout leaves room for it
     showNextPopup();
   }
   function showNextPopup() {
