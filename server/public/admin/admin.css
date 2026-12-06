@@ -365,3 +365,19 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
   .hk-b .btn { padding: 9px 14px; font-size: 15px; flex: 1 1 auto; }
   .hk-b select.sm { padding: 8px; font-size: 15px; flex: 1 1 100%; }
 }
+
+/* signage layout picker */
+.sg-layouts { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.sg-lay { flex: 1 1 220px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; cursor: pointer; background: var(--surface); }
+.sg-lay:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.sg-lay input { width: auto; grid-row: 1 / 4; }
+.sg-lay b { grid-column: 2; }
+.sg-lay small { grid-column: 2; color: var(--muted); }
+.sg-pic { grid-column: 2; display: block; position: relative; width: 120px; height: 68px; border-radius: 6px; background: #1d2330; margin-bottom: 6px; overflow: hidden; }
+.sg-pic i { position: absolute; display: block; border-radius: 2px; }
+.sg-pic.full i { left: 4px; top: 4px; right: 4px; bottom: 4px; background: #4f8fdf; }
+.sg-pic.split .h { left: 0; right: 0; top: 0; height: 11px; background: #0b5cab; border-radius: 0; }
+.sg-pic.split .m { left: 4px; top: 15px; width: 66px; bottom: 15px; background: #4f8fdf; }
+.sg-pic.split .s { left: 74px; right: 4px; top: 15px; bottom: 15px; background: #e8743b; }
+.sg-pic.split .n { left: 0; right: 0; bottom: 0; height: 11px; background: #ffcc00; border-radius: 0; }
+#sg-split input[type=color] { height: 42px; padding: 3px; cursor: pointer; }

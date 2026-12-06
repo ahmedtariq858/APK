@@ -1543,8 +1543,27 @@
       <button type="button" class="btn" id="pl-add">+ নতুন প্লেলিস্ট</button>
       <div class="card" style="margin-top:14px"><h3>সময়সূচি</h3><div id="rules"></div><button type="button" class="btn sm" id="rule-add">+ নিয়ম যোগ</button>
         <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
+      <div class="card"><h3>স্ক্রিনের লেআউট</h3>
+        <div class="sg-layouts">
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' ? 'checked' : ''}><span class="sg-pic full"><i></i></span><b>পুরো পর্দা</b><small>একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m"></i><i class="s"></i><i class="n"></i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, বড় ভিডিও, পাশে অফার, নিচে নোটিশ</small></label>
+        </div>
+        <div id="sg-split" class="${sg.layout === 'split' ? '' : 'hidden'}">
+          <div class="grid2">
+            <label>পাশের অংশে কোন প্লেলিস্ট<select id="sg-side"></select></label>
+            <label>পাশের ছবি বসানো<select id="sg-sidefit"><option value="cover" ${sg.sideFit !== 'contain' ? 'selected' : ''}>পুরো ঘর ভরাট</option><option value="contain" ${sg.sideFit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান</option></select></label>
+            <label>হেডারে নাম (খালি = কনটেন্টের নাম)<input id="sg-title" maxlength="60" value="${esc(sg.title || '')}" placeholder="${esc(c.hotelName && (c.hotelName.bn || c.hotelName.en) || '')}"></label>
+            <label><span><input type="checkbox" id="sg-group" style="width:auto" ${sg.showGroup ? 'checked' : ''}> নামের পাশে স্ক্রিনের গ্রুপ / শাখা (যেমন “· গুলশান শাখা”)</span></label>
+            <label>হেডারের রং<input type="color" id="sg-headc" value="${esc(sg.headColor || '#0b5cab')}"></label>
+            <label>নোটিশ বারের রং<input type="color" id="sg-notec" value="${esc(sg.noticeColor || '#ffcc00')}"></label>
+          </div>
+          <label>নোটিশ বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)<textarea id="sg-notice" rows="3" maxlength="600" placeholder="যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত">${esc(sg.notice || '')}</textarea></label>
+          <label><span><input type="checkbox" id="sg-header" style="width:auto" ${sg.header !== false ? 'checked' : ''}> ওপরে হেডার দেখান</span></label>
+          <p class="muted">লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। নিচের চলমান লেখা দিন “বার্তা ও নোটিশ” → টিকার থেকে। বড় অংশে বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে); পাশের অংশের ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000)। পাশের প্লেলিস্ট না বাছলে বড় অংশ পুরো চওড়া হবে।</p>
+        </div>
+      </div>
       <div class="card"><h3>সেটিংস</h3>
-        <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> কোণে ঘড়ি আর তাপমাত্রা দেখান</span></label>
+        <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
         <label>ছবি বসানো<select id="sg-fit"><option value="cover" ${sg.fit !== 'contain' ? 'selected' : ''}>পুরো স্ক্রিন ভরাট (কিনারা কাটতে পারে)</option><option value="contain" ${sg.fit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান (পাশে কালো জায়গা থাকতে পারে)</option></select></label></div>
       <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
@@ -1573,7 +1592,14 @@
       <button type="button" class="btn sm danger" data-rrm>✕</button></div>`;
     const rulesBox = $('#rules', el);
     rulesBox.innerHTML = sg.rules.map(ruleRow).join('');
-    function refreshRuleOptions() { $$('.rule-row [name=r_pl]', el).forEach((s2) => { const v = s2.value; s2.innerHTML = plOptions(v); }); }
+    function refreshRuleOptions() {
+      $$('.rule-row [name=r_pl]', el).forEach((s2) => { const v = s2.value; s2.innerHTML = plOptions(v); });
+      const side = $('#sg-side', el);
+      if (side) { const v = side.dataset.init != null ? side.dataset.init : side.value; delete side.dataset.init; side.innerHTML = '<option value="">— নেই (বড় অংশ পুরো চওড়া) —</option>' + plOptions(v); }
+    }
+    $('#sg-side', el).dataset.init = sg.sidePlaylist || '';
+    refreshRuleOptions();
+    $$('[name=sg-layout]', el).forEach((r) => { r.onchange = () => $('#sg-split', el).classList.toggle('hidden', $('[name=sg-layout]:checked', el).value !== 'split'); });
     rulesBox.addEventListener('click', (e) => { if (e.target.matches('[data-rrm]')) e.target.closest('.rule-row').remove(); });
     $('#rule-add', el).onclick = () => rulesBox.insertAdjacentHTML('beforeend', ruleRow());
     $('#pl-add', el).onclick = () => { addPlaylist({ id: 'p' + Date.now().toString(36), name: 'নতুন প্লেলিস্ট', items: [] }); refreshRuleOptions(); };
@@ -1586,7 +1612,10 @@
       for (const x of rules) if (!!x.from !== !!x.to) throw new Error('সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)');
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
-        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, fit: $('#sg-fit', el).value } } } });
+        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, fit: $('#sg-fit', el).value,
+        layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, sideFit: $('#sg-sidefit', el).value,
+        title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
+        headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim() } } } });
       toast('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে');
     });
     screensCard($('#screens', el), 'গ্রুপ / শাখা');

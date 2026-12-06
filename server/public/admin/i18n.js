@@ -370,7 +370,16 @@
     'এই অনুরোধ আর বাতিল করা যায় না': 'This request can no longer be cancelled', 'এই অনুরোধ কেউ নেয়নি': 'Nobody has taken this request', 'এই সেবা এখন বন্ধ আছে': 'This service is off right now',
     'কর্মী পাওয়া যায়নি': 'Staff member not found', 'কাজটি ঠিক নয়': 'Not a valid action', 'ঘুম ভাঙানোর সময় দিন (যেমন 06:30)': 'Enter the wake-up time (e.g. 06:30)',
     'বিকল্পটি ঠিক নয়': 'Not a valid choice', 'অনুরোধ নেই': 'Request not found', 'অবস্থা ঠিক নয়': 'Not a valid status', 'ঘুম ভাঙানোর সময়': 'wake-up time', '— এখন ফোন করুন': '— call now',
-    'মিনিটেও কেউ নেয়নি': 'min and nobody has taken it', '✖ বাতিল হয়েছে': '✖ Cancelled', '✓ দেখা হয়েছে': '✓ Seen', 'টি আরও': ' more',
+    'মিনিটেও কেউ নেয়নি': 'min and nobody has taken it', '✖ বাতিল হয়েছে': '✖ Cancelled', '✓ দেখা হয়েছে': '✓ Seen', 'স্ক্রিনের লেআউট': 'Screen layout', 'পুরো পর্দা': 'Full screen', 'বিভক্ত পর্দা': 'Split screen',
+    'একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি': 'One playlist on the whole screen, clock in the corner',
+    'ওপরে লোগো ও ঘড়ি, বড় ভিডিও, পাশে অফার, নিচে নোটিশ': 'Logo and clock on top, big video, offers beside it, a notice bar below',
+    'পাশের অংশে কোন প্লেলিস্ট': 'Playlist for the side area', 'পাশের ছবি বসানো': 'Side pictures', 'পুরো ঘর ভরাট': 'Fill the area', 'পুরো ছবি দেখান': 'Show the whole picture',
+    'হেডারে নাম (খালি = কনটেন্টের নাম)': 'Name in the header (empty = the name in Content)',
+    'নামের পাশে স্ক্রিনের গ্রুপ / শাখা (যেমন “· গুলশান শাখা”)': 'Show the screen’s group / branch after the name',
+    'হেডারের রং': 'Header colour', 'নোটিশ বারের রং': 'Notice bar colour',
+    'নোটিশ বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)': 'Notice bar (one per line; several lines change every 8 seconds; empty = no bar)',
+    'ওপরে হেডার দেখান': 'Show the header', 'ঘড়ি আর তাপমাত্রা দেখান': 'Show the clock and temperature', '— নেই (বড় অংশ পুরো চওড়া) —': '— none (main area full width) —',
+    'লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। নিচের চলমান লেখা দিন “বার্তা ও নোটিশ” → টিকার থেকে। বড় অংশে বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে); পাশের অংশের ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000)। পাশের প্লেলিস্ট না বাছলে বড় অংশ পুরো চওড়া হবে।': 'The logo and name come from the Content page. Set the scrolling text in Messages & notices → ticker. The main area plays the scheduled playlist; side pictures look best nearly square (e.g. 900×1000). With no side playlist the main area takes the full width.', 'টি আরও': ' more',
 
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',

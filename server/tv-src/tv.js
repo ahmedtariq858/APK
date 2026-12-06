@@ -353,7 +353,7 @@ import qrcode from 'qrcode-generator';
 
   function renderHome() {
     if (KIND() !== 'hotel') return renderPlayerHome();
-    if (homeKind) { stopPlayback(); homeKind = ''; homeEl.className = ''; }
+    if (homeKind) { stopPlayback(); homeKind = ''; homeEl.className = ''; document.body.classList.remove('sp-on'); }
     const c = (state && state.content) || {};
     const g = state && state.guest;
     const active = (state && state.orders || []).filter((o) => o.status === 'new' || o.status === 'preparing').length
@@ -397,7 +397,9 @@ import qrcode from 'qrcode-generator';
   // the account type (set by the super admin) comes with the room state.
   const KIND = () => (state && state.kind) || 'hotel';
   let homeKind = ''; // what #home currently shows ('' = hotel home)
-  let player = { key: '', items: [], idx: -1, timer: null, opts: {} };
+  // one player per screen area: the main stage, and the side area of the split signage layout
+  const mkPlayer = (stage, cap, dots) => ({ stage, cap, dots, key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
+  const players = { main: mkPlayer('pl-stage', 'pl-cap', ''), side: mkPlayer('sp-side', 'sp-side-cap', 'sp-dots') };
   const toMin = (v) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
   /** Signage: the first schedule rule that matches this screen, day and time wins; otherwise the default list. */
@@ -419,87 +421,139 @@ import qrcode from 'qrcode-generator';
     return byId(sg.defaultPlaylist) || lists[0] || null;
   }
 
-  function stopPlayback() {
-    clearTimeout(player.timer);
-    const st = $('#pl-stage');
+  function stopPlayback(p) {
+    if (!p) { stopPlayback(players.main); stopPlayback(players.side); return; }
+    clearTimeout(p.timer);
+    const st = document.getElementById(p.stage);
     if (st) Array.prototype.slice.call(st.querySelectorAll('video')).forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
     if (st) st.innerHTML = '';
-    player = { key: '', items: [], idx: -1, timer: null, opts: {} };
+    Object.assign(p, { key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
   }
   /** Start a list unless the same list is already playing (state updates must not restart a video). */
-  function playItems(items, opts, emptyText) {
+  function playItems(p, items, opts, emptyText) {
     const list = (items || []).filter((x) => x && x.url);
     const key = JSON.stringify([list, opts]);
-    if (player.key === key) return;
-    stopPlayback();
-    player = { key, items: list, idx: -1, timer: null, opts, emptyText };
-    nextItem();
+    if (p.key === key) return;
+    stopPlayback(p);
+    Object.assign(p, { key, items: list, idx: -1, timer: null, opts, emptyText });
+    nextItem(p);
   }
-  function nextItem() {
-    clearTimeout(player.timer);
-    const st = $('#pl-stage');
+  function nextItem(p) {
+    clearTimeout(p.timer);
+    const st = document.getElementById(p.stage);
     if (!st) return;
-    const list = player.items;
-    if (!list.length) { st.innerHTML = `<div class="pl-empty">${esc(player.emptyText || t('noMedia'))}</div>`; return; }
-    player.idx = (player.idx + 1) % list.length;
-    const it = list[player.idx];
+    const list = p.items;
+    const next = () => nextItem(p);
+    if (!list.length) { st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : ''; return; }
+    p.idx = (p.idx + 1) % list.length;
+    const it = list[p.idx];
     let el;
     if (it.type === 'video') {
       el = document.createElement('video');
       el.setAttribute('playsinline', '');
       el.autoplay = true;
-      el.muted = !player.opts.sound;
+      el.muted = !p.opts.sound;
       if (list.length === 1) el.loop = true;
-      el.onended = nextItem;
-      el.onerror = () => { player.timer = setTimeout(nextItem, 3000); };
+      el.onended = next;
+      el.onerror = () => { p.timer = setTimeout(next, 3000); };
       el.src = abs(it.url);
       const pr = el.play && el.play();
       if (pr && pr.catch) pr.catch(() => { el.muted = true; el.play().catch(() => {}); });
-      if (list.length > 1) player.timer = setTimeout(nextItem, 20 * 60000); // never stuck on a broken video
+      if (list.length > 1) p.timer = setTimeout(next, 20 * 60000); // never stuck on a broken video
     } else {
       el = document.createElement('img');
       el.onerror = () => {
         // Could not load / too big for this TV: say so instead of a black screen, then move on (or retry).
-        const st2 = $('#pl-stage');
+        const st2 = document.getElementById(p.stage);
         if (st2) st2.insertAdjacentHTML('beforeend', `<div class="pl-empty">${esc(t('mediaFail'))}</div>`);
-        clearTimeout(player.timer);
-        player.timer = setTimeout(() => { if (list.length > 1) nextItem(); else { player.key = ''; renderPlayerHome(); } }, list.length > 1 ? 3000 : 30000);
+        clearTimeout(p.timer);
+        p.timer = setTimeout(() => { if (list.length > 1) next(); else { p.key = ''; renderPlayerHome(); } }, list.length > 1 ? 3000 : 30000);
       };
       el.src = abs(it.url);
-      if (list.length > 1) player.timer = setTimeout(nextItem, Math.max(3, Number(it.duration) || 10) * 1000);
+      if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1000);
     }
     el.className = 'pl-media';
-    el.style.objectFit = player.opts.fit === 'contain' ? 'contain' : 'cover';
+    el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : 'cover';
     const old = Array.prototype.slice.call(st.children);
     st.appendChild(el);
     setTimeout(() => old.forEach((o) => {
       if (o.tagName === 'VIDEO') { try { o.pause(); o.removeAttribute('src'); o.load(); } catch (e) { /* ignore */ } }
       if (o.parentNode) o.parentNode.removeChild(o);
     }), 900);
-    const cap = $('#pl-cap');
+    const cap = document.getElementById(p.cap);
     if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : '';
+    const dots = p.dots && document.getElementById(p.dots);
+    if (dots) dots.innerHTML = list.length > 1 ? list.map((_, i) => `<i class="${i === p.idx ? 'on' : ''}"></i>`).join('') : '';
+  }
+
+  // ---- split signage layout: header · main playlist · side playlist · notice bar (+ the ticker under it)
+  const SPLIT_HTML = '<div class="sp-wrap"><div class="sp-head" id="sp-head"></div>' +
+    '<div class="sp-body"><div class="sp-main"><div id="pl-stage"></div><div id="pl-cap"></div></div>' +
+    '<div class="sp-side"><div id="sp-side"></div><div id="sp-side-cap"></div><div class="sp-dots" id="sp-dots"></div></div></div>' +
+    '<div class="sp-notice hidden" id="sp-notice"><span id="sp-notice-t"></span></div></div>';
+  const hexOk = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
+  const inkFor = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? '#1b1b1b' : '#ffffff'; };
+  const noticeLines = () => String((((state && state.content) || {}).signage || {}).notice || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  function renderSplit(c, sg, pl) {
+    const head = hexOk(sg.headColor, '#0b5cab'), note = hexOk(sg.noticeColor, '#ffcc00');
+    const root = document.documentElement.style;
+    root.setProperty('--sp-head', head); root.setProperty('--sp-head-ink', inkFor(head));
+    root.setProperty('--sp-notice', note); root.setProperty('--sp-notice-ink', inkFor(note));
+    const name = (tr(sg.title) || tr(c.hotelName) || '') + (sg.showGroup && state.floor ? ' · ' + state.floor : '');
+    const hh = `${c.logo ? `<img class="sp-logo" src="${esc(abs(c.logo))}" alt="">` : ''}<div class="sp-name">${esc(name)}</div>` +
+      `${sg.clock !== false ? '<span class="wx" id="wx"></span><div class="sp-clk"><div id="clk-t"></div><div id="clk-d"></div></div>' : ''}`;
+    const hEl = $('#sp-head');
+    if (hEl.getAttribute('data-h') !== hh) { hEl.innerHTML = hh; hEl.setAttribute('data-h', hh); }
+    hEl.classList.toggle('hidden', sg.header === false);
+    const lists = sg.playlists || [];
+    const side = lists.filter((x) => x.id === sg.sidePlaylist)[0];
+    const sideItems = side ? (side.items || []).filter((x) => x && x.url) : [];
+    homeEl.classList.toggle('sp-noside', !sideItems.length);
+    playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
+    if (sideItems.length) playItems(players.side, sideItems, { sound: false, fit: sg.sideFit }, '');
+    else stopPlayback(players.side);
+    noticeTick(true);
+  }
+  let noticeIdx = -1;
+  function noticeTick(force) {
+    const box = $('#sp-notice');
+    if (!box) return;
+    const lines = noticeLines();
+    box.classList.toggle('hidden', !lines.length);
+    if (!lines.length) return;
+    const i = Math.floor(Date.now() / 8000) % lines.length;
+    if (i === noticeIdx && !force) return;
+    noticeIdx = i;
+    const tEl = $('#sp-notice-t');
+    if (tEl.textContent !== lines[i]) { tEl.textContent = lines[i]; tEl.className = ''; void tEl.offsetWidth; tEl.className = 'in'; }
   }
 
   function renderPlayerHome() {
     const kind = KIND();
     const c = (state && state.content) || {};
-    if (homeKind !== kind || !$('#pl-stage')) {
+    const sg = c.signage || {};
+    const split = kind === 'signage' && sg.layout === 'split';
+    const want = kind + (split ? ':split' : '');
+    if (homeKind !== want || !$('#pl-stage')) {
       stopPlayback();
-      homeKind = kind;
-      homeEl.className = 'pl-home pl-' + kind;
-      homeEl.innerHTML = '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
+      homeKind = want;
+      homeEl.className = 'pl-home pl-' + kind + (split ? ' pl-split' : '');
+      homeEl.innerHTML = split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
     }
-    const over = $('#pl-over');
+    document.body.classList.toggle('sp-on', split);
     if (kind === 'signage') {
-      const sg = c.signage || {};
       const pl = signagePlaylist();
-      over.innerHTML = sg.clock === false ? '' : `<div class="pl-clock"><span class="wx" id="wx"></span><span id="clk-t"></span></div>`;
-      playItems(pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
+      if (split) renderSplit(c, sg, pl);
+      else {
+        $('#pl-over').innerHTML = sg.clock === false ? '' : `<div class="pl-clock"><span class="wx" id="wx"></span><span id="clk-t"></span></div>`;
+        playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
+      }
     } else {
+      const over = $('#pl-over');
       const sr = c.showroom || {};
       const menuOpen = !!($('#sr-menu') && !$('#sr-menu').classList.contains('hidden'));
       over.innerHTML = showroomOverlay(c, sr) + srMenuHtml(menuOpen);
-      playItems(sr.playlist || [], { sound: sr.sound !== false, fit: sr.fit }, t('noDemo'));
+      playItems(players.main, sr.playlist || [], { sound: sr.sound !== false, fit: sr.fit }, t('noDemo'));
       if (menuOpen) { focused = null; ensureFocus('[data-act="srexplore"]'); }
     }
     tickClock();
@@ -1236,6 +1290,7 @@ import qrcode from 'qrcode-generator';
       }
       tk.classList.remove('hidden');
     } else tk.classList.add('hidden');
+    document.body.classList.toggle('tk-on', !!ticker.length); // the split signage layout leaves room for it
     showNextPopup();
   }
   function showNextPopup() {
@@ -1586,6 +1641,7 @@ import qrcode from 'qrcode-generator';
     flushOutbox();
   }, 60000);
   setInterval(promoTick, 1000);
+  setInterval(() => noticeTick(false), 1000);
   setInterval(() => { if (KIND() === 'signage' && !viewName) renderPlayerHome(); }, 30000);
   setInterval(() => {
     tickClock();

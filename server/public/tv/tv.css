@@ -1938,3 +1938,164 @@ body {
   background: rgba(25, 103, 210, 0.12);
   color: #1967d2;
 }
+#home.pl-split {
+  background: #0f1520;
+}
+.sp-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tk-on .sp-wrap {
+  bottom: 7vh;
+}
+.sp-head {
+  flex: none;
+  height: 10.5vh;
+  display: flex;
+  align-items: center;
+  padding: 0 2.2vw;
+  background: var(--sp-head, #0b5cab);
+  color: var(--sp-head-ink, #fff);
+}
+.sp-head .sp-logo {
+  height: 7vh;
+  max-width: 16vw;
+  background: #fff;
+  border-radius: 0.8vh;
+  padding: 0.6vh 0.8vw;
+  margin-right: 1.4vw;
+  object-fit: contain;
+}
+.sp-head .sp-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 4.4vh;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-head .wx {
+  font-size: 2.9vh;
+  font-weight: 600;
+  margin: 0 1.6vw;
+  white-space: nowrap;
+}
+.sp-clk {
+  text-align: right;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sp-clk #clk-t {
+  font-size: 4.6vh;
+  font-weight: 700;
+}
+.sp-clk #clk-d {
+  font-size: 1.95vh;
+  opacity: 0.85;
+  margin-top: 0.6vh;
+}
+.sp-body {
+  flex: 1;
+  display: flex;
+  padding: 1.4vh 0.8vw;
+  min-height: 0;
+}
+.sp-main,
+.sp-side {
+  position: relative;
+  border-radius: 1.4vh;
+  overflow: hidden;
+  background: #000;
+}
+.sp-main {
+  flex: 1.6;
+}
+.sp-side {
+  flex: 1;
+  margin-left: 0.8vw;
+}
+.sp-noside .sp-side {
+  display: none;
+}
+#sp-side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.pl-split #pl-cap {
+  left: 1.5vw;
+  bottom: 2.5vh;
+}
+.pl-split #pl-cap span,
+#sp-side-cap span {
+  font-size: 2.6vh;
+}
+#sp-side-cap {
+  position: absolute;
+  left: 1vw;
+  right: 1vw;
+  bottom: 4.5vh;
+  z-index: 3;
+  text-align: center;
+}
+#sp-side-cap span {
+  background: rgba(0, 0, 0, 0.6);
+  padding: 0.8vh 1.2vw;
+  border-radius: 1vh;
+  font-weight: 600;
+}
+.sp-dots {
+  position: absolute;
+  bottom: 1.6vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  z-index: 3;
+  line-height: 0;
+}
+.sp-dots i {
+  display: inline-block;
+  width: 1.1vh;
+  height: 1.1vh;
+  border-radius: 0.6vh;
+  background: rgba(255, 255, 255, 0.5);
+  margin: 0 0.35vh;
+}
+.sp-dots i.on {
+  width: 3vh;
+  background: #fff;
+}
+.sp-notice {
+  flex: none;
+  height: 7.8vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2vw;
+  background: var(--sp-notice, #ffcc00);
+  color: var(--sp-notice-ink, #1b1b1b);
+  font-weight: 700;
+  font-size: 3.4vh;
+  overflow: hidden;
+}
+.sp-notice span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-notice span.in {
+  animation: fadein 0.6s ease;
+}
+.sp-on .ticker-label {
+  background: var(--sp-head, #0b5cab);
+  color: var(--sp-head-ink, #fff);
+}
