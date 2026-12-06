@@ -27,7 +27,7 @@ class MainActivity : Activity() {
     companion object {
         private const val TAG = "HotelLauncher"
         const val ASSET_URL = "file:///android_asset/tv/index.html"
-        private const val LOAD_TIMEOUT_MS = 10_000L
+        private const val LOAD_TIMEOUT_MS = 20_000L
     }
 
     lateinit var prefs: Prefs

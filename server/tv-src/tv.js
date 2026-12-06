@@ -1525,8 +1525,8 @@ import qrcode from 'qrcode-generator';
       try { A.applyTvSettings(JSON.stringify({ maxVolume: s.tv.maxVolume, kiosk: s.tv.kiosk })); } catch (e) { /* older APK */ }
     }
     // Loaded from the APK's built-in copy (server was down at boot)? Switch to the live page.
-    // (at most once every 10 minutes, so a slow server page can never cause a loop)
-    if (A && location.protocol === 'file:' && apiBase() && !switchedToServer && Date.now() - store.get('liveTryAt', 0) > 600000) {
+    // (at most once every 3 minutes, so a slow server page can never cause a loop)
+    if (A && location.protocol === 'file:' && apiBase() && !switchedToServer && Date.now() - store.get('liveTryAt', 0) > 180000) {
       switchedToServer = true;
       store.set('liveTryAt', Date.now());
       location.replace(apiBase() + '/tv/');

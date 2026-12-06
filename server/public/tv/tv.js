@@ -3635,7 +3635,7 @@
         } catch (e) {
         }
       }
-      if (A && location.protocol === "file:" && apiBase() && !switchedToServer && Date.now() - store.get("liveTryAt", 0) > 6e5) {
+      if (A && location.protocol === "file:" && apiBase() && !switchedToServer && Date.now() - store.get("liveTryAt", 0) > 18e4) {
         switchedToServer = true;
         store.set("liveTryAt", Date.now());
         location.replace(apiBase() + "/tv/");
