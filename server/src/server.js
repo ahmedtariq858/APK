@@ -1,3 +1,4 @@
+import { apkInfo as readApk } from './apkinfo.js';
 import express from 'express';
 import compression from 'compression';
 import http from 'node:http';
@@ -1859,17 +1860,23 @@ export function createServer(opts = {}) {
 
   // One APK for every hotel: only the platform owner uploads it.
   api.post('/tv/apk', auth('apk', { platform: true }), express.raw({ type: '*/*', limit: '200mb' }), wrap((req, res) => {
-    const brand = req.query.brand === 'rangs' ? 'rangs' : 'atithi';
-    const versionCode = Number(req.query.versionCode);
-    const versionName = String(req.query.versionName || '');
-    if (!Number.isInteger(versionCode) || versionCode < 1) throw bad('versionCode দিন');
     const buf = req.body;
     if (!Buffer.isBuffer(buf) || buf.length < 1000 || buf[0] !== 0x50 || buf[1] !== 0x4b) throw bad('এটা APK ফাইল নয়');
+    // The app and its version come from the APK itself: a typed versionCode that is too low made
+    // TVs answer "already up to date" and skip the update.
+    let info;
+    try { info = readApk(buf); } catch (e) { throw bad('APK-র ভেতর থেকে ভার্সন পড়া গেল না — ঠিক APK ফাইল দিন'); }
+    const PKG_BRAND = { 'com.atithitv.launcher': 'atithi', 'com.rangs.hotelmode': 'rangs' };
+    const brand = PKG_BRAND[info.package];
+    if (!brand) throw bad(`এটা অতিথি টিভি বা Rangs Hotel TV-র APK নয় (${info.package})`);
+    const { versionCode, versionName } = info;
+    const old = getKv(db, APKS[brand].kv);
+    if (old && old.fromApk && old.versionCode > versionCode && req.query.force !== '1') throw bad(`সার্ভারে এর চেয়ে নতুন ভার্সন আছে (${old.versionName || old.versionCode})`);
     fs.writeFileSync(path.join(apkDir, APKS[brand].file), buf);
-    const meta = { versionCode, versionName, size: buf.length, sha256: sha256(buf), uploadedAt: Date.now() };
+    const meta = { versionCode, versionName, size: buf.length, sha256: sha256(buf), uploadedAt: Date.now(), fromApk: true };
     setKv(db, APKS[brand].kv, meta);
     audit(null, req.user, 'tv.apk.upload', { brand, versionCode, versionName, size: buf.length });
-    res.json({ apk: meta });
+    res.json({ apk: meta, brand });
   }));
 
   // Invoices

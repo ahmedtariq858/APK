@@ -1691,10 +1691,7 @@
       <form class="card" id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
         <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Rangs Hotel TV: ${apkLine(apks.rangs)}<br>
           প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” দুই ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
-        <div class="row"><label>কোন অ্যাপ<select name="brand"><option value="atithi">Atithi TV (atithi-tv-….apk)</option><option value="rangs">Rangs Hotel TV (rangs-hotel-tv-….apk)</option></select></label>
-        <label>APK ফাইল<input type="file" name="file" accept=".apk" required></label>
-        <label>versionCode<input name="versionCode" type="number" min="1" required value="${apk ? apk.versionCode + 1 : 2}"></label>
-        <label>versionName<input name="versionName" placeholder="1.0.1"></label><button class="btn primary">আপলোড</button></div>
+        <div class="row"><label>APK ফাইল (Atithi বা Rangs — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
         <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
       <div class="card table-wrap"><h3>টিভির তালিকা</h3><table><tr><th>রুম</th><th>আইপি</th><th>মডেল</th><th>ভার্সন</th><th>শেষ সংকেত</th></tr>
         ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${esc(x.ip)}</td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;
@@ -1730,10 +1727,8 @@
       const file = f.get('file');
       toast('আপলোড হচ্ছে…', 20000);
       const buf = await file.arrayBuffer();
-      const brand = f.get('brand');
-      if (brand === 'rangs' ? /atithi/i.test(file.name) : /rangs/i.test(file.name)) throw new Error('ফাইলের নাম আর বাছাই করা অ্যাপ মিলছে না — ঠিক অ্যাপ বাছুন');
-      await api(`/tv/apk?brand=${brand}&versionCode=${encodeURIComponent(f.get('versionCode'))}&versionName=${encodeURIComponent(f.get('versionName') || '')}`, { method: 'POST', body: buf, raw: true });
-      toast('✔ APK আপলোড হয়েছে');
+      const r = await api('/tv/apk', { method: 'POST', body: buf, raw: true });
+      toast(`✔ APK আপলোড হয়েছে: ${r.brand === 'rangs' ? 'Rangs Hotel TV' : 'Atithi TV'} ${r.apk.versionName} (${r.apk.versionCode}) — এবার “নতুন ভার্সন পাঠান” চাপুন`, 9000);
       go('tv');
     });
   }

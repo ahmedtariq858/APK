@@ -380,18 +380,53 @@ test('super admin can download a full backup (database + images) while the serve
   cookie = saved;
 });
 
-test('each app has its own APK slot; the update command carries both', async () => {
-  const zip = Buffer.concat([Buffer.from('PK'), Buffer.alloc(2000, 1)]);
-  const up = (brand, code) => fetch(`${base}/api/tv/apk?brand=${brand}&versionCode=${code}&versionName=x`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' }, body: zip });
-  assert.equal((await up('rangs', 15)).status, 200);
+/** A minimal APK: a stored zip holding a binary AndroidManifest.xml with package and version. */
+function fakeApk(pkg, versionCode, versionName) {
+  const strs = ['manifest', 'package', 'versionCode', 'versionName', pkg, versionName];
+  const enc = strs.map((t) => { const b = Buffer.alloc(2 + t.length * 2 + 2); b.writeUInt16LE(t.length, 0); b.write(t, 2, 'utf16le'); return b; });
+  const offs = []; let o = 0; for (const e of enc) { offs.push(o); o += e.length; }
+  let data = Buffer.concat(enc); if (data.length % 4) data = Buffer.concat([data, Buffer.alloc(4 - (data.length % 4))]);
+  const sp = Buffer.alloc(28 + offs.length * 4);
+  sp.writeUInt16LE(0x0001, 0); sp.writeUInt16LE(28, 2); sp.writeUInt32LE(sp.length + data.length, 4);
+  sp.writeUInt32LE(strs.length, 8); sp.writeUInt32LE(0, 12); sp.writeUInt32LE(0, 16); sp.writeUInt32LE(sp.length, 20); sp.writeUInt32LE(0, 24);
+  offs.forEach((v, i) => sp.writeUInt32LE(v, 28 + i * 4));
+  const pool = Buffer.concat([sp, data]);
+  const resMap = Buffer.alloc(8 + 12); resMap.writeUInt16LE(0x0180, 0); resMap.writeUInt16LE(8, 2); resMap.writeUInt32LE(resMap.length, 4);
+  resMap.writeUInt32LE(0, 8); resMap.writeUInt32LE(0, 12); resMap.writeUInt32LE(0x0101021b, 16); // [manifest, package, versionCode]
+  const attr = (name, raw, type, val) => { const a = Buffer.alloc(20); a.writeInt32LE(-1, 0); a.writeUInt32LE(name, 4); a.writeInt32LE(raw, 8); a.writeUInt16LE(8, 12); a[15] = type; a.writeUInt32LE(val >>> 0, 16); return a; };
+  const attrs = Buffer.concat([attr(1, 4, 0x03, 4), attr(2, -1, 0x10, versionCode), attr(3, 5, 0x03, 5)]);
+  const el = Buffer.alloc(36); el.writeUInt16LE(0x0102, 0); el.writeUInt16LE(16, 2); el.writeUInt32LE(36 + attrs.length, 4);
+  el.writeInt32LE(-1, 16); el.writeUInt32LE(0, 20); el.writeUInt16LE(20, 24); el.writeUInt16LE(20, 26); el.writeUInt16LE(3, 28);
+  const body = Buffer.concat([pool, resMap, el, attrs]);
+  const head = Buffer.alloc(8); head.writeUInt16LE(0x0003, 0); head.writeUInt16LE(8, 2); head.writeUInt32LE(8 + body.length, 4);
+  const xml = Buffer.concat([head, body]);
+  const name = Buffer.from('AndroidManifest.xml');
+  const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt32LE(xml.length, 18); local.writeUInt32LE(xml.length, 22); local.writeUInt16LE(name.length, 26);
+  const pad = Buffer.alloc(1500, 7); // an APK is never tiny
+  const cen = Buffer.alloc(46); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt32LE(xml.length, 20); cen.writeUInt32LE(xml.length, 24); cen.writeUInt16LE(name.length, 28); cen.writeUInt32LE(0, 42);
+  const cdStart = 30 + name.length + xml.length + pad.length;
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(46 + name.length, 12); end.writeUInt32LE(cdStart, 16);
+  return Buffer.concat([local, name, xml, pad, cen, name, end]);
+}
+
+test('each app has its own APK slot, read from the APK itself; the update command carries both', async () => {
+  const up = (buf, q = '') => fetch(`${base}/api/tv/apk${q}`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' }, body: buf });
+  // the typed brand / versionCode of old admin pages are ignored: the APK says what it is
+  const r1 = await up(fakeApk('com.rangs.hotelmode', 15, '1.5'), '?brand=atithi&versionCode=2');
+  assert.equal(r1.status, 200, await r1.clone().text());
+  assert.equal((await r1.json()).brand, 'rangs');
   let s = (await call('GET', '/api/tv/settings')).body;
   assert.equal(s.apks.rangs.versionCode, 15);
+  assert.equal(s.apks.rangs.versionName, '1.5');
   assert.equal(s.apks.rangs.url, '/apk/rangs-hotel-tv.apk');
   assert.equal(s.apks.atithi, null, 'uploading the Rangs APK leaves the Atithi slot alone');
-  assert.equal((await up('atithi', 16)).status, 200);
+  assert.equal((await up(fakeApk('com.atithitv.launcher', 16, '1.6'))).status, 200);
   s = (await call('GET', '/api/tv/settings')).body;
   assert.equal(s.apks.atithi.versionCode, 16);
   assert.equal(s.apks.rangs.versionCode, 15);
+  assert.equal((await up(fakeApk('com.rangs.hotelmode', 14, '1.4'))).status, 400, 'an older version does not replace a newer one');
+  assert.equal((await up(fakeApk('com.example.other', 99, '9'))).status, 400, 'another app is refused');
+  assert.equal((await up(Buffer.concat([Buffer.from('PK'), Buffer.alloc(2000, 1)]))).status, 400, 'not readable as an APK');
   assert.equal((await fetch(base + '/apk/rangs-hotel-tv.apk')).status, 200);
   const r = await call('POST', '/api/tv/command', { rooms: ['101'], command: 'update' });
   assert.equal(r.status, 200);
