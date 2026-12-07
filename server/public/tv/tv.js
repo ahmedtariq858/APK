@@ -2061,6 +2061,23 @@
     const tr = (obj) => obj == null ? "" : typeof obj === "string" ? obj : obj[lang] || obj.bn || obj.en || "";
     const BN = "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF";
     const num = (n) => lang === "bn" ? String(n).replace(/\d/g, (d) => BN[d]) : String(n);
+    const MONTHS = {
+      bn: ["\u099C\u09BE\u09A8\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AB\u09C7\u09AC\u09CD\u09B0\u09C1\u09AF\u09BC\u09BE\u09B0\u09BF", "\u09AE\u09BE\u09B0\u09CD\u099A", "\u098F\u09AA\u09CD\u09B0\u09BF\u09B2", "\u09AE\u09C7", "\u099C\u09C1\u09A8", "\u099C\u09C1\u09B2\u09BE\u0987", "\u0986\u0997\u09B8\u09CD\u099F", "\u09B8\u09C7\u09AA\u09CD\u099F\u09C7\u09AE\u09CD\u09AC\u09B0", "\u0985\u0995\u09CD\u099F\u09CB\u09AC\u09B0", "\u09A8\u09AD\u09C7\u09AE\u09CD\u09AC\u09B0", "\u09A1\u09BF\u09B8\u09C7\u09AE\u09CD\u09AC\u09B0"],
+      en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    };
+    const MONTHS_S = {
+      bn: ["\u099C\u09BE\u09A8\u09C1", "\u09AB\u09C7\u09AC\u09CD\u09B0\u09C1", "\u09AE\u09BE\u09B0\u09CD\u099A", "\u098F\u09AA\u09CD\u09B0\u09BF\u09B2", "\u09AE\u09C7", "\u099C\u09C1\u09A8", "\u099C\u09C1\u09B2\u09BE\u0987", "\u0986\u0997\u09B8\u09CD\u099F", "\u09B8\u09C7\u09AA\u09CD\u099F\u09C7", "\u0985\u0995\u09CD\u099F\u09CB", "\u09A8\u09AD\u09C7", "\u09A1\u09BF\u09B8\u09C7"],
+      en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    };
+    const WDAYS = {
+      bn: ["\u09B0\u09AC\u09BF\u09AC\u09BE\u09B0", "\u09B8\u09CB\u09AE\u09AC\u09BE\u09B0", "\u09AE\u0999\u09CD\u0997\u09B2\u09AC\u09BE\u09B0", "\u09AC\u09C1\u09A7\u09AC\u09BE\u09B0", "\u09AC\u09C3\u09B9\u09B8\u09CD\u09AA\u09A4\u09BF\u09AC\u09BE\u09B0", "\u09B6\u09C1\u0995\u09CD\u09B0\u09AC\u09BE\u09B0", "\u09B6\u09A8\u09BF\u09AC\u09BE\u09B0"],
+      en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    };
+    const LG = () => lang === "bn" ? "bn" : "en";
+    const dayMonth = (ts, short) => {
+      const d = new Date(ts);
+      return num(d.getDate()) + " " + (short ? MONTHS_S : MONTHS)[LG()][d.getMonth()];
+    };
     const taka = (n) => "\u09F3 " + num(Number(n).toLocaleString("en-IN"));
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const abs = (u) => !u ? "" : /^(https?:|data:)/.test(u) ? u : apiBase() + u;
@@ -2142,8 +2159,9 @@
       { id: "prime", ic: "\u{1F3A5}", label: "Prime Video" },
       { id: "cast", ic: "\u{1F4F2}", k: "cast" },
       { id: "roomservice", ic: "\u{1F37D}", k: "roomService" },
-      { id: "requests", ic: "\u{1F9F9}", k: "requests" },
-      { id: "bill", ic: "\u{1F9FE}", k: "myBill" },
+      { id: "requests", ic: "\u{1F64B}", k: "requests" },
+      // not broom / receipt emoji: Unicode 11, missing on older Android
+      { id: "bill", ic: "\u{1F4C3}", k: "myBill" },
       { id: "services", ic: "\u{1F6CE}", k: "services" },
       { id: "nearby", ic: "\u{1F5FA}", k: "nearby" },
       { id: "lang", ic: "\u{1F310}", k: "language" },
@@ -2254,11 +2272,12 @@
     }
     function fmtTime(ts) {
       const d = new Date(ts);
-      return num(d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }));
+      const h = d.getHours();
+      return num(String((h + 11) % 12 + 1).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + (h < 12 ? " AM" : " PM"));
     }
     function fmtDate(ts, withTime) {
       const d = new Date(ts);
-      const s = d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+      const s = WDAYS[LG()][d.getDay()] + (LG() === "bn" ? ", " : " ") + dayMonth(ts);
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
     function renderHome() {
@@ -2590,7 +2609,7 @@
       const wifi = c.wifi && c.wifi.ssid;
       if (g && g.checkoutAt) {
         const d = new Date(g.checkoutAt);
-        checkout = num(d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" })) + ", " + fmtTime(g.checkoutAt);
+        checkout = dayMonth(d, true) + ", " + fmtTime(g.checkoutAt);
       }
       return `
       <div class="r-top">
@@ -2947,7 +2966,7 @@
         viewEl.innerHTML = head(t("myBill")) + `<div class="view-body"><div class="scroll"><div class="box bill">
         ${b && b.lines.length ? b.lines.map((l, i) => {
           const prev = b.lines[i - 1];
-          const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc(l.billNo || "")}</b> \xB7 ${esc(num(new Date(l.at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" })))}, ${fmtTime(l.at)}</div>` : "";
+          const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc(l.billNo || "")}</b> \xB7 ${esc(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : "";
           return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
           <span>${num(l.qty)} \xD7 ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
         }).join("") : `<div class="empty">${t(state && state.guest ? "emptyBill" : "noBill")}</div>`}

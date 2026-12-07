@@ -145,6 +145,23 @@ import qrcode from 'qrcode-generator';
   const tr = (obj) => (obj == null ? '' : typeof obj === 'string' ? obj : (obj[lang] || obj.bn || obj.en || ''));
   const BN = '০১২৩৪৫৬৭৮৯';
   const num = (n) => (lang === 'bn' ? String(n).replace(/\d/g, (d) => BN[d]) : String(n));
+  // Dates and times are spelt out here: old TV WebViews have no Bangla (and sometimes no) date names
+  // in toLocaleDateString and print things like "M12 8".
+  const MONTHS = {
+    bn: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'],
+    en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  };
+  const MONTHS_S = {
+    bn: ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'],
+    en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  };
+  const WDAYS = {
+    bn: ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'],
+    en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  };
+  const LG = () => (lang === 'bn' ? 'bn' : 'en');
+  /** "7 December" / "৭ ডিসে" */
+  const dayMonth = (ts, short) => { const d = new Date(ts); return num(d.getDate()) + ' ' + (short ? MONTHS_S : MONTHS)[LG()][d.getMonth()]; };
   const taka = (n) => '৳ ' + num(Number(n).toLocaleString('en-IN'));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const abs = (u) => (!u ? '' : /^(https?:|data:)/.test(u) ? u : apiBase() + u);
@@ -221,8 +238,8 @@ import qrcode from 'qrcode-generator';
     { id: 'prime', ic: '🎥', label: 'Prime Video' },
     { id: 'cast', ic: '📲', k: 'cast' },
     { id: 'roomservice', ic: '🍽', k: 'roomService' },
-    { id: 'requests', ic: '🧹', k: 'requests' },
-    { id: 'bill', ic: '🧾', k: 'myBill' },
+    { id: 'requests', ic: '🙋', k: 'requests' }, // not broom / receipt emoji: Unicode 11, missing on older Android
+    { id: 'bill', ic: '📃', k: 'myBill' },
     { id: 'services', ic: '🛎', k: 'services' },
     { id: 'nearby', ic: '🗺', k: 'nearby' },
     { id: 'lang', ic: '🌐', k: 'language' },
@@ -343,11 +360,12 @@ import qrcode from 'qrcode-generator';
 
   function fmtTime(ts) {
     const d = new Date(ts);
-    return num(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }));
+    const h = d.getHours();
+    return num(String(((h + 11) % 12) + 1).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'));
   }
   function fmtDate(ts, withTime) {
     const d = new Date(ts);
-    const s = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const s = WDAYS[LG()][d.getDay()] + (LG() === 'bn' ? ', ' : ' ') + dayMonth(ts);
     return withTime ? s + ', ' + fmtTime(ts) : s;
   }
 
@@ -637,7 +655,7 @@ import qrcode from 'qrcode-generator';
     const wifi = c.wifi && c.wifi.ssid;
     if (g && g.checkoutAt) {
       const d = new Date(g.checkoutAt);
-      checkout = num(d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' })) + ', ' + fmtTime(g.checkoutAt);
+      checkout = dayMonth(d, true) + ', ' + fmtTime(g.checkoutAt);
     }
     return `
       <div class="r-top">
@@ -987,7 +1005,7 @@ import qrcode from 'qrcode-generator';
           // Room-service orders one by one: a heading with the bill number, date and time
           const prev = b.lines[i - 1];
           const head = l.kind === 'order' && (!prev || prev.orderId !== l.orderId)
-            ? `<div class="bill-grp">${t(String(l.billNo || '').startsWith('#') ? 'orderL' : 'billNoL')} <b>${esc(l.billNo || '')}</b> · ${esc(num(new Date(l.at).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' })))}, ${fmtTime(l.at)}</div>` : '';
+            ? `<div class="bill-grp">${t(String(l.billNo || '').startsWith('#') ? 'orderL' : 'billNoL')} <b>${esc(l.billNo || '')}</b> · ${esc(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : '';
           return head + `<div class="line f${l.kind === 'order' ? ' it' : ''}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
           <span>${num(l.qty)} × ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
         }).join('')
