@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Atithi TV — TV Setup অ্যাপ SOP</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", "Noto Sans Bengali", sans-serif; color: #1c2233; font-size: 10.6pt; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #e9edf3; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 16mm; position: relative; page-break-after: always; overflow: hidden; background: #fff; margin: 0 auto 6mm; }
+.page:last-child { page-break-after: auto; }
+@media print { body { background: #fff; } .page { margin: 0; } }
+h1 { font-size: 25pt; line-height: 1.25; margin: 0 0 4mm; }
+h2 { font-size: 15.5pt; margin: 0 0 3.5mm; line-height: 1.35; display: flex; align-items: center; gap: 3mm; }
+h2 .n { flex: none; width: 10mm; height: 10mm; border-radius: 50%; background: linear-gradient(135deg, #0891b2, #6d28d9); color: #fff; display: grid; place-items: center; font-size: 13pt; }
+h2 small { display: block; font-size: 8.5pt; letter-spacing: .1em; color: #0891b2; font-weight: 700; text-transform: uppercase; }
+h3 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+code, .k { font-family: Consolas, "Courier New", monospace; background: #eef2f8; border: 1px solid #dde3ee; border-radius: 1.2mm; padding: 0 1.2mm; font-size: 9.4pt; white-space: nowrap; }
+pre { font-family: Consolas, "Courier New", monospace; background: #0f172a; color: #e2e8f0; border-radius: 2.5mm; padding: 3mm 4mm; font-size: 8.8pt; line-height: 1.5; margin: 1mm 0 3mm; white-space: pre-wrap; }
+pre .c { color: #7dd3fc; } pre .g { color: #86efac; } pre .y { color: #fde68a; }
+.muted { color: #5b6478; }
+.foot { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8a93a6; border-top: 1px solid #e3e7ef; padding-top: 2mm; }
+.box { border: 1px solid #e3e7ef; border-radius: 3mm; padding: 3.5mm 4.5mm; background: #fafbfe; margin-bottom: 3.5mm; }
+.box h3 { margin-top: 0; }
+.tip { border-left: 1.2mm solid #0891b2; background: #ecfeff; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; }
+.warn { border-left: 1.2mm solid #d97706; background: #fffbeb; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9.6pt; }
+th, td { border: 1px solid #dde3ee; padding: 1.8mm 2.5mm; text-align: left; vertical-align: top; }
+th { background: #f1f5fb; font-weight: 700; }
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps > li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2.2mm; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: .3mm; width: 6mm; height: 6mm; border-radius: 50%; background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 9pt; display: grid; place-items: center; }
+.check li { list-style: none; position: relative; padding-left: 6mm; }
+.check li::before { content: "☐"; position: absolute; left: 0; color: #0891b2; }
+.toc { display: grid; grid-template-columns: 9mm 1fr 14mm; gap: 1.6mm 2mm; font-size: 11pt; }
+.toc span:nth-child(3n+1) { color: #0891b2; font-weight: 800; }
+.toc span:nth-child(3n) { text-align: right; color: #8a93a6; }
+/* cover */
+.cover { background: #05070f; color: #eef2ff; padding: 0; }
+.cover .glow1, .cover .glow2 { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .45; }
+.cover .glow1 { width: 120mm; height: 120mm; background: #22d3ee; top: -40mm; left: -40mm; }
+.cover .glow2 { width: 130mm; height: 130mm; background: #8b5cf6; bottom: -40mm; right: -50mm; }
+.cover-in { position: relative; padding: 26mm 18mm 18mm; height: 100%; display: flex; flex-direction: column; }
+.cover img.logo { width: 78mm; height: 78mm; border-radius: 9mm; margin: 6mm auto 12mm; box-shadow: 0 0 30mm rgba(59,130,246,.35); }
+.cover h1 { text-align: center; font-size: 30pt; color: #fff; margin-bottom: 3mm; }
+.cover .sub { text-align: center; font-size: 13pt; color: #b8c2dc; margin: 0 auto; max-width: 150mm; }
+.cover .tags { display: flex; gap: 3mm; justify-content: center; margin-top: 10mm; flex-wrap: wrap; }
+.cover .tags span { border: 1px solid rgba(34,211,238,.45); color: #67e8f9; border-radius: 99px; padding: 1.5mm 5mm; font-size: 10pt; }
+.cover .bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid rgba(255,255,255,.15); padding-top: 6mm; font-size: 10.5pt; color: #cbd3e8; }
+.cover .bottom b { color: #fff; font-size: 14pt; }
+/* flowchart */
+.flow-page { padding: 11mm 12mm 14mm; }
+.flow-page h2 { margin-bottom: 1mm; }
+#flow { display: block; width: 100%; height: 252mm; }
+.legend { display: flex; gap: 6mm; font-size: 8.5pt; color: #5b6478; justify-content: center; margin-top: 1mm; }
+.legend i { display: inline-block; width: 4mm; height: 3mm; border-radius: .8mm; margin-right: 1.2mm; vertical-align: middle; }
+.term { background: #0b1220; color: #e2e8f0; border-radius: 2.5mm; padding: 3mm 4mm; font-family: Consolas, monospace; font-size: 8.6pt; line-height: 1.55; margin: 1mm 0 3mm; }
+.term .ok { color: #86efac; } .term .in { color: #fde68a; } .term .dim { color: #94a3b8; }
+.record td { height: 9mm; }
+</style>
+</head>
+<body>
+<style>
+.shot { display: grid; grid-template-columns: 62mm 1fr; gap: 6mm; align-items: start; }
+.shot img { width: 62mm; border-radius: 4mm; border: 1px solid #dde3ee; box-shadow: 0 2mm 6mm rgba(15,23,42,.12); }
+.callout { display: grid; grid-template-columns: 8mm 1fr; gap: 2mm; margin-bottom: 2.6mm; }
+.callout b.n2 { width: 7mm; height: 7mm; border-radius: 50%; background: #0b5cab; color: #fff; display: grid; place-items: center; font-size: 9.5pt; }
+.pathtag { display: inline-block; border-radius: 99px; padding: .5mm 3mm; font-size: 8.5pt; font-weight: 700; margin-right: 1.5mm; }
+.pt-new { background: #e0f2fe; color: #0369a1; } .pt-old { background: #fef3c7; color: #92400e; } .pt-lap { background: #ffe4e6; color: #be123c; }
+.logline { font-family: Consolas, monospace; font-size: 8.8pt; }
+</style>
+
+<!-- ============ 1. cover ============ -->
+<section class="page cover"><div class="glow1"></div><div class="glow2"></div>
+  <div class="cover-in">
+    <img class="logo" src="logo.webp" alt="Atithi TV">
+    <h1>TV Setup অ্যাপ — SOP</h1>
+    <p class="sub">ল্যাপটপ ছাড়া, শুধু Android ফোন দিয়ে হোটেলের রুম, শোরুম ও সাইনেজের টিভিতে অতিথি টিভি / Rangs Hotel TV বসানোর ধাপে ধাপে নির্দেশনা</p>
+    <div class="tags"><span>টেকনিশিয়ানের জন্য</span><span>শুধু ফোন লাগবে</span><span>প্রতি টিভিতে ~৫–১০ মিনিট</span></div>
+    <div class="bottom"><div><b>অতিথি টিভি · Atithi TV</b><br>atithitv.com · অ্যাডমিন প্যানেল: app.atithitv.com/admin</div><div style="text-align:right">TV Setup 0.1.0 · টিভি অ্যাপ 2.5.8<br>ডিসেম্বর ২০২৬</div></div>
+  </div>
+</section>
+
+<!-- ============ 2. overview ============ -->
+<section class="page">
+  <h2><span><small>শুরুর আগে</small>পুরো কাজটা এক নজরে</span></h2>
+  <p><b>TV Setup</b> একটা Android ফোনের অ্যাপ। ল্যাপটপের <code>setup-tv.bat</code>, <code>setup-showroom.bat</code> আর <code>restore-tv.bat</code> যে কাজ করে, এটা ফোন থেকেই সেই কাজ করে: Wi-Fi দিয়ে টিভির সাথে যুক্ত হয়, সর্বশেষ APK সার্ভার থেকে নামিয়ে বসায়, অনুমতি দেয়, হোটেল অ্যাপকে Home বানায় আর টিভি টোকেন ও রুম নম্বর পাঠায়।</p>
+
+  <div class="toc" style="margin:4mm 0 4mm;gap:1mm 2mm">
+    <span>১</span><span>ফোনে অ্যাপ বসানো ও অ্যাপের স্ক্রিন চেনা</span><span>পাতা ৪</span>
+    <span>২</span><span>নতুন টিভি (পেয়ারিং কোড আছে)</span><span>পাতা ৫</span>
+    <span>৩</span><span>পুরোনো টিভি (পেয়ারিং কোড নেই)</span><span>পাতা ৬</span>
+    <span>৪</span><span>শোরুম ডেমো টিভি, আগের মতো ফেরানো, কাজ শেষে যাচাই</span><span>পাতা ৭</span>
+    <span>৫</span><span>সমস্যা ও সমাধান</span><span>পাতা ৮</span>
+    <span>৬</span><span>ইনস্টলেশন রেকর্ড শিট (প্রিন্ট করে পূরণ করুন)</span><span>পাতা ৯</span>
+  </div>
+  <p class="muted" style="margin-bottom:3mm">কোন টিভিতে কোন পথে যাবেন, তার ফ্লো চার্ট পরের পাতায় (পাতা ৩)।</p>
+
+  <div class="grid">
+    <div class="box"><h3>📱 যা সাথে নেবেন</h3>
+      <ul class="check">
+        <li>Android ফোন (Android 7 বা নতুন), তাতে <b>TV Setup</b> অ্যাপ</li>
+        <li>ফোনে ইন্টারনেট (APK নামানোর জন্য)</li>
+        <li>প্রতিটা টিভির রিমোট</li>
+        <li>এই SOP আর রেকর্ড শিট (পাতা ৯)</li>
+      </ul></div>
+    <div class="box"><h3>🏨 হোটেল / সুপার অ্যাডমিন থেকে যা নেবেন</h3>
+      <ul class="check">
+        <li>প্রতিটা টিভির <b>৬ অঙ্কের টিভি টোকেন</b> (অ্যাডমিন → 🔑 টিভি টোকেন)</li>
+        <li>রুম / স্ক্রিন নম্বরের তালিকা</li>
+        <li>টিভির Wi-Fi-এর নাম ও পাসওয়ার্ড</li>
+        <li>কোন অ্যাপ: <b>Atithi TV</b> না <b>Rangs Hotel TV</b></li>
+      </ul></div>
+  </div>
+
+  <h3>কোন টিভিতে কোন পথ?</h3>
+  <table>
+    <tr><th>টিভি</th><th>চেনার উপায়</th><th>পথ</th></tr>
+    <tr><td>Android 11 বা নতুন (Google TV, নতুন Android TV)</td><td>Developer options-এ <b>Wireless debugging</b> → “Pair device with pairing code” আছে</td><td><span class="pathtag pt-new">নতুন টিভি</span> পাতা ৫</td></tr>
+    <tr><td>Android 10 বা পুরোনো, সস্তা Android বক্স</td><td>পেয়ারিং কোড নেই, কিন্তু <b>ADB over network / Network debugging</b> আছে</td><td><span class="pathtag pt-old">পুরোনো টিভি</span> পাতা ৬</td></tr>
+    <tr><td>শুধু USB debugging আছে, নেটওয়ার্কের অপশন নেই</td><td>Developer options-এ নেটওয়ার্কের কিছুই নেই</td><td><span class="pathtag pt-lap">ল্যাপটপ</span> আগের ইনস্টলেশন ম্যানুয়াল</td></tr>
+  </table>
+
+  <div class="tip"><b>মনে রাখবেন:</b> ফোন আর টিভি সবসময় <b>একই Wi-Fi</b>-তে থাকতে হবে। একই ফোন দিয়ে একটা টিভি একবার পেয়ার করলে পরে আর পেয়ার করতে হয় না।</div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>২</span></div>
+</section>
+
+<!-- ============ 3. flowchart ============ -->
+<section class="page flow-page">
+  <h2><span><small>ফ্লো চার্ট</small>একটা টিভি সেটআপের পুরো পথ</span></h2>
+  <svg viewBox="0 0 760 1120" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Noto Sans Bengali, sans-serif" style="display:block;height:238mm;width:auto;margin:0 auto">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+      <linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#0891b2"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+      <style>
+        .p { fill: #eff6ff; stroke: #3b82f6; stroke-width: 2; }
+        .d { fill: #fff7e6; stroke: #d97706; stroke-width: 2; }
+        .x { fill: #fff1f2; stroke: #e11d48; stroke-width: 2; }
+        .g { fill: #ecfdf5; stroke: #16a34a; stroke-width: 2; }
+        .l { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#ar); }
+        .t { font-size: 16px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+        .s { font-size: 12.5px; fill: #334155; text-anchor: middle; }
+        .yes { font-size: 13px; font-weight: 800; fill: #15803d; }
+        .no { font-size: 13px; font-weight: 800; fill: #e11d48; }
+        .w { fill: #fff; font-size: 16px; font-weight: 800; text-anchor: middle; }
+      </style>
+    </defs>
+    <rect x="300" y="8" width="160" height="40" rx="20" fill="url(#gp)"/><text class="w" x="380" y="34">শুরু</text>
+    <path class="l" d="M380 48 V76"/>
+    <rect class="p" x="180" y="78" width="400" height="64" rx="10"/>
+    <text class="t" x="380" y="104">টিভিতে Developer options চালু</text>
+    <text class="s" x="380" y="126">Settings → About → Build-এ ৭ বার চাপ · টিভির IP লিখে রাখুন</text>
+    <path class="l" d="M380 142 V172"/>
+    <polygon class="d" points="380,174 590,234 380,294 170,234"/>
+    <text class="t" x="380" y="230">Wireless debugging-এ</text>
+    <text class="t" x="380" y="252">“Pairing code” আছে?</text>
+    <text class="yes" x="130" y="224">হ্যাঁ</text>
+    <path class="l" d="M170 234 H120 V322"/>
+    <text class="no" x="610" y="224">না</text>
+    <path class="l" d="M590 234 H640 V322"/>
+
+    <!-- new TV -->
+    <rect class="p" x="20" y="324" width="250" height="250" rx="10"/>
+    <text class="t" x="145" y="352">নতুন টিভি (Android ১১+)</text>
+    <text class="s" x="145" y="380">Wireless debugging চালু</text>
+    <text class="s" x="145" y="404">অ্যাপে ১: Wi-Fi-তে খুঁজুন</text>
+    <text class="s" x="145" y="428">টিভিতে “Pair device with</text>
+    <text class="s" x="145" y="446">pairing code” খুলুন</text>
+    <text class="s" x="145" y="470">অ্যাপে ২: কোড দিয়ে পেয়ার</text>
+    <text class="s" x="145" y="494">অ্যাপে ৩: মূল পাতার IP:port</text>
+    <text class="s" x="145" y="518">(পেয়ারিং-এর port নয়)</text>
+    <text class="s" x="145" y="548">→ পাতা ৫</text>
+    <path class="l" d="M145 574 V656"/>
+
+    <!-- old TV decision -->
+    <polygon class="d" points="640,324 760,384 640,444 520,384"/>
+    <text class="t" x="640" y="380">ADB over network</text>
+    <text class="t" x="640" y="400">আছে?</text>
+    <text class="yes" x="470" y="374">হ্যাঁ</text>
+    <path class="l" d="M520 384 H400 V474"/>
+    <text class="no" x="652" y="470">না</text>
+    <path class="l" d="M640 444 V474"/>
+
+    <rect class="p" x="290" y="476" width="220" height="168" rx="10"/>
+    <text class="t" x="400" y="504">পুরোনো টিভি</text>
+    <text class="s" x="400" y="530">USB + network debugging চালু</text>
+    <text class="s" x="400" y="554">অ্যাপে ২ (পেয়ার) বাদ</text>
+    <text class="s" x="400" y="578">অ্যাপে ৩: শুধু IP দিন</text>
+    <text class="s" x="400" y="602">টিভিতে “Allow” চাপুন</text>
+    <text class="s" x="400" y="628">→ পাতা ৬</text>
+    <path class="l" d="M400 644 V700 H300"/>
+
+    <rect class="x" x="530" y="476" width="215" height="130" rx="10"/>
+    <text class="t" x="637" y="504">ল্যাপটপ লাগবে</text>
+    <text class="s" x="637" y="530">USB তারে একবার</text>
+    <text class="s" x="637" y="552">adb tcpip 5555</text>
+    <text class="s" x="637" y="578">বা setup-tv.bat (পুরোনো</text>
+    <text class="s" x="637" y="596">ইনস্টলেশন ম্যানুয়াল)</text>
+
+    <!-- common -->
+    <rect class="p" x="20" y="658" width="280" height="186" rx="10"/>
+    <text class="t" x="160" y="686">অ্যাপে ৩: সেটআপ</text>
+    <text class="s" x="160" y="712">অ্যাপ বাছুন: Atithi / Rangs</text>
+    <text class="s" x="160" y="736">কী করবেন: হোটেল / শোরুম</text>
+    <text class="s" x="160" y="760">টিভি টোকেন + রুম নম্বর</text>
+    <text class="s" x="160" y="784">“শেষে রিস্টার্ট” টিক রাখুন</text>
+    <text class="s" x="160" y="812">→ “শুরু করুন”</text>
+    <path class="l" d="M160 844 V872"/>
+
+    <polygon class="d" points="160,874 330,930 160,986 -10,930" transform="translate(10,0)"/>
+    <text class="t" x="170" y="926">লগে “শেষ ✔”</text>
+    <text class="t" x="170" y="946">এসেছে?</text>
+    <text class="no" x="352" y="920">না</text>
+    <path class="l" d="M340 930 H440"/>
+    <rect class="x" x="442" y="890" width="300" height="80" rx="10"/>
+    <text class="t" x="592" y="918">সমস্যা ও সমাধান (পাতা ৮)</text>
+    <text class="s" x="592" y="944">লগের লেখা মিলিয়ে ঠিক করে আবার শুরু</text>
+    <text class="yes" x="182" y="1010">হ্যাঁ</text>
+    <path class="l" d="M170 986 V1024"/>
+    <rect class="g" x="20" y="1026" width="300" height="80" rx="10"/>
+    <text class="t" x="170" y="1054">যাচাই (পাতা ৭) + রেকর্ড</text>
+    <text class="s" x="170" y="1080">শিটে লিখুন (পাতা ৯) → পরের টিভি</text>
+  </svg>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৩</span></div>
+</section>
+
+<!-- ============ 4. install the app + screen ============ -->
+<section class="page">
+  <h2><span class="n">১</span><span><small>ফোনে · একবার</small>অ্যাপ বসানো ও স্ক্রিন চেনা</span></h2>
+  <ol class="steps">
+    <li><code>tv-setup-….apk</code> ফাইলটা ফোনে আনুন (WhatsApp, Google Drive বা ইমেইল)।</li>
+    <li>ফাইলে চাপুন। “অজানা উৎস থেকে ইনস্টল” জিজ্ঞেস করলে সেই অ্যাপকে অনুমতি দিন।</li>
+    <li><b>Install</b> চাপুন। Play Protect সতর্ক করলে “Install anyway”।</li>
+    <li>হোম স্ক্রিনে নীল টিভি আইকনের <b>TV Setup</b> খুলুন।</li>
+  </ol>
+  <div class="tip" style="margin-bottom:5mm">প্রথমবার খোলার সময় অ্যাপ ফোনের নিজস্ব একটা চাবি বানায়। অ্যাপ মুছে আবার বসালে চাবি বদলায় — তখন টিভিগুলো আবার পেয়ার (নতুন টিভি) বা আবার Allow (পুরোনো টিভি) করতে হবে।</div>
+
+  <div class="shot">
+    <img src="app-screen.jpg" alt="TV Setup অ্যাপের স্ক্রিন">
+    <div>
+      <h3 style="margin-top:0">স্ক্রিনের অংশগুলো</h3>
+      <div class="callout"><b class="n2">১</b><div><b>টিভি খুঁজুন</b> — একই Wi-Fi-তে Wireless debugging চালু টিভিগুলো ১০ সেকেন্ডে খোঁজে। “পেয়ারিং: …” বোতাম চাপলে ২-এর ঘর, “টিভি: …” চাপলে ৩-এর ঘর নিজে ভরে যায়। পুরোনো টিভি সাধারণত এখানে আসে না।</div></div>
+      <div class="callout"><b class="n2">২</b><div><b>পেয়ার</b> — শুধু নতুন টিভিতে, প্রথমবার। টিভির পেয়ারিং পর্দার IP:port আর ৬ অঙ্কের কোড।</div></div>
+      <div class="callout"><b class="n2">৩</b><div><b>সেটআপ</b> — টিভির IP:port, কোন অ্যাপ (Atithi / Rangs), কী করবেন (হোটেল রুম / শোরুম / আগের মতো ফেরান), টিভি টোকেন, রুম নম্বর, আর “শেষে টিভি রিস্টার্ট”। তারপর <b>শুরু করুন</b>।</div></div>
+      <div class="callout"><b class="n2">৪</b><div><b>কী হচ্ছে</b> — স্ক্রিনের নিচে প্রতিটা ধাপের লগ:
+        <span class="logline">[..]</span> চলছে, <span class="logline">[OK]</span> হয়েছে, <span class="logline">[i]</span> জানিয়ে রাখা, <span class="logline">[!]</span> আপনার কিছু করতে হবে, <span class="logline">[X]</span> হয়নি।</div></div>
+      <div class="box" style="margin-top:3mm"><h3>অ্যাপ নিজে যা মনে রাখে</h3>
+        <ul style="margin:0">
+          <li>শেষ দেওয়া IP আর অ্যাপ / কাজের বাছাই</li>
+          <li>একটা টিভি শেষ হলে রুম নম্বর এক বাড়ে (101 → 102)</li>
+          <li>কোন টিভিতে টিভির নিজের কোন অ্যাপ বন্ধ করা হয়েছে (restore-এর জন্য)</li>
+          <li>শেষ নামানো APK (ইন্টারনেট না থাকলে কাজে লাগে)</li>
+        </ul></div>
+    </div>
+  </div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৪</span></div>
+</section>
+
+<!-- ============ 5. new TV ============ -->
+<section class="page">
+  <h2><span class="n">২</span><span><small>প্রতিটি টিভিতে · ~৫ মিনিট</small>নতুন টিভি (পেয়ারিং কোড আছে)</span></h2>
+  <p>Android 11 বা নতুন টিভি — Google TV, নতুন Sony / TCL / Xiaomi ইত্যাদি। <span class="pathtag pt-new">নতুন টিভি</span></p>
+
+  <h3>টিভিতে (প্রথমবার)</h3>
+  <ol class="steps">
+    <li>Settings → System → About → <b>Build</b> (বা Android TV OS build)-এ ৭ বার চাপুন। “You are now a developer” আসবে।</li>
+    <li>Settings → System → <b>Developer options</b> → <b>Wireless debugging</b> চালু করুন। “Allow wireless debugging on this network?” এলে <b>Allow</b>।</li>
+    <li>Wireless debugging → <b>Pair device with pairing code</b> খুলুন। পর্দায় একটা IP:port আর ৬ অঙ্কের কোড আসবে — পর্দাটা খোলা রাখুন।</li>
+  </ol>
+
+  <h3>ফোনের অ্যাপে</h3>
+  <ol class="steps" style="counter-reset: s 3">
+    <li><b>১. টিভি খুঁজুন</b> চাপুন। “পেয়ারিং: …” বোতাম এলে চাপুন (IP:port নিজে বসবে); না এলে টিভির পর্দা দেখে হাতে লিখুন।</li>
+    <li><b>২. পেয়ার</b>-এ ৬ অঙ্কের কোড দিয়ে <b>পেয়ার করুন</b>। লগে <span class="logline">[OK] পেয়ার হয়েছে</span> আসবে।</li>
+    <li>টিভিতে পেয়ারিং পর্দা বন্ধ করুন। Wireless debugging-এর <b>মূল পাতায়</b> “IP address &amp; port” দেখুন — এটা পেয়ারিং-এর port নয়।</li>
+    <li><b>৩. সেটআপ</b>-এ সেই IP:port দিন (বা ১-এর “টিভি: …” বোতামে চাপুন)।</li>
+    <li>কোন অ্যাপ (Atithi / Rangs) আর <b>হোটেল রুমের টিভি</b> বাছুন। টিভি টোকেন আর রুম নম্বর দিন। “শেষে টিভি রিস্টার্ট” টিক রাখুন।</li>
+    <li><b>শুরু করুন</b> চাপুন। ১–৩ মিনিট লাগে। শেষে লগে <span class="logline">[OK] শেষ ✔</span>।</li>
+  </ol>
+
+  <h3>লগে সাধারণত যা আসে</h3>
+  <div class="term"><span class="in">[..]</span> 192.168.1.107:41043-এ যুক্ত হচ্ছি<br>
+<span class="ok">[OK]</span> যুক্ত হয়েছে: Google TV (wireless debugging)<br>
+<span class="in">[..]</span> সর্বশেষ Atithi TV APK নামাচ্ছি<br>
+<span class="ok">[OK]</span> ইনস্টল হয়েছে<br>
+<span class="in">[..]</span> টিভির নিজের লঞ্চার বন্ধ: com.google.android.apps.tv.launcherx<br>
+<span class="in">[..]</span> হোটেল অ্যাপকে Home বানাচ্ছি<br>
+<span class="ok">[OK]</span> টোকেন আর রুম 101 টিভিতে পাঠানো হলো<br>
+<span class="dim">---------- যাচাই ----------</span><br>
+<span class="ok">[OK]</span> শেষ ✔</div>
+
+  <div class="warn"><b>টিভি রিস্টার্ট হলে port বদলায়।</b> পরে আবার কাজ করতে Wireless debugging-এর মূল পাতা থেকে নতুন port নিন — আবার পেয়ার করতে হবে না (একই ফোন হলে)।</div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৫</span></div>
+</section>
+
+<!-- ============ 6. old TV ============ -->
+<section class="page">
+  <h2><span class="n">৩</span><span><small>প্রতিটি টিভিতে · ~৫ মিনিট</small>পুরোনো টিভি (পেয়ারিং কোড নেই)</span></h2>
+  <p>Android 10 বা পুরোনো টিভি, সস্তা Android বক্স ও চাইনিজ বোর্ডের স্মার্ট টিভি। <span class="pathtag pt-old">পুরোনো টিভি</span> এখানে <b>পেয়ার (অ্যাপের ২ নম্বর) পুরো বাদ</b>।</p>
+
+  <h3>টিভিতে (প্রথমবার)</h3>
+  <ol class="steps">
+    <li>Settings → About → <b>Build</b>-এ ৭ বার চাপুন।</li>
+    <li>Developer options-এ <b>USB debugging</b> চালু করুন।</li>
+    <li>একই জায়গায় <b>ADB over network</b> / <b>Network debugging</b> / <b>ADB debugging (network)</b> থাকলে সেটাও চালু করুন। বক্স অনুযায়ী নাম আলাদা।</li>
+    <li>Settings → Network → Wi-Fi থেকে টিভির <b>IP address</b> লিখে নিন (যেমন 192.168.1.106)।</li>
+  </ol>
+
+  <h3>ফোনের অ্যাপে</h3>
+  <ol class="steps" style="counter-reset: s 4">
+    <li><b>৩. সেটআপ</b>-এ শুধু টিভির IP লিখুন। অ্যাপ নিজে port 5555 ধরে নেবে (<code>192.168.1.106:5555</code> লিখলেও চলবে)।</li>
+    <li>কোন অ্যাপ, কী করবেন, টিভি টোকেন আর রুম নম্বর দিয়ে <b>শুরু করুন</b> চাপুন।</li>
+    <li>প্রথমবার টিভির পর্দায় <b>“Allow USB debugging?”</b> আসবে, লগেও <span class="logline">[!]</span> দেখাবে। রিমোট দিয়ে <b>“Always allow from this computer”</b> টিক দিয়ে <b>Allow</b> চাপুন — <b>২ মিনিটের মধ্যে</b>।</li>
+    <li>বাকি সব নিজে হবে; শেষে লগে <span class="logline">[OK] শেষ ✔</span>। পরের বার এই ফোনে আর জিজ্ঞাসা আসবে না।</li>
+  </ol>
+
+  <div class="box"><h3>নেটওয়ার্কের কোনো অপশনই নেই? <span class="pathtag pt-lap">ল্যাপটপ</span></h3>
+    <p style="margin:0">কিছু টিভিতে শুধু USB debugging থাকে। তখন ফোন দিয়ে Wi-Fi-তে সংযোগ হবে না। দুটো উপায়:</p>
+    <ul style="margin:2mm 0 0">
+      <li>একবার ল্যাপটপ থেকে USB তারে <code>adb tcpip 5555</code> চালান, তারপর ওপরের ৫ নম্বর থেকে ফোনের অ্যাপে করুন। অনেক টিভিতে রিস্টার্টের পর এটা বন্ধ হয়ে যায়, কিন্তু সেটআপের জন্য একবারই যথেষ্ট।</li>
+      <li>অথবা পুরো কাজটা ল্যাপটপের <code>setup-tv.bat</code> দিয়ে করুন (আগের ইনস্টলেশন ম্যানুয়াল)।</li>
+    </ul></div>
+  <div class="tip">পুরোনো টিভি “টিভি খুঁজুন”-এ সাধারণত আসে না — IP হাতে লিখতে হয়। রাউটারের অ্যাডমিন পাতা বা টিভির Network সেটিং থেকে IP দেখুন।</div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৬</span></div>
+</section>
+
+<!-- ============ 7. showroom, restore, check ============ -->
+<section class="page">
+  <h2><span class="n">৪</span><span><small>বাকি কাজ</small>শোরুম, আগের মতো ফেরানো ও কাজ শেষে যাচাই</span></h2>
+  <p>সংযোগের ধাপ (পেয়ার / Allow) ওপরের মতোই; শুধু <b>“কী করবেন”</b>-এ আলাদা অপশন বাছুন।</p>
+  <table>
+    <tr><th style="width:30%">অপশন</th><th style="width:28%">কখন</th><th>টিভিতে কী হয়</th></tr>
+    <tr><td><b>হোটেল রুমের টিভি</b></td><td>হোটেলের অতিথির রুম</td><td>হোটেল অ্যাপ টিভির Home হয়; টিভির নিজের লঞ্চার বন্ধ হয় (কোনটা বন্ধ হলো ফোন মনে রাখে)</td></tr>
+    <tr><td><b>শোরুম ডেমো টিভি</b></td><td>শোরুমে বিক্রির টিভি</td><td>টিভির নিজের Home থাকে; টিভি চালু হলে অ্যাপ খোলে, কেউ রিমোট না চাপলে কিছুক্ষণ পর ডেমোতে ফিরে আসে</td></tr>
+    <tr><td><b>আগের মতো ফেরান (restore)</b></td><td>টিভি ফেরত, বিক্রি বা সার্ভিসে পাঠানোর আগে</td><td>বন্ধ করা লঞ্চার আবার চালু, টিভি রিস্টার্ট। “হোটেল অ্যাপও মুছে ফেলুন” টিক দিলে অ্যাপও মুছে যায়</td></tr>
+  </table>
+  <div class="warn"><b>restore সেই ফোন দিয়েই করুন</b> যেটা দিয়ে সেটআপ হয়েছিল — কোন অ্যাপ বন্ধ করা হয়েছিল তা সেই ফোনেই লেখা থাকে। অন্য ফোন দিয়ে করলেও সাধারণ Google TV / Android TV লঞ্চার চালু হয়ে যায়।</div>
+
+  <h3 style="margin-top:6mm">কাজ শেষে যাচাই — প্রতিটি টিভিতে</h3>
+  <ul class="check">
+    <li>অ্যাপের লগের শেষে <b>“শেষ ✔”</b>; “যাচাই” অংশে Home অ্যাপ = হোটেল অ্যাপ (হোটেল টিভিতে)</li>
+    <li>টিভি রিস্টার্ট হলে সরাসরি হোটেলের স্ক্রিন আসে (শোরুমে: ডেমো)</li>
+    <li>স্ক্রিনে সঠিক হোটেলের নাম আর সঠিক রুম নম্বর</li>
+    <li>অ্যাডমিন প্যানেলের ড্যাশবোর্ডে এই রুম <b>সবুজ</b> (টিভি অনলাইন)</li>
+    <li>রিমোটের <b>Home</b> চাপলে হোটেলের স্ক্রিনে ফেরে</li>
+    <li>লাইভ টিভি আর YouTube খোলে, আবার ফিরে আসা যায়</li>
+    <li>টিভি-অ্যাডমিনের পিন ১২৩৪ থেকে বদলানো (অ্যাডমিন প্যানেল → টিভি নিয়ন্ত্রণ)</li>
+    <li>রেকর্ড শিটে (পাতা ৯) এই টিভির লাইন লেখা</li>
+  </ul>
+  <div class="tip">পুরো হোটেল শেষ হলে ম্যানেজারকে দেখিয়ে দিন: চেক-ইন করলে টিভিতে অতিথির নাম আসে, আর টিভি থেকে অর্ডার / অনুরোধ এলে অ্যাডমিন প্যানেলে শব্দ হয়।</div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৭</span></div>
+</section>
+
+<!-- ============ 8. troubleshooting ============ -->
+<section class="page">
+  <h2><span class="n">৫</span><span><small>সমস্যা ও সমাধান</small>লগে যা দেখাচ্ছে, তা মিলিয়ে</span></h2>
+  <p>“কী হচ্ছে” অংশে যে লেখা আসে, সেটা নিচে খুঁজুন। না মিললে লগের স্ক্রিনশট আর টিভির মডেল পাঠান।</p>
+  <table>
+    <tr><th style="width:34%">লগে যা দেখায়</th><th style="width:30%">কারণ</th><th>কী করবেন</th></tr>
+    <tr><td class="logline">TV refused this phone — pair first</td><td>এই ফোন টিভির সাথে পেয়ার হয়নি, বা টিভিতে পেয়ারিং মুছে গেছে</td><td>অ্যাপের ২ নম্বরে আবার পেয়ার করুন</td></tr>
+    <tr><td class="logline">pairing code is wrong</td><td>কোড ভুল বা পুরোনো</td><td>টিভির পেয়ারিং পর্দা খোলা রেখে নতুন কোড দিন</td></tr>
+    <tr><td class="logline">connect timed out<br>ECONNREFUSED<br>failed to connect</td><td>IP:port ভুল, Wireless debugging বন্ধ, বা রিস্টার্টে port বদলেছে</td><td>Wireless debugging-এর মূল পাতা থেকে নতুন IP:port দিন; ফোন আর টিভি একই Wi-Fi-তে কিনা দেখুন</td></tr>
+    <tr><td class="logline">Read timed out<br>(পুরোনো টিভি)</td><td>টিভির “Allow USB debugging?” ২ মিনিটের মধ্যে চাপা হয়নি</td><td>আবার শুরু করুন; টিভিতে Always allow টিক দিয়ে Allow চাপুন</td></tr>
+    <tr><td class="logline">TV closed the connection</td><td>টিভিতে “Allow”-এ বাতিল চাপা হয়েছে, বা network debugging বন্ধ</td><td>Developer options-এ USB / network debugging চালু করে আবার চেষ্টা করুন</td></tr>
+    <tr><td class="logline">ইনস্টল হয়নি: INSTALL_FAILED_…</td><td>টিভিতে জায়গা কম, বা টিভি অ্যাপ আটকাচ্ছে</td><td>টিভির অপ্রয়োজনীয় অ্যাপ মুছুন; বারবার হলে লগ পাঠান</td></tr>
+    <tr><td class="logline">APK পাওয়া গেল না</td><td>ফোনে ইন্টারনেট নেই, আগে কখনো নামানোও হয়নি</td><td>ইন্টারনেট চালু করে আবার শুরু করুন</td></tr>
+    <tr><td class="logline">[!] টোকেন পাঠানোর উত্তর: …<br>(result=0 নয়)</td><td>অ্যাপ তখনো চালু হয়নি</td><td>আবার “শুরু করুন”, অথবা টিভি-অ্যাডমিনে টোকেন দিন (রিমোট: ↑ ↑ ↓ ↓ ← → OK)</td></tr>
+    <tr><td>“কোনো টিভি পাওয়া যায়নি”</td><td>পুরোনো টিভি, বা রাউটার খোঁজা আটকায়</td><td>IP:port হাতে লিখুন</td></tr>
+    <tr><td>রিস্টার্টের পর কালো পর্দা</td><td>টিভির লঞ্চার বন্ধ, কিন্তু হোটেল অ্যাপ Home হয়নি</td><td>একই ফোনে “আগের মতো ফেরান”, তারপর আবার সেটআপ</td></tr>
+    <tr><td>টিভিতে হোটেলের নাম আসে না</td><td>টোকেন ভুল / ব্যবহার হয়ে গেছে, বা টিভিতে ইন্টারনেট নেই</td><td>সুপার অ্যাডমিনের কাছে টোকেন মিলিয়ে নিন; টিভির Wi-Fi দেখুন</td></tr>
+  </table>
+  <div class="tip">ফোনের অ্যাপে কিছুতেই না হলে একই কাজ ল্যাপটপের <code>setup-tv.bat</code> দিয়েও করা যায় (আগের ইনস্টলেশন ম্যানুয়াল)।</div>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৮</span></div>
+</section>
+
+<!-- ============ 9. record sheet ============ -->
+<section class="page">
+  <h2><span class="n">৬</span><span><small>প্রিন্ট করে পূরণ করুন</small>ইনস্টলেশন রেকর্ড শিট</span></h2>
+  <p>হোটেল / শোরুম: ______________________________ &nbsp; তারিখ: ____________ &nbsp; টেকনিশিয়ান: ____________________</p>
+  <p>অ্যাপ: ☐ Atithi TV &nbsp; ☐ Rangs Hotel TV &nbsp;&nbsp; টিভি অ্যাপ ভার্সন: ________ &nbsp;&nbsp; যে ফোন দিয়ে সেটআপ: ____________________</p>
+  <table class="record">
+    <tr><th style="width:7%">#</th><th style="width:11%">রুম</th><th style="width:20%">টিভির ব্র্যান্ড / মডেল</th><th style="width:10%">Android</th><th style="width:17%">IP</th><th style="width:13%">টিভি টোকেন</th><th style="width:11%">ধরন</th><th style="width:11%">যাচাই ✔</th></tr>
+    <tr><td>১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৪</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৫</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৬</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৭</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>৯</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১০</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১১</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১২</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৩</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৪</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৫</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৬</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৭</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>১৮</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="muted">ধরন: H = হোটেল রুম, S = শোরুম, R = restore। যাচাই ✔ = পাতা ৭-এর তালিকা মিলেছে।</p>
+  <p style="margin-top:6mm">হোটেলের পক্ষে বুঝে নিলেন (নাম ও স্বাক্ষর): ______________________________________</p>
+  <div class="foot"><span>অতিথি টিভি · TV Setup SOP</span><span>৯</span></div>
+</section>
+
+</body>
+</html>
