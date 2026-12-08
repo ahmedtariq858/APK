@@ -45,7 +45,7 @@ public final class CommandParser {
         if (has(p, "vintage", "ভিনটেজ", "রেট্রো", "retro", "পুরনো", "পুরানো", "old photo")) { ops.add(new EditOp("vintage", 0)); return; }
         if (has(p, "sepia", "সেপিয়া", "সিপিয়া")) { ops.add(new EditOp("sepia", 0)); return; }
         if (has(p, "invert", "ইনভার্ট", "negative", "নেগেটিভ")) { ops.add(new EditOp("invert", 0)); return; }
-        if (has(p, "vignette", "ভিনিয়েট", "ভিগনেট", "কোণা কালো", "কোনা কালো")) { ops.add(new EditOp("vignette", num != null ? amount : 50)); return; }
+        if (has(p, "vignet", "ভিনিয়েট", "ভিগনেট", "কোণা কালো", "কোনা কালো")) { ops.add(new EditOp("vignette", num != null ? amount : 50)); return; }
         if (has(p, "square", "স্কয়ার", "স্কোয়ার", "বর্গ", "crop", "ক্রপ")) { ops.add(new EditOp("crop_square", 0)); return; }
         if (has(p, "flip", "mirror", "ফ্লিপ", "উল্টা", "উল্টো", "মিরর")) {
             boolean vertical = has(p, "vertical", "upside", "উপর-নিচ", "উপর নিচ", "উপরে নিচে", "ভার্টিক্যাল");

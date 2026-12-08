@@ -199,7 +199,7 @@ public final class ImageEditor {
         return b;
     }
 
-    /** Auto levels per channel (1% clip) plus a gentle saturation lift. */
+    /** Auto levels (0.5% clip) plus a gentle saturation lift. */
     private static Bitmap autoEnhance(Bitmap src) {
         int w = src.getWidth(), h = src.getHeight();
         int[] px = new int[w * h];
@@ -210,24 +210,26 @@ public final class ImageEditor {
             hist[1][(c >> 8) & 255]++;
             hist[2][c & 255]++;
         }
-        int clip = px.length / 100;
-        float[] scale = new float[3], offset = new float[3];
+        // One shared stretch for all channels so colours keep their balance; capped to stay natural.
+        int clip = px.length / 200;
+        int lo = 255, hi = 0;
         for (int ch = 0; ch < 3; ch++) {
-            int lo = 0, hi = 255, acc = 0;
-            while (lo < 255 && (acc += hist[ch][lo]) < clip) lo++;
+            int l = 0, u = 255, acc = 0;
+            while (l < 255 && (acc += hist[ch][l]) < clip) l++;
             acc = 0;
-            while (hi > 0 && (acc += hist[ch][hi]) < clip) hi--;
-            if (hi - lo < 10) { scale[ch] = 1; offset[ch] = 0; continue; }
-            scale[ch] = 255f / (hi - lo);
-            offset[ch] = -lo * scale[ch];
+            while (u > 0 && (acc += hist[ch][u]) < clip) u--;
+            lo = Math.min(lo, l);
+            hi = Math.max(hi, u);
         }
+        float scale = hi - lo < 10 ? 1f : Math.min(1.5f, 255f / (hi - lo));
+        float offset = (hi - lo < 10) ? 0f : -lo * scale + Math.max(0f, (255f - (hi - lo) * scale) / 2f);
         ColorMatrix levels = new ColorMatrix(new float[]{
-                scale[0], 0, 0, 0, offset[0],
-                0, scale[1], 0, 0, offset[1],
-                0, 0, scale[2], 0, offset[2],
+                scale, 0, 0, 0, offset,
+                0, scale, 0, 0, offset,
+                0, 0, scale, 0, offset,
                 0, 0, 0, 1, 0});
         ColorMatrix sat = new ColorMatrix();
-        sat.setSaturation(1.15f);
+        sat.setSaturation(1.12f);
         levels.postConcat(sat);
         return colorMatrix(src, levels);
     }
