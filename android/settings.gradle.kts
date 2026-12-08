@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "HotelLauncher"
-include(":app")
+include(":app", ":setup")
