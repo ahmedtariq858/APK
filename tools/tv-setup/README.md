@@ -1,6 +1,21 @@
 # টিভি সেটআপ (Windows, ADB দিয়ে)
 
-প্রতিটি টিভিতে একবার। ফ্যাক্টরি রিসেট লাগে না।
+প্রতিটি টিভিতে একবার। ফ্যাক্টরি রিসেট লাগে না। ল্যাপটপ না থাকলে নিচের **"ফোন দিয়ে সেটআপ"** দেখুন।
+
+## ফোন দিয়ে সেটআপ (Android ফোন, Termux)
+ল্যাপটপের স্ক্রিপ্টগুলোর কাজ (`setup-tv`, `setup-showroom`, `restore-tv`) ফোন থেকেও করা যায়। স্ক্রিপ্টটা সার্ভারে থাকে: `server/public/setup/atithi-tv.sh`।
+
+1. ফোনে **Termux** ইনস্টল করুন — **F-Droid** থেকে (Play Store-এর ভার্সন পুরোনো)।
+2. Termux খুলে একবার লিখুন:
+   ```
+   curl -fsSL https://app.atithitv.com/setup/install.sh | bash
+   ```
+3. এরপর থেকে শুধু লিখুন `atithi` — মেনু আসবে:
+   - **1 Pair** — নতুন টিভি প্রথমবার: টিভিতে Wireless debugging → "Pair device with pairing code", তার IP:port আর ৬ অঙ্কের কোড দিন।
+   - **2 Hotel room TV setup** / **3 Showroom demo TV setup** — Wireless debugging-এর মূল পাতার IP:port দিন, Atithi না Rangs বাছুন। সর্বশেষ APK স্ক্রিপ্ট নিজেই সার্ভার থেকে নামায়।
+   - **4 Restore**, **5 Wi-Fi-তে টিভি খোঁজা**, **6 স্ক্রিপ্ট আপডেট**।
+
+ফোন আর টিভি একই Wi-Fi-তে থাকতে হবে। কোন অ্যাপ বন্ধ করা হলো তা ফোনে `~/atithi-tv/disabled-<IP>.txt`-এ থাকে, restore সেটা ব্যবহার করে।
 
 ## যা লাগবে
 - ল্যাপটপে Google-এর **platform-tools** (adb): https://developer.android.com/tools/releases/platform-tools

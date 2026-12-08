@@ -409,6 +409,15 @@ function fakeApk(pkg, versionCode, versionName) {
   return Buffer.concat([local, name, xml, pad, cen, name, end]);
 }
 
+test('the phone setup tool is served as plain text', async () => {
+  for (const f of ['install.sh', 'atithi-tv.sh']) {
+    const r = await fetch(base + '/setup/' + f);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /text\/plain/);
+    assert.match(await r.text(), /^#!\/data\/data\/com.termux/);
+  }
+});
+
 test('each app has its own APK slot, read from the APK itself; the update command carries both', async () => {
   const up = (buf, q = '') => fetch(`${base}/api/tv/apk${q}`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' }, body: buf });
   // the typed brand / versionCode of old admin pages are ignored: the APK says what it is

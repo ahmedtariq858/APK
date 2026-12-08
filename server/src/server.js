@@ -565,7 +565,7 @@ export function createServer(opts = {}) {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!SITE_HOSTS.includes(host) || req.path === '/api/leads') return next();
     if (host.startsWith('www.')) return res.redirect(301, `https://${host.slice(4)}${req.originalUrl}`);
-    if (/^\/(admin|api|tv|ws|apk|uploads|m|i|demo|vendor)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
+    if (/^\/(admin|api|tv|ws|apk|uploads|m|i|demo|vendor|setup)(\/|$)/.test(req.path)) return res.redirect(302, APP_URL + req.originalUrl);
     siteStatic(req, res, () => res.status(404).sendFile(path.join(SITE_DIR, 'index.html')));
   });
   app.use('/site', siteStatic); // preview on any address: /site/
@@ -577,6 +577,8 @@ export function createServer(opts = {}) {
   app.use('/admin', staffOnly, express.static(path.join(PUBLIC_DIR, 'admin'), noCache));
   app.use('/uploads', express.static(uploadDir, { maxAge: '7d', setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*') }));
   app.use('/apk', express.static(apkDir, noCache));
+  // Phone setup tool (Termux): curl -fsSL <server>/setup/install.sh | bash
+  app.use('/setup', express.static(path.join(PUBLIC_DIR, 'setup'), { setHeaders: (res) => res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'text/plain; charset=utf-8' }) }));
 
   // ---------- housekeeping: guests' service requests and each room's cleaning state ----------
   const HK_STATUSES = ['ready', 'dirty', 'cleaning', 'inspect', 'ooo'];
