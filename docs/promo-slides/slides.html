@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0}
+.s{width:1600px;height:900px;position:relative;overflow:hidden}
+.pat{position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d9b26a' stroke-opacity='0.10' stroke-width='1'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Cpath d='M0 40h14M66 40h14M40 0v14M40 66v14'/%3E%3C/g%3E%3C/svg%3E")}
+.frame{position:absolute;inset:34px;border:2px solid rgba(217,178,106,.45);border-radius:18px}
+.frame:after{content:"";position:absolute;inset:12px;border:1px solid rgba(217,178,106,.2);border-radius:12px}
+.glow{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle,rgba(240,200,120,.28) 0%,rgba(240,200,120,0) 60%)}
+.med{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;
+  background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.10),rgba(0,0,0,.25));border:3px solid #d9b26a;box-shadow:0 0 0 14px rgba(217,178,106,.14),0 0 0 30px rgba(217,178,106,.06),0 30px 80px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+.med svg{width:230px;height:230px}
+.ray{position:absolute;left:50%;top:50%;width:620px;height:620px;margin:-310px 0 0 -310px}
+.corner{position:absolute;width:110px;height:110px;color:#d9b26a}
+.corner.tl{top:22px;left:22px}.corner.tr{top:22px;right:22px;transform:scaleX(-1)}.corner.bl{bottom:22px;left:22px;transform:scaleY(-1)}.corner.br{bottom:22px;right:22px;transform:scale(-1,-1)}
+</style></head><body>
+<script>
+const CORNER = '<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 58V14C2 7 7 2 14 2h44"/><path d="M10 58V22c0-7 5-12 12-12h36"/><path d="M2 30c10 0 18-8 18-18"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg>';
+// a ring of small diamonds around the medallion
+const RAY = (() => { let s = '<svg viewBox="0 0 620 620" fill="#d9b26a">'; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = 310 + 285 * Math.cos(a), y = 310 + 285 * Math.sin(a); s += `<path transform="translate(${x} ${y}) rotate(${i * 15 + 45})" d="M-6 0L0 -6L6 0L0 6z" opacity="${i % 2 ? .35 : .7}"/>`; } return s + '</svg>'; })();
+const G = 'fill="none" stroke="#e9c97f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = {
+  dinner: `<svg viewBox="0 0 64 64" ${G}><path d="M8 44a24 24 0 0 1 48 0z"/><path d="M4 50h56"/><path d="M32 20v-4M28 16h8"/><path d="M18 38c2-6 7-10 14-11"/></svg>`,
+  spa: `<svg viewBox="0 0 64 64" ${G}><path d="M32 50c-10-4-16-12-16-22 6 2 12 6 16 12 4-6 10-10 16-12 0 10-6 18-16 22z"/><path d="M32 50c-4-8-4-18 0-28 4 10 4 20 0 28z"/><path d="M10 54h44"/></svg>`,
+  car: `<svg viewBox="0 0 64 64" ${G}><path d="M10 42V32l6-12h32l6 12v10z"/><path d="M10 32h44"/><circle cx="20" cy="44" r="5"/><circle cx="44" cy="44" r="5"/><path d="M24 14l-6 6M40 14l6 6M32 10v8"/></svg>`,
+  clock: `<svg viewBox="0 0 64 64" ${G}><circle cx="32" cy="34" r="20"/><path d="M32 22v12l8 6"/><path d="M14 14l6 4M50 14l-6 4M26 8h12"/></svg>`,
+  coffee: `<svg viewBox="0 0 64 64" ${G}><path d="M12 26h34v12a14 14 0 0 1-14 14h-6a14 14 0 0 1-14-14z"/><path d="M46 30h4a6 6 0 0 1 0 12h-4"/><path d="M8 56h42"/><path d="M22 18c0-4 4-4 4-8M32 18c0-4 4-4 4-8"/></svg>`,
+  laundry: `<svg viewBox="0 0 64 64" ${G}><path d="M22 10l-12 8 6 10 4-2v28h24V26l4 2 6-10-12-8c-2 4-6 6-10 6s-8-2-10-6z"/></svg>`,
+  event: `<svg viewBox="0 0 64 64" ${G}><path d="M14 30h36v22H14z"/><path d="M10 52h44"/><path d="M20 30v-6h24v6"/><path d="M24 24v-6M32 24v-8M40 24v-6"/><path d="M24 14c-1-2 0-4 0-4M32 12c-1-2 0-4 0-4M40 14c-1-2 0-4 0-4"/><path d="M14 40c6 3 12 3 18 0s12-3 18 0"/></svg>`,
+  wifi: `<svg viewBox="0 0 64 64" ${G}><path d="M8 26a34 34 0 0 1 48 0M16 34a22 22 0 0 1 32 0M24 42a10 10 0 0 1 16 0"/><circle cx="32" cy="50" r="2.5" fill="#e9c97f"/></svg>`
+};
+const SLIDES = [
+  ['1-rooftop-dinner', 'dinner', '#4a1414', '#8c2a1f'],
+  ['2-spa', 'spa', '#0b3a30', '#1d6b55'],
+  ['3-airport-pickup', 'car', '#0e2a3d', '#1f5a73'],
+  ['4-late-checkout', 'clock', '#2b1a3d', '#5b3a7a'],
+  ['5-breakfast', 'coffee', '#3a2410', '#7a4f22'],
+  ['6-laundry', 'laundry', '#13324a', '#2f6488'],
+  ['7-events', 'event', '#3d1030', '#7a2a5c'],
+  ['8-wifi', 'wifi', '#0b2f26', '#155545']
+];
+document.body.innerHTML = SLIDES.map(([id, ic, a, b]) => `<div class="s" id="${id}" style="background:radial-gradient(ellipse at 50% 45%, ${b} 0%, ${a} 70%, #050807 115%)">
+  <div class="pat"></div><div class="glow"></div><div class="frame"></div>
+  <span class="corner tl">${CORNER}</span><span class="corner tr">${CORNER}</span><span class="corner bl">${CORNER}</span><span class="corner br">${CORNER}</span>
+  <div class="ray">${RAY}</div><div class="med">${ICONS[ic]}</div></div>`).join('');
+</script>
+</body></html>

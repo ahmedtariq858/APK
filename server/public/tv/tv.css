@@ -2383,7 +2383,7 @@ html.theme-royal #bg.has-image::after {
   width: 7vh;
   height: 5.2vh;
   border-radius: 99px;
-  background: #b5703a center / cover no-repeat;
+  background: #b5703a center / 260% auto no-repeat;
   flex: none;
   display: flex;
   align-items: center;

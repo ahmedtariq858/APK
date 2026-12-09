@@ -523,7 +523,7 @@ html.theme-royal #bg.has-image::after { background: linear-gradient(180deg, rgba
 .ry-facts b { font-size: 2.4vh; color: #f3e7cf; font-weight: 700; white-space: nowrap; }
 .ry-promo { display: inline-block; margin-top: 4vh; max-width: 60vw; }
 .ry-pill { display: flex; align-items: center; border: 1px solid rgba(217, 178, 106, 0.4); background: rgba(5, 25, 20, 0.6); border-radius: 99px; padding: 0.7vh 2vw 0.7vh 0.7vh; animation: fadein 0.6s ease; }
-.ry-pimg { width: 7vh; height: 5.2vh; border-radius: 99px; background: #b5703a center / cover no-repeat; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
+.ry-pimg { width: 7vh; height: 5.2vh; border-radius: 99px; background: #b5703a center / 260% auto no-repeat; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
 .ry-pic svg { width: 2.8vh; height: 2.8vh; }
 .ry-ptag { margin: 0 1.2vw; background: linear-gradient(180deg, #f0c98d, #c98d4e); color: #3b2208; border-radius: 99px; padding: 0.4vh 1.2vw; font-size: 1.5vh; font-weight: 700; white-space: nowrap; flex: none; }
 .ry-ptext { font-size: 1.9vh; color: #f3e7cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
