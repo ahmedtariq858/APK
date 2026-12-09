@@ -15,3 +15,17 @@ python3 mix.py raw/timing.json music.wav atithi-tv-promo.mp4
 ```
 
 ক্যাপশন বা দৃশ্যের ক্রম বদলাতে `record.js` এডিট করুন।
+
+## Royal Heritage ভিডিও (শুধু নতুন সবুজ-সোনালি ডিজাইন + এডমিন প্যানেল)
+
+`studio-royal.html` সবুজ-সোনালি ফ্রেম ও ক্যাপশন, `seed-royal.js` হোটেল Sea Pearl সাজায়
+(Royal থিম, ৪টা অফার, ম্যানেজার `seapearl` / `secret12`), `record-royal.js` টিভি + এডমিন দৃশ্য রেকর্ড করে।
+রেকর্ডারের নিজস্ব ব্রাউজারে শুধু `/admin/`-এর `X-Frame-Options` সরানো হয় যাতে স্টুডিওর ফ্রেমে দেখা যায় — সার্ভারের সেটিং বদলায় না।
+টিভি টোকেন বন্ধ রেখে সার্ভার চালান (`createServer({ ..., tvTokens: false })`), খালি ডেটা ফোল্ডারে।
+
+```bash
+node seed-royal.js http://127.0.0.1:8099 data.json
+node record-royal.js http://127.0.0.1:8099 data.json raw seapearl secret12   # ~২ মিনিট
+python3 music.py music.wav 200
+python3 mix.py raw/timing.json music.wav atithi-tv-royal.mp4 16
+```
