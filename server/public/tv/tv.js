@@ -1893,6 +1893,8 @@
         scanWifi: "\u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C7 Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u09B9\u09CB\u09A8",
         scanMenu: "\u09AB\u09CB\u09A8\u09C7 \u09AE\u09C7\u09A8\u09C1 \u0993 \u09AC\u09BF\u09B2",
         scanMenuSub: "\u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C7 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u09A6\u09BF\u09A8",
+        offerToday: "\u0986\u099C\u0995\u09C7\u09B0 \u0985\u09AB\u09BE\u09B0",
+        joinWifi: "Wi-Fi-\u09A4\u09C7 \u09AF\u09C1\u0995\u09CD\u09A4 \u09B9\u09CB\u09A8",
         ordersOff: "\u09B0\u09C1\u09AE \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8 \u0985\u09B0\u09CD\u09A1\u09BE\u09B0 \u098F\u0996\u09A8 \u09AC\u09A8\u09CD\u09A7 \u2014 \u09B0\u09BF\u09B8\u09C7\u09AA\u09B6\u09A8\u09C7 \u09AB\u09CB\u09A8 \u0995\u09B0\u09C1\u09A8",
         castTitle: "\u09AB\u09CB\u09A8\u09C7\u09B0 \u09AD\u09BF\u09A1\u09BF\u0993 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
         castName: "\u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09B0 \u09A8\u09BE\u09AE",
@@ -2003,6 +2005,8 @@
         scanWifi: "Scan to join the Wi-Fi",
         scanMenu: "Menu & bill on your phone",
         scanMenuSub: "Scan to order",
+        offerToday: "Today's offer",
+        joinWifi: "Join the Wi-Fi",
         ordersOff: "Room-service orders are off right now \u2014 please call reception",
         castTitle: "Watch your phone on the TV",
         castName: "This TV is called",
@@ -2234,6 +2238,13 @@
       const list = promoList();
       if (!el || !list.length) return;
       promoIdx %= list.length;
+      if (el.classList.contains("ry-promo")) {
+        const p = list[promoIdx];
+        const words = [tr(p.title), tr(p.text)].filter(Boolean).join(" \xB7 ");
+        el.innerHTML = `<div class="ry-pill">${p.image ? `<span class="ry-pimg" style="background-image:url('${esc(abs(p.image))}')"></span>` : `<span class="ry-pimg ry-pic">${RICON.roomservice}</span>`}
+        <span class="ry-ptag">${esc(t("offerToday"))}</span><span class="ry-ptext">${esc(words)}</span></div>`;
+        return;
+      }
       el.innerHTML = slideHtml(list[promoIdx]) + (list.length > 1 ? `<div class="pdots">${list.map((_, i) => `<span class="${i === promoIdx ? "on" : ""}"></span>`).join("")}</div>` : "");
     }
     let lastKey = Date.now();
@@ -2280,8 +2291,57 @@
       const s = WDAYS[LG()][d.getDay()] + (LG() === "bn" ? ", " : " ") + dayMonth(ts);
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
+    const ROYAL = () => BRAND !== "rangs" && ((state && state.content || {}).tvTheme || "royal") === "royal";
+    function applyTheme() {
+      try {
+        document.documentElement.classList.toggle("theme-royal", ROYAL());
+      } catch (e) {
+      }
+    }
+    function dayPart(ts) {
+      const h = new Date(ts).getHours();
+      if (LG() === "bn") return h < 4 ? "\u09B0\u09BE\u09A4" : h < 6 ? "\u09AD\u09CB\u09B0" : h < 12 ? "\u09B8\u0995\u09BE\u09B2" : h < 15 ? "\u09A6\u09C1\u09AA\u09C1\u09B0" : h < 18 ? "\u09AC\u09BF\u0995\u09C7\u09B2" : h < 20 ? "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE" : "\u09B0\u09BE\u09A4";
+      return h < 5 ? "Night" : h < 12 ? "Morning" : h < 17 ? "Afternoon" : h < 20 ? "Evening" : "Night";
+    }
+    const ORN = '<svg viewBox="0 0 120 20" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h48M72 10h48"/><path d="M60 2l8 8-8 8-8-8z"/><path d="M60 6l4 4-4 4-4-4z" fill="currentColor"/></svg>';
+    const CORNER = '<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 58V14C2 7 7 2 14 2h44"/><path d="M10 58V22c0-7 5-12 12-12h36"/><path d="M2 30c10 0 18-8 18-18"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg>';
+    function royalHome(c, g, active, checkout) {
+      const q = c.qr || {};
+      const qrBox = (data, cap, side) => `<div class="ry-qr ry-qr-${side}"><div class="ry-qrbox">${qrSvg(data)}</div><div class="ry-qrcap">${esc(cap)}</div></div>`;
+      const wifiQr = q.wifi !== false && c.wifi && c.wifi.ssid ? qrBox(wifiText(c.wifi), t("joinWifi"), "l") : "";
+      const menuQr = q.menu !== false && state && state.menuUrl ? qrBox(abs(state.menuUrl), t("scanMenu"), "r") : "";
+      const facts = [[t("room"), num(cfg.room || "\u2014")]];
+      if (c.wifi && c.wifi.ssid) {
+        facts.push([t("wifi"), c.wifi.ssid]);
+        facts.push([t("password"), c.wifi.password || "\u2014"]);
+      }
+      facts.push([t("checkout"), checkout]);
+      const sub = tr(c.tagline) || c.address || "";
+      return `<div class="ry-frame"><span class="ry-c tl">${CORNER}</span><span class="ry-c tr">${CORNER}</span><span class="ry-c bl">${CORNER}</span><span class="ry-c br">${CORNER}</span></div>
+      <div class="ry-top">
+        <div class="ry-brand">${c.logo ? `<span class="ry-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ""}
+          <div><div class="ry-name">${esc(tr(c.hotelName) || "Hotel")}</div>${sub ? `<div class="ry-sub">${esc(sub)}</div>` : ""}</div></div>
+        <div class="ry-clock"><span class="ry-time" id="clk-t"></span><span class="ry-cmeta"><span><span id="clk-p"></span><span class="wx" id="wx"></span></span><span id="clk-d"></span></span></div>
+      </div>
+      ${wifiQr}${menuQr}
+      <div class="ry-mid">
+        <div class="ry-orn">${ORN}</div>
+        <div class="ry-hello">${esc(t("welcome"))}${g ? ", " + esc(t("guestDefault")) : ""}</div>
+        <h1 class="ry-guest">${esc(g ? g.name : t("guestDefault"))}</h1>
+        ${tr(c.welcome) ? `<div class="ry-wish">${esc(tr(c.welcome))}</div>` : ""}
+        <div class="ry-facts">${facts.map((f) => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join("")}</div>
+        ${promoList().length && promoCfg().home !== false ? '<div class="ry-promo" id="promo"></div>' : ""}
+      </div>
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
+      <div class="ry-tiles">
+        ${homeTiles().map((x) => `<button class="ry-tile f" data-tile="${x.id}"><i class="ry-dot"></i>
+          ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}${x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : ""}
+          <span class="ry-ic">${RICON[x.id] || x.ic}</span><span class="ry-lb">${esc(x.label || t(x.k))}</span></button>`).join("")}
+      </div>`;
+    }
     function renderHome() {
       if (KIND() !== "hotel") return renderPlayerHome();
+      applyTheme();
       if (homeKind) {
         stopPlayback();
         homeKind = "";
@@ -2292,7 +2352,8 @@
       const g = state && state.guest;
       const active = (state && state.orders || []).filter((o) => o.status === "new" || o.status === "preparing").length + outbox.length;
       const checkout = g && g.checkoutAt ? fmtDate(g.checkoutAt, true) : c.checkoutTime ? num(c.checkoutTime) : "\u2014";
-      homeEl.innerHTML = BRAND === "rangs" ? rangsHome(c, g, active, checkout) : `
+      homeEl.className = ROYAL() ? "royal-home" : "";
+      homeEl.innerHTML = BRAND === "rangs" ? rangsHome(c, g, active, checkout) : ROYAL() ? royalHome(c, g, active, checkout) : `
       <div class="top">
         <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<div class="name">${esc(tr(c.hotelName) || "Hotel")}</div></div>
         <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
@@ -2650,6 +2711,8 @@
       const tEl = $("#clk-t"), dEl = $("#clk-d");
       if (tEl) tEl.textContent = fmtTime(now());
       if (dEl) dEl.textContent = fmtDate(now());
+      const pEl = $("#clk-p");
+      if (pEl) pEl.textContent = dayPart(now());
       renderWeather();
     }
     const DEFAULT_WEATHER = { city: { bn: "\u09A2\u09BE\u0995\u09BE", en: "Dhaka" }, lat: 23.8103, lon: 90.4125 };
