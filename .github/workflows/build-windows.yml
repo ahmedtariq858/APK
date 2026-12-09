@@ -1,0 +1,68 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["video_downloader/**", ".github/workflows/build-windows.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: video_downloader
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade -r requirements.txt pyinstaller
+
+      - name: Download ffmpeg and Deno
+        run: |
+          New-Item -ItemType Directory -Force tools, dl | Out-Null
+          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip -OutFile dl/ffmpeg.zip
+          Expand-Archive dl/ffmpeg.zip dl/ffmpeg
+          Copy-Item (Get-ChildItem dl/ffmpeg -Recurse -Filter ffmpeg.exe).FullName tools/
+          Copy-Item (Get-ChildItem dl/ffmpeg -Recurse -Filter ffprobe.exe).FullName tools/
+          Invoke-WebRequest https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip -OutFile dl/deno.zip
+          Expand-Archive dl/deno.zip tools
+          Get-ChildItem tools
+
+      - name: Build with PyInstaller
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --name VideoDownloader `
+            --collect-all yt_dlp --collect-all yt_dlp_ejs --collect-all curl_cffi app.py
+          Copy-Item -Recurse tools dist/VideoDownloader/tools
+
+      - name: Smoke test
+        run: |
+          $p = Start-Process dist/VideoDownloader/VideoDownloader.exe -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "App exited at startup (code $($p.ExitCode))" }
+          Stop-Process $p
+
+      - name: Zip
+        run: Compress-Archive dist/VideoDownloader VideoDownloader-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoDownloader-windows
+          path: video_downloader/dist/VideoDownloader
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: video_downloader/VideoDownloader-windows.zip

@@ -1,0 +1,6 @@
+__pycache__/
+build/
+dist/
+*.spec
+video_downloader/tools/
+video_downloader/dl/
