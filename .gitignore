@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+.kotlin/
+/local.properties
+.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+# Signing secrets - NEVER commit
+*.jks
+*.keystore
+keystore.properties
+keystore/
+release/
