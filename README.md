@@ -24,6 +24,6 @@ Kotlin · Jetpack Compose (Material 3) · Room · Navigation Compose · minSdk 2
 ./gradlew testDebugUnitTest    # টেস্ট
 ```
 
-পাবলিশ করার ধাপগুলো: **[PUBLISHING.md](PUBLISHING.md)** · স্টোর লিস্টিং: **[play-store/store-listing.md](play-store/store-listing.md)**
+📘 **Play Store-এ আপলোড করার সম্পূর্ণ গাইড: [PLAY-STORE-UPLOAD-README.md](PLAY-STORE-UPLOAD-README.md)** · স্টোর লিস্টিং: **[play-store/store-listing.md](play-store/store-listing.md)**
 
 ফন্ট: Hind Siliguri — SIL Open Font License 1.1 (`licenses-hind-siliguri-OFL.txt`)
