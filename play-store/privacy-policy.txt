@@ -1,0 +1,80 @@
+প্রাইভেসি পলিসি — খাতা বন্ধু
+Privacy Policy — Khata Bondhu
+
+কার্যকর হওয়ার তারিখ / Effective date: [তারিখ লিখুন]
+প্রকাশক / Publisher: [আপনার প্রতিষ্ঠানের নাম]
+যোগাযোগ / Contact: [আপনার সাপোর্ট ইমেইল]
+
+============================================================
+বাংলা
+============================================================
+
+"খাতা বন্ধু" একটি অফলাইন হিসাব রাখার অ্যাপ। দোকানদাররা এটি দিয়ে বাকি, জমা, বিক্রি ও খরচের হিসাব রাখেন। আমরা আপনার গোপনীয়তাকে সম্মান করি। এই নীতিমালায় বলা হয়েছে অ্যাপটি আপনার তথ্য কীভাবে রাখে।
+
+১. আমরা কোনো তথ্য সংগ্রহ করি না
+আপনি অ্যাপে যে তথ্য লেখেন, যেমন দোকানের নাম, কাস্টমার ও সাপ্লায়ারের নাম, মোবাইল নম্বর, ঠিকানা আর লেনদেনের হিসাব, তা শুধু আপনার ফোনেই থাকে। এসব তথ্য আমাদের কোনো সার্ভারে পাঠানো হয় না। আমরা এগুলো দেখতে পারি না, আর কারো সাথে শেয়ারও করি না।
+
+২. ইন্টারনেট, বিজ্ঞাপন ও ট্র্যাকিং
+অ্যাপটির ইন্টারনেট ব্যবহারের অনুমতি (INTERNET permission) নেই। অ্যাপে কোনো বিজ্ঞাপন নেই, অ্যানালিটিক্স নেই, আর কোনো ট্র্যাকিং নেই।
+
+৩. কন্টাক্ট
+কাস্টমার যোগ করার সময় আপনি চাইলে ফোনের কন্টাক্ট লিস্ট থেকে একটি নম্বর বেছে নিতে পারেন। তখন শুধু আপনার বেছে নেওয়া নম্বর আর নামটি অ্যাপে আসে। অ্যাপ আপনার পুরো কন্টাক্ট লিস্ট পড়ে না, আর কন্টাক্ট পড়ার অনুমতিও চায় না।
+
+৪. কল, SMS ও হোয়াটসঅ্যাপ
+কল, তাগাদা (SMS) আর হোয়াটসঅ্যাপ বাটন চাপলে শুধু আপনার ফোনের সংশ্লিষ্ট অ্যাপটি খোলে। আপনি নিজে "পাঠান" চাপলে তবেই মেসেজ যায়। অ্যাপ নিজে থেকে কোনো কল বা মেসেজ করে না।
+
+৫. পিন লক
+আপনি পিন লক চালু করলে পিনটি এনক্রিপ্ট করা (হ্যাশ) অবস্থায় শুধু আপনার ফোনে রাখা হয়।
+
+৬. ব্যাকআপ
+আপনি "ব্যাকআপ নিন" চাপলে ব্যাকআপ ফাইলটি আপনার বেছে নেওয়া জায়গায় সেভ হয়, যেমন ফোনের স্টোরেজ বা Google Drive। ফাইলটি কোথায় রাখবেন আর কার সাথে শেয়ার করবেন, তা আপনার নিয়ন্ত্রণে।
+আপনার ফোনে Android-এর স্বয়ংক্রিয় ব্যাকআপ চালু থাকলে Google আপনার Google অ্যাকাউন্টে অ্যাপের ডেটার একটি এনক্রিপ্ট করা কপি রাখতে পারে। এটি Google-এর নিজস্ব নীতিমালা অনুযায়ী চলে, আমরা এই কপি দেখতে পারি না।
+
+৭. তথ্য মুছে ফেলা
+অ্যাপের সেটিংসে "সব ডেটা মুছে ফেলুন" চাপলে, বা অ্যাপটি আনইনস্টল করলে, সব তথ্য আপনার ফোন থেকে মুছে যায়।
+
+৮. শিশুদের গোপনীয়তা
+অ্যাপটি ব্যবসায়ীদের জন্য তৈরি, শিশুদের জন্য নয়। আমরা জেনেশুনে শিশুদের কোনো তথ্য সংগ্রহ করি না।
+
+৯. নীতিমালার পরিবর্তন
+এই নীতিমালা পরিবর্তন হলে এই পাতায় আপডেট করা হবে, আর উপরের তারিখটি বদলে দেওয়া হবে।
+
+১০. যোগাযোগ
+এই নীতিমালা নিয়ে কোনো প্রশ্ন থাকলে যোগাযোগ করুন: [আপনার সাপোর্ট ইমেইল]
+
+============================================================
+ENGLISH
+============================================================
+
+"Khata Bondhu" is an offline bookkeeping app that shop owners use to record dues, payments, sales and expenses. We respect your privacy. This policy explains how the app handles your information.
+
+1. We do not collect any data
+Everything you enter in the app, such as your shop name, customer and supplier names, phone numbers, addresses and transactions, is stored only on your device. None of it is sent to our servers. We cannot see it, and we do not share it with anyone.
+
+2. Internet, ads and tracking
+The app does not have the INTERNET permission. It contains no ads, no analytics and no tracking.
+
+3. Contacts
+When adding a customer, you may pick a phone number from your contacts. Only the single contact you pick (its name and number) is shared with the app. The app does not read your contact list and does not request the Contacts permission.
+
+4. Call, SMS and WhatsApp
+The call, reminder (SMS) and WhatsApp buttons only open the corresponding app on your phone. A message is sent only if you send it yourself. The app never makes calls or sends messages on its own.
+
+5. PIN lock
+If you turn on the PIN lock, the PIN is stored on your device only, in hashed form.
+
+6. Backups
+When you tap "Backup", the backup file is saved to a location you choose, such as your phone storage or Google Drive. You control where the file is kept and who it is shared with.
+If Android Auto Backup is enabled on your phone, Google may store an encrypted copy of the app's data in your Google account. This is governed by Google's own policies, and we cannot access that copy.
+
+7. Deleting your data
+Use "Delete all data" in the app's Settings, or uninstall the app, to remove all data from your device.
+
+8. Children's privacy
+The app is made for business owners and is not directed at children. We do not knowingly collect any information from children.
+
+9. Changes to this policy
+If this policy changes, this page will be updated and the effective date above will be changed.
+
+10. Contact
+If you have any questions about this policy, contact us at: [your support email]
