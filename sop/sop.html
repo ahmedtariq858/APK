@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Google Play Console Organization Account &amp; App Publishing SOP</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page:first { margin: 0; }
+:root{ --g:#0b8a5f; --g2:#12b886; --b:#1a73e8; --ink:#1d2430; --mut:#5b6678; --line:#e3e8ef; --soft:#f4f8f6; --warn:#fff6e5; --warnb:#f0a020; --red:#fdecec; --redb:#d64545;}
+*{box-sizing:border-box}
+body{font-family:Inter,"DejaVu Sans",sans-serif;color:var(--ink);font-size:10.3pt;line-height:1.5;margin:0}
+h1,h2,h3{font-family:"Inter Display",Inter,sans-serif;margin:0}
+.cover{height:297mm;width:210mm;position:relative;overflow:hidden;color:#fff;
+ background:radial-gradient(circle at 85% 15%,#2fd49a 0,transparent 40%),radial-gradient(circle at 10% 90%,#1a73e8 0,transparent 45%),linear-gradient(135deg,#064e3b,#0b8a5f 55%,#0f5fbf);page-break-after:always;padding:34mm 22mm}
+.cover .tag{display:inline-block;border:1px solid rgba(255,255,255,.5);border-radius:30px;padding:5px 14px;font-size:9pt;letter-spacing:.14em;text-transform:uppercase}
+.cover h1{font-size:38pt;line-height:1.08;margin:22mm 0 8mm;font-weight:800}
+.cover .sub{font-size:14pt;opacity:.92;max-width:150mm}
+.cover .tri{position:absolute;right:-30mm;bottom:40mm;width:150mm;height:150mm;opacity:.13}
+.cover .meta{position:absolute;left:22mm;bottom:24mm;right:22mm;display:flex;gap:10mm;font-size:9.5pt}
+.cover .meta div{border-top:2px solid rgba(255,255,255,.6);padding-top:3mm;flex:1}
+.cover .meta b{display:block;font-size:8pt;letter-spacing:.12em;text-transform:uppercase;opacity:.75;font-weight:600}
+.part{display:flex;align-items:center;gap:12px;margin:0 0 6mm;padding:7mm 8mm;border-radius:10px;color:#fff;background:linear-gradient(120deg,var(--g),var(--b))}
+.part .num{font-size:30pt;font-weight:800;opacity:.85}
+.part h2{font-size:19pt}
+.part p{margin:2px 0 0;opacity:.9;font-size:10pt}
+h2.sec{font-size:14pt;color:var(--g);margin:7mm 0 3mm;padding-bottom:2mm;border-bottom:2px solid var(--line)}
+.step{display:flex;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:0 0 9px;background:#fff}
+.step .n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--g);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12pt}
+.step.blue .n{background:var(--b)}
+.step h3{font-size:11.5pt;margin:4px 0 3px}
+.step p{margin:3px 0}
+.step ul,.step ol{margin:4px 0 2px;padding-left:18px}
+.step li{margin:1.5px 0}
+.link{font-family:"DejaVu Sans Mono",monospace;font-size:8.6pt;color:var(--b);background:#eef4fe;padding:1px 5px;border-radius:4px;word-break:break-all}
+.note{border-left:4px solid var(--g2);background:var(--soft);padding:7px 11px;border-radius:0 8px 8px 0;margin:6px 0;font-size:9.6pt;break-inside:avoid}
+.warn{border-left-color:var(--warnb);background:var(--warn)}
+.stop{border-left-color:var(--redb);background:var(--red)}
+.note b:first-child{display:block;font-size:8.5pt;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:9.4pt}
+tr,li,.card,.note{break-inside:avoid} h2.sec,.step h3{break-after:avoid}
+th{background:var(--g);color:#fff;text-align:left;padding:6px 8px;font-weight:600}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#fafcfb}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.card{border:1px solid var(--line);border-radius:10px;padding:9px 12px;break-inside:avoid}
+.card h3{font-size:10.5pt;color:var(--b);margin-bottom:3px}
+.card ul{margin:2px 0;padding-left:16px}
+.flow{display:flex;gap:5px;margin:6px 0 12px;break-inside:avoid}
+.flow div{flex:1;text-align:center;font-size:8.6pt;font-weight:600;padding:8px 4px;border-radius:7px;background:var(--soft);border:1px solid #cfe9de;color:var(--g)}
+.flow div:nth-child(even){background:#eef4fe;border-color:#cfe0fb;color:var(--b)}
+.box{display:inline-block;width:11px;height:11px;border:1.5px solid var(--mut);border-radius:2px;margin-right:6px;vertical-align:-1px}
+.check td:first-child{width:22px}
+.pb{page-break-before:always}
+.small{font-size:8.8pt;color:var(--mut)}
+.toc{columns:2;gap:10mm;font-size:10pt;margin:4mm 0}
+.toc div{padding:4px 0;border-bottom:1px dotted #cdd5df;break-inside:avoid}
+.toc b{color:var(--g);display:inline-block;width:26px}
+</style></head><body>
+
+<section class="cover">
+<svg class="tri" viewBox="0 0 100 100"><path d="M10 5 L90 50 L10 95 Z" fill="#fff"/></svg>
+<span class="tag">Standard Operating Procedure</span>
+<h1>Google Play Console<br>Organization Account<br>&amp; App Publishing</h1>
+<div class="sub">A step-by-step procedure for opening a verified organization developer account and publishing an Android app to Google Play.</div>
+<div class="meta">
+ <div><b>Document</b>SOP-GPC-001</div>
+ <div><b>Version</b>1.0 · December 2026</div>
+ <div><b>Scope</b>Account opening → App release</div>
+</div>
+</section>
+
+<h2 class="sec" style="margin-top:0">Contents</h2>
+<div class="toc">
+ <div><b>0</b>Purpose, scope &amp; ground rules</div>
+ <div><b>A</b>Organization account opening (Steps 1–10)</div>
+ <div><b>1</b>Company registration certificate</div>
+ <div><b>2</b>D-U-N-S number check</div>
+ <div><b>3</b>Identity documents (NID)</div>
+ <div><b>4</b>Company website (Netlify)</div>
+ <div><b>5</b>Website verification (Search Console)</div>
+ <div><b>6</b>Network &amp; device setup</div>
+ <div><b>7</b>Payment card</div>
+ <div><b>8</b>Phone number verification</div>
+ <div><b>9</b>Privacy policy (Google Sites)</div>
+ <div><b>10</b>Create the developer account</div>
+ <div><b>B</b>App uploading procedure (Steps 11–20)</div>
+ <div><b>C</b>Rejection causes &amp; final checklist</div>
+</div>
+
+<h2 class="sec">0 · Purpose, scope &amp; ground rules</h2>
+<p>This SOP describes how to open a <b>Google Play Console organization account</b> for a company you own or are authorized to represent, and how to publish an app from it. Follow the steps in order: Google cross-checks the details from each step against the others.</p>
+<div class="note stop"><b>Golden rule: everything must match and be genuine</b>The legal company name, address, D-U-N-S record, website, ID document, payment card and phone number must all belong to <u>the same real organization and its authorized representative</u>. Google checks these details against each other. Borrowed company records, someone else's ID, masked locations (VPN or proxy) or temporary SMS numbers lead to rejection or <b>permanent account termination</b>, which can also take down any linked accounts.</div>
+
+<div class="flow"><div>Company docs</div><div>D-U-N-S</div><div>ID</div><div>Website</div><div>Search Console</div><div>Card &amp; phone</div><div>Privacy policy</div><div>Sign up</div></div>
+
+<div class="part pb"><span class="num">A</span><div><h2>Organization Account Opening</h2><p>Steps 1–10 · prepare documents, set up your web presence, then register</p></div></div>
+
+<div class="step"><div class="n">1</div><div>
+<h3>Collect the company registration certificate</h3>
+<p>Get your company's official filing record from the Wyoming Secretary of State business search:</p>
+<p><span class="link">https://wyobiz.wyo.gov/Business/FilingSearch.aspx</span></p>
+<ol>
+<li>Search by your exact company name or filing ID.</li>
+<li>Open the record and confirm the <b>Status = Active</b> and that it is in <b>Good Standing</b>.</li>
+<li>Download/save the <b>Certificate of Organization</b> (or Articles) and a <b>Certificate of Good Standing</b> as PDF.</li>
+<li>Write down the <b>exact legal name, filing ID and principal address</b>. These are used in every later step.</li>
+</ol>
+<div class="note"><b>Tip</b>Keep the legal name exactly as filed, including the "LLC" / "Inc." suffix and punctuation. A one-character difference can fail verification.</div>
+</div></div>
+
+<div class="step"><div class="n">2</div><div>
+<h3>Check the D-U-N-S number condition</h3>
+<p>Google verifies organizations through Dun &amp; Bradstreet. Look up your company here:</p>
+<p><span class="link">https://www.dnb.com/duns-pages/look-up</span></p>
+<ul>
+<li>The D-U-N-S record must be <b>Active</b> and in good condition.</li>
+<li>The name and address on D&amp;B must <b>match the Wyoming filing exactly</b>. If they differ, request an update from D&amp;B first.</li>
+<li>No D-U-N-S yet? Request one free from D&amp;B. Allow up to <b>30 days</b> for it to be issued, and a few more days for the number to reach Google.</li>
+</ul>
+</div></div>
+
+<div class="step"><div class="n">3</div><div>
+<h3>Collect identity documents (NID front &amp; back)</h3>
+<ul>
+<li>Clear, colour scans or photos of the <b>front and back</b> of the national ID (or passport) of the person who will be the account's <b>authorized representative</b>.</li>
+<li>All four corners visible, no glare, not expired, and the name matches the person registering.</li>
+<li>That person must actually be an owner or officer of the company, or be authorized by it. Google may also ask for proof of the company relationship.</li>
+</ul>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+<h3>Build the company website (Netlify)</h3>
+<p>Create and deploy a simple professional site at <span class="link">https://app.netlify.com</span> (free <i>yourname</i>.netlify.app subdomain, or better, a custom domain).</p>
+<div class="grid">
+<div class="card"><h3>Required pages</h3><ul><li>Home: who you are and what you build</li><li>Apps / Products</li><li>About: legal company name and address</li><li>Contact: business email and phone</li><li>Privacy Policy link (Step 9)</li></ul></div>
+<div class="card"><h3>Deploy steps</h3><ul><li>Sign up → <i>Add new site</i></li><li>Drag-and-drop the site folder, or connect a Git repo</li><li>Set the site name under <i>Site configuration</i></li><li>Enable HTTPS (automatic)</li></ul></div>
+</div>
+</div></div>
+
+<div class="step"><div class="n">5</div><div>
+<h3>Verify the website with Google Search Console</h3>
+<ol>
+<li>Open <span class="link">https://search.google.com/search-console</span> using the <b>same Google account</b> you will use for Play Console.</li>
+<li>Add property → <b>URL prefix</b> → enter the full site URL.</li>
+<li>Choose <b>HTML tag</b> (paste the meta tag into the <code>&lt;head&gt;</code> of your home page) or <b>HTML file</b> (upload the file to the site root). Redeploy on Netlify.</li>
+<li>Click <b>Verify</b>. Keep the tag or file in place permanently.</li>
+</ol>
+<div class="note"><b>Why</b>Play Console asks organization accounts to verify ownership of the website they enter. Search Console verification on the same Google account completes this check.</div>
+</div></div>
+
+<div class="step"><div class="n">6</div><div>
+<h3>Network &amp; device setup</h3>
+<ul>
+<li>Register from a <b>clean, dedicated device and browser profile</b> used only for this account.</li>
+<li>Use your <b>genuine internet connection</b> at your real location. Do <b>not</b> use VPNs, proxies or location/time-zone masking.</li>
+<li>Turn on <b>2-Step Verification</b> on the Google account before you sign up.</li>
+<li>Add backup recovery options (a second email and phone you own).</li>
+</ul>
+<div class="note warn"><b>Important</b>Developers from outside the U.S. can open Play accounts for U.S. companies, so you don't need to appear to be in the U.S. Google flags hidden or inconsistent locations as high-risk, which commonly leads to suspension.</div>
+</div></div>
+
+<div class="step"><div class="n">7</div><div>
+<h3>Collect a payment card</h3>
+<ul>
+<li>A Visa or Mastercard credit or debit card enabled for <b>international online payments</b>, used for the <b>one-time US$25 registration fee</b>.</li>
+<li>Use a company card where possible, or the authorized representative's own card. The billing name and address should match.</li>
+<li>Make sure the bank won't block the charge (3-D Secure/OTP enabled).</li>
+</ul>
+</div></div>
+
+<div class="step"><div class="n">8</div><div>
+<h3>Phone number verification</h3>
+<ul>
+<li>Play Console verifies the <b>developer contact phone</b> by SMS/OTP. You will also need this number long-term for account recovery and policy contact.</li>
+<li>Use a number the organization <b>owns permanently</b>: the company's business line (U.S. or your local number in international format, e.g. <code>+1</code> / <code>+880</code>).</li>
+<li>Do <b>not</b> use one-time or rented SMS-activation numbers. Once they expire you lose access to the account, and they are a common reason for verification failure.</li>
+</ul>
+</div></div>
+
+<div class="step"><div class="n">9</div><div>
+<h3>Create the privacy policy (Google Sites)</h3>
+<p>Build a public privacy-policy page at <span class="link">https://sites.google.com</span> → <i>Blank site</i> → add the policy text → <b>Publish</b> with public access. You can also host it on your Netlify site.</p>
+<div class="card"><h3>The policy must include</h3><ul>
+<li>Developer/company legal name and contact email</li>
+<li>What personal and sensitive data the app collects, and why</li>
+<li>Third parties/SDKs the data is shared with (ads, analytics, crash reporting)</li>
+<li>Security practices, data retention and how users can request deletion</li>
+<li>Children's privacy (if relevant) and the effective date</li></ul></div>
+<p class="small">The URL must be public, active, not a PDF, not geo-blocked and not editable by others. It must match what you declare in the Data safety form.</p>
+</div></div>
+
+<div class="step"><div class="n">10</div><div>
+<h3>Create the Play Console organization account</h3>
+<ol>
+<li>Go to <span class="link">https://play.google.com/console/signup</span> and sign in with the prepared Google account.</li>
+<li>Choose <b>"An organization or business"</b>.</li>
+<li>Enter the <b>D-U-N-S number</b>. Google fetches the D&amp;B record, so confirm the name and address match.</li>
+<li>Fill in organization details: type, size, phone, website (verified in Step 5).</li>
+<li>Enter the <b>developer name</b> shown on Google Play, plus public contact email, phone and website.</li>
+<li>Answer the questions about your Android experience and the apps you plan to publish.</li>
+<li>Accept the Developer Distribution Agreement and <b>pay the US$25 fee</b> (Step 7).</li>
+<li>Complete <b>identity verification</b> with the representative's ID (Step 3) and verify the contact <b>email and phone</b> (Step 8).</li>
+<li>Wait for verification. It usually takes a few days, and Google may ask for extra documents (use the Step 1 certificates).</li>
+</ol>
+<div class="note"><b>Organization-account advantage</b>The "12 testers for 14 days" closed-testing requirement applies to new <i>personal</i> accounts only. Organization accounts can go to production directly.</div>
+</div></div>
+
+<div class="part pb"><span class="num">B</span><div><h2>App Uploading Procedure</h2><p>Steps 11–20 · from a signed build to a live listing on Google Play</p></div></div>
+
+<div class="flow"><div>Build AAB</div><div>Create app</div><div>App content</div><div>Store listing</div><div>Test</div><div>Production</div><div>Review</div><div>Live</div></div>
+
+<div class="step blue"><div class="n">11</div><div>
+<h3>Prepare the release build</h3>
+<ul>
+<li>Build an <b>Android App Bundle (.aab)</b>. Google Play does not accept APKs for new apps.</li>
+<li>Set a unique <b>applicationId</b> (package name, e.g. <code>com.company.app</code>). It cannot be changed after publishing.</li>
+<li>Set the <b>targetSdkVersion</b> to the level Google Play currently requires (see "Target API level requirements" in the Play Console Help Center).</li>
+<li>Increase <b>versionCode</b> with every upload. Set a readable <b>versionName</b> (e.g. 1.0.0).</li>
+<li>Sign with an <b>upload key</b> (keystore). Back up the keystore and passwords in two secure places.</li>
+<li>Remove debug logs and test ads, and test on real devices.</li>
+</ul>
+<p class="small">Android Studio: <i>Build → Generate Signed Bundle / APK → Android App Bundle</i>.</p>
+</div></div>
+
+<div class="step blue"><div class="n">12</div><div>
+<h3>Create the app in Play Console</h3>
+<p><i>Home → Create app</i> → enter the app name, default language, <b>App or Game</b>, <b>Free or Paid</b> → accept the declarations (Developer Program Policies, US export laws) → <b>Create app</b>.</p>
+<div class="note warn"><b>Note</b>You cannot change a free app to paid later. You can change a paid app to free.</div>
+</div></div>
+
+<div class="step blue"><div class="n">13</div><div>
+<h3>Complete "App content" (Policy → App content)</h3>
+<table>
+<tr><th style="width:32%">Section</th><th>What to provide</th></tr>
+<tr><td>Privacy policy</td><td>Public URL from Step 9</td></tr>
+<tr><td>App access</td><td>If parts of the app need a login, give reviewers working test credentials and instructions</td></tr>
+<tr><td>Ads</td><td>Declare whether the app contains ads (any ad SDK counts)</td></tr>
+<tr><td>Content rating</td><td>Complete the IARC questionnaire honestly and receive the ratings</td></tr>
+<tr><td>Target audience &amp; content</td><td>Age groups. If under-13s are included, the Families policy applies</td></tr>
+<tr><td>Data safety</td><td>Data collected and shared, encryption, deletion. This must match the privacy policy and the SDKs used</td></tr>
+<tr><td>Other declarations</td><td>News app, government app, financial features, health apps, advertising ID, permissions (e.g. SMS, location, all-files access)</td></tr>
+</table>
+</div></div>
+
+<div class="step blue"><div class="n">14</div><div>
+<h3>Set up the store listing (Grow → Store presence → Main store listing)</h3>
+<table>
+<tr><th style="width:32%">Asset</th><th>Requirement</th></tr>
+<tr><td>App name</td><td>Up to 30 characters, no keyword stuffing or "best/#1" claims</td></tr>
+<tr><td>Short description</td><td>Up to 80 characters</td></tr>
+<tr><td>Full description</td><td>Up to 4,000 characters. Describe what the app actually does</td></tr>
+<tr><td>App icon</td><td>512 × 512 px, 32-bit PNG, max 1 MB</td></tr>
+<tr><td>Feature graphic</td><td>1024 × 500 px, JPG or 24-bit PNG</td></tr>
+<tr><td>Phone screenshots</td><td>2–8 images, 320–3,840 px per side, 16:9 or 9:16. 4+ recommended</td></tr>
+<tr><td>Tablet / other</td><td>Recommended if the app supports tablets, Wear OS, TV, etc.</td></tr>
+<tr><td>Video (optional)</td><td>Public or unlisted YouTube URL, no ads</td></tr>
+</table>
+<p>Also set the <b>app category</b>, tags and <b>contact details</b> (email required, website and phone optional) under <i>Store settings</i>.</p>
+</div></div>
+
+<div class="step blue"><div class="n">15</div><div>
+<h3>Choose countries / regions and pricing</h3>
+<p>Under <i>Production → Countries/regions</i>, add the markets you want. For paid apps or in-app products, set up a <b>payments profile</b> and tax information first (<i>Setup → Payments profile</i>).</p>
+</div></div>
+
+<div class="step blue"><div class="n">16</div><div>
+<h3>Run internal testing (recommended)</h3>
+<ol>
+<li><i>Test and release → Testing → Internal testing → Create new release</i>.</li>
+<li>Opt in to <b>Play App Signing</b> (Google holds the app-signing key, you keep the upload key).</li>
+<li>Upload the .aab, add release notes, then save and roll out.</li>
+<li>Add testers (up to 100 emails), share the opt-in link and install from Play.</li>
+<li>Check the <b>pre-launch report</b> for crashes, accessibility and security warnings, and fix them.</li>
+</ol>
+</div></div>
+
+<div class="step blue"><div class="n">17</div><div>
+<h3>Create the production release</h3>
+<ol>
+<li><i>Test and release → Production → Create new release</i>.</li>
+<li>Upload the .aab (or promote the tested release from internal/closed testing).</li>
+<li>Enter the release name and <b>release notes</b> (what's new) for each language.</li>
+<li><b>Next</b> → fix every error, and read the warnings.</li>
+<li>Choose a <b>staged rollout</b> percentage (e.g. 20%) for safety, or 100%.</li>
+</ol>
+</div></div>
+
+<div class="step blue"><div class="n">18</div><div>
+<h3>Send for review</h3>
+<p>Go to <i>Publishing overview</i> → review all pending changes → <b>Send changes for review</b>. New apps usually take <b>a few days and up to 7+ days</b>. Turn on <b>Managed publishing</b> if you want to choose exactly when an approved update goes live.</p>
+</div></div>
+
+<div class="step blue"><div class="n">19</div><div>
+<h3>Go live &amp; verify</h3>
+<ul>
+<li>Once approved, the status shows <b>"Available on Google Play"</b>. Search for the package or open <code>play.google.com/store/apps/details?id=&lt;package&gt;</code>.</li>
+<li>Install it from the store on a clean device and confirm the listing, screenshots and privacy link work.</li>
+</ul>
+</div></div>
+
+<div class="step blue"><div class="n">20</div><div>
+<h3>Post-launch maintenance</h3>
+<ul>
+<li>Monitor <b>Android vitals</b> (crash and ANR rates) and the <b>Policy status</b> page every week.</li>
+<li>Answer user reviews, and read the Play Console inbox and email for policy notices within 7 days.</li>
+<li>For every update: increase versionCode, update the Data safety form if data use changes, and keep target API up to date.</li>
+<li>Keep the website, privacy policy, D-U-N-S record and contact details current.</li>
+</ul>
+</div></div>
+
+<div class="part pb"><span class="num">C</span><div><h2>Rejection Causes &amp; Final Checklist</h2><p>Avoid the common failures, and sign off each item before submitting</p></div></div>
+
+<h2 class="sec" style="margin-top:2mm">Common rejection / suspension causes</h2>
+<table>
+<tr><th style="width:38%">Problem</th><th>Prevention</th></tr>
+<tr><td>Name or address mismatch (Wyoming filing vs D&amp;B vs Play)</td><td>Use one exact legal name and address everywhere. Fix D&amp;B before signing up</td></tr>
+<tr><td>Website not verified or not working</td><td>Complete Search Console verification on the same Google account and keep the site online</td></tr>
+<tr><td>Identity or ID problems</td><td>Clear, valid ID of the real authorized representative</td></tr>
+<tr><td>Masked location, temporary phone, borrowed details</td><td>Use only genuine connections, numbers and documents owned by the organization</td></tr>
+<tr><td>Missing or incorrect privacy policy</td><td>Public HTML page that matches the Data safety answers</td></tr>
+<tr><td>Metadata policy violations</td><td>No misleading claims, keyword spam or others' trademarks in name, icon or screenshots</td></tr>
+<tr><td>Broken functionality or missing login</td><td>Give reviewers test credentials, and test the release build on real devices</td></tr>
+<tr><td>Undeclared permissions</td><td>Remove unused permissions, and complete the permission declaration forms</td></tr>
+</table>
+
+<h2 class="sec pb" style="margin-top:0">Final sign-off checklist</h2>
+<table class="check">
+<tr><th></th><th>Item</th><th style="width:22%">Done by / date</th></tr>
+<tr><td><span class="box"></span></td><td>Wyoming certificate &amp; good-standing saved; status Active</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>D-U-N-S active; name and address identical to the filing</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Representative's ID front &amp; back scanned clearly</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Netlify website live with About, Contact and Privacy pages</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Website verified in Google Search Console (same account)</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Dedicated device and browser, genuine connection, 2-Step Verification on</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Card ready for the US$25 fee, international payments enabled</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Permanent organization phone number available for OTP</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Privacy policy published on Google Sites (public URL)</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Play Console account created and verified</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Signed .aab built; keystore backed up; target API current</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>App content, store listing and countries complete</td><td></td></tr>
+<tr><td><span class="box"></span></td><td>Internal test passed; production release sent for review</td><td></td></tr>
+</table>
+<p class="small">Requirements and limits in this SOP reflect Google Play policies as of December 2026. Google updates them often, so check the Play Console Help Center before each submission.</p>
+</body></html>
