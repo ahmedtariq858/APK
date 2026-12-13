@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alex Investor Capital LLC</title>
+<style>
+  :root {
+    --red: #e11d2e;
+    --red2: #ff4d5e;
+    --wine: #7a0915;
+    --blush: #fff0f1;
+    --white: #ffffff;
+    --text: #2b0b10;
+    --muted: #7d5a60;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
+    color: var(--text);
+    background: var(--white);
+    overflow-x: hidden;
+  }
+  svg { display: block; }
+  .serif { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; }
+
+  /* Floating pill nav */
+  .nav {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 50; display: flex; align-items: center; gap: 28px;
+    background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(225, 29, 46, 0.18);
+    padding: 10px 12px 10px 22px; border-radius: 999px;
+    box-shadow: 0 10px 40px rgba(225, 29, 46, 0.15);
+    width: max-content; max-width: 94vw;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; letter-spacing: 0.5px; white-space: nowrap; }
+  .logo .lm { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--red), var(--red2), var(--wine), var(--red)); display: grid; place-items: center; }
+  .logo .lm svg { width: 18px; height: 18px; fill: var(--white); }
+  .nav ul { display: flex; gap: 22px; list-style: none; }
+  .nav ul a { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; }
+  .nav ul a:hover { color: var(--red); }
+  .nav .go { background: var(--red); color: var(--white); text-decoration: none; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .nav .go svg { width: 14px; height: 14px; fill: var(--white); }
+
+  /* Hero - centered orbit */
+  .hero {
+    min-height: 100vh; position: relative; text-align: center;
+    padding: 150px 6vw 120px;
+    background:
+      radial-gradient(ellipse at 50% 120%, rgba(225, 29, 46, 0.55), transparent 60%),
+      radial-gradient(circle at 10% 20%, rgba(255, 77, 94, 0.18), transparent 35%),
+      radial-gradient(circle at 90% 30%, rgba(255, 77, 94, 0.16), transparent 35%),
+      linear-gradient(180deg, #ffffff 0%, #fff5f6 60%, #ffd6da 100%);
+    overflow: hidden;
+  }
+  .hero .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--white); border: 1px solid rgba(225, 29, 46, 0.25);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--red);
+  }
+  .hero .pill svg { width: 16px; height: 16px; fill: var(--red); }
+  .hero h1 {
+    font-size: clamp(40px, 7vw, 96px); line-height: 1.02; font-weight: 800; letter-spacing: -2px;
+    margin: 24px auto 18px; max-width: 1000px;
+  }
+  .hero h1 .serif { color: var(--red); }
+  .hero p { max-width: 620px; margin: 0 auto; font-size: 18px; line-height: 1.7; color: var(--muted); }
+  .hero .actions { display: flex; justify-content: center; gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+  .b {
+    display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+    padding: 15px 28px; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .25s, box-shadow .25s;
+  }
+  .b svg { width: 18px; height: 18px; }
+  .b.fill { background: linear-gradient(135deg, var(--red), var(--wine)); color: var(--white); box-shadow: 0 14px 30px rgba(225, 29, 46, .35); }
+  .b.fill svg { fill: var(--white); }
+  .b.line { background: var(--white); color: var(--red); border: 1.5px solid var(--red); }
+  .b.line svg { fill: var(--red); }
+  .b:hover { transform: translateY(-3px); }
+
+  .orbit { position: relative; width: 440px; height: 440px; margin: 70px auto 0; max-width: 90vw; aspect-ratio: 1; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px dashed rgba(225, 29, 46, 0.4); animation: spin 40s linear infinite; }
+  .ring.r2 { inset: 70px; border-style: solid; border-color: rgba(225, 29, 46, 0.2); animation-duration: 28s; animation-direction: reverse; }
+  .core {
+    position: absolute; inset: 140px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, var(--red2), var(--red) 50%, var(--wine));
+    display: grid; place-items: center; box-shadow: 0 0 0 14px rgba(255,255,255,.7), 0 30px 70px rgba(122, 9, 21, .45);
+  }
+  .core svg { width: 46%; height: 46%; fill: var(--white); }
+  .sat {
+    position: absolute; width: 62px; height: 62px; border-radius: 18px; background: var(--white);
+    display: grid; place-items: center; box-shadow: 0 12px 30px rgba(225, 29, 46, .22);
+    animation: spin 40s linear infinite reverse;
+  }
+  .sat svg { width: 28px; height: 28px; fill: var(--red); }
+  .ring .s1 { top: -31px; left: calc(50% - 31px); }
+  .ring .s2 { bottom: -31px; left: calc(50% - 31px); }
+  .ring .s3 { left: -31px; top: calc(50% - 31px); }
+  .ring .s4 { right: -31px; top: calc(50% - 31px); }
+  .ring.r2 .sat { width: 48px; height: 48px; border-radius: 50%; animation-duration: 28s; animation-direction: normal; }
+  .ring.r2 .sat svg { width: 22px; height: 22px; }
+  .ring.r2 .s1 { top: -24px; left: calc(50% - 24px); }
+  .ring.r2 .s2 { bottom: -24px; left: calc(50% - 24px); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .wave { display: block; width: 100%; height: 90px; }
+
+  /* Split showcase */
+  section { padding: 110px 6vw; position: relative; }
+  .label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--red); }
+  .label::before { content: ""; width: 30px; height: 2px; background: var(--red); }
+  h2 { font-size: clamp(32px, 4.6vw, 58px); line-height: 1.08; font-weight: 800; letter-spacing: -1.5px; margin: 16px 0 18px; }
+  h2 .serif { color: var(--red); }
+  .sub { color: var(--muted); font-size: 17px; line-height: 1.7; max-width: 560px; }
+  .center { text-align: center; }
+  .center .sub { margin: 0 auto; }
+  .center .label::after { content: ""; width: 30px; height: 2px; background: var(--red); }
+
+  .tabs-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; margin-top: 60px; }
+  .switch { display: flex; flex-direction: column; gap: 14px; }
+  .opt {
+    display: flex; gap: 18px; align-items: flex-start; padding: 24px; border-radius: 22px; cursor: pointer;
+    border: 1.5px solid transparent; transition: all .3s; background: transparent; text-align: left; font: inherit; color: inherit;
+  }
+  .opt:hover { background: var(--blush); }
+  .opt.active { background: var(--white); border-color: rgba(225, 29, 46, .25); box-shadow: 0 20px 50px rgba(225, 29, 46, .12); }
+  .opt .oi { flex: none; width: 54px; height: 54px; border-radius: 16px; background: var(--blush); display: grid; place-items: center; transition: background .3s; }
+  .opt .oi svg { width: 26px; height: 26px; fill: var(--red); }
+  .opt.active .oi { background: var(--red); }
+  .opt.active .oi svg { fill: var(--white); }
+  .opt h3 { font-size: 20px; margin-bottom: 6px; }
+  .opt p { color: var(--muted); line-height: 1.6; font-size: 15px; }
+
+  .display {
+    position: relative; height: 520px; border-radius: 40px;
+    background: linear-gradient(150deg, var(--red) 0%, var(--wine) 100%);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .display::before { content: ""; position: absolute; width: 420px; height: 420px; border-radius: 50%; background: rgba(255,255,255,.08); top: -120px; right: -120px; }
+  .display::after { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; border: 30px solid rgba(255,255,255,.07); bottom: -80px; left: -60px; }
+  .device {
+    position: relative; z-index: 2; width: 240px; height: 440px; border-radius: 34px; background: var(--white);
+    padding: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.35);
+  }
+  .device .in { width: 100%; height: 100%; border-radius: 26px; overflow: hidden; position: relative; }
+  .view { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; padding: 34px 16px 16px; }
+  .view.show { opacity: 1; }
+
+  .v-game { background: linear-gradient(180deg, #2b0b10, #5c0c16); color: var(--white); }
+  .v-game .top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .v-game .bar { height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .v-game .bar i { display: block; height: 100%; width: 70%; background: var(--red2); }
+  .v-game .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 30px; }
+  .v-game .board span { aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,.1); display: grid; place-items: center; }
+  .v-game .board span.h { background: var(--red); animation: pulse 1.6s ease-in-out infinite; }
+  .v-game .board span svg { width: 60%; height: 60%; fill: var(--white); }
+  .v-game .play { position: absolute; bottom: 22px; left: 16px; right: 16px; height: 46px; border-radius: 23px; background: var(--red); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 13px; letter-spacing: 1px; }
+  .v-game .play svg { width: 16px; height: 16px; fill: var(--white); }
+  @keyframes pulse { 50% { transform: scale(.88); } }
+
+  .v-app { background: var(--blush); }
+  .v-app .hello { font-size: 12px; color: var(--muted); }
+  .v-app .name { font-size: 20px; font-weight: 800; margin-bottom: 16px; }
+  .v-app .ring-chart { width: 130px; height: 130px; margin: 0 auto; border-radius: 50%; background: conic-gradient(var(--red) 0 72%, #f5c9cd 72% 100%); display: grid; place-items: center; }
+  .v-app .ring-chart div { width: 96px; height: 96px; border-radius: 50%; background: var(--blush); display: grid; place-items: center; font-weight: 800; font-size: 22px; color: var(--red); }
+  .v-app .rows { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .v-app .row { background: var(--white); border-radius: 14px; padding: 10px; display: flex; align-items: center; gap: 10px; }
+  .v-app .row b { width: 30px; height: 30px; border-radius: 10px; background: var(--red); display: grid; place-items: center; }
+  .v-app .row b svg { width: 16px; height: 16px; fill: var(--white); }
+  .v-app .row i { flex: 1; height: 8px; border-radius: 4px; background: #f1d5d8; }
+
+  .v-design { background: var(--white); }
+  .v-design .sw { display: flex; gap: 8px; margin-bottom: 16px; }
+  .v-design .sw span { width: 36px; height: 36px; border-radius: 50%; }
+  .v-design .blk { border-radius: 16px; background: var(--blush); height: 90px; margin-bottom: 10px; position: relative; }
+  .v-design .blk.r { background: var(--red); height: 120px; }
+  .v-design .cursor { position: absolute; right: 30px; bottom: 20px; width: 22px; height: 22px; fill: var(--text); animation: move 3s ease-in-out infinite; }
+  @keyframes move { 50% { transform: translate(-60px, -40px); } }
+
+  /* Icon marquee grid */
+  .features { background: linear-gradient(180deg, #fff5f6, #ffffff); }
+  .hex { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 60px; }
+  .f {
+    background: var(--white); border-radius: 28px; padding: 34px 26px; text-align: center;
+    border: 1px solid rgba(225, 29, 46, .1); transition: transform .3s, box-shadow .3s;
+  }
+  .f:nth-child(even) { transform: translateY(30px); }
+  .f:hover { box-shadow: 0 24px 50px rgba(225, 29, 46, .15); transform: translateY(-6px); }
+  .f:nth-child(even):hover { transform: translateY(24px); }
+  .f .fi { width: 76px; height: 76px; margin: 0 auto 20px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 30% 30%, var(--red2), var(--red)); box-shadow: 0 12px 26px rgba(225, 29, 46, .3); }
+  .f .fi svg { width: 34px; height: 34px; fill: var(--white); }
+  .f h4 { font-size: 18px; margin-bottom: 8px; }
+  .f p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  /* Journey - vertical timeline */
+  .journey { background: var(--wine); color: var(--white); overflow: hidden; }
+  .journey .label, .journey h2 .serif { color: #ffb3ba; }
+  .journey .label::before, .journey .label::after { background: #ffb3ba; }
+  .journey .sub { color: #f3c6cb; }
+  .tl { position: relative; max-width: 860px; margin: 70px auto 0; }
+  .tl::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--red2), transparent); }
+  .tl .it { display: grid; grid-template-columns: 1fr 80px 1fr; align-items: center; margin-bottom: 40px; }
+  .tl .dot { width: 64px; height: 64px; border-radius: 50%; background: var(--red); margin: 0 auto; display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255, 77, 94, .2); position: relative; z-index: 2; }
+  .tl .dot svg { width: 28px; height: 28px; fill: var(--white); }
+  .tl .box { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 24px; }
+  .tl .box small { color: #ffb3ba; font-weight: 800; letter-spacing: 2px; font-size: 12px; }
+  .tl .box h4 { font-size: 22px; margin: 6px 0; }
+  .tl .box p { color: #f3c6cb; line-height: 1.6; font-size: 15px; }
+  .tl .it:nth-child(odd) .box { grid-column: 1; text-align: right; }
+  .tl .it:nth-child(odd) .dot { grid-column: 2; grid-row: 1; }
+  .tl .it:nth-child(even) .dot { grid-column: 2; }
+  .tl .it:nth-child(even) .box { grid-column: 3; }
+
+  /* Promise */
+  .promise { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border-radius: 36px; overflow: hidden; margin-top: 60px; box-shadow: 0 30px 70px rgba(225, 29, 46, .15); }
+  .pc { padding: 46px 34px; background: var(--white); position: relative; }
+  .pc:nth-child(2) { background: var(--red); color: var(--white); }
+  .pc:nth-child(2) p { color: #ffe0e3; }
+  .pc:nth-child(2) svg { fill: var(--white); }
+  .pc:nth-child(3) { background: var(--blush); }
+  .pc svg { width: 40px; height: 40px; fill: var(--red); margin-bottom: 22px; }
+  .pc h4 { font-size: 24px; margin-bottom: 10px; }
+  .pc p { color: var(--muted); line-height: 1.65; }
+
+  /* Final */
+  .final {
+    margin: 0 6vw 80px; border-radius: 48px; padding: 90px 6vw; text-align: center; color: var(--white);
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,.18), transparent 40%),
+      linear-gradient(135deg, var(--red2), var(--red) 40%, var(--wine));
+    position: relative; overflow: hidden;
+  }
+  .final h2 { color: var(--white); max-width: 800px; margin: 0 auto 16px; }
+  .final h2 .serif { color: #ffd2d6; }
+  .final p { color: #ffe0e3; max-width: 520px; margin: 0 auto; font-size: 17px; line-height: 1.7; }
+  .final .b { margin-top: 30px; background: var(--white); color: var(--red); }
+  .final .b svg { fill: var(--red); }
+  .final .float { position: absolute; opacity: .15; }
+  .final .float svg { width: 120px; height: 120px; fill: var(--white); }
+  .final .fl1 { top: 30px; left: 40px; transform: rotate(-18deg); }
+  .final .fl2 { bottom: 20px; right: 50px; transform: rotate(14deg); }
+
+  footer { text-align: center; padding: 40px 6vw 50px; border-top: 1px solid #f3d7da; }
+  footer .logo { justify-content: center; font-size: 17px; }
+  footer p { color: var(--muted); font-size: 14px; margin-top: 12px; display: flex; justify-content: center; align-items: center; gap: 8px; }
+  footer p svg { width: 18px; height: 18px; fill: #3ddc84; }
+
+  @media (max-width: 960px) {
+    .nav ul { display: none; }
+    .tabs-wrap { grid-template-columns: 1fr; }
+    .hex { grid-template-columns: 1fr 1fr; }
+    .f:nth-child(even) { transform: none; }
+    .f:nth-child(even):hover { transform: translateY(-6px); }
+    .promise { grid-template-columns: 1fr; }
+    .tl::before { left: 32px; }
+    .tl .it { grid-template-columns: 64px 1fr; gap: 20px; }
+    .tl .it .dot, .tl .it:nth-child(odd) .dot, .tl .it:nth-child(even) .dot { grid-column: 1; grid-row: 1; }
+    .tl .it .box, .tl .it:nth-child(odd) .box, .tl .it:nth-child(even) .box { grid-column: 2; grid-row: 1; text-align: left; }
+  }
+  @media (max-width: 560px) {
+    .nav { gap: 12px; padding-left: 14px; }
+    .logo span.t { font-size: 12px; }
+    .orbit { width: 300px; height: 300px; }
+    .ring.r2 { inset: 50px; }
+    .core { inset: 96px; }
+    .hex { grid-template-columns: 1fr; }
+    .display { height: 480px; }
+    .final { border-radius: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="android" viewBox="0 0 24 24"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.65-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.13c-1.77 0-3.43.37-4.93 1.01L5.21 5.92a.38.38 0 0 0-.65.38L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M17 6H7a5 5 0 0 0-5 5v1.5A4.5 4.5 0 0 0 6.5 17c1.2 0 2.3-.47 3.1-1.24L11 14.5h2l1.4 1.26A4.47 4.47 0 0 0 17.5 17a4.5 4.5 0 0 0 4.5-4.5V11a5 5 0 0 0-5-5zM10 12H8.5v1.5h-1.5V12H5.5v-1.5H7V9h1.5v1.5H10V12zm5.5 1a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></symbol>
+    <symbol id="mobile" viewBox="0 0 24 24"><path d="M16 1H8a3 3 0 0 0-3 3v16a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3zm-4 20a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm5-4H7V4h10v13z"/></symbol>
+    <symbol id="brush" viewBox="0 0 24 24"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37l-1.34-1.34a1 1 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a1 1 0 0 0 0-1.41z"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0L19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></symbol>
+    <symbol id="speed" viewBox="0 0 24 24"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></symbol>
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
+    <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M19.8 18.4L14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6z"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+    <symbol id="hand" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+    <symbol id="pointer" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z"/></symbol>
+    <symbol id="crown" viewBox="0 0 24 24"><path d="M2 18h20v2H2v-2zM2 6l5 5 5-7 5 7 5-5v10H2V6z"/></symbol>
+  </defs>
+</svg>
+
+<nav class="nav">
+  <div class="logo"><div class="lm"><svg><use href="#android"/></svg></div><span class="t">ALEX INVESTOR CAPITAL LLC</span></div>
+  <ul>
+    <li><a href="#studio">Studio</a></li>
+    <li><a href="#craft">Craft</a></li>
+    <li><a href="#journey">Journey</a></li>
+  </ul>
+  <a class="go" href="#studio">Explore <svg><use href="#arrow"/></svg></a>
+</nav>
+
+<header class="hero" id="top">
+  <span class="pill"><svg><use href="#android"/></svg> Android Game and App Studio</span>
+  <h1>Where ideas become <span class="serif">Android</span> games and apps</h1>
+  <p>Alex Investor Capital LLC designs and develops mobile games and applications exclusively for Android, made to be fast, beautiful and fun from the very first tap.</p>
+  <div class="actions">
+    <a class="b fill" href="#studio"><svg><use href="#play"/></svg> See the Studio</a>
+    <a class="b line" href="#journey"><svg><use href="#down"/></svg> Our Journey</a>
+  </div>
+
+  <div class="orbit">
+    <div class="ring">
+      <div class="sat s1"><svg><use href="#pad"/></svg></div>
+      <div class="sat s2"><svg><use href="#mobile"/></svg></div>
+      <div class="sat s3"><svg><use href="#code"/></svg></div>
+      <div class="sat s4"><svg><use href="#brush"/></svg></div>
+    </div>
+    <div class="ring r2">
+      <div class="sat s1"><svg><use href="#spark"/></svg></div>
+      <div class="sat s2"><svg><use href="#crown"/></svg></div>
+    </div>
+    <div class="core"><svg><use href="#android"/></svg></div>
+  </div>
+</header>
+
+<section id="studio">
+  <span class="label">The Studio</span>
+  <h2>Two crafts, <span class="serif">one platform</span></h2>
+  <p class="sub">Pick a discipline and take a look at the kind of experience we build for Android users.</p>
+
+  <div class="tabs-wrap">
+    <div class="switch">
+      <button class="opt active" data-v="0">
+        <span class="oi"><svg><use href="#pad"/></svg></span>
+        <span><h3>Android Games</h3><p>Puzzle, arcade, casual and action games with smooth gameplay and rewarding progression.</p></span>
+      </button>
+      <button class="opt" data-v="1">
+        <span class="oi"><svg><use href="#mobile"/></svg></span>
+        <span><h3>Android Apps</h3><p>Useful, reliable everyday apps for productivity, lifestyle, business and more.</p></span>
+      </button>
+      <button class="opt" data-v="2">
+        <span class="oi"><svg><use href="#brush"/></svg></span>
+        <span><h3>Design Systems</h3><p>Interfaces, icons and motion crafted for touch screens of every size.</p></span>
+      </button>
+    </div>
+
+    <div class="display">
+      <div class="device">
+        <div class="in">
+          <div class="view v-game show">
+            <div class="top"><span>STAGE 12</span><span>3,420</span></div>
+            <div class="bar"><i></i></div>
+            <div class="board">
+              <span><svg><use href="#spark"/></svg></span><span class="h"><svg><use href="#crown"/></svg></span><span><svg><use href="#heart"/></svg></span><span><svg><use href="#spark"/></svg></span>
+              <span><svg><use href="#heart"/></svg></span><span><svg><use href="#spark"/></svg></span><span class="h"><svg><use href="#crown"/></svg></span><span><svg><use href="#heart"/></svg></span>
+              <span><svg><use href="#spark"/></svg></span><span><svg><use href="#heart"/></svg></span><span><svg><use href="#spark"/></svg></span><span class="h"><svg><use href="#crown"/></svg></span>
+              <span class="h"><svg><use href="#crown"/></svg></span><span><svg><use href="#spark"/></svg></span><span><svg><use href="#heart"/></svg></span><span><svg><use href="#spark"/></svg></span>
+            </div>
+            <div class="play"><svg><use href="#play"/></svg> PLAY</div>
+          </div>
+          <div class="view v-app">
+            <div class="hello">Good morning</div>
+            <div class="name">Your Day</div>
+            <div class="ring-chart"><div>72%</div></div>
+            <div class="rows">
+              <div class="row"><b><svg><use href="#bell"/></svg></b><i></i></div>
+              <div class="row"><b><svg><use href="#target"/></svg></b><i></i></div>
+              <div class="row"><b><svg><use href="#heart"/></svg></b><i></i></div>
+            </div>
+          </div>
+          <div class="view v-design">
+            <div class="sw">
+              <span style="background:#e11d2e"></span><span style="background:#7a0915"></span><span style="background:#ffd6da"></span><span style="background:#2b0b10"></span>
+            </div>
+            <div class="blk r"></div>
+            <div class="blk"></div>
+            <div class="blk"></div>
+            <svg class="cursor"><use href="#pointer"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="craft">
+  <div class="center">
+    <span class="label">Our Craft</span>
+    <h2>Built with <span class="serif">care</span>, tuned for Android</h2>
+    <p class="sub">Every build is shaped around the devices, habits and expectations of Android users.</p>
+  </div>
+  <div class="hex">
+    <div class="f"><div class="fi"><svg><use href="#code"/></svg></div><h4>Native Code</h4><p>Kotlin and Java foundations for stable, responsive builds.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#speed"/></svg></div><h4>Smooth Performance</h4><p>Optimized for steady frame rates and quick load times.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#grid"/></svg></div><h4>Adaptive Layouts</h4><p>Looks right on phones, foldables and tablets.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#lock"/></svg></div><h4>Privacy First</h4><p>Careful handling of permissions and user data.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#cloud"/></svg></div><h4>Cloud Ready</h4><p>Sync, saves and leaderboards that just work.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#brush"/></svg></div><h4>Bold Visuals</h4><p>Art, animation and effects that stand out.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#flask"/></svg></div><h4>Real Device Testing</h4><p>Checked across many Android versions and screens.</p></div>
+    <div class="f"><div class="fi"><svg><use href="#refresh"/></svg></div><h4>Live Updates</h4><p>New content and improvements after launch.</p></div>
+  </div>
+</section>
+
+<svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" style="background:#ffffff"><path fill="#7a0915" d="M0 60 C 240 0, 480 90, 720 50 S 1200 0, 1440 50 L1440 90 L0 90 Z"/></svg>
+<section class="journey" id="journey">
+  <div class="center">
+    <span class="label">The Journey</span>
+    <h2>From spark to <span class="serif">launch</span></h2>
+    <p class="sub">A clear path that keeps every Android project moving forward.</p>
+  </div>
+  <div class="tl">
+    <div class="it"><div class="box"><small>STEP ONE</small><h4>Idea</h4><p>We explore the concept, the audience and what makes it special.</p></div><div class="dot"><svg><use href="#bulb"/></svg></div></div>
+    <div class="it"><div class="dot"><svg><use href="#brush"/></svg></div><div class="box"><small>STEP TWO</small><h4>Design</h4><p>Screens, characters and flows take shape as playable prototypes.</p></div></div>
+    <div class="it"><div class="box"><small>STEP THREE</small><h4>Build</h4><p>Clean Android development with constant testing on real devices.</p></div><div class="dot"><svg><use href="#code"/></svg></div></div>
+    <div class="it"><div class="dot"><svg><use href="#send"/></svg></div><div class="box"><small>STEP FOUR</small><h4>Launch</h4><p>A polished release followed by updates and new content.</p></div></div>
+  </div>
+</section>
+<svg class="wave" viewBox="0 0 1440 90" preserveAspectRatio="none" style="background:#ffffff"><path fill="#7a0915" d="M0 0 L1440 0 L1440 40 C 1200 90, 960 10, 720 50 S 240 90, 0 30 Z"/></svg>
+
+<section>
+  <div class="center">
+    <span class="label">Our Promise</span>
+    <h2>What every project <span class="serif">gets</span></h2>
+  </div>
+  <div class="promise">
+    <div class="pc"><svg><use href="#target"/></svg><h4>Focus</h4><p>Android only, so every hour goes into doing one platform exceptionally well.</p></div>
+    <div class="pc"><svg><use href="#hand"/></svg><h4>Quality</h4><p>Thoughtful code, polished visuals and careful testing before anything ships.</p></div>
+    <div class="pc"><svg><use href="#heart"/></svg><h4>Delight</h4><p>Experiences people enjoy opening again and again.</p></div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="float fl1"><svg><use href="#pad"/></svg></div>
+  <div class="float fl2"><svg><use href="#android"/></svg></div>
+  <h2>Next great Android title, <span class="serif">built here</span></h2>
+  <p>Games and apps by Alex Investor Capital LLC, designed for the Android world.</p>
+  <a class="b" href="#top"><svg><use href="#arrow"/></svg> Back to Top</a>
+</div>
+
+<footer id="end">
+  <div class="logo"><div class="lm"><svg><use href="#android"/></svg></div>ALEX INVESTOR CAPITAL LLC</div>
+  <p><svg><use href="#android"/></svg> Android Game and App Development &middot; &copy; 2026 All rights reserved.</p>
+</footer>
+
+<script>
+  var opts = document.querySelectorAll('.opt');
+  var views = document.querySelectorAll('.view');
+  var cur = 0, timer;
+  function show(i) {
+    cur = i;
+    opts.forEach(function (o, k) { o.classList.toggle('active', k === i); });
+    views.forEach(function (v, k) { v.classList.toggle('show', k === i); });
+  }
+  function auto() { clearInterval(timer); timer = setInterval(function () { show((cur + 1) % views.length); }, 4000); }
+  opts.forEach(function (o) { o.addEventListener('click', function () { show(+o.dataset.v); auto(); }); });
+  auto();
+</script>
+</body>
+</html>
