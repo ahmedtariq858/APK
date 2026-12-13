@@ -33,6 +33,7 @@ class App(tk.Tk):
         self.title(APP_TITLE)
         self.geometry("1200x780")
         self.minsize(900, 560)
+        self._set_icon()
 
         self.pdf_path: str | None = None
         self.pages: list[core.PageDoc] = []
@@ -62,6 +63,14 @@ class App(tk.Tk):
         self._build_ui()
         self._bind_keys()
         self._set_editing_enabled(False)
+
+    def _set_icon(self) -> None:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icon.png")
+        try:
+            self._icon = tk.PhotoImage(file=path)
+            self.iconphoto(True, self._icon)
+        except (tk.TclError, OSError):
+            pass  # icon is cosmetic
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self) -> None:
@@ -703,7 +712,49 @@ class FormatDialog(_Dialog):
         return True
 
 
+def _enable_windows_dpi_awareness() -> None:
+    """Without this, Windows bitmap-stretches the window and it looks blurry."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:  # noqa: BLE001 - older Windows: keep the default
+        pass
+
+
+def selftest() -> int:
+    """Convert a generated PDF and show it in a hidden window. Used by the build
+    to check the packaged exe works; returns a process exit code."""
+    import tempfile
+    import traceback
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            pdf = os.path.join(tmp, "selftest.pdf")
+            doc = core.fitz.open()
+            doc.new_page().insert_text((72, 72), "self test")
+            doc.save(pdf)
+            doc.close()
+            app = App()
+            app.withdraw()
+            app._loaded(pdf, core.render_pdf(pdf, 100))
+            app._redraw()
+            app.pages[0].push(core.crop(app.pages[0].base, (10, 10, 200, 200)))
+            core.save_image(app.pages[0].result(), os.path.join(tmp, "out.png"))
+            app.update()
+            app.destroy()
+        return 0
+    except Exception:  # noqa: BLE001
+        log = os.path.join(tempfile.gettempdir(), "pdf2image-selftest.log")
+        with open(log, "w") as f:
+            traceback.print_exc(file=f)
+        return 1
+
+
 def main() -> None:
+    _enable_windows_dpi_awareness()
+    if "--selftest" in sys.argv[1:]:
+        sys.exit(selftest())
     app = App()
     if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
         app.after(100, lambda: app._load(sys.argv[1]))

@@ -12,6 +12,24 @@ them, and saves the result.
 - **Undo / redo / reset** per page
 - **Save** the current page, or all pages at once, as PNG, JPEG, WebP, TIFF or BMP
 
+## Install on Windows
+
+Download `PDFtoImage-Setup-<version>.exe` and run it. It installs without admin
+rights (you can choose "all users" instead), adds a Start-menu shortcut, an
+optional desktop icon, an optional **Convert with PDF to Image** entry when you
+right-click a PDF, and an uninstaller under *Settings → Apps*.
+
+Where to download it:
+- **Releases**: push a tag such as `v1.0.0` and the build attaches the installer
+  to a GitHub release.
+- **Every push**: open the repository's **Actions** tab → *Windows installer* →
+  the latest run → **Artifacts** (requires signing in to GitHub).
+
+A portable zip (no install, just unzip and run `PDFtoImage.exe`) is built too.
+
+Windows SmartScreen may warn the first time, because the installer isn't
+code-signed: click **More info → Run anyway**.
+
 ## Run
 
 Requires Python 3.9+ with Tkinter (included with the python.org installers on
@@ -39,14 +57,22 @@ You can also pass a PDF to open straight away: `python -m pdf2image file.pdf`.
 | Esc | Clear selection |
 | Page Up / Page Down | Previous / next page |
 
-## Build a standalone executable (optional)
+## Build the Windows installer yourself
+
+`.github/workflows/windows-build.yml` does this on every push. By hand, on Windows
+with [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed:
 
 ```bash
-pip install pyinstaller
+pip install -r requirements.txt pyinstaller
 ```
 
 ```bash
-pyinstaller --onefile --windowed --name PDFtoImage --hidden-import PIL._tkinter_finder pdf2image/__main__.py
+pyinstaller --noconfirm --windowed --name PDFtoImage --icon installer/icon.ico --add-data "pdf2image/assets:pdf2image/assets" --hidden-import PIL._tkinter_finder pdf2image/__main__.py
 ```
 
-The executable is written to `dist/`.
+```bash
+iscc installer\PDFtoImage.iss
+```
+
+The installer is written to `dist\`. `PDFtoImage.exe --selftest` checks a build
+works without opening a window (exit code 0 = OK).
