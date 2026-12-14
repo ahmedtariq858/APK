@@ -249,7 +249,8 @@ export function s3ConfigFromEnv(env = process.env, prefix = 'BACKUP_S3_') {
   const id = (env[prefix + 'KEY_ID'] || '').trim();
   const secret = (env[prefix + 'SECRET'] || '').trim();
   if (!ep || !bucket || !id || !secret) return null;
-  const host = ep.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  // only the host: a pasted "…r2.cloudflarestorage.com/bucket-name" or a trailing slash is dropped
+  const host = ep.replace(/^https?:\/\//i, '').split('/')[0];
   const region = (env[prefix + 'REGION'] || '').trim()
     || (host.match(/^s3\.([a-z0-9-]+)\.backblazeb2\.com$/i) || [])[1]
     || (host.match(/^s3[.-]([a-z0-9-]+)\.amazonaws\.com$/i) || [])[1]
