@@ -397,7 +397,8 @@ import qrcode from 'qrcode-generator';
     const facts = [[t('room'), num(cfg.room || '—')]];
     if (c.wifi && c.wifi.ssid) { facts.push([t('wifi'), c.wifi.ssid]); facts.push([t('password'), c.wifi.password || '—']); }
     facts.push([t('checkout'), checkout]);
-    const sub = tr(c.tagline) || c.address || '';
+    const tag = tr(c.tagline);
+    const sub = (tag && tag !== '[object Object]' ? tag : '') || c.address || '';
     return `<div class="ry-frame"><span class="ry-c tl">${CORNER}</span><span class="ry-c tr">${CORNER}</span><span class="ry-c bl">${CORNER}</span><span class="ry-c br">${CORNER}</span></div>
       <div class="ry-top">
         <div class="ry-brand">${c.logo ? `<span class="ry-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ''}

@@ -1,3 +1,9 @@
+// The tagline is stored as {bn, en}. An earlier form put the object itself in the text box,
+// so "[object Object]" got saved as text — never show or save that.
+function taglineText(t) {
+  const v = t == null ? '' : typeof t === 'string' ? t : (t.bn || t.en || '');
+  return v.trim() === '[object Object]' ? '' : v.trim();
+}
 /* Hotel TV — admin panel (reception / kitchen / manager / technician). */
 (function () {
   'use strict';
@@ -1350,7 +1356,7 @@
           ${isHotel() ? `<label>চেক-আউট বিলে ভ্যাট (%) — ০ = নেই<input type="number" name="vatPct" min="0" max="100" step="0.5" value="${Number(c.billing?.vatPct) || 0}"></label>
           <label>চেক-আউট বিলে সার্ভিস চার্জ (%) — ০ = নেই<input type="number" name="servicePct" min="0" max="100" step="0.5" value="${Number(c.billing?.servicePct) || 0}"></label>` : ''}
           ${isHotel() ? `<label>টিভির ডিজাইন (অতিথি টিভি)<select name="tvTheme"><option value="royal" ${(c.tvTheme || 'royal') === 'royal' ? 'selected' : ''}>রাজকীয় ঐতিহ্য — সবুজ ও সোনালি (নতুন)</option><option value="classic" ${c.tvTheme === 'classic' ? 'selected' : ''}>আধুনিক — গাঢ় নীল (আগের)</option></select></label>
-          <label>নামের নিচের লেখা (ঐচ্ছিক, যেমন: কক্সবাজার · বাংলাদেশ)<input name="tagline" maxlength="60" value="${esc((c.tagline && (c.tagline.bn || c.tagline)) || '')}"></label>` : ''}
+          <label>নামের নিচের লেখা (ঐচ্ছিক, যেমন: কক্সবাজার · বাংলাদেশ)<input name="tagline" maxlength="60" value="${esc(taglineText(c.tagline))}"></label>` : ''}
           <label>লোগো<input type="file" id="logo" accept="image/*">${c.logo ? `<img class="img-prev" src="${esc(c.logo)}" alt="">` : ''}</label>
           <label>ব্যাকগ্রাউন্ড ছবি<input type="file" id="bgimg" accept="image/*">${c.background ? `<img class="img-prev" src="${esc(c.background)}" alt=""><span><input type="checkbox" id="bg-rm" style="width:auto"> সরান</span>` : ''}</label>
         </div></div>
@@ -1440,7 +1446,7 @@
         }).filter((p) => p.image || p.title.bn || p.title.en),
         promo: { interval: Math.max(3, Number(f.pc_interval) || 8), screensaver: Math.max(0, Number(f.pc_saver) || 0), home: !!f.pc_home },
         qr: { wifi: !!f.f_qrwifi, menu: !!f.f_qrmenu },
-        ...(f.tvTheme ? { tvTheme: f.tvTheme, tagline: { bn: (f.tagline || '').trim(), en: (f.tagline || '').trim() } } : {}),
+        ...(f.tvTheme ? { tvTheme: f.tvTheme, tagline: { bn: taglineText(f.tagline), en: taglineText(f.tagline) } } : {}),
         showBill: !!f.f_bill,
         cast: !!f.f_cast,
         liveTv: {
