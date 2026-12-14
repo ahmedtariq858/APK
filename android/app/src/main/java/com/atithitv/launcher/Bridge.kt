@@ -70,6 +70,21 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun storeSet(key: String, value: String) = prefs.cacheSet(key, value)
 
+    // ---------------------------------------------------------------- signage media kept on the TV
+
+    /** The TV's own copy of a playlist file ("" until it is downloaded). */
+    @JavascriptInterface
+    fun mediaLocal(url: String): String = try { MediaCache.local(a, url) } catch (e: Exception) { "" }
+
+    /** Every file the playlists use (JSON array of URLs): fetch the new ones once, drop the unused ones. */
+    @JavascriptInterface
+    fun mediaSync(urlsJson: String) {
+        try {
+            val arr = JSONArray(urlsJson)
+            MediaCache.sync(a, List(arr.length()) { arr.getString(it) })
+        } catch (e: Exception) { Log.w(tag, "mediaSync", e) }
+    }
+
     // ---------------------------------------------------------------- apps
 
     @JavascriptInterface

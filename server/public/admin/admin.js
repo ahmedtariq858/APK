@@ -1477,8 +1477,30 @@ function taglineText(t) {
   }
 
   // ---------------------------------------------------------------- media lists (signage / showroom)
-  async function uploadMedia(file) {
+  let mediaCloud = null; // { configured, maxMb } — asked once
+  /** PUT straight to cloud storage (R2) with a presigned URL, showing progress. */
+  function putWithProgress(url, file, label) {
+    return new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      x.upload.onprogress = (e) => { if (e.lengthComputable) toast(`${label} — ${Math.round((e.loaded / e.total) * 100)}%`, 600000); };
+      x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`${file.name}: ক্লাউডে আপলোড হয়নি (${x.status})`)));
+      // A CORS refusal looks like a network error: the bucket must allow PUT from this admin address.
+      x.onerror = () => reject(new Error(`${file.name}: ক্লাউডে পৌঁছানো গেল না — ইন্টারনেট, নাকি R2 bucket-এর CORS-এ এই ঠিকানা অনুমতি পায়নি দেখুন`));
+      x.send(file);
+    });
+  }
+  async function uploadMedia(file, label = file.name) {
     file = await shrinkImage(file);
+    if (!mediaCloud) mediaCloud = await api('/media/cloud').catch(() => ({ configured: false, maxMb: 200 }));
+    if (mediaCloud.configured) {
+      // Videos and pictures go to R2: TVs download them from there, not from this server.
+      if (file.size > mediaCloud.maxMb * 1048576) throw new Error(`${file.name}: ২ GB-এর বেশি`);
+      const p = await api('/media/presign', { method: 'POST', body: { type: file.type, size: file.size } });
+      await putWithProgress(p.uploadUrl, file, label);
+      return { url: p.url, type: p.type, size: file.size };
+    }
     if (file.size > 200 * 1048576) throw new Error(`${file.name}: ২০০ MB-এর বেশি`);
     const r = await fetch('/api/upload-media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
     const d = await r.json().catch(() => ({}));
@@ -1507,7 +1529,7 @@ function taglineText(t) {
       e.target.value = '';
       for (const [i, f] of files.entries()) {
         toast(`আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`, 600000);
-        const d = await uploadMedia(f);
+        const d = await uploadMedia(f, `আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`);
         list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: 10 }));
       }
       toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
@@ -1698,9 +1720,9 @@ function taglineText(t) {
       </div><div style="margin-top:12px"><button class="btn primary">সেভ</button></div></form>
       ${canUploadApk === false ? `<div class="card"><h3>অ্যাপ আপডেট</h3><p class="muted">সার্ভারের বর্তমান APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode})` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।</p></div>` : `
       <form class="card" id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
-        <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Rangs Hotel TV: ${apkLine(apks.rangs)}<br>
-          প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” দুই ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
-        <div class="row"><label>APK ফাইল (Atithi বা Rangs — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
+        <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Rangs Hotel TV: ${apkLine(apks.rangs)}<br>Atithi Signage: ${apkLine(apks.signage)}<br>
+          প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” সব ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
+        <div class="row"><label>APK ফাইল (Atithi, Rangs বা Signage — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
         <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
       <div class="card table-wrap"><h3>টিভির তালিকা</h3><table><tr><th>রুম</th><th>আইপি</th><th>মডেল</th><th>ভার্সন</th><th>শেষ সংকেত</th></tr>
         ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${esc(x.ip)}</td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;

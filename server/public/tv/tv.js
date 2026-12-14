@@ -1822,6 +1822,7 @@
     }
     let cfg = loadConfig();
     const BRAND = cfg.brand === "rangs" ? "rangs" : "atithi";
+    const SIGNAGE_APP = cfg.brand === "signage";
     const APP_NAME = cfg.appName || (BRAND === "rangs" ? "Rangs Hotel TV" : "Atithi TV");
     const PKG = cfg.packageName || (BRAND === "rangs" ? "com.rangs.hotelmode" : "com.atithitv.launcher");
     try {
@@ -2391,7 +2392,38 @@
       focused = null;
       if (activeLayer() === homeEl) ensureFocus(prev ? `[data-tile="${prev}"]` : '[data-tile="livetv"]');
     }
-    const KIND = () => state && state.kind || "hotel";
+    const KIND = () => {
+      const k = state && state.kind || "hotel";
+      return SIGNAGE_APP && k === "hotel" ? "signage" : k;
+    };
+    let localBroken = false;
+    const mediaSrc = (u) => {
+      const a = abs(u);
+      if (localBroken) return a;
+      try {
+        return A && A.mediaLocal && /^https?:/.test(a) && A.mediaLocal(a) || a;
+      } catch (e) {
+        return a;
+      }
+    };
+    const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
+    let mediaSyncKey = "";
+    function mediaSync() {
+      if (!A || !A.mediaSync || !state) return;
+      const c = state.content || {}, urls = [];
+      const add = (list) => (list || []).forEach((x) => {
+        if (x && x.url && urls.indexOf(abs(x.url)) < 0) urls.push(abs(x.url));
+      });
+      ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
+      add((c.showroom || {}).playlist);
+      const k = JSON.stringify(urls);
+      if (k === mediaSyncKey) return;
+      mediaSyncKey = k;
+      try {
+        A.mediaSync(k);
+      } catch (e) {
+      }
+    }
     let homeKind = "";
     const mkPlayer = (stage, cap, dots) => ({ stage, cap, dots, key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
     const players = { main: mkPlayer("pl-stage", "pl-cap", ""), side: mkPlayer("sp-side", "sp-side-cap", "sp-dots") };
@@ -2400,14 +2432,14 @@
       return m ? Number(m[1]) * 60 + Number(m[2]) : null;
     };
     function signagePlaylist() {
-      const sg = state.content && state.content.signage || {};
+      const sg = (state && state.content || {}).signage || {};
       const lists = sg.playlists || [];
       const byId = (id) => lists.filter((p) => p.id === id)[0];
       const d = new Date(now());
       const mins = d.getHours() * 60 + d.getMinutes(), day = d.getDay();
       for (const rule of sg.rules || []) {
         const tgt = String(rule.target || "").trim();
-        if (tgt && tgt !== String(state.floor || "") && tgt !== String(cfg.room)) continue;
+        if (tgt && tgt !== String(state && state.floor || "") && tgt !== String(cfg.room)) continue;
         if (rule.days && rule.days.length && rule.days.indexOf(day) < 0) continue;
         const f = toMin(rule.from), to = toMin(rule.to);
         if (f != null && to != null && !(f <= to ? mins >= f && mins < to : mins >= f || mins < to)) continue;
@@ -2461,12 +2493,22 @@
         el.setAttribute("playsinline", "");
         el.autoplay = true;
         el.muted = !p.opts.sound;
-        if (list.length === 1) el.loop = true;
+        const src = mediaSrc(it.url);
+        if (list.length === 1 && src !== abs(it.url)) el.loop = true;
         el.onended = next;
         el.onerror = () => {
+          if (isLocal(el.src)) {
+            localBroken = true;
+            el.loop = false;
+            el.src = abs(it.url);
+            const pp = el.play && el.play();
+            if (pp && pp.catch) pp.catch(() => {
+            });
+            return;
+          }
           p.timer = setTimeout(next, 3e3);
         };
-        el.src = abs(it.url);
+        el.src = src;
         const pr = el.play && el.play();
         if (pr && pr.catch) pr.catch(() => {
           el.muted = true;
@@ -2477,6 +2519,11 @@
       } else {
         el = document.createElement("img");
         el.onerror = () => {
+          if (isLocal(el.src)) {
+            localBroken = true;
+            el.src = abs(it.url);
+            return;
+          }
           const st2 = document.getElementById(p.stage);
           if (st2) st2.insertAdjacentHTML("beforeend", `<div class="pl-empty">${esc(t("mediaFail"))}</div>`);
           clearTimeout(p.timer);
@@ -2488,7 +2535,7 @@
             }
           }, list.length > 1 ? 3e3 : 3e4);
         };
-        el.src = abs(it.url);
+        el.src = mediaSrc(it.url);
         if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1e3);
       }
       el.className = "pl-media";
@@ -2562,6 +2609,7 @@
     }
     function renderPlayerHome() {
       const kind = KIND();
+      mediaSync();
       const c = state && state.content || {};
       const sg = c.signage || {};
       const split = kind === "signage" && sg.layout === "split";
@@ -3746,7 +3794,7 @@
             ok = false;
             message = "browser";
           } else {
-            const u = BRAND === "rangs" ? c.args.rangs : c.args.url ? c.args : null;
+            const u = BRAND === "rangs" ? c.args.rangs : SIGNAGE_APP ? c.args.signage : c.args.url ? c.args : null;
             if (!u) {
               ok = false;
               message = "no APK for this app on the server";

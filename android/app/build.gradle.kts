@@ -8,6 +8,8 @@ plugins {
 // Two brands from one code base (product flavors):
 //   atithi → com.atithitv.launcher  "Atithi TV"       (gradle property defaultServer)
 //   rangs  → com.rangs.hotelmode    "Rangs Hotel TV"  (gradle property rangsServer; empty = typed in the TV-admin menu)
+//   signage → com.atithitv.signage  "Atithi Signage"  (gradle property signageServer; own version numbers
+//             signageVersionCode / signageVersionName; signed with the Atithi key)
 // Each brand has its own signing key. Optional release signing: android/keystore.properties with
 //   storeFile=…  storePassword=…  keyAlias=…  keyPassword=…                       (Atithi)
 //   rangs.storeFile=…  rangs.storePassword=…  rangs.keyAlias=…  rangs.keyPassword=…  (Rangs)
@@ -65,7 +67,18 @@ android {
             buildConfigField("String", "BRAND", "\"rangs\"")
             signingConfig = signingConfigs.findByName("rangs") ?: signingConfigs.getByName("debug")
         }
+        create("signage") {
+            dimension = "brand"
+            applicationId = "com.atithitv.signage"
+            versionCode = (project.findProperty("signageVersionCode") as String?)?.toInt() ?: 1
+            versionName = (project.findProperty("signageVersionName") as String?) ?: "1.0.0"
+            buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("signageServer") ?: ""}\"")
+            buildConfigField("String", "BRAND", "\"signage\"")
+            signingConfig = signingConfigs.findByName("atithi") ?: signingConfigs.getByName("debug")
+        }
     }
+    // Atithi Signage shares the Atithi-only code (HDMI player) — it has nothing of its own there.
+    sourceSets.getByName("signage").java.srcDir("src/atithi/java")
 
     buildTypes {
         release {
@@ -75,6 +88,8 @@ android {
     }
 
     buildFeatures { buildConfig = true }
+    // JVM tests (MediaCache): Android framework calls such as Log return defaults instead of throwing.
+    testOptions { unitTests.isReturnDefaultValues = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -86,9 +101,13 @@ android {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "${if (variant.flavorName == "rangs") "rangs-hotel-tv" else "atithi-tv"}-${variant.versionName}-${variant.buildType.name}.apk"
+                "${when (variant.flavorName) { "rangs" -> "rangs-hotel-tv"; "signage" -> "atithi-signage"; else -> "atithi-tv" }}-${variant.versionName}-${variant.buildType.name}.apk"
         }
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
 
 // The guest screen lives in ../server/public/tv. Bundle a copy into the APK so the

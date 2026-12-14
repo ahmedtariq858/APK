@@ -437,8 +437,21 @@ test('each app has its own APK slot, read from the APK itself; the update comman
   assert.equal((await up(fakeApk('com.example.other', 99, '9'))).status, 400, 'another app is refused');
   assert.equal((await up(Buffer.concat([Buffer.from('PK'), Buffer.alloc(2000, 1)]))).status, 400, 'not readable as an APK');
   assert.equal((await fetch(base + '/apk/rangs-hotel-tv.apk')).status, 200);
+  // Atithi Signage has its own slot and its own version numbers
+  const sgUp = await up(fakeApk('com.atithitv.signage', 1, '1.0.0'));
+  assert.equal(sgUp.status, 200, await sgUp.clone().text());
+  assert.equal((await sgUp.json()).brand, 'signage');
+  s = (await call('GET', '/api/tv/settings')).body;
+  assert.equal(s.apks.signage.url, '/apk/atithi-signage.apk');
+  assert.equal(s.apks.atithi.versionCode, 16, 'the signage APK leaves the Atithi slot alone');
+  assert.equal((await fetch(base + '/apk/atithi-signage.apk')).status, 200);
   const r = await call('POST', '/api/tv/command', { rooms: ['101'], command: 'update' });
   assert.equal(r.status, 200);
+});
+
+test('signage media: R2 is off unless configured; a presigned upload is refused then', async () => {
+  assert.deepEqual((await call('GET', '/api/media/cloud')).body, { configured: false, maxMb: 200 });
+  assert.equal((await call('POST', '/api/media/presign', { type: 'video/mp4', size: 1000 })).status, 400);
 });
 
 test('signage and showroom accounts: type on the TV state, media upload, hotel-only pages blocked by nothing', async () => {
@@ -939,4 +952,11 @@ test('housekeeping: TV / phone requests, take → done, do-not-disturb, wake-up,
   assert.equal(rep.byStaff[0].name, 'Rahim Mia');
   await s2.close();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('presigned URLs match the AWS Signature V4 reference example', async () => {
+  const bk = await import('../src/backup.js');
+  const u = bk.presignV4({ method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', id: 'AKIAIOSFODNN7EXAMPLE',
+    secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', expires: 86400, date: new Date('2013-05-24T00:00:00Z') });
+  assert.match(u, /X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404$/);
 });

@@ -289,7 +289,8 @@ export function createServer(opts = {}) {
   }
 
   // One APK per brand on the server (Atithi TV and Rangs Hotel TV can share a server).
-  const APKS = { atithi: { kv: 'apk', file: 'hotel-launcher.apk' }, rangs: { kv: 'apk:rangs', file: 'rangs-hotel-tv.apk' } };
+  const APKS = { atithi: { kv: 'apk', file: 'hotel-launcher.apk' }, rangs: { kv: 'apk:rangs', file: 'rangs-hotel-tv.apk' },
+    signage: { kv: 'apk:signage', file: 'atithi-signage.apk' } };
   const apkInfo = (brand) => {
     const a = getKv(db, APKS[brand].kv);
     return a ? { ...a, url: `/apk/${APKS[brand].file}` } : null;
@@ -1746,6 +1747,28 @@ export function createServer(opts = {}) {
     res.json({ url: `/uploads/${name}`, type: ext === 'mp4' || ext === 'webm' ? 'video' : 'image', size: buf.length });
   }));
 
+  // Signage videos straight from the admin's browser to S3-compatible storage (Cloudflare R2): the TVs then
+  // download them from there (R2 charges nothing for downloads), not from this server.
+  // MEDIA_S3_ENDPOINT / _BUCKET / _KEY_ID / _SECRET, and MEDIA_PUBLIC_URL = the bucket's public address.
+  const mediaCfg = opts.mediaCloud !== undefined ? opts.mediaCloud : bk.s3ConfigFromEnv(process.env, 'MEDIA_S3_');
+  const mediaPublic = String(opts.mediaPublicUrl !== undefined ? opts.mediaPublicUrl : process.env.MEDIA_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  const mediaCloud = mediaCfg && /^https?:\/\//i.test(mediaPublic) ? mediaCfg : null;
+  if (mediaCfg && !mediaCloud) console.warn('[media] MEDIA_S3_* is set but MEDIA_PUBLIC_URL is missing — uploads stay on this server');
+  api.get('/media/cloud', auth('content'), (req, res) => res.json({ configured: !!mediaCloud, maxMb: mediaCloud ? 2048 : 200 }));
+  api.post('/media/presign', auth('content'), wrap((req, res) => {
+    if (!mediaCloud) throw bad('ক্লাউড মিডিয়া (R2) চালু নেই');
+    const b = req.body || {};
+    const ext = MEDIA_TYPES[String(b.type || '').split(';')[0].trim().toLowerCase()];
+    if (!ext) throw bad('শুধু MP4/WebM ভিডিও বা JPG/PNG/WebP/GIF ছবি');
+    const size = Number(b.size) || 0;
+    if (size > 2048 * 1048576) throw bad('ফাইল ২ GB-এর বেশি');
+    const key = `media/h${req.hid}/${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(10).toString('hex')}.${ext}`;
+    const uploadUrl = bk.presignV4({ method: 'PUT', host: mediaCloud.host, scheme: mediaCloud.scheme, path: `/${mediaCloud.bucket}/${key}`,
+      id: mediaCloud.id, secret: mediaCloud.secret, region: mediaCloud.region, expires: 3600 });
+    audit(req.hid, req.user, 'media.presign', { key, size });
+    res.json({ uploadUrl, url: `${mediaPublic}/${key}`, type: ext === 'mp4' || ext === 'webm' ? 'video' : 'image' });
+  }));
+
   // Menu
   api.get('/menu', auth(), wrap((req, res) => {
     res.json({ items: db.prepare('SELECT * FROM menu_items WHERE hotel_id = ? ORDER BY sort, id').all(req.hid) });
@@ -1804,7 +1827,7 @@ export function createServer(opts = {}) {
   // TV control
   api.get('/tv/settings', auth('tv'), wrap((req, res) => {
     const { pinHash, pinSalt, ...rest } = tvSettings(req.hid);
-    res.json({ settings: rest, apk: getKv(db, 'apk'), apks: { atithi: apkInfo('atithi'), rangs: apkInfo('rangs') },
+    res.json({ settings: rest, apk: getKv(db, 'apk'), apks: { atithi: apkInfo('atithi'), rangs: apkInfo('rangs'), signage: apkInfo('signage') },
       hotelCode: getHotel(req.hid).code, canUploadApk: can(req.user, 'apk') });
   }));
   api.put('/tv/settings', auth('tv'), wrap((req, res) => {
@@ -1848,11 +1871,13 @@ export function createServer(opts = {}) {
     targets = targets.map(String);
     const args = {};
     if (command === 'update') {
-      // Each TV installs the APK of its own app: Atithi TVs read the top-level fields, Rangs TVs args.rangs.
-      const a = apkInfo('atithi'), r = apkInfo('rangs');
-      if (!a && !r) throw bad('সার্ভারে এখনো নতুন APK আপলোড হয়নি');
+      // Each TV installs the APK of its own app: Atithi TVs read the top-level fields, Rangs TVs args.rangs,
+      // Atithi Signage screens args.signage.
+      const a = apkInfo('atithi'), r = apkInfo('rangs'), sg = apkInfo('signage');
+      if (!a && !r && !sg) throw bad('সার্ভারে এখনো নতুন APK আপলোড হয়নি');
       if (a) Object.assign(args, { url: a.url, versionCode: a.versionCode, sha256: a.sha256 });
       if (r) args.rangs = { url: r.url, versionCode: r.versionCode, sha256: r.sha256 };
+      if (sg) args.signage = { url: sg.url, versionCode: sg.versionCode, sha256: sg.sha256 };
     }
     if (command === 'clearGuestData') args.packages = tvSettings(req.hid).clearPackages;
     const result = sendCommand(req.hid, targets, command, args);
@@ -1868,9 +1893,9 @@ export function createServer(opts = {}) {
     // TVs answer "already up to date" and skip the update.
     let info;
     try { info = readApk(buf); } catch (e) { throw bad('APK-র ভেতর থেকে ভার্সন পড়া গেল না — ঠিক APK ফাইল দিন'); }
-    const PKG_BRAND = { 'com.atithitv.launcher': 'atithi', 'com.rangs.hotelmode': 'rangs' };
+    const PKG_BRAND = { 'com.atithitv.launcher': 'atithi', 'com.rangs.hotelmode': 'rangs', 'com.atithitv.signage': 'signage' };
     const brand = PKG_BRAND[info.package];
-    if (!brand) throw bad(`এটা অতিথি টিভি বা Rangs Hotel TV-র APK নয় (${info.package})`);
+    if (!brand) throw bad(`এটা অতিথি টিভি, Rangs Hotel TV বা Atithi Signage-এর APK নয় (${info.package})`);
     const { versionCode, versionName } = info;
     const old = getKv(db, APKS[brand].kv);
     if (old && old.fromApk && old.versionCode > versionCode && req.query.force !== '1') throw bad(`সার্ভারে এর চেয়ে নতুন ভার্সন আছে (${old.versionName || old.versionCode})`);

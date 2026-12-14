@@ -225,15 +225,32 @@ export function signV4({ method, host, path: p, query = {}, headers = {}, payloa
 const xmlTag = (xml, tag) => { const m = String(xml).match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`)); return m ? m[1] : null; };
 const xmlUnescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
-/** S3 settings from the environment, or null when cloud backup is not set up. */
-export function s3ConfigFromEnv(env = process.env) {
-  const ep = (env.BACKUP_S3_ENDPOINT || '').trim();
-  const bucket = (env.BACKUP_S3_BUCKET || '').trim();
-  const id = (env.BACKUP_S3_KEY_ID || '').trim();
-  const secret = (env.BACKUP_S3_SECRET || '').trim();
+/**
+ * A presigned URL (query-string Signature V4): whoever holds it may do this one request until it expires.
+ * Only `host` is signed, so the browser may send its own Content-Type.
+ */
+export function presignV4({ method, host, path: p, id, secret, region, expires = 3600, scheme = 'https', service = 's3', date = new Date() }) {
+  const amzDate = date.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const day = amzDate.slice(0, 8);
+  const scope = `${day}/${region}/${service}/aws4_request`;
+  const query = { 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${id}/${scope}`, 'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expires), 'X-Amz-SignedHeaders': 'host' };
+  const canonQuery = Object.keys(query).sort().map((k) => `${enc(k)}=${enc(String(query[k]))}`).join('&');
+  const creq = [method, encodePath(p), canonQuery, `host:${host}\n`, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const sts = ['AWS4-HMAC-SHA256', amzDate, scope, sha256hex(creq)].join('\n');
+  const key = hmac(hmac(hmac(hmac('AWS4' + secret, day), region), service), 'aws4_request');
+  return `${scheme}://${host}${encodePath(p)}?${canonQuery}&X-Amz-Signature=${hmac(key, sts).toString('hex')}`;
+}
+
+/** S3 settings from the environment (BACKUP_S3_* for backups, MEDIA_S3_* for signage media), or null when not set up. */
+export function s3ConfigFromEnv(env = process.env, prefix = 'BACKUP_S3_') {
+  const ep = (env[prefix + 'ENDPOINT'] || '').trim();
+  const bucket = (env[prefix + 'BUCKET'] || '').trim();
+  const id = (env[prefix + 'KEY_ID'] || '').trim();
+  const secret = (env[prefix + 'SECRET'] || '').trim();
   if (!ep || !bucket || !id || !secret) return null;
   const host = ep.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  const region = (env.BACKUP_S3_REGION || '').trim()
+  const region = (env[prefix + 'REGION'] || '').trim()
     || (host.match(/^s3\.([a-z0-9-]+)\.backblazeb2\.com$/i) || [])[1]
     || (host.match(/^s3[.-]([a-z0-9-]+)\.amazonaws\.com$/i) || [])[1]
     || (/\.r2\.cloudflarestorage\.com$/i.test(host) ? 'auto' : 'us-east-1');
