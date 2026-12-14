@@ -492,6 +492,7 @@ import qrcode from 'qrcode-generator';
     const add = (list) => (list || []).forEach((x) => { if (x && x.url && urls.indexOf(abs(x.url)) < 0) urls.push(abs(x.url)); });
     ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
     add((c.showroom || {}).playlist);
+    ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
     const k = JSON.stringify(urls);
     if (k === mediaSyncKey) return;
     mediaSyncKey = k;
@@ -532,13 +533,144 @@ import qrcode from 'qrcode-generator';
   }
   /** Start a list unless the same list is already playing (state updates must not restart a video). */
   function playItems(p, items, opts, emptyText) {
-    const list = (items || []).filter((x) => x && x.url);
+    const list = (items || []).filter((x) => x && (x.url || x.type === 'slide'));
     const key = JSON.stringify([list, opts]);
     if (p.key === key) return;
     stopPlayback(p);
     Object.assign(p, { key, items: list, idx: -1, timer: null, opts, emptyText });
     nextItem(p);
   }
+
+  // ---- showroom slides (Atithi Signage): single product · comparison · offer wall
+  // Drawn on a 1920×1080 board scaled to the screen. Products and the running offer come from
+  // content.signage.products / content.signage.offer; EMI and the countdown are worked out here.
+  const SG = () => (((state && state.content) || {}).signage || {});
+  /** "YYYY-MM-DDTHH:MM" in Bangladesh time (UTC+6), whatever time zone the TV is set to. */
+  function bdTime(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 6, +m[5]) : null;
+  }
+  const offerEnd = () => bdTime((SG().offer || {}).until);
+  const offerOn = () => { const e = offerEnd(); return e == null || now() < e; };
+  const productById = (id) => (SG().products || []).filter((x) => x && x.id === id)[0] || null;
+  /** 274900 → "২,৭৪,৯০০" (Indian grouping by hand: old WebViews have no locale data). */
+  const inr = (n) => {
+    const v = String(Math.round(Math.abs(Number(n) || 0)));
+    const last = v.slice(-3), rest = v.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return num((rest ? rest + ',' : '') + last);
+  };
+  const tk = (n) => '৳ ' + inr(n);
+  function priceOf(p) {
+    const price = Number(p.price) || 0, off = Number(p.offerPrice) || 0;
+    const sale = offerOn() && off && (!price || off < price) ? off : price || off;
+    const pct = price && sale < price ? Math.round((1 - sale / price) * 100) : 0;
+    const months = Number(p.emiMonths) || 0;
+    return { price, sale, pct, emi: months > 1 && sale ? Math.ceil(sale / months) : 0, months };
+  }
+  const slideProducts = (it) => (it.products || []).map(productById).filter(Boolean);
+  /** Can this slide be shown now? (an offer wall disappears once the offer is over) */
+  function slideOk(it) {
+    const ps = slideProducts(it);
+    if (it.layout === 'compare') return ps.length >= 2;
+    if (it.layout === 'offers') return ps.length >= 1 && offerOn();
+    return ps.length >= 1;
+  }
+  const pad2 = (n) => num(n < 10 ? '0' + n : String(n));
+  function countdownParts(end) {
+    let left = Math.max(0, Math.floor((end - now()) / 1000));
+    const d = Math.floor(left / 86400); left -= d * 86400;
+    const h = Math.floor(left / 3600); left -= h * 3600;
+    const m = Math.floor(left / 60);
+    return [d, h, m, left - m * 60];
+  }
+  const CD_UNITS = ['দিন', 'ঘণ্টা', 'মিনিট', 'সেকেন্ড'];
+  const cdUnits = (end) => countdownParts(end).map((v, i) => `<div class="u"><b>${i ? pad2(v) : num(v)}</b><i>${CD_UNITS[i]}</i></div>`).join('');
+  function slideMedia(p, cls) {
+    if (p.video) return `<video class="${cls}" muted autoplay loop playsinline data-remote="${esc(abs(p.video))}" src="${esc(mediaSrc(p.video))}"></video>`;
+    return p.image ? `<img class="${cls}" data-remote="${esc(abs(p.image))}" src="${esc(mediaSrc(p.image))}" alt="">` : `<div class="${cls} sl-noimg"></div>`;
+  }
+  const slideQr = (p, size) => (p.link ? `<div class="sl-qr" style="width:${size}px;height:${size}px">${qrSvg(p.link)}</div>` : '');
+  function slideHead() {
+    const c = (state && state.content) || {}, sg = SG();
+    const name = (tr(sg.title) || tr(c.hotelName) || '') + (sg.showGroup && state && state.floor ? ' · ' + state.floor : '');
+    return `<div class="sl-head">${c.logo ? `<img class="sl-logo" src="${esc(abs(c.logo))}" alt="">` : ''}<div class="sl-store">${esc(name)}</div>` +
+      `<div class="sl-clk"><b class="sl-clk-t">${esc(fmtTime(now()))}</b><span class="sl-clk-d">${esc(fmtDate(now()))}</span></div></div>`;
+  }
+  function slideBand(ticker) {
+    const o = SG().offer || {}, end = offerEnd();
+    const cd = end && offerOn() ? `<div class="sl-cd"><div class="lbl">${esc(o.title || 'অফার')} শেষ হতে বাকি${o.note ? `<small>${esc(o.note)}</small>` : ''}</div>
+      <div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : '';
+    return cd ? `<div class="sl-band">${cd}</div>` : '';
+  }
+  function productSlide(it) {
+    const p = slideProducts(it)[0], pr = priceOf(p);
+    const feats = String(p.features || '').split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
+    const band = slideBand();
+    return `<div class="sl sl-product${band ? '' : ' sl-noband'}">${slideHead()}
+      <div class="slp-media">${slideMedia(p, 'slp-m')}</div>
+      <div class="slp-side">
+        ${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ''}
+        <div class="slp-model">${esc(p.model || '')}</div>
+        ${p.size ? `<div class="slp-size">${esc(p.size)}</div>` : ''}
+        ${feats.length ? `<div class="slp-feats">${feats.map((f) => `<span>${esc(f)}</span>`).join('')}</div>` : ''}
+        ${pr.sale ? `<div class="slp-price">${pr.pct ? `<s>${tk(pr.price)}</s>` : ''}<b>${tk(pr.sale)}</b>${pr.pct ? `<span class="save">সাশ্রয় ${tk(pr.price - pr.sale)} · ${num(pr.pct)}% ছাড়</span>` : ''}</div>` : ''}
+        ${pr.emi ? `<div class="slp-emi"><span>কিস্তিতে নিন</span><b>মাসে মাত্র ${tk(pr.emi)} <small>× ${num(pr.months)} মাস</small></b>${p.emiNote ? `<i>${esc(p.emiNote)}</i>` : ''}</div>` : ''}
+        ${p.link ? `<div class="slp-qr">${slideQr(p, 170)}<div><b>বিস্তারিত দেখুন</b>ফোনের ক্যামেরা দিয়ে স্ক্যান করুন</div></div>` : ''}
+      </div>${band}</div>`;
+  }
+  function compareSlide(it) {
+    const ps = slideProducts(it).slice(0, 2);
+    const rowsOf = (p) => String(p.specs || '').split('\n').map((l) => l.split(':')).filter((x) => x[0] && x[0].trim() && x.length > 1)
+      .slice(0, 5).map((x) => [x[0].trim(), x.slice(1).join(':').trim()]);
+    const col = (p, i) => {
+      const pr = priceOf(p);
+      return `<div class="slc-col slc-${i ? 'r' : 'l'}${p.badge ? ' hot' : ''}">${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ''}
+        <div class="slc-im">${slideMedia(p, 'slc-m')}</div>
+        <div class="slc-model">${esc(p.model || '')}${p.size ? `<em>${esc(p.size)}</em>` : ''}</div>
+        <div class="slc-rows">${rowsOf(p).map((r) => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
+          ${pr.sale ? `<div class="slc-price"><span>দাম</span><b>${pr.pct ? `<s>${tk(pr.price)}</s> ` : ''}${tk(pr.sale)}</b></div>` : ''}</div>
+        <div class="slc-foot">${pr.emi ? `<div class="emi">মাসে মাত্র<b>${tk(pr.emi)} × ${num(pr.months)}</b></div>` : '<div></div>'}${slideQr(p, 130)}</div></div>`;
+    };
+    return `<div class="sl sl-compare">${slideHead()}<div class="slc-title">${esc(it.title || 'কোনটা আপনার ঘরের জন্য?')}<small>পাশাপাশি তুলনা করুন</small></div>
+      ${col(ps[0], 0)}<div class="slc-vs">VS</div>${col(ps[1], 1)}</div>`;
+  }
+  function offersSlide(it) {
+    const ps = slideProducts(it).slice(0, 3), o = SG().offer || {}, end = offerEnd();
+    const best = Math.max.apply(null, ps.map((p) => priceOf(p).pct).concat([0]));
+    const card = (p) => {
+      const pr = priceOf(p);
+      return `<div class="slo-card"><div class="slo-im">${slideMedia(p, 'slo-m')}</div>${pr.pct ? `<span class="slo-off">-${num(pr.pct)}%</span>` : ''}
+        <div class="slo-b"><div class="slo-model">${esc(p.model || '')}</div>${p.size ? `<div class="slo-size">${esc(p.size)}</div>` : ''}
+        ${pr.pct ? `<s>${tk(pr.price)}</s>` : ''}${pr.sale ? `<div class="slo-p">${tk(pr.sale)}</div>` : ''}
+        ${pr.emi ? `<div class="slo-e">মাসে মাত্র <b>${tk(pr.emi)}</b> × ${num(pr.months)}</div>` : ''}
+        ${p.link ? `<div class="slo-q">${slideQr(p, 110)}<span>স্ক্যান করুন<br>বিস্তারিত</span></div>` : ''}</div></div>`;
+    };
+    return `<div class="sl sl-offers n${ps.length}">${slideHead()}<div class="slo-hero">
+        <div class="slo-title">${esc(it.title || o.title || 'আজকের অফার')}</div>
+        ${best ? `<div class="slo-big">${num(best)}%<small>পর্যন্ত ছাড়</small></div>` : ''}
+        ${o.note ? `<div class="slo-note">${esc(o.note)}</div>` : ''}
+        ${end ? `<div class="slo-cd"><div class="t">অফার শেষ হতে বাকি</div><div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : ''}
+      </div><div class="slo-grid">${ps.map(card).join('')}</div></div>`;
+  }
+  const showroomSlideHtml = (it) => (it.layout === 'compare' ? compareSlide(it) : it.layout === 'offers' ? offersSlide(it) : productSlide(it));
+  /** Scale the 1920×1080 board to the screen area, centred. */
+  function fitSlide(wrap) {
+    const box = wrap.firstElementChild;
+    const W = wrap.clientWidth || window.innerWidth, H = wrap.clientHeight || window.innerHeight;
+    const k = Math.min(W / 1920, H / 1080);
+    if (box) box.style.transform = `translate(${Math.round((W - 1920 * k) / 2)}px,${Math.round((H - 1080 * k) / 2)}px) scale(${k})`;
+  }
+  function slideTick() {
+    const list = document.querySelectorAll('.pl-slide');
+    if (!list.length) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.pl-slide .units[data-end]'), (u) => {
+      const h = cdUnits(Number(u.getAttribute('data-end')));
+      if (u.innerHTML !== h) u.innerHTML = h;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.pl-slide .sl-clk-t'), (e) => { e.textContent = fmtTime(now()); });
+  }
+  if (window.addEventListener) window.addEventListener('resize', () => Array.prototype.forEach.call(document.querySelectorAll('.pl-slide'), fitSlide));
+
   function nextItem(p) {
     clearTimeout(p.timer);
     const st = document.getElementById(p.stage);
@@ -546,10 +678,23 @@ import qrcode from 'qrcode-generator';
     const list = p.items;
     const next = () => nextItem(p);
     if (!list.length) { st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : ''; return; }
-    p.idx = (p.idx + 1) % list.length;
+    // skip slides that cannot be shown right now (offer over, product removed)
+    const ok = (x) => x.type !== 'slide' || slideOk(x);
+    let tries = 0;
+    do { p.idx = (p.idx + 1) % list.length; tries++; } while (tries < list.length && !ok(list[p.idx]));
     const it = list[p.idx];
+    if (!ok(it)) { st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : ''; p.timer = setTimeout(next, 30000); return; }
     let el;
-    if (it.type === 'video') {
+    if (it.type === 'slide') {
+      el = document.createElement('div');
+      el.innerHTML = showroomSlideHtml(it);
+      el.className = 'pl-slide';
+      Array.prototype.forEach.call(el.querySelectorAll('[data-remote]'), (m) => {
+        m.onerror = () => { const r = m.getAttribute('data-remote'); if (isLocal(m.src) && r) { localBroken = true; m.src = r; } };
+      });
+      // a slide is drawn again every round, so new prices and the offer's end show up even when it is alone
+      p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 12) * 1000);
+    } else if (it.type === 'video') {
       el = document.createElement('video');
       el.setAttribute('playsinline', '');
       el.autoplay = true;
@@ -580,12 +725,15 @@ import qrcode from 'qrcode-generator';
       el.src = mediaSrc(it.url);
       if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1000);
     }
-    el.className = 'pl-media';
+    if (it.type !== 'slide') el.className = 'pl-media';
+    // a showroom slide has its own clock: hide the corner clock meanwhile
+    if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide');
     el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : 'cover';
     const old = Array.prototype.slice.call(st.children);
     st.appendChild(el);
+    if (it.type === 'slide') fitSlide(el);
     setTimeout(() => old.forEach((o) => {
-      if (o.tagName === 'VIDEO') { try { o.pause(); o.removeAttribute('src'); o.load(); } catch (e) { /* ignore */ } }
+      Array.prototype.forEach.call(o.tagName === 'VIDEO' ? [o] : o.querySelectorAll('video'), (v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
       if (o.parentNode) o.parentNode.removeChild(o);
     }), 900);
     const cap = document.getElementById(p.cap);
@@ -1752,6 +1900,7 @@ import qrcode from 'qrcode-generator';
     flushOutbox();
   }, 60000);
   setInterval(promoTick, 1000);
+  setInterval(slideTick, 1000);
   setInterval(() => noticeTick(false), 1000);
   setInterval(() => { if (KIND() === 'signage' && !viewName) renderPlayerHome(); }, 30000);
   setInterval(() => {

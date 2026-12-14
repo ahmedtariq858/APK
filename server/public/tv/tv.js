@@ -2416,6 +2416,7 @@
       });
       ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
       add((c.showroom || {}).playlist);
+      ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
       const k = JSON.stringify(urls);
       if (k === mediaSyncKey) return;
       mediaSyncKey = k;
@@ -2468,13 +2469,140 @@
       Object.assign(p, { key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
     }
     function playItems(p, items, opts, emptyText) {
-      const list = (items || []).filter((x) => x && x.url);
+      const list = (items || []).filter((x) => x && (x.url || x.type === "slide"));
       const key = JSON.stringify([list, opts]);
       if (p.key === key) return;
       stopPlayback(p);
       Object.assign(p, { key, items: list, idx: -1, timer: null, opts, emptyText });
       nextItem(p);
     }
+    const SG = () => (state && state.content || {}).signage || {};
+    function bdTime(v) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v || ""));
+      return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 6, +m[5]) : null;
+    }
+    const offerEnd = () => bdTime((SG().offer || {}).until);
+    const offerOn = () => {
+      const e = offerEnd();
+      return e == null || now() < e;
+    };
+    const productById = (id) => (SG().products || []).filter((x) => x && x.id === id)[0] || null;
+    const inr = (n) => {
+      const v = String(Math.round(Math.abs(Number(n) || 0)));
+      const last = v.slice(-3), rest = v.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+      return num((rest ? rest + "," : "") + last);
+    };
+    const tk = (n) => "\u09F3 " + inr(n);
+    function priceOf(p) {
+      const price = Number(p.price) || 0, off = Number(p.offerPrice) || 0;
+      const sale = offerOn() && off && (!price || off < price) ? off : price || off;
+      const pct = price && sale < price ? Math.round((1 - sale / price) * 100) : 0;
+      const months = Number(p.emiMonths) || 0;
+      return { price, sale, pct, emi: months > 1 && sale ? Math.ceil(sale / months) : 0, months };
+    }
+    const slideProducts = (it) => (it.products || []).map(productById).filter(Boolean);
+    function slideOk(it) {
+      const ps = slideProducts(it);
+      if (it.layout === "compare") return ps.length >= 2;
+      if (it.layout === "offers") return ps.length >= 1 && offerOn();
+      return ps.length >= 1;
+    }
+    const pad2 = (n) => num(n < 10 ? "0" + n : String(n));
+    function countdownParts(end) {
+      let left = Math.max(0, Math.floor((end - now()) / 1e3));
+      const d = Math.floor(left / 86400);
+      left -= d * 86400;
+      const h = Math.floor(left / 3600);
+      left -= h * 3600;
+      const m = Math.floor(left / 60);
+      return [d, h, m, left - m * 60];
+    }
+    const CD_UNITS = ["\u09A6\u09BF\u09A8", "\u0998\u09A3\u09CD\u099F\u09BE", "\u09AE\u09BF\u09A8\u09BF\u099F", "\u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1"];
+    const cdUnits = (end) => countdownParts(end).map((v, i) => `<div class="u"><b>${i ? pad2(v) : num(v)}</b><i>${CD_UNITS[i]}</i></div>`).join("");
+    function slideMedia(p, cls) {
+      if (p.video) return `<video class="${cls}" muted autoplay loop playsinline data-remote="${esc(abs(p.video))}" src="${esc(mediaSrc(p.video))}"></video>`;
+      return p.image ? `<img class="${cls}" data-remote="${esc(abs(p.image))}" src="${esc(mediaSrc(p.image))}" alt="">` : `<div class="${cls} sl-noimg"></div>`;
+    }
+    const slideQr = (p, size) => p.link ? `<div class="sl-qr" style="width:${size}px;height:${size}px">${qrSvg(p.link)}</div>` : "";
+    function slideHead() {
+      const c = state && state.content || {}, sg = SG();
+      const name = (tr(sg.title) || tr(c.hotelName) || "") + (sg.showGroup && state && state.floor ? " \xB7 " + state.floor : "");
+      return `<div class="sl-head">${c.logo ? `<img class="sl-logo" src="${esc(abs(c.logo))}" alt="">` : ""}<div class="sl-store">${esc(name)}</div><div class="sl-clk"><b class="sl-clk-t">${esc(fmtTime(now()))}</b><span class="sl-clk-d">${esc(fmtDate(now()))}</span></div></div>`;
+    }
+    function slideBand(ticker) {
+      const o = SG().offer || {}, end = offerEnd();
+      const cd = end && offerOn() ? `<div class="sl-cd"><div class="lbl">${esc(o.title || "\u0985\u09AB\u09BE\u09B0")} \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF${o.note ? `<small>${esc(o.note)}</small>` : ""}</div>
+      <div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : "";
+      return cd ? `<div class="sl-band">${cd}</div>` : "";
+    }
+    function productSlide(it) {
+      const p = slideProducts(it)[0], pr = priceOf(p);
+      const feats = String(p.features || "").split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
+      const band = slideBand();
+      return `<div class="sl sl-product${band ? "" : " sl-noband"}">${slideHead()}
+      <div class="slp-media">${slideMedia(p, "slp-m")}</div>
+      <div class="slp-side">
+        ${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ""}
+        <div class="slp-model">${esc(p.model || "")}</div>
+        ${p.size ? `<div class="slp-size">${esc(p.size)}</div>` : ""}
+        ${feats.length ? `<div class="slp-feats">${feats.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+        ${pr.sale ? `<div class="slp-price">${pr.pct ? `<s>${tk(pr.price)}</s>` : ""}<b>${tk(pr.sale)}</b>${pr.pct ? `<span class="save">\u09B8\u09BE\u09B6\u09CD\u09B0\u09AF\u09BC ${tk(pr.price - pr.sale)} \xB7 ${num(pr.pct)}% \u099B\u09BE\u09A1\u09BC</span>` : ""}</div>` : ""}
+        ${pr.emi ? `<div class="slp-emi"><span>\u0995\u09BF\u09B8\u09CD\u09A4\u09BF\u09A4\u09C7 \u09A8\u09BF\u09A8</span><b>\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0 ${tk(pr.emi)} <small>\xD7 ${num(pr.months)} \u09AE\u09BE\u09B8</small></b>${p.emiNote ? `<i>${esc(p.emiNote)}</i>` : ""}</div>` : ""}
+        ${p.link ? `<div class="slp-qr">${slideQr(p, 170)}<div><b>\u09AC\u09BF\u09B8\u09CD\u09A4\u09BE\u09B0\u09BF\u09A4 \u09A6\u09C7\u0996\u09C1\u09A8</b>\u09AB\u09CB\u09A8\u09C7\u09B0 \u0995\u09CD\u09AF\u09BE\u09AE\u09C7\u09B0\u09BE \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8</div></div>` : ""}
+      </div>${band}</div>`;
+    }
+    function compareSlide(it) {
+      const ps = slideProducts(it).slice(0, 2);
+      const rowsOf = (p) => String(p.specs || "").split("\n").map((l) => l.split(":")).filter((x) => x[0] && x[0].trim() && x.length > 1).slice(0, 5).map((x) => [x[0].trim(), x.slice(1).join(":").trim()]);
+      const col = (p, i) => {
+        const pr = priceOf(p);
+        return `<div class="slc-col slc-${i ? "r" : "l"}${p.badge ? " hot" : ""}">${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ""}
+        <div class="slc-im">${slideMedia(p, "slc-m")}</div>
+        <div class="slc-model">${esc(p.model || "")}${p.size ? `<em>${esc(p.size)}</em>` : ""}</div>
+        <div class="slc-rows">${rowsOf(p).map((r) => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}
+          ${pr.sale ? `<div class="slc-price"><span>\u09A6\u09BE\u09AE</span><b>${pr.pct ? `<s>${tk(pr.price)}</s> ` : ""}${tk(pr.sale)}</b></div>` : ""}</div>
+        <div class="slc-foot">${pr.emi ? `<div class="emi">\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0<b>${tk(pr.emi)} \xD7 ${num(pr.months)}</b></div>` : "<div></div>"}${slideQr(p, 130)}</div></div>`;
+      };
+      return `<div class="sl sl-compare">${slideHead()}<div class="slc-title">${esc(it.title || "\u0995\u09CB\u09A8\u099F\u09BE \u0986\u09AA\u09A8\u09BE\u09B0 \u0998\u09B0\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF?")}<small>\u09AA\u09BE\u09B6\u09BE\u09AA\u09BE\u09B6\u09BF \u09A4\u09C1\u09B2\u09A8\u09BE \u0995\u09B0\u09C1\u09A8</small></div>
+      ${col(ps[0], 0)}<div class="slc-vs">VS</div>${col(ps[1], 1)}</div>`;
+    }
+    function offersSlide(it) {
+      const ps = slideProducts(it).slice(0, 3), o = SG().offer || {}, end = offerEnd();
+      const best = Math.max.apply(null, ps.map((p) => priceOf(p).pct).concat([0]));
+      const card = (p) => {
+        const pr = priceOf(p);
+        return `<div class="slo-card"><div class="slo-im">${slideMedia(p, "slo-m")}</div>${pr.pct ? `<span class="slo-off">-${num(pr.pct)}%</span>` : ""}
+        <div class="slo-b"><div class="slo-model">${esc(p.model || "")}</div>${p.size ? `<div class="slo-size">${esc(p.size)}</div>` : ""}
+        ${pr.pct ? `<s>${tk(pr.price)}</s>` : ""}${pr.sale ? `<div class="slo-p">${tk(pr.sale)}</div>` : ""}
+        ${pr.emi ? `<div class="slo-e">\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0 <b>${tk(pr.emi)}</b> \xD7 ${num(pr.months)}</div>` : ""}
+        ${p.link ? `<div class="slo-q">${slideQr(p, 110)}<span>\u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8<br>\u09AC\u09BF\u09B8\u09CD\u09A4\u09BE\u09B0\u09BF\u09A4</span></div>` : ""}</div></div>`;
+      };
+      return `<div class="sl sl-offers n${ps.length}">${slideHead()}<div class="slo-hero">
+        <div class="slo-title">${esc(it.title || o.title || "\u0986\u099C\u0995\u09C7\u09B0 \u0985\u09AB\u09BE\u09B0")}</div>
+        ${best ? `<div class="slo-big">${num(best)}%<small>\u09AA\u09B0\u09CD\u09AF\u09A8\u09CD\u09A4 \u099B\u09BE\u09A1\u09BC</small></div>` : ""}
+        ${o.note ? `<div class="slo-note">${esc(o.note)}</div>` : ""}
+        ${end ? `<div class="slo-cd"><div class="t">\u0985\u09AB\u09BE\u09B0 \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF</div><div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : ""}
+      </div><div class="slo-grid">${ps.map(card).join("")}</div></div>`;
+    }
+    const showroomSlideHtml = (it) => it.layout === "compare" ? compareSlide(it) : it.layout === "offers" ? offersSlide(it) : productSlide(it);
+    function fitSlide(wrap) {
+      const box = wrap.firstElementChild;
+      const W = wrap.clientWidth || window.innerWidth, H = wrap.clientHeight || window.innerHeight;
+      const k = Math.min(W / 1920, H / 1080);
+      if (box) box.style.transform = `translate(${Math.round((W - 1920 * k) / 2)}px,${Math.round((H - 1080 * k) / 2)}px) scale(${k})`;
+    }
+    function slideTick() {
+      const list = document.querySelectorAll(".pl-slide");
+      if (!list.length) return;
+      Array.prototype.forEach.call(document.querySelectorAll(".pl-slide .units[data-end]"), (u) => {
+        const h = cdUnits(Number(u.getAttribute("data-end")));
+        if (u.innerHTML !== h) u.innerHTML = h;
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".pl-slide .sl-clk-t"), (e) => {
+        e.textContent = fmtTime(now());
+      });
+    }
+    if (window.addEventListener) window.addEventListener("resize", () => Array.prototype.forEach.call(document.querySelectorAll(".pl-slide"), fitSlide));
     function nextItem(p) {
       clearTimeout(p.timer);
       const st = document.getElementById(p.stage);
@@ -2485,10 +2613,34 @@
         st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : "";
         return;
       }
-      p.idx = (p.idx + 1) % list.length;
+      const ok = (x) => x.type !== "slide" || slideOk(x);
+      let tries = 0;
+      do {
+        p.idx = (p.idx + 1) % list.length;
+        tries++;
+      } while (tries < list.length && !ok(list[p.idx]));
       const it = list[p.idx];
+      if (!ok(it)) {
+        st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : "";
+        p.timer = setTimeout(next, 3e4);
+        return;
+      }
       let el;
-      if (it.type === "video") {
+      if (it.type === "slide") {
+        el = document.createElement("div");
+        el.innerHTML = showroomSlideHtml(it);
+        el.className = "pl-slide";
+        Array.prototype.forEach.call(el.querySelectorAll("[data-remote]"), (m) => {
+          m.onerror = () => {
+            const r = m.getAttribute("data-remote");
+            if (isLocal(m.src) && r) {
+              localBroken = true;
+              m.src = r;
+            }
+          };
+        });
+        p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 12) * 1e3);
+      } else if (it.type === "video") {
         el = document.createElement("video");
         el.setAttribute("playsinline", "");
         el.autoplay = true;
@@ -2538,19 +2690,21 @@
         el.src = mediaSrc(it.url);
         if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1e3);
       }
-      el.className = "pl-media";
+      if (it.type !== "slide") el.className = "pl-media";
+      if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
       const old = Array.prototype.slice.call(st.children);
       st.appendChild(el);
+      if (it.type === "slide") fitSlide(el);
       setTimeout(() => old.forEach((o) => {
-        if (o.tagName === "VIDEO") {
+        Array.prototype.forEach.call(o.tagName === "VIDEO" ? [o] : o.querySelectorAll("video"), (v) => {
           try {
-            o.pause();
-            o.removeAttribute("src");
-            o.load();
+            v.pause();
+            v.removeAttribute("src");
+            v.load();
           } catch (e) {
           }
-        }
+        });
         if (o.parentNode) o.parentNode.removeChild(o);
       }), 900);
       const cap = document.getElementById(p.cap);
@@ -3379,17 +3533,17 @@
     function renderNotices() {
       const list = state && state.notices || [];
       const ticker = list.filter((n) => n.style === "ticker").map((n) => tr(n.text)).filter(Boolean);
-      const tk = $("#ticker");
+      const tk2 = $("#ticker");
       if (ticker.length) {
         const text = ticker.join("     \u2726     ");
-        $(".ticker-label", tk).textContent = t("notice");
+        $(".ticker-label", tk2).textContent = t("notice");
         const span = $("#ticker-text");
         if (span.textContent !== text) {
           span.textContent = text;
           span.style.setProperty("--dur", Math.max(15, text.length * 0.25) + "s");
         }
-        tk.classList.remove("hidden");
-      } else tk.classList.add("hidden");
+        tk2.classList.remove("hidden");
+      } else tk2.classList.add("hidden");
       if (document.body) document.body.classList.toggle("tk-on", !!ticker.length);
       showNextPopup();
     }
@@ -3924,6 +4078,7 @@
       flushOutbox();
     }, 6e4);
     setInterval(promoTick, 1e3);
+    setInterval(slideTick, 1e3);
     setInterval(() => noticeTick(false), 1e3);
     setInterval(() => {
       if (KIND() === "signage" && !viewName) renderPlayerHome();

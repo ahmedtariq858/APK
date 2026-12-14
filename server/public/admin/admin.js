@@ -1513,17 +1513,47 @@ function taglineText(t) {
         ${it.type === 'video' ? '<span class="muted">শেষ হলে পরেরটা চলবে</span>' : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
         <input name="title" value="${esc(it.title || '')}" placeholder="ছবির ওপর লেখা (ঐচ্ছিক)"></div>
       <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
-  /** A list of pictures/videos with upload, reorder and remove. */
-  function mediaEditor(box, items) {
-    box.innerHTML = `<div class="media-list">${(items || []).map(mediaRow).join('')}</div>
+  // Showroom slides in a signage playlist: the TV draws them from the product list and the running offer.
+  const SLIDE_LAYOUTS = { product: ['একক পণ্য', 1, '🛍'], compare: ['তুলনা (২টি পণ্য)', 2, '⚖️'], offers: ['অফার ওয়াল (১–৩টি পণ্য)', 3, '🔥'] };
+  const productOptions = (products, sel) => '<option value="">— পণ্য বাছুন —</option>' +
+    products.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.model || 'নামহীন')}${p.size ? ' · ' + esc(p.size) : ''}</option>`).join('');
+  const slideRow = (it, products) => {
+    const lay = SLIDE_LAYOUTS[it.layout] ? it.layout : 'product';
+    const ids = it.products || [];
+    return `<div class="media-row slide-row" data-type="slide">
+      <div class="media-thumb sl-thumb sl-${lay}">${SLIDE_LAYOUTS[lay][2]}</div>
+      <div class="media-info"><b>শোরুম স্লাইড</b>
+        <select name="layout">${Object.keys(SLIDE_LAYOUTS).map((k) => `<option value="${k}" ${k === lay ? 'selected' : ''}>${SLIDE_LAYOUTS[k][0]}</option>`).join('')}</select>
+        ${[0, 1, 2].map((i) => `<select name="p${i}" class="sl-p ${i >= SLIDE_LAYOUTS[lay][1] ? 'hidden' : ''}">${productOptions(products, ids[i])}</select>`).join('')}
+        <label class="inline">কত সেকেন্ড <input type="number" name="duration" min="5" max="600" value="${esc(it.duration || 12)}"></label>
+        <input name="title" value="${esc(it.title || '')}" placeholder="শিরোনাম (ঐচ্ছিক)"></div>
+      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
+  };
+  /** A list of pictures/videos with upload, reorder and remove (+ showroom slides when opts.products is given). */
+  function mediaEditor(box, items, opts = {}) {
+    const products = () => (opts.products ? opts.products() : []);
+    box.innerHTML = `<div class="media-list">${(items || []).map((it) => (it.type === 'slide' ? slideRow(it, products()) : mediaRow(it))).join('')}</div>
       <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden></label>
-      <span class="muted">MP4 ভিডিও (২০০ MB পর্যন্ত) বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
+      ${opts.products ? '<button type="button" class="btn sm" data-sladd>+ শোরুম স্লাইড</button>' : ''}
+      <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
     const list = $('.media-list', box);
     box.addEventListener('click', (e) => {
       const row = e.target.closest('.media-row');
       if (e.target.matches('[data-mrm]')) row.remove();
       else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      else if (e.target.matches('[data-sladd]')) {
+        if (!products().length) { toast('আগে ওপরে “শোরুমের পণ্য”-তে অন্তত একটা পণ্য যোগ করুন'); return; }
+        list.insertAdjacentHTML('beforeend', slideRow({ layout: 'product', products: [products()[0].id] }, products()));
+      }
     });
+    box.addEventListener('change', (e) => {
+      if (!e.target.matches('.slide-row [name=layout]')) return;
+      const row = e.target.closest('.slide-row'), n = SLIDE_LAYOUTS[e.target.value][1];
+      $$('.sl-p', row).forEach((x, i) => x.classList.toggle('hidden', i >= n));
+      const th = $('.sl-thumb', row); th.className = `media-thumb sl-thumb sl-${e.target.value}`; th.textContent = SLIDE_LAYOUTS[e.target.value][2];
+    });
+    // product names may have changed since the list was drawn
+    box.addEventListener('focusin', (e) => { if (e.target.matches('.sl-p')) { const v = e.target.value; e.target.innerHTML = productOptions(products(), v); } });
     $('input[type=file]', box).onchange = guard(async (e) => {
       const files = [...e.target.files];
       e.target.value = '';
@@ -1535,6 +1565,12 @@ function taglineText(t) {
       toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
     });
     return () => $$('.media-row', list).map((row) => {
+      if (row.dataset.type === 'slide') {
+        const layout = $('[name=layout]', row).value, n = SLIDE_LAYOUTS[layout][1];
+        const ids = $$('.sl-p', row).slice(0, n).map((x) => x.value).filter(Boolean);
+        if (!ids.length || (layout === 'compare' && ids.length < 2)) throw new Error(layout === 'compare' ? 'তুলনার স্লাইডে দুটো পণ্য বাছুন' : 'শোরুম স্লাইডে পণ্য বাছুন');
+        return { type: 'slide', layout, products: ids, duration: Math.max(5, Number($('[name=duration]', row).value) || 12), title: $('[name=title]', row).value.trim() };
+      }
       const it = { type: row.dataset.type, url: row.dataset.url, title: $('[name=title]', row).value.trim() };
       if (it.type === 'image') it.duration = Math.max(3, Number($('[name=duration]', row).value) || 10);
       return it;
@@ -1570,6 +1606,14 @@ function taglineText(t) {
     if (!sg.playlists.length) sg.playlists.push({ id: 'p1', name: 'সারাদিন', items: [] });
     el.innerHTML = `<h2>ডিজিটাল সাইনেজ</h2>
       <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
+      <div class="card"><h3>শোরুমের পণ্য</h3>
+        <p class="muted">পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ শোরুম স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।</p>
+        <div id="prods"></div><button type="button" class="btn sm" id="prod-add">+ পণ্য যোগ</button></div>
+      <div class="card"><h3>চলতি অফার</h3><div class="grid2">
+        <label>অফারের নাম<input id="of-title" maxlength="60" value="${esc((sg.offer || {}).title || '')}" placeholder="যেমন: বিজয় অফার"></label>
+        <label>অফার শেষ হবে (খালি = সবসময় চলবে)<input type="datetime-local" id="of-until" value="${esc((sg.offer || {}).until || '')}"></label></div>
+        <label>ছোট লেখা (ঐচ্ছিক)<input id="of-note" maxlength="100" value="${esc((sg.offer || {}).note || '')}" placeholder="যেমন: সুযোগ ৩১ ডিসেম্বর পর্যন্ত · সব শোরুমে"></label>
+        <p class="muted">শেষের সময় দিলে স্লাইডে সেকেন্ড ধরে কাউন্টডাউন চলবে। সময় পার হলে অফার ওয়াল স্লাইড নিজে থেকে বন্ধ হবে আর একক পণ্য/তুলনায় আসল দাম দেখাবে।</p></div>
       <div id="pls"></div>
       <button type="button" class="btn" id="pl-add">+ নতুন প্লেলিস্ট</button>
       <div class="card" style="margin-top:14px"><h3>সময়সূচি</h3><div id="rules"></div><button type="button" class="btn sm" id="rule-add">+ নিয়ম যোগ</button>
@@ -1599,6 +1643,53 @@ function taglineText(t) {
         <label>ছবি বসানো<select id="sg-fit"><option value="cover" ${sg.fit !== 'contain' ? 'selected' : ''}>পুরো স্ক্রিন ভরাট (কিনারা কাটতে পারে)</option><option value="contain" ${sg.fit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান (পাশে কালো জায়গা থাকতে পারে)</option></select></label></div>
       <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
       <div class="card" id="screens"></div>`;
+    // ---- products
+    const prodBox = $('#prods', el);
+    const prodThumb = (p) => (p.video ? `<video src="${esc(p.video)}#t=1" muted preload="metadata"></video>` : p.image ? `<img src="${esc(p.image)}" alt="">` : '<span>ছবি নেই</span>');
+    const prodRow = (p = {}) => `<div class="prod-row" data-id="${esc(p.id || 'pr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5))}" data-image="${esc(p.image || '')}" data-video="${esc(p.video || '')}">
+      <div class="prod-media"><div class="media-thumb">${prodThumb(p)}</div>
+        <label class="btn sm">ছবি<input type="file" accept="image/*" data-pimg hidden></label>
+        <label class="btn sm">ভিডিও<input type="file" accept="video/mp4,video/webm" data-pvid hidden></label>
+        <button type="button" class="btn sm ${p.video ? '' : 'hidden'}" data-pvrm title="ভিডিও সরান">ভিডিও ✕</button></div>
+      <div class="prod-f">
+        <label>মডেল<input name="model" maxlength="40" value="${esc(p.model || '')}" placeholder="BRAVIA 7 II"></label>
+        <label>সাইজ / ছোট বিবরণ<input name="size" maxlength="60" value="${esc(p.size || '')}" placeholder='65" · 4K HDR · Google TV'></label>
+        <label>ব্যাজ (ঐচ্ছিক)<input name="badge" maxlength="30" value="${esc(p.badge || '')}" placeholder="নতুন মডেল / সবচেয়ে জনপ্রিয়"></label>
+        <label>দাম (৳)<input type="number" name="price" min="0" value="${esc(p.price || '')}"></label>
+        <label>অফারের দাম (৳)<input type="number" name="offerPrice" min="0" value="${esc(p.offerPrice || '')}"></label>
+        <label>কিস্তি কত মাস (০ = নেই)<input type="number" name="emiMonths" min="0" max="60" value="${esc(p.emiMonths || '')}"></label>
+        <label>কিস্তির নোট<input name="emiNote" maxlength="60" value="${esc(p.emiNote || '')}" placeholder="০% সুদ · ২০+ ব্যাংকের কার্ডে"></label>
+        <label>QR লিংক (পণ্যের পাতা)<input name="link" maxlength="300" value="${esc(p.link || '')}" placeholder="https://…"></label>
+        <label class="wide">ফিচার (কমা দিয়ে, ৫টা পর্যন্ত)<input name="features" maxlength="200" value="${esc(p.features || '')}" placeholder="True RGB, XR Processor, Dolby Vision, ২ বছর ওয়ারেন্টি"></label>
+        <label class="wide">তুলনার তথ্য (প্রতি লাইনে “নাম: মান”)<textarea name="specs" rows="3" maxlength="400" placeholder="রেজুলেশন: 4K HDR&#10;বসার দূরত্ব: ৭–১০ ফুট">${esc(p.specs || '')}</textarea></label>
+      </div><button type="button" class="btn sm danger" data-prm title="পণ্য মুছুন">✕</button></div>`;
+    prodBox.innerHTML = (sg.products || []).map(prodRow).join('');
+    const getProducts = () => $$('.prod-row', prodBox).map((r) => {
+      const v = (n) => $(`[name=${n}]`, r).value.trim();
+      return { id: r.dataset.id, model: v('model'), size: v('size'), badge: v('badge'), price: Number(v('price')) || 0, offerPrice: Number(v('offerPrice')) || 0,
+        emiMonths: Number(v('emiMonths')) || 0, emiNote: v('emiNote'), link: v('link'), features: v('features'), specs: v('specs'),
+        image: r.dataset.image || '', video: r.dataset.video || '' };
+    });
+    $('#prod-add', el).onclick = () => prodBox.insertAdjacentHTML('beforeend', prodRow());
+    prodBox.addEventListener('click', async (e) => {
+      const r = e.target.closest('.prod-row');
+      if (e.target.matches('[data-prm]')) {
+        const used = $$('.slide-row .sl-p', el).some((x) => x.value === r.dataset.id && !x.classList.contains('hidden'));
+        if (!used || (await confirmBox('এই পণ্যটা কোনো স্লাইডে আছে — তবুও মুছবেন? সেই স্লাইড টিভিতে আর দেখাবে না।', 'মুছুন'))) r.remove();
+      } else if (e.target.matches('[data-pvrm]')) { r.dataset.video = ''; e.target.classList.add('hidden'); $('.media-thumb', r).innerHTML = prodThumb({ image: r.dataset.image }); }
+    });
+    prodBox.addEventListener('change', guard(async (e) => {
+      if (!e.target.matches('[data-pimg], [data-pvid]')) return;
+      const r = e.target.closest('.prod-row'), f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      toast(`আপলোড হচ্ছে: ${f.name}`, 600000);
+      const d = await uploadMedia(f, `আপলোড হচ্ছে: ${f.name}`);
+      if (d.type === 'video') { r.dataset.video = d.url; $('[data-pvrm]', r).classList.remove('hidden'); } else r.dataset.image = d.url;
+      $('.media-thumb', r).innerHTML = prodThumb({ image: r.dataset.image, video: r.dataset.video });
+      toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
+    }));
+
     const getters = {};
     const plBox = $('#pls', el);
     const addPlaylist = (pl) => {
@@ -1609,7 +1700,7 @@ function taglineText(t) {
         <label class="shrink"><span><input type="radio" name="sg-default" value="${esc(pl.id)}" style="width:auto" ${sg.defaultPlaylist === pl.id || (!sg.defaultPlaylist && pl === sg.playlists[0]) ? 'checked' : ''}> মূল প্লেলিস্ট</span></label>
         <button type="button" class="btn sm danger" data-pldel>প্লেলিস্ট মুছুন</button></div><div class="pl-media"></div>`;
       plBox.appendChild(card);
-      getters[pl.id] = mediaEditor($('.pl-media', card), pl.items);
+      getters[pl.id] = mediaEditor($('.pl-media', card), pl.items, { products: getProducts });
       $('[data-pldel]', card).onclick = () => { if (confirm('প্লেলিস্টটি মুছবেন?')) { card.remove(); delete getters[pl.id]; refreshRuleOptions(); } };
       $('.pl-name', card).oninput = refreshRuleOptions;
     };
@@ -1635,6 +1726,8 @@ function taglineText(t) {
     $('#rule-add', el).onclick = () => rulesBox.insertAdjacentHTML('beforeend', ruleRow());
     $('#pl-add', el).onclick = () => { addPlaylist({ id: 'p' + Date.now().toString(36), name: 'নতুন প্লেলিস্ট', items: [] }); refreshRuleOptions(); };
     $('#sg-save', el).onclick = guard(async () => {
+      const products = getProducts();
+      for (const p of products) if (!p.model) throw new Error('প্রতিটা পণ্যের মডেলের নাম দিন');
       const playlists = $$('.pl-card', el).map((cd) => ({ id: cd.dataset.id, name: $('.pl-name', cd).value.trim() || 'নামহীন', items: getters[cd.dataset.id]() }));
       const rules = $$('.rule-row', el).map((row) => ({
         playlist: $('[name=r_pl]', row).value, target: $('[name=r_target]', row).value.trim(),
@@ -1646,7 +1739,8 @@ function taglineText(t) {
         clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, fit: $('#sg-fit', el).value,
         layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
-        headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim() } } } });
+        headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
+        products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() } } } } });
       toast('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে');
     });
     screensCard($('#screens', el), 'গ্রুপ / শাখা');
