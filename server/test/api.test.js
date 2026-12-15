@@ -960,3 +960,18 @@ test('presigned URLs match the AWS Signature V4 reference example', async () => 
     secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1', expires: 86400, date: new Date('2013-05-24T00:00:00Z') });
   assert.match(u, /X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404$/);
 });
+
+test('signage reports, screenshots and screen power commands', async () => {
+  for (const u of ['/api/signage/plays.xlsx?from=2026-01-01&to=2026-01-31', '/api/signage/log.xlsx']) {
+    const r = await fetch(base + u, { headers: { cookie } });
+    assert.equal(r.status, 200, u);
+    assert.match(r.headers.get('content-type'), /spreadsheetml/);
+    const b = Buffer.from(await r.arrayBuffer());
+    assert.equal(b.slice(0, 2).toString(), 'PK');
+  }
+  assert.equal((await call('GET', '/api/signage/plays')).status, 200);
+  assert.equal((await fetch(base + '/api/signage/shot/101', { headers: { cookie } })).status, 404, 'no screenshot yet');
+  for (const command of ['screenOff', 'screenOn', 'screenshot']) assert.equal((await call('POST', '/api/tv/command', { rooms: ['101'], command })).status, 200, command);
+  const pdf = await fetch(base + '/vendor/pdf.min.js');
+  assert.equal(pdf.status, 200, 'pdf.js is served by the server itself');
+});

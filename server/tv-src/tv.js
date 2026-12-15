@@ -520,11 +520,14 @@ import qrcode from 'qrcode-generator';
       const pl = byId(rule.playlist);
       if (pl) return pl;
     }
+    const e = sgEff();
+    if (e.screenPlaylist && byId(e.screenPlaylist)) return byId(e.screenPlaylist); // this screen's or its group's own playlist
     return byId(sg.defaultPlaylist) || lists[0] || null;
   }
 
   function stopPlayback(p) {
     if (!p) { stopPlayback(players.main); stopPlayback(players.side); return; }
+    playEnd(p);
     clearTimeout(p.timer);
     const st = document.getElementById(p.stage);
     if (st) Array.prototype.slice.call(st.querySelectorAll('video')).forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
@@ -532,13 +535,119 @@ import qrcode from 'qrcode-generator';
     Object.assign(p, { key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
   }
   /** Start a list unless the same list is already playing (state updates must not restart a video). */
+  const playable = (x) => !!x && (x.type === 'slide' || x.type === 'text' || (x.type === 'pdf' ? !!(x.pages && x.pages.length) : !!x.url));
+  /** A PDF plays as its pages, one after another, each for the PDF's time. */
+  const expandItems = (items) => {
+    const out = [];
+    (items || []).filter(playable).forEach((x) => {
+      if (x.type !== 'pdf') { out.push(x); return; }
+      x.pages.forEach((u, i) => out.push({ type: 'image', url: u, duration: x.duration || 10, id: x.id, name: x.name || 'PDF', page: i + 1, pdf: true }));
+    });
+    return out;
+  };
   function playItems(p, items, opts, emptyText) {
-    const list = (items || []).filter((x) => x && (x.url || x.type === 'slide'));
+    const list = expandItems(items);
     const key = JSON.stringify([list, opts]);
     if (p.key === key) return;
     stopPlayback(p);
     Object.assign(p, { key, items: list, idx: -1, timer: null, opts, emptyText });
     nextItem(p);
+  }
+
+  // ---- per-screen settings: account defaults ← the screen's group ← the screen itself
+  function sgEff() {
+    const sg = SG(), g = (sg.groups || {})[String((state && state.floor) || '')] || {}, sc = (sg.screens || {})[String(cfg.room)] || {};
+    const o = {};
+    for (const k in sg) o[k] = sg[k];
+    [g, sc].forEach((x) => ['layout', 'fit', 'sideFit', 'sidePlaylist', 'align', 'rotate'].forEach((k) => { if (x[k] != null && x[k] !== '') o[k] = x[k]; }));
+    o.screenPlaylist = sc.playlist || g.playlist || '';
+    return o;
+  }
+
+  // ---- proof of play: every item shown is logged (content, start, seconds) and sent to the server
+  let plays = store.get('plays', []);
+  const itemCid = (it) => String(it.id || it.url || (it.type + ':' + (it.products || []).join(',') + String(it.text || '').slice(0, 30)));
+  const itemName = (it) => {
+    if (it.pdf) return `${it.name} — পাতা ${it.page}`;
+    if (it.name || it.title) return it.name || it.title;
+    if (it.type === 'text') return String(it.text || '').split('\n')[0].slice(0, 60) || 'লেখা';
+    if (it.type === 'slide') return 'শোরুম স্লাইড: ' + slideProducts(it).map((x) => x.model).join(', ');
+    if (it.type === 'web') return 'ওয়েব: ' + String(it.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
+    return String(it.url || '').split('?')[0].split('/').pop() || it.type;
+  };
+  function playEnd(p) {
+    if (!p || !p.cur) return;
+    const sec = Math.round((Date.now() - p.cur.t0) / 1000);
+    if (sec >= 1 && powerOn) {
+      plays.push({ cid: p.cur.cid, name: p.cur.name, type: p.cur.type, at: p.cur.at, sec });
+      if (plays.length > 3000) plays = plays.slice(-3000);
+      store.set('plays', plays);
+    }
+    p.cur = null;
+  }
+  function playStart(p, it) {
+    playEnd(p);
+    if (KIND() === 'hotel') return;
+    p.cur = { cid: itemCid(it), name: itemName(it), type: it.pdf ? 'pdf' : it.type, at: now(), t0: Date.now() };
+    if (p === players.main) sendStatus();
+  }
+  function flushPlays() {
+    // an item that runs for a long time (a single looping video) is logged in 10-minute pieces
+    [players.main, players.side].forEach((p) => { if (p.cur && Date.now() - p.cur.t0 > 600000) { const c = p.cur; playEnd(p); p.cur = { cid: c.cid, name: c.name, type: c.type, at: now(), t0: Date.now() }; } });
+    if (!plays.length || !ws || !wsOk) return;
+    while (plays.length) ws.send(JSON.stringify({ type: 'plays', items: plays.splice(0, 500) }));
+    store.set('plays', plays);
+  }
+  function sendStatus() {
+    try { if (!ws || !wsOk || KIND() === 'hotel') return; } catch (e) { return; } // called before the connection code has run
+    const c = players.main.cur;
+    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off' }));
+  }
+
+  // ---- screen power: off = black screen, playback stopped, backlight down (app 1.1+); on by schedule or from the admin
+  let powerOn = true;
+  let manualPower = store.get('manualPower', null); // { on, at } — the last on/off from the admin panel
+  const bdMin = () => Math.floor(((now() + 6 * 3600000) / 60000) % 1440);
+  /** null without a schedule, else whether the screen should be on now. */
+  function scheduledOn(sch) {
+    if (!sch || !sch.enabled) return null;
+    const off = toMin(sch.off), on = toMin(sch.on);
+    if (off == null || on == null || off === on) return null;
+    const m = bdMin();
+    return !(off < on ? m >= off && m < on : m >= off || m < on);
+  }
+  /** When the schedule last switched (a manual on/off older than that no longer counts). */
+  function lastSwitch(sch) {
+    const dayStart = now() - bdMin() * 60000 - (now() % 60000);
+    let best = 0;
+    [toMin(sch.off), toMin(sch.on)].forEach((m) => { [0, -1].forEach((d) => { const t = dayStart + d * 86400000 + m * 60000; if (t <= now() && t > best) best = t; }); });
+    return best;
+  }
+  function powerTick() {
+    if (KIND() === 'hotel') { if (!powerOn) setPower(true); return; }
+    const sch = sgEff().power;
+    const s = scheduledOn(sch);
+    let want = s == null ? true : s;
+    if (manualPower && (s == null || manualPower.at > lastSwitch(sch))) want = !!manualPower.on;
+    setPower(want);
+  }
+  function setPower(on) {
+    if (on === powerOn) return;
+    if (!on) { playEnd(players.main); playEnd(players.side); }
+    powerOn = on;
+    let blank = document.getElementById('blank');
+    if (!blank && document.body) { blank = document.createElement('div'); blank.id = 'blank'; document.body.appendChild(blank); }
+    if (blank) blank.className = on ? '' : 'on';
+    try { if (A && A.setScreenPower) A.setScreenPower(on); } catch (e) { /* older app: black screen only */ }
+    if (!on) stopPlayback();
+    else { homeKind = ''; if (!viewName && KIND() !== 'hotel') renderPlayerHome(); }
+    sendStatus();
+  }
+  function textSlideHtml(it) {
+    const size = { s: 60, m: 90, l: 130, xl: 180 }[it.size] || 90;
+    const lines = String(it.text || '').split('\n').map((l) => esc(l)).join('<br>');
+    return `<div class="sl sl-text" style="background:${hexOk(it.bg, '#0b2e66')};color:${hexOk(it.color, '#ffffff')};text-align:${['left', 'right'].indexOf(it.align) >= 0 ? it.align : 'center'}">` +
+      `<div class="slt-in" style="font-size:${size}px">${lines}</div></div>`;
   }
 
   // ---- showroom slides (Atithi Signage): single product · comparison · offer wall
@@ -705,10 +814,17 @@ import qrcode from 'qrcode-generator';
     do { p.idx = (p.idx + 1) % list.length; tries++; } while (tries < list.length && !ok(list[p.idx]));
     const it = list[p.idx];
     if (!ok(it)) { st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : ''; p.timer = setTimeout(next, 30000); return; }
+    playStart(p, it);
     let el;
-    if (it.type === 'slide') {
+    if (it.type === 'web') {
+      el = document.createElement('iframe');
+      el.setAttribute('frameborder', '0');
+      el.setAttribute('scrolling', 'no');
+      el.src = it.url;
+      p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 30) * 1000);
+    } else if (it.type === 'slide' || it.type === 'text') {
       el = document.createElement('div');
-      el.innerHTML = showroomSlideHtml(it);
+      el.innerHTML = it.type === 'text' ? textSlideHtml(it) : showroomSlideHtml(it);
       el.className = 'pl-slide';
       Array.prototype.forEach.call(el.querySelectorAll('[data-remote]'), (m) => {
         m.onerror = () => { const r = m.getAttribute('data-remote'); if (isLocal(m.src) && r) { localBroken = true; m.src = r; } };
@@ -732,7 +848,8 @@ import qrcode from 'qrcode-generator';
       el.src = src;
       const pr = el.play && el.play();
       if (pr && pr.catch) pr.catch(() => { el.muted = true; el.play().catch(() => {}); });
-      if (list.length > 1) p.timer = setTimeout(next, 20 * 60000); // never stuck on a broken video
+      if (Number(it.duration) > 0) p.timer = setTimeout(next, Number(it.duration) * 1000); // a time limit set for this video
+      else if (list.length > 1) p.timer = setTimeout(next, 20 * 60000); // never stuck on a broken video
     } else {
       el = document.createElement('img');
       el.onerror = () => {
@@ -746,16 +863,17 @@ import qrcode from 'qrcode-generator';
       el.src = mediaSrc(it.url);
       if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1000);
     }
-    if (it.type !== 'slide') el.className = 'pl-media';
+    if (it.type !== 'slide' && it.type !== 'text') el.className = 'pl-media';
+    if (p.opts.align && it.type !== 'web') el.style.objectPosition = p.opts.align; // where the picture sits when it does not fill
     // a showroom slide has its own clock: hide the corner clock meanwhile
     if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide');
     // 'cover' (the default) is smart: a picture/video whose shape is far from the area's (16:9 picture in the
     // nearly square side area) is shown whole, over a blurred copy of itself; 'fill' always crops.
     el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : 'cover';
-    if (it.type !== 'slide' && p.opts.fit !== 'fill') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
+    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'web' && p.opts.fit !== 'fill') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
     const old = Array.prototype.slice.call(st.children);
     st.appendChild(el);
-    if (it.type === 'slide') fitSlide(el);
+    if (it.type === 'slide' || it.type === 'text') fitSlide(el);
     setTimeout(() => old.forEach((o) => {
       Array.prototype.forEach.call(o.tagName === 'VIDEO' ? [o] : o.querySelectorAll('video'), (v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
       if (o.parentNode) o.parentNode.removeChild(o);
@@ -787,7 +905,7 @@ import qrcode from 'qrcode-generator';
     hEl.classList.toggle('hidden', sg.header === false);
     const lists = sg.playlists || [];
     const side = lists.filter((x) => x.id === sg.sidePlaylist)[0];
-    const sideItems = side ? (side.items || []).filter((x) => x && x.url) : [];
+    const sideItems = side ? expandItems(side.items) : [];
     homeEl.classList.toggle('sp-noside', !sideItems.length);
     playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
     if (sideItems.length) playItems(players.side, sideItems, { sound: false, fit: sg.sideFit }, '');
@@ -811,9 +929,13 @@ import qrcode from 'qrcode-generator';
   function renderPlayerHome() {
     const kind = KIND();
     mediaSync();
+    if (!powerOn) { stopPlayback(); return; }
     const c = (state && state.content) || {};
-    const sg = c.signage || {};
+    const sg = kind === 'signage' ? sgEff() : (c.signage || {});
     const split = kind === 'signage' && sg.layout === 'split';
+    // portrait screens: the picture is turned (full-screen layout only)
+    const rot = kind === 'signage' && !split && (sg.rotate === '90' || sg.rotate === '270') ? sg.rotate : '';
+    if (document.documentElement.getAttribute('data-rot') !== rot) { document.documentElement.setAttribute('data-rot', rot); homeKind = ''; }
     const want = kind + (split ? ':split' : '');
     if (homeKind !== want || !$('#pl-stage')) {
       stopPlayback();
@@ -827,7 +949,7 @@ import qrcode from 'qrcode-generator';
       if (split) renderSplit(c, sg, pl);
       else {
         $('#pl-over').innerHTML = sg.clock === false ? '' : `<div class="pl-clock"><span class="wx" id="wx"></span><span id="clk-t"></span></div>`;
-        playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
+        playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit, align: sg.align || '' }, t('noMedia'));
       }
     } else {
       const over = $('#pl-over');
@@ -1839,6 +1961,13 @@ import qrcode from 'qrcode-generator';
           else if (Number(u.versionCode) <= Number(cfg.versionCode)) { message = 'already up to date'; }
           else message = A.installUpdate(abs(u.url), Number(u.versionCode), u.sha256 || '');
         }
+      } else if (c.command === 'screenOff' || c.command === 'screenOn') {
+        if (KIND() === 'hotel') { ok = false; message = 'signage only'; }
+        else { manualPower = { on: c.command === 'screenOn', at: now() }; store.set('manualPower', manualPower); powerTick(); message = powerOn ? 'on' : 'off'; }
+      } else if (c.command === 'screenshot') {
+        const shot = A && A.screenshot ? A.screenshot() : '';
+        if (shot && ws && wsOk) { ws.send(JSON.stringify({ type: 'screenshot', jpeg: shot })); message = 'ok'; }
+        else { ok = false; message = 'needs Atithi Signage 1.1'; }
       } else if (c.command === 'clearGuestData') {
         cart = {}; dismissed = []; store.set('dismissed', dismissed);
         outbox = outbox.filter((o) => o.room !== cfg.room); store.set('outbox', outbox);
@@ -1922,9 +2051,12 @@ import qrcode from 'qrcode-generator';
   setInterval(() => {
     if (ws && wsOk) ws.send(JSON.stringify({ type: 'heartbeat', version: cfg.versionName }));
     flushOutbox();
+    flushPlays();
+    sendStatus();
   }, 60000);
   setInterval(promoTick, 1000);
   setInterval(slideTick, 1000);
+  setInterval(powerTick, 20000);
   setInterval(() => noticeTick(false), 1000);
   setInterval(() => { if (KIND() === 'signage' && !viewName) renderPlayerHome(); }, 30000);
   setInterval(() => {

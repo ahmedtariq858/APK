@@ -1497,20 +1497,22 @@ function taglineText(t) {
     if (mediaCloud.configured) {
       // Videos and pictures go to R2: TVs download them from there, not from this server.
       if (file.size > mediaCloud.maxMb * 1048576) throw new Error(`${file.name}: ২ GB-এর বেশি`);
-      const p = await api('/media/presign', { method: 'POST', body: { type: file.type, size: file.size } });
+      const p = await api('/media/presign', { method: 'POST', body: { type: file.type, size: file.size, name: file.name } });
       await putWithProgress(p.uploadUrl, file, label);
       return { url: p.url, type: p.type, size: file.size };
     }
     if (file.size > 200 * 1048576) throw new Error(`${file.name}: ২০০ MB-এর বেশি`);
-    const r = await fetch('/api/upload-media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+    const r = await fetch('/api/upload-media', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name || '') }, body: file });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`${file.name}: ${d.error || r.status}`);
     return d;
   }
-  const mediaRow = (it) => `<div class="media-row" data-url="${esc(it.url)}" data-type="${esc(it.type)}">
+  const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const rowAttrs = (it) => `data-id="${esc(it.id || newId())}" data-name="${esc(it.name || '')}"`;
+  const mediaRow = (it) => `<div class="media-row" data-url="${esc(it.url)}" data-type="${esc(it.type)}" ${rowAttrs(it)}>
       <div class="media-thumb">${it.type === 'video' ? `<video src="${esc(it.url)}#t=1" muted preload="metadata"></video>` : `<img src="${esc(it.url)}" alt="">`}</div>
-      <div class="media-info"><b>${it.type === 'video' ? '🎬 ভিডিও' : '🖼 ছবি'}</b>
-        ${it.type === 'video' ? '<span class="muted">শেষ হলে পরেরটা চলবে</span>' : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
+      <div class="media-info"><b>${it.type === 'video' ? '🎬 ভিডিও' : '🖼 ছবি'}</b>${it.name ? `<span class="muted mname">${esc(it.name)}</span>` : ''}
+        ${it.type === 'video' ? `<label class="inline">সর্বোচ্চ সেকেন্ড <input type="number" name="duration" min="0" max="7200" value="${esc(it.duration || '')}" placeholder="পুরো"></label>` : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
         <input name="title" value="${esc(it.title || '')}" placeholder="ছবির ওপর লেখা (ঐচ্ছিক)"></div>
       <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
   // Showroom slides in a signage playlist: the TV draws them from the product list and the running offer.
@@ -1520,7 +1522,7 @@ function taglineText(t) {
   const slideRow = (it, products) => {
     const lay = SLIDE_LAYOUTS[it.layout] ? it.layout : 'product';
     const ids = it.products || [];
-    return `<div class="media-row slide-row" data-type="slide">
+    return `<div class="media-row slide-row" data-type="slide" ${rowAttrs(it)}>
       <div class="media-thumb sl-thumb sl-${lay}">${SLIDE_LAYOUTS[lay][2]}</div>
       <div class="media-info"><b>শোরুম স্লাইড</b>
         <select name="layout">${Object.keys(SLIDE_LAYOUTS).map((k) => `<option value="${k}" ${k === lay ? 'selected' : ''}>${SLIDE_LAYOUTS[k][0]}</option>`).join('')}</select>
@@ -1529,18 +1531,75 @@ function taglineText(t) {
         <input name="title" value="${esc(it.title || '')}" placeholder="শিরোনাম (ঐচ্ছিক)"></div>
       <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
   };
+  const actBtns = '<div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div>';
+  const durInput = (v, d) => `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="3600" value="${esc(v || d)}"></label>`;
+  const textRow = (it) => `<div class="media-row" data-type="text" ${rowAttrs(it)}>
+      <div class="media-thumb sl-thumb" style="background:${esc(it.bg || '#0b2e66')};color:${esc(it.color || '#ffffff')};font-size:20px">Aa</div>
+      <div class="media-info"><b>📝 লেখা</b>
+        <textarea name="text" rows="2" maxlength="600" placeholder="যা লিখবেন তা-ই পুরো পর্দায় দেখাবে (Enter = নতুন লাইন)">${esc(it.text || '')}</textarea>
+        <label class="inline">পটভূমি <input type="color" name="bg" value="${esc(it.bg || '#0b2e66')}"></label>
+        <label class="inline">লেখার রং <input type="color" name="color" value="${esc(it.color || '#ffffff')}"></label>
+        <select name="size">${[['s', 'ছোট লেখা'], ['m', 'মাঝারি'], ['l', 'বড়'], ['xl', 'খুব বড়']].map(([k, t]) => `<option value="${k}" ${(it.size || 'm') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <select name="align">${[['center', 'মাঝে'], ['left', 'বামে'], ['right', 'ডানে']].map(([k, t]) => `<option value="${k}" ${(it.align || 'center') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        ${durInput(it.duration, 10)}</div>${actBtns}</div>`;
+  const webRow = (it) => `<div class="media-row" data-type="web" ${rowAttrs(it)}>
+      <div class="media-thumb sl-thumb">🌐</div>
+      <div class="media-info"><b>ওয়েব পেজ</b><input name="url" value="${esc(it.url || '')}" placeholder="https://…" style="flex:1 1 260px">
+        ${durInput(it.duration, 30)}<span class="muted">কিছু সাইট অন্য অ্যাপের ভেতরে খুলতে দেয় না — আগে একটা স্ক্রিনে দেখে নিন।</span></div>${actBtns}</div>`;
+  const pdfRow = (it) => `<div class="media-row" data-type="pdf" ${rowAttrs(it)} data-pages="${esc(JSON.stringify(it.pages || []))}">
+      <div class="media-thumb">${it.pages && it.pages[0] ? `<img src="${esc(it.pages[0])}" alt="">` : ''}</div>
+      <div class="media-info"><b>📄 PDF</b><span class="muted mname">${esc(it.name || '')} · ${(it.pages || []).length} পাতা</span>
+        <label class="inline">প্রতি পাতা কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label></div>${actBtns}</div>`;
+  /** PDF → one JPEG per page (in the browser, with pdf.js), uploaded like pictures. */
+  let pdfjsReady = null;
+  function loadPdfJs() {
+    if (!pdfjsReady) pdfjsReady = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = '/vendor/pdf.min.js';
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js'; resolve(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsReady = null; reject(new Error('PDF খোলার প্রোগ্রাম লোড হয়নি')); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsReady;
+  }
+  async function pdfToPages(file) {
+    const lib = await loadPdfJs();
+    const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    if (doc.numPages > 60) throw new Error('PDF-এ ৬০ পাতার বেশি — ছোট করে দিন');
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      toast(`PDF তৈরি হচ্ছে: পাতা ${i}/${doc.numPages}`, 600000);
+      const page = await doc.getPage(i);
+      const v1 = page.getViewport({ scale: 1 });
+      const scale = Math.min(1920 / v1.width, 1920 / v1.height); // long side 1920 px
+      const vp = page.getViewport({ scale });
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88));
+      const f = new File([blob], `${file.name.replace(/\.pdf$/i, '')}-p${i}.jpg`, { type: 'image/jpeg' });
+      pages.push((await uploadMedia(f, `PDF আপলোড: পাতা ${i}/${doc.numPages}`)).url);
+    }
+    return pages;
+  }
   /** A list of pictures/videos with upload, reorder and remove (+ showroom slides when opts.products is given). */
   function mediaEditor(box, items, opts = {}) {
     const products = () => (opts.products ? opts.products() : []);
-    box.innerHTML = `<div class="media-list">${(items || []).map((it) => (it.type === 'slide' ? slideRow(it, products()) : mediaRow(it))).join('')}</div>
-      <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden></label>
-      ${opts.products ? '<button type="button" class="btn sm" data-sladd>+ শোরুম স্লাইড</button>' : ''}
+    const rowOf = (it) => (it.type === 'slide' ? slideRow(it, products()) : it.type === 'text' ? textRow(it) : it.type === 'web' ? webRow(it) : it.type === 'pdf' ? pdfRow(it) : mediaRow(it));
+    box.innerHTML = `<div class="media-list">${(items || []).map(rowOf).join('')}</div>
+      <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-media></label>
+      ${opts.products ? `<button type="button" class="btn sm" data-sladd>+ শোরুম স্লাইড</button>
+        <button type="button" class="btn sm" data-txadd>+ লেখা</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
+        <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
     const list = $('.media-list', box);
     box.addEventListener('click', (e) => {
       const row = e.target.closest('.media-row');
       if (e.target.matches('[data-mrm]')) row.remove();
       else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      else if (e.target.matches('[data-txadd]')) list.insertAdjacentHTML('beforeend', textRow({}));
+      else if (e.target.matches('[data-webadd]')) list.insertAdjacentHTML('beforeend', webRow({}));
       else if (e.target.matches('[data-sladd]')) {
         if (!products().length) { toast('আগে ওপরে “শোরুমের পণ্য”-তে অন্তত একটা পণ্য যোগ করুন'); return; }
         list.insertAdjacentHTML('beforeend', slideRow({ layout: 'product', products: [products()[0].id] }, products()));
@@ -1554,13 +1613,22 @@ function taglineText(t) {
     });
     // product names may have changed since the list was drawn
     box.addEventListener('focusin', (e) => { if (e.target.matches('.sl-p')) { const v = e.target.value; e.target.innerHTML = productOptions(products(), v); } });
-    $('input[type=file]', box).onchange = guard(async (e) => {
+    const pdfIn = $('input[data-pdf]', box);
+    if (pdfIn) pdfIn.onchange = guard(async (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      const pages = await pdfToPages(f);
+      list.insertAdjacentHTML('beforeend', pdfRow({ name: f.name, pages, duration: 10 }));
+      toast(`✔ PDF-এর ${pages.length} পাতা যোগ হলো — সেভ করতে ভুলবেন না`);
+    });
+    $('input[data-media]', box).onchange = guard(async (e) => {
       const files = [...e.target.files];
       e.target.value = '';
       for (const [i, f] of files.entries()) {
         toast(`আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`, 600000);
         const d = await uploadMedia(f, `আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`);
-        list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: 10 }));
+        list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: d.type === 'video' ? '' : 10, name: f.name }));
       }
       toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
     });
@@ -1569,10 +1637,24 @@ function taglineText(t) {
         const layout = $('[name=layout]', row).value, n = SLIDE_LAYOUTS[layout][1];
         const ids = $$('.sl-p', row).slice(0, n).map((x) => x.value).filter(Boolean);
         if (!ids.length || (layout === 'compare' && ids.length < 2)) throw new Error(layout === 'compare' ? 'তুলনার স্লাইডে দুটো পণ্য বাছুন' : 'শোরুম স্লাইডে পণ্য বাছুন');
-        return { type: 'slide', layout, products: ids, duration: Math.max(5, Number($('[name=duration]', row).value) || 12), title: $('[name=title]', row).value.trim() };
+        return { id: row.dataset.id || newId(), type: 'slide', layout, products: ids, duration: Math.max(5, Number($('[name=duration]', row).value) || 12), title: $('[name=title]', row).value.trim() };
       }
-      const it = { type: row.dataset.type, url: row.dataset.url, title: $('[name=title]', row).value.trim() };
-      if (it.type === 'image') it.duration = Math.max(3, Number($('[name=duration]', row).value) || 10);
+      const base = { id: row.dataset.id || newId(), name: row.dataset.name || '' };
+      const t = row.dataset.type, dur = (d, min = 3) => Math.max(min, Number($('[name=duration]', row).value) || d);
+      if (t === 'text') {
+        const text = $('[name=text]', row).value.trim();
+        if (!text) throw new Error('লেখার স্লাইডে কিছু লিখুন');
+        return { ...base, type: 'text', text, bg: $('[name=bg]', row).value, color: $('[name=color]', row).value, size: $('[name=size]', row).value, align: $('[name=align]', row).value, duration: dur(10) };
+      }
+      if (t === 'web') {
+        const url = $('[name=url]', row).value.trim();
+        if (!/^https?:\/\/\S+$/i.test(url)) throw new Error('ওয়েব পেজের ঠিকানা https:// দিয়ে শুরু করুন');
+        return { ...base, type: 'web', url, duration: dur(30, 5) };
+      }
+      if (t === 'pdf') return { ...base, type: 'pdf', pages: JSON.parse(row.dataset.pages || '[]'), duration: dur(10) };
+      const it = { ...base, type: t, url: row.dataset.url, title: $('[name=title]', row).value.trim() };
+      if (t === 'image') it.duration = dur(10);
+      else { const v = Number($('[name=duration]', row).value) || 0; if (v > 0) it.duration = Math.max(3, v); }
       return it;
     });
   }
@@ -1646,8 +1728,14 @@ function taglineText(t) {
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
         <label>ছবি বসানো<select id="sg-fit">${fitOptions(sg.fit)}</select></label></div>
+      <div class="card"><h3>পর্দা চালু / বন্ধের সময়সূচি</h3>
+        <label><span><input type="checkbox" id="pw-on" style="width:auto" ${(sg.power || {}).enabled ? 'checked' : ''}> প্রতিদিন নির্দিষ্ট সময়ে পর্দা বন্ধ ও চালু হবে</span></label>
+        <div class="grid2"><label>বন্ধ হবে<input type="time" id="pw-off-t" value="${esc((sg.power || {}).off || '22:00')}"></label>
+          <label>চালু হবে<input type="time" id="pw-on-t" value="${esc((sg.power || {}).on || '08:00')}"></label></div>
+        <p class="muted">বন্ধ মানে পর্দা কালো, কিছু চলবে না, আলো সবচেয়ে কম (Atithi Signage ১.১ থেকে) — টিভি নেটে যুক্ত থাকে, তাই যেকোনো সময় নিচের স্ক্রিন তালিকা থেকে চালু করা যায়। হাতে চালু/বন্ধ করলে সেটা পরের নির্ধারিত সময় পর্যন্ত থাকে।</p></div>
       <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
-      <div class="card" id="screens"></div>`;
+      <div class="card" id="screens"></div>
+      <div class="card" id="sg-reports"></div>`;
     // ---- products
     const prodBox = $('#prods', el);
     const prodThumb = (p) => (p.video ? `<video src="${esc(p.video)}#t=1" muted preload="metadata"></video>` : p.image ? `<img src="${esc(p.image)}" alt="">` : '<span>ছবি নেই</span>');
@@ -1735,6 +1823,8 @@ function taglineText(t) {
     rulesBox.innerHTML = sg.rules.map(ruleRow).join('');
     function refreshRuleOptions() {
       $$('.rule-row [name=r_pl]', el).forEach((s2) => { const v = s2.value; s2.innerHTML = plOptions(v); });
+      // the screens / groups table: keep each choice and its first "— … —" option
+      $$('#screens select[data-k=playlist]', el).forEach((s2) => { const v = s2.value, first = s2.options[0] ? s2.options[0].outerHTML : ''; s2.innerHTML = first + plOptions(v); });
       const side = $('#sg-side', el);
       if (side) { const v = side.dataset.init != null ? side.dataset.init : side.value; delete side.dataset.init; side.innerHTML = '<option value="">— নেই (বড় অংশ পুরো চওড়া) —</option>' + plOptions(v); }
     }
@@ -1759,10 +1849,122 @@ function taglineText(t) {
         layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
         headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
-        products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() } } } } });
+        products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() },
+        power: { enabled: $('#pw-on', el).checked, off: $('#pw-off-t', el).value, on: $('#pw-on-t', el).value },
+        ...screenSettings() } } } });
       toast('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে');
     });
-    screensCard($('#screens', el), 'গ্রুপ / শাখা');
+    // ---- screens & groups: own playlist / layout / fit / position / rotation, status, power, screenshot
+    let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
+    const OPT = {
+      layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা']],
+      fit: [['', '— আগের মতো —'], ['cover', 'স্বয়ংক্রিয়'], ['fill', 'পুরো ভরাট'], ['contain', 'পুরো ছবি']],
+      align: [['', '— মাঝে —'], ['center top', 'ওপরে'], ['center bottom', 'নিচে'], ['left center', 'বামে'], ['right center', 'ডানে']],
+      rotate: [['', '— সোজা —'], ['90', '↻ ৯০° (খাড়া)'], ['270', '↺ ২৭০° (খাড়া)']]
+    };
+    const sel = (name, opts, v) => `<select data-k="${name}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(v || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const plSel = (v, emptyText) => `<select data-k="playlist"><option value="">${emptyText}</option>${plOptions(v)}</select>`;
+    const cfgCells = (c, emptyPl) => `<td>${plSel(c.playlist, emptyPl)}</td><td>${sel('layout', OPT.layout, c.layout)}</td><td>${sel('fit', OPT.fit, c.fit)}</td><td>${sel('align', OPT.align, c.align)}</td><td>${sel('rotate', OPT.rotate, c.rotate)}</td>`;
+    const readCfg = (tr) => { const o = {}; $$('select[data-k]', tr).forEach((x) => { if (x.value) o[x.dataset.k] = x.value; }); return o; };
+    function screenSettings() {
+      const box = $('#screens', el);
+      if (!$('tr[data-scr]', box)) return scr; // table not drawn yet: keep what was saved
+      const screens = {}, groups = {};
+      $$('tr[data-scr]', box).forEach((tr) => { const o = readCfg(tr); if (Object.keys(o).length) screens[tr.dataset.scr] = o; });
+      $$('tr[data-grp]', box).forEach((tr) => { const o = readCfg(tr); if (Object.keys(o).length) groups[tr.dataset.grp] = o; });
+      return { screens, groups };
+    }
+    const cmd = async (rooms, command, label) => {
+      if (!rooms.length) return;
+      const r = await api('/tv/command', { method: 'POST', body: { rooms, command } });
+      toast(`${label}: ${r.delivered}টি স্ক্রিনে পাঠানো হলো${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}`);
+    };
+    const stateCell = (r) => {
+      if (r.tv === 'none') return '<span class="muted">যুক্ত হয়নি</span>';
+      if (!r.screen) return `<span class="pill p-bad">অফলাইন${r.lastSeen ? ' · ' + ago(r.lastSeen) : ''}</span>`;
+      return `<span class="pill p-ok">অনলাইন</span> ${r.screen.power === 'off' ? '<span class="pill p-bad">পর্দা বন্ধ</span>' : '<span class="pill p-ok">পর্দা চালু</span>'}
+        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}`;
+    };
+    async function drawScreens() {
+      const box = $('#screens', el);
+      if ($('tr[data-scr]', box)) scr = screenSettings(); // keep unsaved choices across a refresh
+      const d = await api('/dashboard');
+      const rooms = d.rooms;
+      const groups = [...new Set(rooms.map((r) => r.floor).filter(Boolean))];
+      const online = rooms.filter((r) => r.screen).length, off = rooms.filter((r) => r.screen && r.screen.power === 'off').length;
+      box.innerHTML = `<h3>স্ক্রিন (${rooms.length}টি · অনলাইন ${online}${off ? ` · পর্দা বন্ধ ${off}` : ''})</h3>
+        <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">⏻ পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">⏻ পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>
+        ${groups.length ? `<h4>গ্রুপ / শাখা — গ্রুপের সব স্ক্রিনে একসাথে</h4><div class="table-wrap"><table class="scr-t"><tr><th>গ্রুপ</th><th>স্ক্রিন</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
+          ${groups.map((g) => `<tr data-grp="${esc(g)}"><td><b>${esc(g)}</b></td><td>${rooms.filter((r) => r.floor === g).length}</td>${cfgCells(scr.groups[g] || {}, '— মূল প্লেলিস্ট —')}
+            <td class="nowrap"><button type="button" class="btn sm" data-gcmd="screenOn" title="পর্দা চালু">⏻ চালু</button> <button type="button" class="btn sm danger" data-gcmd="screenOff" title="পর্দা বন্ধ">⏻ বন্ধ</button></td></tr>`).join('')}</table></div>` : ''}
+        <h4>প্রতিটি স্ক্রিন — এখানে বাছাই করলে গ্রুপের সেটিংয়ের চেয়ে এটা আগে মানবে</h4>
+        <div class="table-wrap"><table class="scr-t"><tr><th>স্ক্রিন</th><th>গ্রুপ</th><th>অবস্থা</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
+        ${rooms.map((r) => `<tr data-scr="${esc(r.number)}"><td><b>${esc(r.number)}</b></td><td>${esc(r.floor || '—')}</td><td class="scr-st">${stateCell(r)}</td>${cfgCells(scr.screens[r.number] || {}, '— গ্রুপ / মূল —')}
+          <td class="nowrap"><button type="button" class="btn sm" data-cmd="screenOn" title="পর্দা চালু">⏻</button> <button type="button" class="btn sm danger" data-cmd="screenOff" title="পর্দা বন্ধ">⏻</button>
+            <button type="button" class="btn sm" data-shot title="স্ক্রিনশট">📷</button> <button type="button" class="btn sm" data-sedit="${esc(r.number)}" data-sg="${esc(r.floor || '')}">গ্রুপ</button>
+            <button type="button" class="btn sm danger" data-sdel="${esc(r.number)}">✕</button></td></tr>`).join('')}</table></div>
+        <div class="row" style="margin-top:10px"><label>নতুন স্ক্রিন নম্বর<input id="sn" placeholder="যেমন 7"></label><label>গ্রুপ / শাখা<input id="sgp" placeholder="যেমন গুলশান / কাউন্টার"></label><button type="button" class="btn" id="sadd">যোগ</button></div>
+        <p class="muted">প্লেলিস্ট, লেআউট ইত্যাদি বদলে ওপরের “সব সেভ করুন” চাপুন। কোনো স্ক্রিনে কিছু না বাছলে তার গ্রুপের সেটিং, তাও না থাকলে পুরো অ্যাকাউন্টের সেটিং মানবে। ঘোরানো শুধু “পুরো পর্দা” লেআউটে। টিভি বসানোর সময় টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) এই অ্যাকাউন্টের টিভি কোড আর স্ক্রিন নম্বর দিন।</p>`;
+      return true;
+    }
+    const scrBox = $('#screens', el);
+    scrBox.addEventListener('click', guard(async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const tr = b.closest('tr');
+      const d = await api('/dashboard');
+      if (b.dataset.all) await cmd(d.rooms.map((r) => r.number), b.dataset.all, b.textContent.trim());
+      else if (b.dataset.gcmd) await cmd(d.rooms.filter((r) => r.floor === tr.dataset.grp).map((r) => r.number), b.dataset.gcmd, `${tr.dataset.grp}: ${b.textContent.trim()}`);
+      else if (b.dataset.cmd) await cmd([tr.dataset.scr], b.dataset.cmd, `স্ক্রিন ${tr.dataset.scr}`);
+      else if (b.hasAttribute('data-shot')) {
+        const room = tr.dataset.scr, before = (d.rooms.find((r) => r.number === room) || {}).shotAt || 0;
+        await cmd([room], 'screenshot', 'স্ক্রিনশট চাওয়া হলো');
+        for (let i = 0; i < 12; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          const x = (await api('/dashboard')).rooms.find((r) => r.number === room);
+          if (x && x.shotAt && x.shotAt > before) { await dialog(`স্ক্রিন ${room} — এখন যা দেখাচ্ছে`, `<img src="/api/signage/shot/${encodeURIComponent(room)}?t=${x.shotAt}" style="width:100%;border-radius:8px" alt="">`, 'ঠিক আছে'); return; }
+        }
+        toast('স্ক্রিনশট আসেনি — টিভি অফলাইন, নাকি Atithi Signage ১.১-এর আগের ভার্সন?');
+      } else if (b.dataset.sedit) {
+        const g = prompt(`স্ক্রিন ${b.dataset.sedit}-এর গ্রুপ / শাখা:`, b.dataset.sg);
+        if (g !== null) { await api('/rooms', { method: 'POST', body: { number: b.dataset.sedit, floor: g.trim() } }); await drawScreens(); }
+      } else if (b.dataset.sdel) {
+        if (!(await confirmBox(`স্ক্রিন ${b.dataset.sdel} মুছবেন?`, 'মুছুন'))) return;
+        await api('/rooms/' + encodeURIComponent(b.dataset.sdel), { method: 'DELETE' }); await drawScreens();
+      } else if (b.id === 'sadd') {
+        await api('/rooms', { method: 'POST', body: { number: $('#sn', scrBox).value.trim(), floor: $('#sgp', scrBox).value.trim() } }); await drawScreens();
+      }
+    }));
+    await drawScreens();
+    // status refresh every 15 s while this page is open (only the status cells, so choices are not disturbed)
+    let shown = false;
+    const stTimer = setInterval(async () => {
+      if (document.body.contains(scrBox)) shown = true;
+      else if (shown) return clearInterval(stTimer); // the page was left
+      else return;
+      try {
+        const d = await api('/dashboard');
+        d.rooms.forEach((r) => { const c = $(`tr[data-scr="${CSS.escape(r.number)}"] .scr-st`, scrBox); if (c) c.innerHTML = stateCell(r); });
+      } catch (e) { /* offline: try again */ }
+    }, 15000);
+
+    // ---- reports: playback (proof of play) and the upload / change log, as Excel
+    const rep = $('#sg-reports', el);
+    const today = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    const weekAgo = new Date(Date.now() + 6 * 3600000 - 6 * 86400000).toISOString().slice(0, 10);
+    rep.innerHTML = `<h3>রিপোর্ট</h3><div class="row"><label>থেকে<input type="date" id="rp-from" value="${weekAgo}"></label><label>পর্যন্ত<input type="date" id="rp-to" value="${today}"></label>
+      <button type="button" class="btn" id="rp-show">দেখুন</button><button type="button" class="btn" id="rp-plays">⬇ প্লে-ব্যাক রিপোর্ট (Excel)</button><button type="button" class="btn" id="rp-log">⬇ কনটেন্ট আপলোড লগ (Excel)</button></div>
+      <div id="rp-out" class="muted">প্লে-ব্যাক রিপোর্ট: কোন কনটেন্ট কোন স্ক্রিনে কতবার, কত মিনিট চলেছে। আপলোড লগ: কে কখন কোন ফাইল আপলোড করেছেন আর কোন প্লেলিস্ট কোন স্ক্রিন/গ্রুপে পাঠিয়েছেন।</div>`;
+    const q = () => `from=${$('#rp-from', rep).value}&to=${$('#rp-to', rep).value}`;
+    $('#rp-plays', rep).onclick = () => { location.href = '/api/signage/plays.xlsx?' + q(); };
+    $('#rp-log', rep).onclick = () => { location.href = '/api/signage/log.xlsx?' + q(); };
+    $('#rp-show', rep).onclick = guard(async () => {
+      const r = await api('/signage/plays?' + q());
+      const TY = { video: 'ভিডিও', image: 'ছবি', slide: 'শোরুম স্লাইড', text: 'লেখা', web: 'ওয়েব পেজ', pdf: 'PDF' };
+      $('#rp-out', rep).innerHTML = r.byContent.length ? `<div class="table-wrap"><table><tr><th>কনটেন্ট</th><th>ধরন</th><th>কতবার</th><th>মোট মিনিট</th><th>স্ক্রিন</th></tr>
+        ${r.byContent.map((c) => `<tr><td>${esc(c.name)}</td><td>${TY[c.type] || esc(c.type)}</td><td>${c.plays}</td><td>${Math.round(c.sec / 6) / 10}</td><td>${c.screens}</td></tr>`).join('')}</table></div>`
+        : 'এই সময়ে কোনো প্লে-ব্যাক তথ্য নেই।';
+    });
   }
 
   async function pageShowroom(el) {

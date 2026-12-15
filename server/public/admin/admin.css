@@ -392,3 +392,11 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .prod-f label { margin: 0; }
 .prod-f .wide { grid-column: 1 / -1; }
 @media (max-width: 640px) { .prod-row { flex-wrap: wrap; } .prod-media { width: 100%; } }
+
+/* signage screens table */
+.scr-t select { min-width: 0; max-width: 150px; padding: 4px 6px; font-size: 13px; }
+.scr-t td { vertical-align: middle; }
+.scr-now { font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+.nowrap { white-space: nowrap; }
+.media-info textarea[name=text] { flex: 1 1 300px; min-height: 52px; }
+.mname { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

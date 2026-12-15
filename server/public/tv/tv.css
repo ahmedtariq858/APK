@@ -3117,3 +3117,47 @@ html.theme-royal .view-head h2 {
   filter: blur(28px) brightness(0.55);
   transform: scale(1.12);
 }
+#blank {
+  display: none;
+}
+#blank.on {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #000;
+  z-index: 99999;
+  cursor: none;
+}
+.sl-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 110px;
+}
+.slt-in {
+  width: 100%;
+  font-weight: 700;
+  line-height: 1.25;
+  word-wrap: break-word;
+}
+iframe.pl-media {
+  border: 0;
+  background: #fff;
+}
+html[data-rot="90"] #home.pl-home,
+html[data-rot="270"] #home.pl-home {
+  right: auto;
+  bottom: auto;
+  width: 100vh;
+  height: 100vw;
+  transform-origin: 0 0;
+}
+html[data-rot="90"] #home.pl-home {
+  transform: translateX(100vw) rotate(90deg);
+}
+html[data-rot="270"] #home.pl-home {
+  transform: translateY(100vh) rotate(-90deg);
+}

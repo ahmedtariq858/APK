@@ -355,6 +355,9 @@ export function createServer(opts = {}) {
   function notifyAdmins(hid, msg) {
     for (const ws of adminSockets) if (ws.hid === hid || (ws.isSuper && msg.type === 'hotels.changed')) send(ws, msg);
   }
+  // Signage screens report what they show and whether the picture is on (in memory: it changes every few seconds).
+  const screenStatus = new Map(); // key(hid, room) → { now, type, power, at }
+  const screenShots = new Map(); // key(hid, room) → { at, jpeg }
   let cmdSeq = 0;
   function sendCommand(hid, rooms, command, args = {}) {
     const cmd = { id: `${Date.now()}-${++cmdSeq}`, command, args };
@@ -940,6 +943,12 @@ export function createServer(opts = {}) {
   app.use('/demo', express.static(path.join(PUBLIC_DIR, 'demo'), noCache));
   const qrLib = path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'qrcode.js');
   app.get('/vendor/qrcode.js', (req, res) => (fs.existsSync(qrLib) ? res.set('Cache-Control', 'public, max-age=86400').sendFile(qrLib) : res.sendStatus(404)));
+  // pdf.js for the admin panel (a PDF's pages become pictures in the browser) — served from here, no CDN needed
+  const pdfLib = (f) => path.join(__dirname, '..', 'vendor', f); // pdf.js 3.11.174 (Apache-2.0), copied in
+  app.get(['/vendor/pdf.min.js', '/vendor/pdf.worker.min.js'], (req, res) => {
+    const f = pdfLib(path.basename(req.path));
+    return fs.existsSync(f) ? res.set('Cache-Control', 'public, max-age=604800').type('application/javascript').sendFile(f) : res.sendStatus(404);
+  });
 
   // ---------- free demo requests from the website (public) ----------
   const leadHits = new Map(); // ip -> [timestamps]
@@ -1436,7 +1445,9 @@ export function createServer(opts = {}) {
         tv: devs.length === 0 ? 'none' : (now - lastSeen < OFFLINE_AFTER ? 'online' : 'offline'),
         lastSeen: lastSeen || null,
         devices: devs.map((d) => ({ id: d.id, ip: d.ip, version: d.version, model: d.model, lastSeen: d.last_seen })),
-        activeOrders: nMap[r.number] || 0
+        activeOrders: nMap[r.number] || 0,
+        screen: tvSockets.get(key(hid, r.number))?.size ? (screenStatus.get(key(hid, r.number)) || null) : null,
+        shotAt: screenShots.get(key(hid, r.number))?.at || null
       };
     });
     const alerts = db.prepare('SELECT * FROM alerts WHERE hotel_id = ? AND seen = 0 ORDER BY id DESC LIMIT 100').all(hid);
@@ -1718,6 +1729,7 @@ export function createServer(opts = {}) {
     const next = { ...content(req.hid), ...c };
     setKv(db, `content:${req.hid}`, next);
     audit(req.hid, req.user, 'content.update', Object.keys(c));
+    if (c.signage) audit(req.hid, req.user, 'signage.save', signageSummary(req.hid, c.signage));
     pushAllRooms(req.hid);
     res.json({ content: next });
   }));
@@ -1743,7 +1755,7 @@ export function createServer(opts = {}) {
     if (!Buffer.isBuffer(buf) || buf.length < 100) throw bad('ফাইল খালি');
     const name = `${sha256(buf).slice(0, 20)}.${ext}`;
     fs.writeFileSync(path.join(uploadDir, name), buf);
-    audit(req.hid, req.user, 'media.upload', { name, size: buf.length });
+    audit(req.hid, req.user, 'media.upload', { name, file: fileNameOf(req), size: buf.length });
     res.json({ url: `/uploads/${name}`, type: ext === 'mp4' || ext === 'webm' ? 'video' : 'image', size: buf.length });
   }));
 
@@ -1765,7 +1777,7 @@ export function createServer(opts = {}) {
     const key = `media/h${req.hid}/${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(10).toString('hex')}.${ext}`;
     const uploadUrl = bk.presignV4({ method: 'PUT', host: mediaCloud.host, scheme: mediaCloud.scheme, path: `/${mediaCloud.bucket}/${key}`,
       id: mediaCloud.id, secret: mediaCloud.secret, region: mediaCloud.region, expires: 3600 });
-    audit(req.hid, req.user, 'media.presign', { key, size });
+    audit(req.hid, req.user, 'media.upload', { name: key, file: String(b.name || '').slice(0, 120), size, cloud: true });
     res.json({ uploadUrl, url: `${mediaPublic}/${key}`, type: ext === 'mp4' || ext === 'webm' ? 'video' : 'image' });
   }));
 
@@ -1864,7 +1876,7 @@ export function createServer(opts = {}) {
 
   api.post('/tv/command', auth('tv'), wrap((req, res) => {
     const { rooms, command } = req.body || {};
-    const allowed = ['restart', 'reload', 'update', 'clearGuestData'];
+    const allowed = ['restart', 'reload', 'update', 'clearGuestData', 'screenOff', 'screenOn', 'screenshot'];
     if (!allowed.includes(command)) throw bad('অজানা নির্দেশ');
     let targets = rooms === 'all' ? db.prepare('SELECT number FROM rooms WHERE hotel_id = ?').all(req.hid).map((r) => r.number) : rooms;
     if (!Array.isArray(targets) || targets.length === 0) throw bad('রুম বাছুন');
@@ -2183,6 +2195,93 @@ export function createServer(opts = {}) {
     res.send(buf);
   }));
 
+  // ---------- signage: who changed what, proof of play, screenshots ----------
+  const fileNameOf = (req) => { try { return decodeURIComponent(String(req.headers['x-file-name'] || '')).slice(0, 120); } catch { return ''; } };
+  const itemName = (it) => it.name || it.title || (it.type === 'text' ? String(it.text || '').slice(0, 40) : '') || String(it.url || '').split('/').pop() || it.type;
+  /** For the log: each playlist, what is in it and which screens/groups show it. */
+  function signageSummary(hid, sg) {
+    const where = (pid) => {
+      const w = [];
+      if (sg.defaultPlaylist === pid) w.push('মূল প্লেলিস্ট (বাকি সব স্ক্রিন)');
+      for (const [g, v] of Object.entries(sg.groups || {})) if (v && v.playlist === pid) w.push('গ্রুপ: ' + g);
+      for (const [n, v] of Object.entries(sg.screens || {})) if (v && v.playlist === pid) w.push('স্ক্রিন ' + n);
+      for (const r of sg.rules || []) if (r.playlist === pid) w.push(`সময়সূচি ${r.from || ''}–${r.to || ''} ${r.target ? '· ' + r.target : ''}`.trim());
+      if (sg.sidePlaylist === pid) w.push('পাশের অংশ');
+      return w;
+    };
+    return { playlists: (sg.playlists || []).map((p) => ({ name: p.name, where: where(p.id), items: (p.items || []).map(itemName) })) };
+  }
+  const sgDay = (s, end) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - BD_OFFSET + (end ? 86400000 : 0) : null; };
+  const range = (q) => {
+    const today = new Date(Date.now() + BD_OFFSET).toISOString().slice(0, 10);
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(q.from || '') ? q.from : new Date(Date.now() + BD_OFFSET - 6 * 86400000).toISOString().slice(0, 10);
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(q.to || '') ? q.to : today;
+    return { from, to, a: sgDay(from), b: sgDay(to, true) };
+  };
+  const bdTimeStr = (ts) => new Date(ts + BD_OFFSET).toISOString().slice(0, 19).replace('T', ' ');
+  const sendXlsx = (res, file, sheets) => {
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', `attachment; filename="${file}"`);
+    res.send(xlsx(sheets));
+  };
+  const HB = (...a) => a.map((v) => ({ v, bold: true }));
+  /** Proof of play: what played on which screen and for how long (Excel). */
+  function playReport(hid, q) {
+    const r = range(q);
+    const rows = db.prepare('SELECT room, cid, name, type, started_at, seconds FROM plays WHERE hotel_id = ? AND started_at >= ? AND started_at < ? ORDER BY started_at')
+      .all(hid, r.a, r.b);
+    const byContent = new Map(), byScreen = new Map();
+    for (const p of rows) {
+      const c = byContent.get(p.cid + '|' + p.name) || { name: p.name, type: p.type, plays: 0, sec: 0, screens: new Set() };
+      c.plays++; c.sec += p.seconds; c.screens.add(p.room); byContent.set(p.cid + '|' + p.name, c);
+      const k = p.room + '|' + p.cid + '|' + p.name;
+      const s2 = byScreen.get(k) || { room: p.room, name: p.name, type: p.type, plays: 0, sec: 0, first: p.started_at, last: p.started_at };
+      s2.plays++; s2.sec += p.seconds; s2.last = p.started_at; byScreen.set(k, s2);
+    }
+    return { ...r, rows, byContent: [...byContent.values()].sort((x, y) => y.sec - x.sec), byScreen: [...byScreen.values()].sort((x, y) => String(x.room).localeCompare(String(y.room), 'en', { numeric: true }) || y.sec - x.sec) };
+  }
+  const TYPE_BN = { video: 'ভিডিও', image: 'ছবি', slide: 'শোরুম স্লাইড', text: 'লেখা', web: 'ওয়েব পেজ', pdf: 'PDF' };
+  const toMin1 = (sec) => Math.round(sec / 6) / 10;
+  api.get('/signage/plays', auth('content'), wrap((req, res) => {
+    const r = playReport(req.hid, req.query);
+    res.json({ from: r.from, to: r.to, total: r.rows.length, byContent: r.byContent.slice(0, 50).map((c) => ({ ...c, screens: c.screens.size })) });
+  }));
+  api.get('/signage/plays.xlsx', auth('content'), wrap((req, res) => {
+    const r = playReport(req.hid, req.query);
+    sendXlsx(res, `playback-${r.from}-to-${r.to}.xlsx`, [
+      { name: 'কনটেন্ট অনুযায়ী', widths: [40, 14, 12, 16, 12], rows: [HB('কনটেন্ট', 'ধরন', 'কতবার চলেছে', 'মোট সময় (মিনিট)', 'কতটি স্ক্রিনে'),
+        ...r.byContent.map((c) => [c.name, TYPE_BN[c.type] || c.type, c.plays, toMin1(c.sec), c.screens.size])] },
+      { name: 'স্ক্রিন অনুযায়ী', widths: [10, 40, 14, 12, 16, 20, 20], rows: [HB('স্ক্রিন', 'কনটেন্ট', 'ধরন', 'কতবার', 'মোট সময় (মিনিট)', 'প্রথম', 'শেষ'),
+        ...r.byScreen.map((x) => [x.room, x.name, TYPE_BN[x.type] || x.type, x.plays, toMin1(x.sec), bdTimeStr(x.first), bdTimeStr(x.last)])] },
+      { name: 'প্রতিটি প্লে', widths: [20, 10, 40, 14, 12], rows: [HB('শুরু', 'স্ক্রিন', 'কনটেন্ট', 'ধরন', 'সেকেন্ড'),
+        ...r.rows.slice(0, 200000).map((p) => [bdTimeStr(p.started_at), p.room, p.name, TYPE_BN[p.type] || p.type, p.seconds])] }
+    ]);
+  }));
+  /** Upload and change log (Excel): files uploaded, playlists saved (with where they play), screen commands. */
+  api.get('/signage/log.xlsx', auth('content'), wrap((req, res) => {
+    const r = range(req.query);
+    const LABEL = { 'media.upload': 'ফাইল আপলোড', 'signage.save': 'প্লেলিস্ট / স্ক্রিন সেটিং সেভ', 'tv.screenOff': 'পর্দা বন্ধের নির্দেশ', 'tv.screenOn': 'পর্দা চালুর নির্দেশ',
+      'tv.reload': 'রিলোড', 'tv.restart': 'রিস্টার্ট', 'tv.update': 'অ্যাপ আপডেট', 'tv.screenshot': 'স্ক্রিনশট' };
+    const logs = db.prepare(`SELECT * FROM audit_log WHERE hotel_id = ? AND at >= ? AND at < ? AND action IN (${Object.keys(LABEL).map(() => '?').join(',')}) ORDER BY id`)
+      .all(req.hid, r.a, r.b, ...Object.keys(LABEL));
+    const rows = [];
+    for (const l of logs) {
+      let d = {}; try { d = JSON.parse(l.detail || '{}') || {}; } catch { /* old row */ }
+      if (l.action === 'signage.save') {
+        for (const p of d.playlists || []) rows.push([bdTimeStr(l.at), l.username || '', LABEL[l.action], p.name, (p.where || []).join(', ') || '—', (p.items || []).join(' · ')]);
+      } else if (l.action === 'media.upload') {
+        rows.push([bdTimeStr(l.at), l.username || '', LABEL[l.action], d.file || d.name || '', d.cloud ? 'ক্লাউড (R2)' : 'সার্ভার', d.size ? Math.round(d.size / 1024) + ' KB' : '']);
+      } else rows.push([bdTimeStr(l.at), l.username || '', LABEL[l.action], '', (d.rooms || []).join(', '), '']);
+    }
+    sendXlsx(res, `content-log-${r.from}-to-${r.to}.xlsx`, [{ name: 'কনটেন্ট লগ', widths: [20, 14, 26, 30, 40, 60],
+      rows: [HB('সময়', 'ইউজার', 'কাজ', 'প্লেলিস্ট / ফাইল', 'কোন স্ক্রিনে / কোথায়', 'কনটেন্ট / সাইজ'), ...rows] }]);
+  }));
+  api.get('/signage/shot/:room', auth('content'), wrap((req, res) => {
+    const s = screenShots.get(key(req.hid, String(req.params.room)));
+    if (!s) return res.status(404).json({ error: 'স্ক্রিনশট এখনো আসেনি' });
+    res.set('Cache-Control', 'no-store').type('image/jpeg').send(s.jpeg);
+  }));
+
   api.get('/audit', auth('users'), wrap((req, res) => {
     res.json({ log: db.prepare('SELECT * FROM audit_log WHERE hotel_id = ? ORDER BY id DESC LIMIT 300').all(req.hid) });
   }));
@@ -2277,6 +2376,23 @@ export function createServer(opts = {}) {
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
       if (msg.type === 'heartbeat') { touchDevice(hid, { ...dev, version: msg.version ?? dev.version }); }
+      else if (msg.type === 'status') {
+        const old = screenStatus.get(k) || {};
+        const power = msg.power === 'off' ? 'off' : 'on';
+        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, at: Date.now() });
+        if (old.power !== power) notifyAdmins(hid, { type: 'rooms.changed' });
+      } else if (msg.type === 'plays' && Array.isArray(msg.items)) {
+        const ins = db.prepare('INSERT INTO plays (hotel_id, room, cid, name, type, started_at, seconds) VALUES (?,?,?,?,?,?,?)');
+        const now = Date.now();
+        for (const p of msg.items.slice(0, 500)) {
+          const at = Number(p.at), sec = Math.round(Number(p.sec));
+          if (!(at > now - 40 * 86400000 && at <= now + 60000) || !(sec > 0 && sec <= 86400)) continue;
+          ins.run(hid, room, String(p.cid || '').slice(0, 80), String(p.name || '').slice(0, 160), String(p.type || '').slice(0, 10), at, sec);
+        }
+      } else if (msg.type === 'screenshot' && typeof msg.jpeg === 'string' && msg.jpeg.length < 1500000) {
+        screenShots.set(k, { at: Date.now(), jpeg: Buffer.from(msg.jpeg, 'base64') });
+        notifyAdmins(hid, { type: 'screenshot', room });
+      }
       else if (msg.type === 'commandResult') {
         notifyAdmins(hid, { type: 'command.result', room, id: msg.id, ok: !!msg.ok, message: String(msg.message || '').slice(0, 200) });
         if (msg.command === 'clearGuestData' && !msg.ok) addAlert(hid, room, 'clear_failed', 'অতিথির লগইন মোছা যায়নি (Device Owner চালু নেই?)');

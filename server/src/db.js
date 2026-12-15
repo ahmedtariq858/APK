@@ -185,6 +185,10 @@ function addColumns(db) {
   if (!h.includes('paid_until')) db.exec('ALTER TABLE hotels ADD COLUMN paid_until INTEGER');
   // What the account's screens are: hotel rooms, digital signage, or a showroom's demo TVs.
   if (!h.includes('kind')) db.exec("ALTER TABLE hotels ADD COLUMN kind TEXT NOT NULL DEFAULT 'hotel'");
+  // Signage proof of play: what each screen showed, when and for how long.
+  db.exec(`CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY AUTOINCREMENT, hotel_id INTEGER NOT NULL, room TEXT NOT NULL,
+    cid TEXT, name TEXT, type TEXT, started_at INTEGER NOT NULL, seconds INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS idx_plays_hotel ON plays(hotel_id, started_at);`);
   if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
   // Per-user access: a JSON list of permissions chosen when the user is created (null = the role's defaults).
   if (!cols('users').includes('perms')) db.exec('ALTER TABLE users ADD COLUMN perms TEXT');

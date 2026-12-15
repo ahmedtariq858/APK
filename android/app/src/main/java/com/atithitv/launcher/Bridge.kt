@@ -70,6 +70,43 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun storeSet(key: String, value: String) = prefs.cacheSet(key, value)
 
+    // ---------------------------------------------------------------- signage: screen power and screenshot
+
+    /** Screen "off": backlight to the minimum (the page shows black). "On": the TV's normal brightness. */
+    @JavascriptInterface
+    fun setScreenPower(on: Boolean) {
+        a.runOnUiThread {
+            val lp = a.window.attributes
+            lp.screenBrightness = if (on) android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else 0f
+            a.window.attributes = lp
+        }
+    }
+
+    /** What the screen shows now, as a small JPEG (base64), for the admin panel. Video surfaces may come out black. */
+    @JavascriptInterface
+    fun screenshot(): String {
+        var out = ""
+        val l = CountDownLatch(1)
+        a.runOnUiThread {
+            try {
+                val v = a.web
+                val w = v.width.coerceAtLeast(1); val h = v.height.coerceAtLeast(1)
+                val scale = minOf(1f, 960f / w)
+                val bmp = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.RGB_565)
+                val c = android.graphics.Canvas(bmp)
+                c.scale(scale, scale)
+                v.draw(c)
+                val bos = java.io.ByteArrayOutputStream()
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bos)
+                bmp.recycle()
+                out = android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+            } catch (e: Exception) { Log.w(tag, "screenshot", e) }
+            l.countDown()
+        }
+        l.await(3, TimeUnit.SECONDS)
+        return out
+    }
+
     // ---------------------------------------------------------------- signage media kept on the TV
 
     /** The TV's own copy of a playlist file ("" until it is downloaded). */
