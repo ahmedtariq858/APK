@@ -1600,6 +1600,9 @@ function taglineText(t) {
   }
 
   const DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+  // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
+  const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান']]
+    .map(([k, t]) => `<option value="${k}" ${(v || 'cover') === k ? 'selected' : ''}>${t}</option>`).join('');
   async function pageSignage(el) {
     const { content: c } = await api('/content');
     const sg = Object.assign({ playlists: [], rules: [], defaultPlaylist: '', clock: true, sound: false, fit: 'cover' }, c.signage || {});
@@ -1626,7 +1629,7 @@ function taglineText(t) {
         <div id="sg-split" class="${sg.layout === 'split' ? '' : 'hidden'}">
           <div class="grid2">
             <label>পাশের অংশে কোন প্লেলিস্ট<select id="sg-side"></select></label>
-            <label>পাশের ছবি বসানো<select id="sg-sidefit"><option value="cover" ${sg.sideFit !== 'contain' ? 'selected' : ''}>পুরো ঘর ভরাট</option><option value="contain" ${sg.sideFit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান</option></select></label>
+            <label>পাশের ছবি বসানো<select id="sg-sidefit">${fitOptions(sg.sideFit)}</select></label>
             <label>হেডারে নাম (খালি = কনটেন্টের নাম)<input id="sg-title" maxlength="60" value="${esc(sg.title || '')}" placeholder="${esc(c.hotelName && (c.hotelName.bn || c.hotelName.en) || '')}"></label>
             <label><span><input type="checkbox" id="sg-group" style="width:auto" ${sg.showGroup ? 'checked' : ''}> নামের পাশে স্ক্রিনের গ্রুপ / শাখা (যেমন “· গুলশান শাখা”)</span></label>
             <label>হেডারের রং<input type="color" id="sg-headc" value="${esc(sg.headColor || '#0b5cab')}"></label>
@@ -1640,7 +1643,7 @@ function taglineText(t) {
       <div class="card"><h3>সেটিংস</h3>
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
-        <label>ছবি বসানো<select id="sg-fit"><option value="cover" ${sg.fit !== 'contain' ? 'selected' : ''}>পুরো স্ক্রিন ভরাট (কিনারা কাটতে পারে)</option><option value="contain" ${sg.fit === 'contain' ? 'selected' : ''}>পুরো ছবি দেখান (পাশে কালো জায়গা থাকতে পারে)</option></select></label></div>
+        <label>ছবি বসানো<select id="sg-fit">${fitOptions(sg.fit)}</select></label></div>
       <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
       <div class="card" id="screens"></div>`;
     // ---- products

@@ -666,3 +666,6 @@ html.theme-royal .view-head h2 { font-family: "Noto Serif", Georgia, serif; colo
 .slo-e b { font-size: 26px; color: #fff; }
 .slo-q { margin-top: auto; display: flex; align-items: center; font-size: 18px; color: #9aa3b5; }
 .slo-q .sl-qr { margin-right: 14px; }
+
+/* blurred copy behind a picture shown whole (smartFit) */
+.pl-bg { object-fit: cover; filter: blur(28px) brightness(0.55); transform: scale(1.12); }

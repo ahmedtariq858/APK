@@ -3112,3 +3112,8 @@ html.theme-royal .view-head h2 {
 .slo-q .sl-qr {
   margin-right: 14px;
 }
+.pl-bg {
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+  transform: scale(1.12);
+}

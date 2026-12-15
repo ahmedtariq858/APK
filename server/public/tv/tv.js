@@ -2603,6 +2603,26 @@
       });
     }
     if (window.addEventListener) window.addEventListener("resize", () => Array.prototype.forEach.call(document.querySelectorAll(".pl-slide"), fitSlide));
+    function smartFit(el, st, isVideo, always) {
+      const apply = () => {
+        const w = isVideo ? el.videoWidth : el.naturalWidth, h = isVideo ? el.videoHeight : el.naturalHeight;
+        const W = st.clientWidth, H = st.clientHeight;
+        if (!w || !h || !W || !H || !el.parentNode) return;
+        const r = w / h / (W / H);
+        if (!always && r < 1.18 && r > 0.85) return;
+        el.style.objectFit = "contain";
+        el.style.background = "transparent";
+        if (isVideo || el.getAttribute("data-bg")) return;
+        el.setAttribute("data-bg", "1");
+        const bg = document.createElement("img");
+        bg.className = "pl-media pl-bg";
+        bg.src = el.src;
+        st.insertBefore(bg, el);
+      };
+      if (isVideo) el.addEventListener("loadedmetadata", apply);
+      else if (el.complete && el.naturalWidth) apply();
+      else el.addEventListener("load", apply);
+    }
     function nextItem(p) {
       clearTimeout(p.timer);
       const st = document.getElementById(p.stage);
@@ -2693,6 +2713,7 @@
       if (it.type !== "slide") el.className = "pl-media";
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
+      if (it.type !== "slide" && p.opts.fit !== "fill") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
       const old = Array.prototype.slice.call(st.children);
       st.appendChild(el);
       if (it.type === "slide") fitSlide(el);
