@@ -1611,7 +1611,9 @@ function taglineText(t) {
       <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
       <div class="card"><h3>শোরুমের পণ্য</h3>
         <p class="muted">পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ শোরুম স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।</p>
-        <div id="prods"></div><button type="button" class="btn sm" id="prod-add">+ পণ্য যোগ</button></div>
+        <div id="prods"></div><button type="button" class="btn sm" id="prod-add">+ পণ্য যোগ</button>
+        <button type="button" class="btn sm" id="prod-demo">+ ৩টা ডেমো পণ্য (নমুনা)</button>
+        <p class="muted">QR কোড: “QR লিংক” ঘরে যেকোনো লিংক দিন (পণ্যের ওয়েবসাইট পাতা, ফেসবুক পেজ, বা হোয়াটসঅ্যাপ: https://wa.me/8801XXXXXXXXX) — টিভি নিজেই সেই লিংকের QR কোড বানিয়ে স্লাইডে বসাবে। খালি রাখলে QR দেখাবে না।</p></div>
       <div class="card"><h3>চলতি অফার</h3><div class="grid2">
         <label>অফারের নাম<input id="of-title" maxlength="60" value="${esc((sg.offer || {}).title || '')}" placeholder="যেমন: বিজয় অফার"></label>
         <label>অফার শেষ হবে (খালি = সবসময় চলবে)<input type="datetime-local" id="of-until" value="${esc((sg.offer || {}).until || '')}"></label></div>
@@ -1674,6 +1676,20 @@ function taglineText(t) {
         image: r.dataset.image || '', video: r.dataset.video || '' };
     });
     $('#prod-add', el).onclick = () => prodBox.insertAdjacentHTML('beforeend', prodRow());
+    // sample products (pictures served by this server) to try the slides before entering real ones
+    $('#prod-demo', el).onclick = () => {
+      const demo = [
+        { model: 'Smart TV X3', size: '55" · 4K · Google TV', badge: '', price: 74900, offerPrice: 62900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
+          link: 'https://atithitv.com', features: '4K, Google TV, HDR10', specs: 'রেজুলেশন: 4K\nসাউন্ড: ২০ ওয়াট\nবসার দূরত্ব: ৫–৭ ফুট', image: '/demo/products/tv-x3.jpg' },
+        { model: 'Smart TV X7', size: '65" · 4K HDR · Google TV', badge: 'নতুন মডেল', price: 129900, offerPrice: 109900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
+          link: 'https://atithitv.com', features: '4K HDR, Dolby Vision, Google TV, ২ বছর ওয়ারেন্টি', specs: 'রেজুলেশন: 4K HDR\nসাউন্ড: ৪০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৭–১০ ফুট', image: '/demo/products/tv-x7.jpg' },
+        { model: 'Smart TV X9', size: '75" · Mini LED · 120Hz', badge: 'সবচেয়ে জনপ্রিয়', price: 219900, offerPrice: 184900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
+          link: 'https://atithitv.com', features: 'Mini LED, 120Hz, Dolby Vision, Dolby Atmos', specs: 'রেজুলেশন: 4K Mini LED\nসাউন্ড: ৬০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৮–১২ ফুট', image: '/demo/products/tv-x9.jpg' },
+      ];
+      prodBox.insertAdjacentHTML('beforeend', demo.map(prodRow).join(''));
+      if (!$('#of-title', el).value) $('#of-title', el).value = 'শীতের অফার';
+      toast('✔ ৩টা ডেমো পণ্য যোগ হলো — দাম নমুনা; “সব সেভ করুন” চাপুন');
+    };
     prodBox.addEventListener('click', async (e) => {
       const r = e.target.closest('.prod-row');
       if (e.target.matches('[data-prm]')) {
