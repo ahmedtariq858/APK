@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>REL Stock Display</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <header class="top">
+    <div class="titlebox">
+      <div class="logo"><img src="rangs-logo.png" alt="Rangs"></div>
+      <div class="titles">
+        <h1 id="boardTitle">ফিনিশড গুডস স্টক বোর্ড</h1>
+        <div class="sub">
+          <span id="factory">REL TV Factory</span>
+          <span class="dot-sep">·</span>
+          সর্বমোট <b id="grandTotal" class="num">—</b> পিস
+        </div>
+      </div>
+      <div class="clock">
+        <div id="time" class="num">--:--</div>
+        <div id="date"></div>
+        <div id="status" class="status"><i></i><span id="statusText">সংযোগ হচ্ছে…</span></div>
+      </div>
+    </div>
+    <div id="welcome" class="welcome">
+      <div id="welcomeTitle" class="w-label">আজকের বিশেষ অতিথি</div>
+      <div class="w-name">স্বাগতম, <span id="guestName">অতিথি</span></div>
+      <div id="guestOrg" class="w-org"></div>
+    </div>
+  </header>
+
+  <main id="cols" class="cols"></main>
+
+  <footer class="ticker">
+    <div id="tickerLabel" class="t-label">নোটিশ</div>
+    <div class="t-track"><div id="tickerText" class="t-text"></div></div>
+  </footer>
+
+  <div id="setup" class="setup" hidden>
+    <div class="setup-card">
+      <img src="rangs-logo.png" alt="">
+      <h2>গুগল শিট সংযোগ করা হয়নি</h2>
+      <p>রিমোটের <b>OK</b> বাটন পরপর <b>৫ বার</b> চাপুন (অথবা Menu বাটন) — সেটিংসে গিয়ে গুগল শিটের লিংক দিন।</p>
+      <p class="small">শিটটি Share › "Anyone with the link" › Viewer করে রাখতে হবে।</p>
+    </div>
+  </div>
+
+  <div id="hint" class="hint"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
