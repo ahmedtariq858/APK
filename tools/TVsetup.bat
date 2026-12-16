@@ -4,7 +4,7 @@ title REL Stock Display - TV Setup
 cd /d "%~dp0"
 
 set "PKG=com.rel.stockdisplay"
-set "APK=REL-Stock-Display-v1.2.apk"
+set "APK=REL-Stock-Display-v1.3.apk"
 
 rem adb.exe: same folder as this file, or platform-tools subfolder, or PATH
 set "ADB=adb"

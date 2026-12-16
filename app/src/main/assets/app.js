@@ -385,14 +385,28 @@
   };
 
   var hintTimer;
-  window.onOkPress = function (count, needed) {
+  window.onOkPress = function (count, needed, touch) {
     var h = $('hint');
     var bn = function (n) { return String(n).replace(/\d/g, function (d) { return BN_DIGITS[d]; }); };
-    h.textContent = 'সেটিংস খুলতে আরও ' + bn(needed - count) + ' বার OK চাপুন';
+    h.textContent = 'সেটিংস খুলতে আরও ' + bn(needed - count) + (touch ? ' বার ট্যাপ করুন' : ' বার OK চাপুন');
     h.className = 'hint show';
     clearTimeout(hintTimer);
     hintTimer = setTimeout(function () { h.className = 'hint'; }, 1500);
   };
+
+  // ---------- touch (phone / touch TV): 5 taps anywhere, or the setup button, open settings ----------
+  function openSettings() {
+    if (window.AndroidBridge && window.AndroidBridge.openSettings) window.AndroidBridge.openSettings();
+  }
+  var taps = 0, firstTap = 0, TAPS_NEEDED = 5;
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'openSettings') { openSettings(); return; }
+    var now = Date.now();
+    if (now - firstTap > 3000) { firstTap = now; taps = 0; }
+    taps++;
+    if (taps >= TAPS_NEEDED) { taps = 0; openSettings(); }
+    else window.onOkPress(taps, TAPS_NEEDED, true);
+  });
 
   // ---------- start ----------
   fit();

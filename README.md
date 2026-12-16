@@ -11,7 +11,7 @@
 - বাইরের তাপমাত্রা, আবহাওয়া ও আর্দ্রতা
 - ইন্টারনেট না থাকলে শেষ পাওয়া তথ্য দেখায়
 
-**APK:** [`release/REL-Stock-Display-v1.2.apk`](release/REL-Stock-Display-v1.2.apk)
+**APK:** [`release/REL-Stock-Display-v1.3.apk`](release/REL-Stock-Display-v1.3.apk)
 
 ---
 
@@ -67,7 +67,7 @@
 
 ```bash
 adb connect 192.168.1.50:5555          # টিভিতে "Allow" চাপুন
-adb install -r REL-Stock-Display-v1.2.apk
+adb install -r REL-Stock-Display-v1.3.apk
 
 # স্ট্যান্ডবাই থেকে অন হলে বোর্ড নিজে খোলার অনুমতি
 adb shell appops set com.rel.stockdisplay SYSTEM_ALERT_WINDOW allow
@@ -106,6 +106,10 @@ adb shell pm enable com.google.android.tungsten.setupwraith
 | **OK** পরপর ৫ বার (৩ সেকেন্ডের মধ্যে) | সেটিংস খুলবে |
 | **Menu / Settings** | সেটিংস খুলবে |
 | **Back** | কিছু হবে না (বোর্ড ভুলে বন্ধ হবে না) |
+| মোবাইল / টাচ স্ক্রিন: পরপর ৫ বার ট্যাপ | সেটিংস খুলবে (শিট সংযোগ না থাকলে "সেটিংস খুলুন" বাটনও থাকে) |
+
+> **মোবাইলে পরীক্ষা:** APK মোবাইলে বসিয়েও চালানো যায়। অ্যাপটি হোম লঞ্চার হিসেবে নিবন্ধিত, তাই মোবাইলের Home চাপলে
+> লঞ্চার বেছে নিতে বললে আপনার নিজের লঞ্চার বেছে নিন — "REL Stock Display"-কে **Always** দেবেন না।
 
 সেটিংস স্ক্রিনে: গুগল শিট লিংক, কত সেকেন্ড পর পর আপডেট হবে (ডিফল্ট ৬০), Wi-Fi, Android সেটিংস।
 
@@ -132,5 +136,5 @@ adb shell pm enable com.google.android.tungsten.setupwraith
   keyPassword=...
   ```
   এটা না থাকলে বিল্ড ডিবাগ কী দিয়ে হবে (সতর্কবার্তা দেখাবে)। কী হারালে টিভিতে আপডেট বসানো যাবে না — আনইনস্টল করে নতুন করে বসাতে হবে।
-- সাইন যাচাই: `apksigner verify --print-certs REL-Stock-Display-v1.2.apk` → সার্টিফিকেটের SHA-256 হবে
+- সাইন যাচাই: `apksigner verify --print-certs REL-Stock-Display-v1.3.apk` → সার্টিফিকেটের SHA-256 হবে
   `d423aa539ea33de646c7e6ecff7c15585952c725fa897b42a6891ce5f6e6291e`

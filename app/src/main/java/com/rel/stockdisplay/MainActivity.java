@@ -55,7 +55,6 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         web.setFocusable(false);
-        web.setFocusableInTouchMode(false);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         WebSettings s = web.getSettings();
@@ -159,6 +158,11 @@ public class MainActivity extends Activity {
 
     /** Called from the page (local asset only): fetch weather for the sheet's location. */
     private class Bridge {
+        @JavascriptInterface
+        public void openSettings() {
+            handler.post(MainActivity.this::openSettings);
+        }
+
         @JavascriptInterface
         public void fetchWeather(final double lat, final double lon) {
             io.execute(() -> {

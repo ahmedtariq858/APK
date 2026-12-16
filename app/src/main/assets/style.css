@@ -9,7 +9,7 @@
 
 :root { --blue: #0F5BD8; --ink: #111827; --muted: #4B5563; --line: #E5E9F0; --bg: #EEF2F7; --low: #C8102E; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 
 /* Designed at 1920x1080; app.js scales the stage to fill any TV resolution. */
 #stage {
@@ -82,3 +82,4 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor
 
 .hint { position: absolute; right: 48px; bottom: 100px; background: rgba(17, 24, 39, .9); color: #fff; font-size: 26px; padding: 14px 24px; border-radius: 12px; opacity: 0; transition: opacity .3s; z-index: 20; }
 .hint.show { opacity: 1; }
+.setup-btn { margin-top: 20px; font: 700 34px 'Hind Siliguri', sans-serif; color: #fff; background: var(--blue); border: 0; border-radius: 14px; padding: 16px 48px; cursor: pointer; }
