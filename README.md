@@ -11,7 +11,7 @@
 - বাইরের তাপমাত্রা, আবহাওয়া ও আর্দ্রতা
 - ইন্টারনেট না থাকলে শেষ পাওয়া তথ্য দেখায়
 
-**APK:** [`release/REL-Stock-Display-v1.1.apk`](release/REL-Stock-Display-v1.1.apk)
+**APK:** [`release/REL-Stock-Display-v1.2.apk`](release/REL-Stock-Display-v1.2.apk)
 
 ---
 
@@ -41,11 +41,11 @@
 | `ticker_speed` | টিকারের গতি (৬০–৩০০) | 120 |
 | `low_stock` | এর সমান বা কম হলে লাল | 50 |
 | `show_weather` | তাপমাত্রা দেখাবে কি না | `YES` / `NO` |
-| `weather_city` | তাপমাত্রার পাশে জায়গার নাম | ঢাকা |
-| `weather_lat` | অবস্থান — অক্ষাংশ | 23.8103 |
-| `weather_lon` | অবস্থান — দ্রাঘিমাংশ | 90.4125 |
+| `weather_city` | তাপমাত্রার পাশে জায়গার নাম | গাজীপুর |
+| `weather_lat` | অবস্থান — অক্ষাংশ | 23.9990 |
+| `weather_lon` | অবস্থান — দ্রাঘিমাংশ | 90.4203 |
 
-> **তাপমাত্রা:** প্রতি ১৫ মিনিটে [Open-Meteo](https://open-meteo.com) থেকে আসে (ফ্রি, কোনো key লাগে না)। ডিফল্ট অবস্থান ঢাকা।
+> **তাপমাত্রা:** প্রতি ১৫ মিনিটে [Open-Meteo](https://open-meteo.com) থেকে আসে (ফ্রি, কোনো key লাগে না)। ডিফল্ট অবস্থান ফ্যাক্টরি — ২০৯ হাড়িনাল, জয়দেবপুর, গাজীপুর (জয়দেবপুর/গাজীপুর শহরের স্থানাঙ্ক; আবহাওয়ার জন্য যথেষ্ট সঠিক)।
 > ফ্যাক্টরির সঠিক অবস্থান দিতে Google Maps-এ ফ্যাক্টরির উপর চাপ দিন — উপরে `23.99, 90.42` ধরনের দুটি সংখ্যা দেখাবে; প্রথমটি `weather_lat`, দ্বিতীয়টি `weather_lon`।
 
 4. **Share › General access › "Anyone with the link" › Viewer** দিন। লিংকটি কপি করে রাখুন।
@@ -67,7 +67,7 @@
 
 ```bash
 adb connect 192.168.1.50:5555          # টিভিতে "Allow" চাপুন
-adb install -r REL-Stock-Display-v1.1.apk
+adb install -r REL-Stock-Display-v1.2.apk
 
 # স্ট্যান্ডবাই থেকে অন হলে বোর্ড নিজে খোলার অনুমতি
 adb shell appops set com.rel.stockdisplay SYSTEM_ALERT_WINDOW allow
@@ -132,5 +132,5 @@ adb shell pm enable com.google.android.tungsten.setupwraith
   keyPassword=...
   ```
   এটা না থাকলে বিল্ড ডিবাগ কী দিয়ে হবে (সতর্কবার্তা দেখাবে)। কী হারালে টিভিতে আপডেট বসানো যাবে না — আনইনস্টল করে নতুন করে বসাতে হবে।
-- সাইন যাচাই: `apksigner verify --print-certs REL-Stock-Display-v1.1.apk` → সার্টিফিকেটের SHA-256 হবে
+- সাইন যাচাই: `apksigner verify --print-certs REL-Stock-Display-v1.2.apk` → সার্টিফিকেটের SHA-256 হবে
   `d423aa539ea33de646c7e6ecff7c15585952c725fa897b42a6891ce5f6e6291e`

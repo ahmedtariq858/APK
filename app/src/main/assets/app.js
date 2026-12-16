@@ -28,9 +28,9 @@
     ticker_speed: '120',
     low_stock: '50',
     show_weather: 'YES',
-    weather_city: 'ঢাকা',
-    weather_lat: '23.8103',
-    weather_lon: '90.4125'
+    weather_city: 'গাজীপুর',
+    weather_lat: '23.9990',
+    weather_lon: '90.4203'
   };
 
   var $ = function (id) { return document.getElementById(id); };
