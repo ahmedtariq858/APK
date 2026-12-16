@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing key. Kept OUT of git: put keystore.properties next to settings.gradle
+// (or point REL_KEYSTORE_PROPS at it). Without it the build falls back to the debug key.
+def keyProps = new Properties()
+def keyPropsFile = file(System.getenv('REL_KEYSTORE_PROPS') ?: rootProject.file('keystore.properties').path)
+if (keyPropsFile.exists()) {
+    keyPropsFile.withInputStream { keyProps.load(it) }
+}
+
 android {
     namespace 'com.rel.stockdisplay'
     compileSdk 34
@@ -10,16 +18,30 @@ android {
         applicationId 'com.rel.stockdisplay'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    signingConfigs {
+        release {
+            if (keyProps['storeFile']) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Signed with the debug key so the APK installs straight away.
-            // For a long-lived install, create your own keystore and set it here.
-            signingConfig signingConfigs.debug
+            if (keyProps['storeFile']) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('keystore.properties not found: signing release APK with the DEBUG key')
+                signingConfig signingConfigs.debug
+            }
         }
     }
 

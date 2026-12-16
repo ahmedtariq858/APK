@@ -8,9 +8,10 @@
 - কম স্টক লাল রঙে দেখায় (সীমা শিট থেকে ঠিক করা যায়)
 - নিচে চলমান টিকার, উপরে অতিথিকে স্বাগত জানানোর বক্স
 - ঘড়ি, বাংলা তারিখ, শেষ আপডেটের সময়
+- বাইরের তাপমাত্রা, আবহাওয়া ও আর্দ্রতা
 - ইন্টারনেট না থাকলে শেষ পাওয়া তথ্য দেখায়
 
-**APK:** [`release/REL-Stock-Display-v1.0.apk`](release/REL-Stock-Display-v1.0.apk)
+**APK:** [`release/REL-Stock-Display-v1.1.apk`](release/REL-Stock-Display-v1.1.apk)
 
 ---
 
@@ -39,6 +40,13 @@
 | `ticker_label` | টিকারের বাম পাশের লেখা | নোটিশ |
 | `ticker_speed` | টিকারের গতি (৬০–৩০০) | 120 |
 | `low_stock` | এর সমান বা কম হলে লাল | 50 |
+| `show_weather` | তাপমাত্রা দেখাবে কি না | `YES` / `NO` |
+| `weather_city` | তাপমাত্রার পাশে জায়গার নাম | ঢাকা |
+| `weather_lat` | অবস্থান — অক্ষাংশ | 23.8103 |
+| `weather_lon` | অবস্থান — দ্রাঘিমাংশ | 90.4125 |
+
+> **তাপমাত্রা:** প্রতি ১৫ মিনিটে [Open-Meteo](https://open-meteo.com) থেকে আসে (ফ্রি, কোনো key লাগে না)। ডিফল্ট অবস্থান ঢাকা।
+> ফ্যাক্টরির সঠিক অবস্থান দিতে Google Maps-এ ফ্যাক্টরির উপর চাপ দিন — উপরে `23.99, 90.42` ধরনের দুটি সংখ্যা দেখাবে; প্রথমটি `weather_lat`, দ্বিতীয়টি `weather_lon`।
 
 4. **Share › General access › "Anyone with the link" › Viewer** দিন। লিংকটি কপি করে রাখুন।
    (শুধু দেখার অনুমতি — শিট এডিট করতে পারবে শুধু আপনি যাদের দেবেন তারা।)
@@ -59,7 +67,7 @@
 
 ```bash
 adb connect 192.168.1.50:5555          # টিভিতে "Allow" চাপুন
-adb install -r REL-Stock-Display-v1.0.apk
+adb install -r REL-Stock-Display-v1.1.apk
 
 # স্ট্যান্ডবাই থেকে অন হলে বোর্ড নিজে খোলার অনুমতি
 adb shell appops set com.rel.stockdisplay SYSTEM_ALERT_WINDOW allow
@@ -115,5 +123,14 @@ adb shell pm enable com.google.android.tungsten.setupwraith
 - `MainActivity` — ফুলস্ক্রিন WebView, HOME লঞ্চার, প্রতি N সেকেন্ডে শিট পড়ে (`SheetFetcher`, Google `gviz` CSV)।
 - `KeepAliveService` — টিভি স্ক্রিন অন হলে বোর্ড সামনে আনে। `BootReceiver` — বুটে চালু করে।
 - বিল্ড: JDK 17+ এবং Android SDK 34 লাগবে — `./gradlew assembleRelease`।
-- APK এখন ডিবাগ কী দিয়ে সাইন করা। অন্য কম্পিউটারে বিল্ড করা নতুন ভার্সন বসাতে আগেরটা আনইনস্টল করতে হবে;
-  স্থায়ীভাবে চালাতে নিজের keystore তৈরি করে `app/build.gradle`-এ দিন।
+- **সাইনিং কী:** ভার্সন 1.1 থেকে APK স্থায়ী কী (`rel-stock-release.jks`, alias `rel-stock`) দিয়ে সাইন করা।
+  কী আর পাসওয়ার্ড **রিপোজিটরিতে নেই** — মালিকের কাছে আলাদা রাখা আছে। বিল্ড করতে `settings.gradle`-এর পাশে `keystore.properties` রাখুন:
+  ```
+  storeFile=C:/keys/rel-stock-release.jks
+  storePassword=...
+  keyAlias=rel-stock
+  keyPassword=...
+  ```
+  এটা না থাকলে বিল্ড ডিবাগ কী দিয়ে হবে (সতর্কবার্তা দেখাবে)। কী হারালে টিভিতে আপডেট বসানো যাবে না — আনইনস্টল করে নতুন করে বসাতে হবে।
+- সাইন যাচাই: `apksigner verify --print-certs REL-Stock-Display-v1.1.apk` → সার্টিফিকেটের SHA-256 হবে
+  `d423aa539ea33de646c7e6ecff7c15585952c725fa897b42a6891ce5f6e6291e`

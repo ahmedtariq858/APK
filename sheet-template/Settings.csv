@@ -1,2 +1,2 @@
-board_title,factory_name,show_welcome,welcome_title,guest_name,guest_org,ticker_label,ticker_speed,low_stock
-ফিনিশড গুডস স্টক বোর্ড,REL TV Factory,YES,আজকের বিশেষ অতিথি,,,নোটিশ,120,50
+board_title,factory_name,show_welcome,welcome_title,guest_name,guest_org,ticker_label,ticker_speed,low_stock,show_weather,weather_city,weather_lat,weather_lon
+ফিনিশড গুডস স্টক বোর্ড,REL TV Factory,YES,আজকের বিশেষ অতিথি,,,নোটিশ,120,50,YES,ঢাকা,23.8103,90.4125

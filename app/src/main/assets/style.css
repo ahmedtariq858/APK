@@ -20,12 +20,12 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor
 }
 .num { font-family: 'Inter', 'Hind Siliguri', sans-serif; font-variant-numeric: tabular-nums; }
 
-.top { padding: 24px 48px; display: flex; gap: 32px; align-items: stretch; }
-.titlebox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 28px; background: #fff; border-radius: 18px; padding: 18px 28px; }
-.logo { width: 300px; flex: none; display: flex; align-items: center; }
+.top { height: 186px; padding: 24px 48px; display: flex; gap: 32px; align-items: stretch; }
+.titlebox { flex: 1; min-width: 0; display: flex; align-items: center; gap: 24px; background: #fff; border-radius: 18px; padding: 18px 28px; }
+.logo { width: 230px; flex: none; display: flex; align-items: center; }
 .logo img { width: 100%; height: auto; display: block; }
-.titles { flex: 1; min-width: 0; border-left: 2px solid var(--line); padding-left: 28px; }
-.titles h1 { margin: 0; font-size: 42px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titles { flex: 1; min-width: 0; border-left: 2px solid var(--line); padding-left: 24px; }
+.titles h1 { margin: 0; font-size: 38px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub { font-size: 22px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub b { color: var(--ink); font-size: 24px; }
 .dot-sep { margin: 0 8px; }
@@ -34,13 +34,22 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor
 .status.warn i { background: #F59E0B; }
 .status.warn { color: #B45309; }
 .clock { text-align: right; flex: none; }
+.weather { flex: none; display: flex; align-items: center; gap: 10px; }
+.weather[hidden] { display: none; }
+.w-icon { width: 56px; height: 56px; flex: none; color: #F59E0B; }
+.w-icon svg { width: 100%; height: 100%; display: block; }
+.w-icon.cloud { color: #64748B; } .w-icon.rain { color: #2563EB; } .w-icon.storm { color: #7C3AED; } .w-icon.night { color: #475569; }
+.w-temp { font-size: 44px; font-weight: 800; line-height: 1; color: var(--ink); }
+.w-temp small { font-size: 24px; font-weight: 600; margin-left: 2px; vertical-align: 16px; }
+.w-desc { font-size: 18px; color: var(--ink); font-weight: 600; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.w-more { font-size: 16px; color: var(--muted); white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
 #time { font-size: 48px; font-weight: 800; color: var(--blue); line-height: 1.05; }
 #date { font-size: 20px; color: var(--muted); }
 
-.welcome { width: 560px; flex: none; background: var(--blue); color: #fff; border-radius: 18px; padding: 18px 28px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.welcome { width: 500px; flex: none; background: var(--blue); color: #fff; border-radius: 18px; padding: 18px 28px; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 .welcome[hidden] { display: none; }
 .w-label { font-size: 22px; opacity: .92; }
-.w-name { font-size: 38px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.w-name { font-size: 38px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-org { font-size: 22px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cols { flex: 1; min-height: 0; display: grid; gap: 20px; padding: 0 48px 24px; }

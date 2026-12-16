@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
                 refreshNow();
             }
         });
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         setContentView(web);
         loadPage();
         KeepAliveService.start(this);
@@ -153,6 +155,23 @@ public class MainActivity extends Activity {
                 callJs(call);
             });
         });
+    }
+
+    /** Called from the page (local asset only): fetch weather for the sheet's location. */
+    private class Bridge {
+        @JavascriptInterface
+        public void fetchWeather(final double lat, final double lon) {
+            io.execute(() -> {
+                String js;
+                try {
+                    js = "window.onWeather(" + JSONObject.quote(WeatherFetcher.fetch(lat, lon)) + ")";
+                } catch (Exception e) {
+                    js = "window.onWeather(null)";
+                }
+                final String call = js;
+                handler.post(() -> callJs(call));
+            });
+        }
     }
 
     private void callJs(String js) {

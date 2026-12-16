@@ -6,3 +6,9 @@ local.properties
 *.iml
 captures/
 .DS_Store
+
+# Signing key: never commit
+keystore.properties
+*.jks
+*.keystore
+signing/

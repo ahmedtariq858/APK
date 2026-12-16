@@ -26,7 +26,11 @@
     guest_org: '',
     ticker_label: 'নোটিশ',
     ticker_speed: '120',
-    low_stock: '50'
+    low_stock: '50',
+    show_weather: 'YES',
+    weather_city: 'ঢাকা',
+    weather_lat: '23.8103',
+    weather_lon: '90.4125'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -237,6 +241,17 @@
     });
   }
 
+  // Shrink a one-line element's font until it fits its box.
+  function fitText(node, maxPx, minPx) {
+    if (!node) return;
+    var size = maxPx;
+    node.style.fontSize = size + 'px';
+    while (size > minPx && node.scrollWidth > node.clientWidth + 1) {
+      size -= 1;
+      node.style.fontSize = size + 'px';
+    }
+  }
+
   // ---------- ticker ----------
   var tickerAnim = null, tickerSpeed = 120;
   function setTicker(lines, label, speed) {
@@ -270,6 +285,74 @@
     $('statusText').textContent = text;
   }
 
+  // ---------- weather (Open-Meteo, fetched by the app every 15 minutes) ----------
+  var ICONS = {
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+    partly: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v1.5M2.5 8H4M3.9 3.9l1 1M12.1 3.9l-1 1"/><path d="M5.3 10.6A4 4 0 1 1 12 6.6"/><path d="M8 20h9.5a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.5A3.3 3.3 0 0 0 8 20z"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 19h10.5a4.5 4.5 0 0 0 .4-9 6.5 6.5 0 0 0-12.4 2A3.5 3.5 0 0 0 7 19z"/></svg>',
+    fog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h18M5 12h14M3 16h18M7 20h10"/></svg>',
+    rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15h10.5a4.5 4.5 0 0 0 .4-9 6.5 6.5 0 0 0-12.4 2A3.5 3.5 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+    storm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10.5a4.5 4.5 0 0 0 .4-9 6.5 6.5 0 0 0-12.4 2A3.5 3.5 0 0 0 7 14z"/><path d="M13 14l-3 4h4l-3 4"/></svg>'
+  };
+  function weatherLook(code, isDay) {
+    if (code === 0) return isDay ? ['sun', 'sun', 'পরিষ্কার আকাশ'] : ['moon', 'night', 'পরিষ্কার আকাশ'];
+    if (code === 1 || code === 2) return ['partly', 'cloud', 'আংশিক মেঘলা'];
+    if (code === 3) return ['cloud', 'cloud', 'মেঘলা'];
+    if (code === 45 || code === 48) return ['fog', 'cloud', 'কুয়াশা'];
+    if (code >= 51 && code <= 57) return ['rain', 'rain', 'গুঁড়ি গুঁড়ি বৃষ্টি'];
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['rain', 'rain', 'বৃষ্টি'];
+    if (code >= 95) return ['storm', 'storm', 'বজ্রসহ বৃষ্টি'];
+    if (code >= 71 && code <= 86) return ['cloud', 'cloud', 'ঠান্ডা আবহাওয়া'];
+    return ['cloud', 'cloud', ''];
+  }
+
+  var WEATHER_EVERY = 15 * 60 * 1000;
+  var wx = { lat: null, lon: null, at: 0, ok: 0 };
+  function requestWeather(force) {
+    if ($('weather').hidden || wx.lat === null) return;
+    if (!force && Date.now() - wx.at < WEATHER_EVERY) return;
+    wx.at = Date.now();
+    if (window.AndroidBridge && window.AndroidBridge.fetchWeather) {
+      window.AndroidBridge.fetchWeather(wx.lat, wx.lon);
+    } else if (window.fetch) { // plain browser (layout preview)
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + wx.lat + '&longitude=' + wx.lon +
+        '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&timezone=auto')
+        .then(function (r) { return r.text(); }).then(window.onWeather, function () { window.onWeather(null); });
+    }
+  }
+  function applyWeatherSettings(cfg) {
+    var show = isYes(cfg.show_weather);
+    $('weather').hidden = !show;
+    $('wCity').textContent = cfg.weather_city;
+    var lat = parseFloat(String(cfg.weather_lat).replace(/[০-৯]/g, function (d) { return BN_DIGITS.indexOf(d); }));
+    var lon = parseFloat(String(cfg.weather_lon).replace(/[০-৯]/g, function (d) { return BN_DIGITS.indexOf(d); }));
+    if (!isFinite(lat) || !isFinite(lon)) { lat = parseFloat(DEFAULTS.weather_lat); lon = parseFloat(DEFAULTS.weather_lon); }
+    var moved = lat !== wx.lat || lon !== wx.lon;
+    wx.lat = lat; wx.lon = lon;
+    if (show) requestWeather(moved);
+  }
+  setInterval(function () { requestWeather(false); }, 60 * 1000);
+
+  window.onWeather = function (text) {
+    var cur = null;
+    try { cur = text ? JSON.parse(text).current : null; } catch (e) { cur = null; }
+    if (!cur || typeof cur.temperature_2m !== 'number') {
+      wx.at = Date.now() - WEATHER_EVERY + 2 * 60 * 1000; // failed: try again in 2 minutes
+      if (!wx.ok) { $('wTemp').textContent = '--'; $('wDesc').textContent = 'তাপমাত্রা পাওয়া যায়নি'; }
+      return;
+    }
+    wx.ok = Date.now();
+    var look = weatherLook(cur.weather_code, cur.is_day !== 0);
+    var icon = $('wIcon');
+    icon.innerHTML = ICONS[look[0]];
+    icon.className = 'w-icon ' + look[1];
+    $('wTemp').textContent = Math.round(cur.temperature_2m);
+    var feels = typeof cur.apparent_temperature === 'number' ? Math.round(cur.apparent_temperature) : null;
+    $('wDesc').textContent = look[2] || ('অনুভূত ' + (feels !== null ? feels : '--') + '°');
+    $('wHum').textContent = typeof cur.relative_humidity_2m === 'number' ? Math.round(cur.relative_humidity_2m) : '--';
+  };
+
   // ---------- bridge from Android ----------
   window.onConfig = function (configured) {
     state.configured = !!configured;
@@ -287,7 +370,9 @@
     $('welcomeTitle').textContent = cfg.welcome_title;
     $('guestName').textContent = cfg.guest_name || 'অতিথি';
     $('guestOrg').textContent = cfg.guest_org;
+    fitText(document.querySelector('.w-name'), 38, 24);
     renderColumns(items, toNumber(cfg.low_stock));
+    applyWeatherSettings(cfg);
     setTicker(parseTicker(data.ticker), cfg.ticker_label, cfg.ticker_speed);
     var when = fmtTime(new Date(data.fetchedAt || Date.now()));
     if (fromCache) setStatus(false, 'সংযোগ হচ্ছে… (শেষ তথ্য ' + when + ')');
@@ -316,6 +401,9 @@
   renderColumns([], 50);
   setTicker([], DEFAULTS.ticker_label, DEFAULTS.ticker_speed);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layoutRows(); restartTicker(); });
+
+  $('wIcon').innerHTML = ICONS.sun;
+  applyWeatherSettings(DEFAULTS);
 
   // Opened in a normal browser (not the app)? Show sample data so the layout can be checked.
   if (!/; wv\)/.test(navigator.userAgent) && location.search.indexOf('demo') >= 0) {
