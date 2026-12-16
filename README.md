@@ -45,7 +45,12 @@
 
 ## ২. টিভিতে অ্যাপ ইনস্টল
 
-**সবচেয়ে সহজ (কম্পিউটার দিয়ে, একবারই লাগবে):**
+**সবচেয়ে সহজ — Windows কম্পিউটারে এক ক্লিকে:** [`release/REL-TV-Setup.zip`](release/REL-TV-Setup.zip) নামিয়ে আনজিপ করুন,
+ভেতরে [platform-tools](https://developer.android.com/tools/releases/platform-tools) ফোল্ডারটা রাখুন, তারপর `TVsetup.bat` ডাবল-ক্লিক করে টিভির IP দিন।
+ইনস্টল, অনুমতি, লঞ্চার আর শিটের লিংক — সব একবারে হয়ে যাবে। আগের অবস্থায় ফেরাতে `restore.bat`।
+(ফাইল দুটো [`tools/`](tools/) ফোল্ডারেও আছে।)
+
+**হাতে কমান্ড দিয়ে (কম্পিউটার দিয়ে, একবারই লাগবে):**
 
 1. টিভিতে: **Settings › System › About › Android TV OS build** — ৭ বার OK চাপুন (Developer mode চালু হবে)।
 2. **Settings › System › Developer options › USB debugging / Wireless debugging** চালু করুন।
