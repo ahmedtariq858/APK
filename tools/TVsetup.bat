@@ -24,7 +24,10 @@ echo   REL Stock Display - Google TV setup
 echo ==================================================
 echo TV: Settings ^> System ^> Developer options ^> USB / Wireless debugging = ON
 echo.
+set "TVIP="
 set /p TVIP=Enter TV IP address (example 192.168.1.50): 
+rem remove any spaces typed around the IP
+if defined TVIP set "TVIP=%TVIP: =%"
 if "%TVIP%"=="" ( echo [X] No IP given. & pause & exit /b 1 )
 echo %TVIP% | find ":" >nul || set "TVIP=%TVIP%:5555"
 
@@ -37,7 +40,7 @@ timeout /t 3 >nul
   echo [X] Not connected. Check IP, same Wi-Fi, debugging ON, then press ALLOW on TV and run again.
   pause & exit /b 1
 )
-set "A=%ADB% -s %TVIP%"
+set "A="%ADB%" -s %TVIP%"
 
 echo [2/6] Installing app ...
 %A% install -r -g "%APK%" || (

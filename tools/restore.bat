@@ -12,14 +12,17 @@ if exist "%~dp0platform-tools\adb.exe" set "ADB=%~dp0platform-tools\adb.exe"
 echo ==================================================
 echo   Restore Google TV home screen
 echo ==================================================
+set "TVIP="
 set /p TVIP=Enter TV IP address (example 192.168.1.50): 
+rem remove any spaces typed around the IP
+if defined TVIP set "TVIP=%TVIP: =%"
 if "%TVIP%"=="" ( echo [X] No IP given. & pause & exit /b 1 )
 echo %TVIP% | find ":" >nul || set "TVIP=%TVIP%:5555"
 
 "%ADB%" connect %TVIP%
 timeout /t 3 >nul
 "%ADB%" -s %TVIP% get-state >nul 2>&1 || ( echo [X] Not connected. & pause & exit /b 1 )
-set "A=%ADB% -s %TVIP%"
+set "A="%ADB%" -s %TVIP%"
 
 echo [1/3] Turning Google TV home screen back on ...
 %A% shell pm enable com.google.android.apps.tv.launcherx >nul 2>&1
