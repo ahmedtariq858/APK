@@ -35,8 +35,8 @@ android {
     defaultConfig {
         minSdk = 24
         targetSdk = 34
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 28
-        versionName = (project.findProperty("versionName") as String?) ?: "2.5.8"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 29
+        versionName = (project.findProperty("versionName") as String?) ?: "2.5.9"
     }
 
     signingConfigs {
