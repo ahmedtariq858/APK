@@ -19,7 +19,10 @@
 
 ## যা লাগবে
 - ল্যাপটপে Google-এর **platform-tools** (adb): https://developer.android.com/tools/releases/platform-tools
-- এই ফোল্ডারের `setup-tv.bat` আর `restore-tv.bat`, আর সর্বশেষ APK (নাম `atithi` দিয়ে শুরু, যেমন `atithi-tv-2.0.0.apk`) — সব **platform-tools ফোল্ডারে** রাখুন।
+- এই ফোল্ডারের `setup-tv.bat` আর `restore-tv.bat`, আর যে অ্যাপ বসাবেন তার সর্বশেষ APK — সব **platform-tools ফোল্ডারে** রাখুন। ফোল্ডারে **একটাই** APK রাখুন:
+  - হোটেল টিভি: `atithi-tv-2.5.9-release.apk` (Atithi TV) বা `rangs-hotel-tv-…apk` (Rangs Hotel TV)
+  - সাইনেজ স্ক্রিন: `atithi-signage-1.1.0-release.apk` (Atithi Signage)
+  - স্ক্রিপ্ট নাম দেখে অ্যাপ চেনে, আর টিভিতে আমাদের অন্য অ্যাপ থাকলে সেটা সরিয়ে দেয়।
 - টিভি আর ল্যাপটপ একই Wi-Fi-তে।
 
 ## টিভিতে

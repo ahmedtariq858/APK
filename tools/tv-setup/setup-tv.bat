@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Hotel TV setup - Atithi TV / Rangs Hotel TV
+title TV setup - Atithi TV / Rangs Hotel TV / Atithi Signage
 cd /d "%~dp0"
 set PKG=com.atithitv.launcher
 
@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 
 echo ============================================================
-echo   Atithi TV / Rangs Hotel TV - TV setup
+echo   Atithi TV / Rangs Hotel TV / Atithi Signage - TV setup
 echo   TV-te: Developer options ^> Wireless debugging chalu rakhun
 echo ============================================================
 echo.
@@ -29,15 +29,26 @@ if errorlevel 1 (
 )
 echo [OK] Connected: %TV%
 
-rem Which app: rangs*.apk = Rangs Hotel TV, atithi*.apk = Atithi TV (one per folder).
-rem Activity/service class names stay com.atithitv.launcher.* in both apps; only the package differs.
+rem Which app (keep ONE apk in this folder):
+rem   atithi-tv*.apk / hotel*.apk = Atithi TV, rangs*.apk = Rangs Hotel TV, *signage*.apk = Atithi Signage.
+rem Activity/service class names stay com.atithitv.launcher.* in every app; only the package differs.
 set APK=
-set OTHER=com.rangs.hotelmode
-for %%f in (atithi*.apk hotel*.apk) do set "APK=%%f"
-for %%f in (rangs*.apk) do ( set "APK=%%f" & set PKG=com.rangs.hotelmode& set OTHER=com.atithitv.launcher)
+set NAPK=0
+set OTHERS=com.rangs.hotelmode com.atithitv.signage
+for %%f in (atithi*.apk hotel*.apk) do (
+  echo %%f| findstr /i signage >nul || ( set "APK=%%f" & set /a NAPK+=1 )
+)
+for %%f in (rangs*.apk) do ( set "APK=%%f" & set /a NAPK+=1 & set PKG=com.rangs.hotelmode& set OTHERS=com.atithitv.launcher com.atithitv.signage)
+for %%f in (*signage*.apk) do ( set "APK=%%f" & set /a NAPK+=1 & set PKG=com.atithitv.signage& set OTHERS=com.atithitv.launcher com.rangs.hotelmode)
+if !NAPK! GTR 1 (
+  echo [X] Ei folder-e !NAPK!-ta apk ache - jei app bosaben shudhu shetar apk rakhun ^(Atithi TV, Rangs ba Signage^)
+  pause & exit /b 1
+)
 if not defined APK (
   adb -s %TV% shell pm list packages com.rangs.hotelmode | findstr hotelmode >nul
-  if not errorlevel 1 ( set PKG=com.rangs.hotelmode& set OTHER=com.atithitv.launcher)
+  if not errorlevel 1 ( set PKG=com.rangs.hotelmode& set OTHERS=com.atithitv.launcher com.atithitv.signage)
+  adb -s %TV% shell pm list packages com.atithitv.signage | findstr signage >nul
+  if not errorlevel 1 ( set PKG=com.atithitv.signage& set OTHERS=com.atithitv.launcher com.rangs.hotelmode)
 )
 set CLS=com.atithitv.launcher
 echo [i] App: %PKG%
@@ -50,14 +61,16 @@ if defined APK (
     adb -s %TV% install "!APK!" || ( echo [X] Install hoyni & pause & exit /b 1 )
   )
 ) else (
-  echo [i] Kono atithi*.apk / rangs*.apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
+  echo [i] Kono atithi*.apk / rangs*.apk / signage apk ei folder-e nei - install bad dilam ^(app age thekei thakle cholbe^)
 )
 
-rem Only one hotel app per TV: remove the other brand if it is there
-adb -s %TV% shell pm list packages %OTHER% | findstr %OTHER% >nul
-if not errorlevel 1 (
-  echo [..] Onno hotel app ^(%OTHER%^) muchhi
-  adb -s %TV% uninstall %OTHER%
+rem Only one of our apps per TV: remove the others if they are there
+for %%o in (%OTHERS%) do (
+  adb -s %TV% shell pm list packages %%o | findstr %%o >nul
+  if not errorlevel 1 (
+    echo [..] Onno app ^(%%o^) muchhi
+    adb -s %TV% uninstall %%o
+  )
 )
 rem Older test installs used another package name: remove it (the new app is already installed)
 adb -s %TV% shell pm list packages com.rangs.hotellauncher | findstr hotellauncher >nul
@@ -90,7 +103,7 @@ if not errorlevel 1 (
   adb -s %TV% shell pm disable-user --user 0 com.google.android.tungsten.setupwraith && echo com.google.android.tungsten.setupwraith>>"%SAVE%"
 )
 
-echo [..] Hotel Launcher-ke Home app banachhi
+echo [..] %PKG%-ke Home app banachhi
 adb -s %TV% shell cmd package set-home-activity %PKG%/%CLS%.HomeAlias
 adb -s %TV% shell am start -n %PKG%/%CLS%.MainActivity >nul
 timeout /t 3 >nul
@@ -107,7 +120,7 @@ set HCODE=
 set /p "HCODE=Ei TV-r 6 digit TV token din (super admin dey), jemon 482913 - faka rakhle TV-te pore deben: "
 if "%HCODE%"=="" goto :skipcode
 set ROOM=
-set /p "ROOM=Room / screen number, jemon 101: "
+set /p "ROOM=Room / screen number, jemon 101 ba signage-e 1: "
 set "CFG=--es hotel %HCODE%"
 if not "%ROOM%"=="" set "CFG=%CFG% --es room %ROOM%"
 adb -s %TV% shell am broadcast -n %PKG%/%CLS%.ConfigReceiver %CFG%
@@ -123,5 +136,5 @@ echo ---------------------------------------
 echo.
 set /p R=TV restart korbo? (y/n): 
 if /i "%R%"=="y" adb -s %TV% reboot
-echo Shesh. TV chalu hole sorasori hotel screen ashbe.
+echo Shesh. TV chalu hole sorasori hotel / signage screen ashbe.
 pause
