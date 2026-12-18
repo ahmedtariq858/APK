@@ -171,7 +171,7 @@ export function createServer(opts = {}) {
     for (const o of [...orders].sort((a, b) => a.created_at - b.created_at || a.id - b.id)) {
       if (hid) ensureBillNo(hid, o);
       for (const it of o.items) {
-        lines.push({ desc: it.name_bn + (it.name_en ? ` (${it.name_en})` : ''), qty: it.qty, price: it.price, amount: it.qty * it.price,
+        lines.push({ desc: it.name_bn + (it.name_en && it.name_en !== it.name_bn ? ` (${it.name_en})` : ''), en: it.name_en || '', qty: it.qty, price: it.price, amount: it.qty * it.price,
           kind: 'order', orderId: o.id, billNo: o.bill_label || billLabel(o.bill_no) || `#${o.id}`, at: o.created_at });
       }
     }

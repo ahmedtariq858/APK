@@ -801,6 +801,13 @@ import qrcode from 'qrcode-generator';
     else if (el.complete && el.naturalWidth) apply();
     else el.addEventListener('load', apply);
   }
+  /** A bill line in the TV's language: the server writes room rent in Bangla and dishes as "Bangla (English)". */
+  function billDesc(l) {
+    if (lang !== 'en') return l.desc;
+    if (l.kind === 'room') return `Room rent — ${l.qty} night${Number(l.qty) === 1 ? '' : 's'}`;
+    if (l.kind === 'order' && l.en) return l.en;
+    return l.desc;
+  }
   function nextItem(p) {
     clearTimeout(p.timer);
     const st = document.getElementById(p.stage);
@@ -1393,7 +1400,7 @@ import qrcode from 'qrcode-generator';
           const prev = b.lines[i - 1];
           const head = l.kind === 'order' && (!prev || prev.orderId !== l.orderId)
             ? `<div class="bill-grp">${t(String(l.billNo || '').startsWith('#') ? 'orderL' : 'billNoL')} <b>${esc(l.billNo || '')}</b> · ${esc(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : '';
-          return head + `<div class="line f${l.kind === 'order' ? ' it' : ''}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
+          return head + `<div class="line f${l.kind === 'order' ? ' it' : ''}" data-key="b${i}" tabindex="-1"><b>${esc(num(billDesc(l)))}</b>
           <span>${num(l.qty)} × ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
         }).join('')
           : `<div class="empty">${t(state && state.guest ? 'emptyBill' : 'noBill')}</div>`}
@@ -1915,14 +1922,20 @@ import qrcode from 'qrcode-generator';
     const prevPlace = weather ? weather.lat + ',' + weather.lon : '';
     const place = weatherPlace();
     if (place && prevPlace !== place.lat + ',' + place.lon) setTimeout(loadWeather, 0);
+    // The hotel's own language for an empty room (Content → "TV language with no guest"), Bangla unless set.
+    const defLang = (s.content || {}).defaultLang === 'en' ? 'en' : 'bn';
     if (prevGuestKey !== nextGuestKey) {
       // New guest (or check-out): fresh cart, language from check-in, popups shown again.
       cart = {};
       dismissed = [];
       store.set('dismissed', dismissed);
-      lang = (s.guest && s.guest.language) || 'bn';
+      lang = (s.guest && s.guest.language) || defLang;
+      store.set('lang', lang);
+    } else if (!s.guest && store.get('defLang', '') !== defLang) {
+      lang = defLang; // the hotel changed its default while the room is empty
       store.set('lang', lang);
     }
+    store.set('defLang', defLang);
     if (A && A.setMode) {
       try { A.setMode(s.kind || 'hotel', Number(((s.content || {}).showroom || {}).idleMinutes) || 3); } catch (e) { /* older APK */ }
     }

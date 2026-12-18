@@ -1,9 +1,10 @@
 // Demo data for the royal-design promo: one hotel (Hotel Sea Pearl), royal TV design, the royal promo
 // slides, a manager login. Hotel mode only.
-// Usage: node seed-royal.js <server-url> <out.json>
+// Usage: node seed-royal.js <server-url> <out.json> [en]   (en: English data and an English TV for an English video)
 const fs = require('fs');
 const path = require('path');
-const [B, OUT] = process.argv.slice(2);
+const [B, OUT, LANG] = process.argv.slice(2);
+const EN = LANG === 'en';
 const SLIDES = path.join(__dirname, '..', '..', 'docs', 'promo-slides');
 let cookie = '';
 async function call(method, p, body, raw) {
@@ -27,14 +28,21 @@ const up = (f) => call('POST', '/api/upload-media', null, { type: 'image/jpeg', 
     ['2-spa.jpg', 'রিল্যাক্সিং স্পা — ২০% ছাড়', '৬০ মিনিট · রিসেপশনে বুক করুন', 'Relaxing spa — 20% off', '60 minutes · book at reception'],
     ['5-breakfast.jpg', 'সকালের বুফে নাস্তা', 'সকাল ৭টা – ১০টা · রেস্টুরেন্ট, ২য় তলা', 'Breakfast buffet', '7–10 am · restaurant'],
     ['3-airport-pickup.jpg', 'এয়ারপোর্ট পিকআপ ও ড্রপ', 'আগে জানালে গাড়ি তৈরি থাকবে', 'Airport pickup & drop', 'Tell us in advance']
-  ]) promos.push({ image: (await up(f)).url, title: { bn: tb, en: te }, text: { bn: xb, en: xe } });
+  ]) promos.push({ image: (await up(f)).url, title: { bn: EN ? te : tb, en: te }, text: { bn: EN ? xe : xb, en: xe } });
   await call('PUT', '/api/content', { content: {
     hotelName: { bn: 'Hotel Sea Pearl', en: 'Hotel Sea Pearl' }, tagline: { bn: 'কক্সবাজার · বাংলাদেশ', en: "Cox's Bazar · Bangladesh" },
-    welcome: { bn: 'আপনার থাকা হোক আনন্দময় ও স্মরণীয়', en: 'Have a pleasant and memorable stay' },
-    wifi: { ssid: 'SeaPearl-Guest', password: 'welcome123' }, checkoutTime: '12:00', address: 'কলাতলী রোড, কক্সবাজার',
+    welcome: { bn: EN ? 'Have a pleasant and memorable stay' : 'আপনার থাকা হোক আনন্দময় ও স্মরণীয়', en: 'Have a pleasant and memorable stay' },
+    wifi: { ssid: 'SeaPearl-Guest', password: 'welcome123' }, checkoutTime: '12:00', address: EN ? "Kolatoli Road, Cox's Bazar" : 'কলাতলী রোড, কক্সবাজার',
+    ...(EN ? { defaultLang: 'en' } : {}),
     logo, tvTheme: 'royal', promos, promo: { interval: 5, screensaver: 1, home: true }
   } });
   await call('PUT', '/api/tv/settings', { pin: '2580' });
+  if (EN) {
+    // English everywhere in the admin too: the sample menu's Bangla names and categories become English
+    for (const m of (await call('GET', '/api/menu')).items) {
+      await call('POST', '/api/menu', { ...m, name_bn: m.name_en || m.name_bn, category: String(m.category).split('/').pop().trim(), available: !!m.available });
+    }
+  }
   await call('POST', '/api/users', { username: 'seapearl', displayName: 'Manager', role: 'manager', password: 'secret12' });
   fs.writeFileSync(OUT, JSON.stringify({ hotel: { id: hotel.id, code: hotel.code } }, null, 2));
   console.log('seeded', OUT);

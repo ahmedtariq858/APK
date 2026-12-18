@@ -2757,6 +2757,12 @@
       else if (el.complete && el.naturalWidth) apply();
       else el.addEventListener("load", apply);
     }
+    function billDesc(l) {
+      if (lang !== "en") return l.desc;
+      if (l.kind === "room") return `Room rent \u2014 ${l.qty} night${Number(l.qty) === 1 ? "" : "s"}`;
+      if (l.kind === "order" && l.en) return l.en;
+      return l.desc;
+    }
     function nextItem(p) {
       clearTimeout(p.timer);
       const st = document.getElementById(p.stage);
@@ -3406,7 +3412,7 @@
         ${b && b.lines.length ? b.lines.map((l, i) => {
           const prev = b.lines[i - 1];
           const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc(l.billNo || "")}</b> \xB7 ${esc(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : "";
-          return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc(num(l.desc))}</b>
+          return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc(num(billDesc(l)))}</b>
           <span>${num(l.qty)} \xD7 ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
         }).join("") : `<div class="empty">${t(state && state.guest ? "emptyBill" : "noBill")}</div>`}
         <div class="total"><span>${t("total2")}</span><span>${taka(b ? b.total : 0)}</span></div>
@@ -4074,13 +4080,18 @@
       const prevPlace = weather ? weather.lat + "," + weather.lon : "";
       const place = weatherPlace();
       if (place && prevPlace !== place.lat + "," + place.lon) setTimeout(loadWeather, 0);
+      const defLang = (s.content || {}).defaultLang === "en" ? "en" : "bn";
       if (prevGuestKey !== nextGuestKey) {
         cart = {};
         dismissed = [];
         store.set("dismissed", dismissed);
-        lang = s.guest && s.guest.language || "bn";
+        lang = s.guest && s.guest.language || defLang;
+        store.set("lang", lang);
+      } else if (!s.guest && store.get("defLang", "") !== defLang) {
+        lang = defLang;
         store.set("lang", lang);
       }
+      store.set("defLang", defLang);
       if (A && A.setMode) {
         try {
           A.setMode(s.kind || "hotel", Number(((s.content || {}).showroom || {}).idleMinutes) || 3);
