@@ -975,3 +975,36 @@ test('signage reports, screenshots and screen power commands', async () => {
   const pdf = await fetch(base + '/vendor/pdf.min.js');
   assert.equal(pdf.status, 200, 'pdf.js is served by the server itself');
 });
+
+test('TV design: Royal Heritage by default, only the super admin can change it', async () => {
+  const keep = cookie; // super admin
+  const created = await call('POST', '/api/hotels', { name: 'Theme Inn', rooms: '1-2', managerUsername: 'themeinn', managerPassword: 'theme123' });
+  assert.equal(created.status, 200);
+  const { id: hid, code } = created.body.hotel;
+  const tvTheme = async () => (await (await fetch(`${base}/api/tv/state?room=1&device=th&hotel=${code}`)).json()).content.tvTheme || 'royal';
+  assert.equal(await tvTheme(), 'royal');
+
+  // The owner saves the content page: other fields change, the design cannot.
+  cookie = '';
+  await call('POST', '/api/login', { username: 'themeinn', password: 'theme123' });
+  assert.equal((await call('PUT', '/api/content', { content: { checkoutTime: '11:00 AM', tvTheme: 'royal' } })).status, 200);
+  const denied = await call('PUT', '/api/content', { content: { tvTheme: 'navy' } });
+  assert.equal(denied.status, 403);
+  assert.equal(await tvTheme(), 'royal');
+
+  // The super admin enters the hotel and picks a design; unknown names are refused.
+  cookie = keep;
+  assert.equal((await call('POST', `/api/hotels/${hid}/enter`)).status, 200);
+  assert.equal((await call('PUT', '/api/content', { content: { tvTheme: 'disco' } })).status, 400);
+  for (const th of ['navy', 'resort', 'night', 'maroon', 'classic', 'royal', 'maroon']) {
+    assert.equal((await call('PUT', '/api/content', { content: { tvTheme: th } })).status, 200);
+  }
+  assert.equal(await tvTheme(), 'maroon');
+
+  // The owner can still save the page while the super admin's choice stays.
+  cookie = '';
+  await call('POST', '/api/login', { username: 'themeinn', password: 'theme123' });
+  assert.equal((await call('PUT', '/api/content', { content: { checkoutTime: '12:00 PM', tvTheme: 'maroon' } })).status, 200);
+  assert.equal(await tvTheme(), 'maroon');
+  cookie = keep;
+});

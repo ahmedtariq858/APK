@@ -4,6 +4,15 @@ function taglineText(t) {
   const v = t == null ? '' : typeof t === 'string' ? t : (t.bn || t.en || '');
   return v.trim() === '[object Object]' ? '' : v.trim();
 }
+// Guest-TV designs, in the order the super admin sees them. Unset = 'royal' (the default for every hotel).
+const TV_THEMES = [
+  ['royal', 'রয়েল হেরিটেজ — সবুজ ও সোনালি (ডিফল্ট)'],
+  ['navy', 'রয়েল নেভি — নীল ও সোনালি, বড় ছবি'],
+  ['resort', 'রিসোর্ট লাইট — হালকা রঙ, ছবির কার্ড'],
+  ['night', 'নাইট গ্লাস — গাঢ় রঙ, বড় ঘড়ি'],
+  ['maroon', 'বাংলা হেরিটেজ — মেরুন ও সোনালি, বাঁয়ে মেনু'],
+  ['classic', 'আধুনিক — গাঢ় নীল (আগের)']
+];
 /* Hotel TV — admin panel (reception / kitchen / manager / technician). */
 (function () {
   'use strict';
@@ -1355,7 +1364,9 @@ function taglineText(t) {
           <label>সাধারণ চেক-আউটের সময়<input name="checkoutTime" value="${esc(c.checkoutTime)}"></label>
           ${isHotel() ? `<label>চেক-আউট বিলে ভ্যাট (%) — ০ = নেই<input type="number" name="vatPct" min="0" max="100" step="0.5" value="${Number(c.billing?.vatPct) || 0}"></label>
           <label>চেক-আউট বিলে সার্ভিস চার্জ (%) — ০ = নেই<input type="number" name="servicePct" min="0" max="100" step="0.5" value="${Number(c.billing?.servicePct) || 0}"></label>` : ''}
-          ${isHotel() ? `<label>টিভির ডিজাইন (অতিথি টিভি)<select name="tvTheme"><option value="royal" ${(c.tvTheme || 'royal') === 'royal' ? 'selected' : ''}>রাজকীয় ঐতিহ্য — সবুজ ও সোনালি (নতুন)</option><option value="classic" ${c.tvTheme === 'classic' ? 'selected' : ''}>আধুনিক — গাঢ় নীল (আগের)</option></select></label>
+          ${isHotel() ? `${isSuper()
+            ? `<label>টিভির ডিজাইন (অতিথি টিভি) — শুধু সুপার অ্যাডমিন<select name="tvTheme">${TV_THEMES.map(([v, n]) => `<option value="${v}" ${(c.tvTheme || 'royal') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+            : `<label>টিভির ডিজাইন (অতিথি টিভি)<input value="${esc((TV_THEMES.find((x) => x[0] === (c.tvTheme || 'royal')) || TV_THEMES[0])[1])}" disabled><small class="muted">ডিজাইন বদলাতে সুপার অ্যাডমিনের সাথে যোগাযোগ করুন</small></label>`}
           <label>নামের নিচের লেখা (ঐচ্ছিক, যেমন: কক্সবাজার · বাংলাদেশ)<input name="tagline" maxlength="60" value="${esc(taglineText(c.tagline))}"></label>
           <label>রুমে অতিথি না থাকলে টিভির ভাষা<select name="defaultLang"><option value="bn" ${c.defaultLang !== 'en' ? 'selected' : ''}>বাংলা</option><option value="en" ${c.defaultLang === 'en' ? 'selected' : ''}>English</option></select></label>` : ''}
           <label>লোগো<input type="file" id="logo" accept="image/*">${c.logo ? `<img class="img-prev" src="${esc(c.logo)}" alt="">` : ''}</label>
@@ -1447,7 +1458,8 @@ function taglineText(t) {
         }).filter((p) => p.image || p.title.bn || p.title.en),
         promo: { interval: Math.max(3, Number(f.pc_interval) || 8), screensaver: Math.max(0, Number(f.pc_saver) || 0), home: !!f.pc_home },
         qr: { wifi: !!f.f_qrwifi, menu: !!f.f_qrmenu },
-        ...(f.tvTheme ? { tvTheme: f.tvTheme, tagline: { bn: taglineText(f.tagline), en: taglineText(f.tagline) }, defaultLang: f.defaultLang === 'en' ? 'en' : 'bn' } : {}),
+        ...(isHotel() ? { tagline: { bn: taglineText(f.tagline), en: taglineText(f.tagline) }, defaultLang: f.defaultLang === 'en' ? 'en' : 'bn' } : {}),
+        ...(isHotel() && isSuper() && f.tvTheme ? { tvTheme: f.tvTheme } : {}),
         showBill: !!f.f_bill,
         cast: !!f.f_cast,
         liveTv: {

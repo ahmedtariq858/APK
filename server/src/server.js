@@ -55,6 +55,9 @@ function addMonths(from, months) {
   return d.getTime();
 }
 
+/** Guest-TV designs (content.tvTheme). Unset means 'royal' (Royal Heritage), the default for every hotel. */
+const TV_THEMES = ['royal', 'classic', 'navy', 'resort', 'night', 'maroon'];
+
 /**
  * Roles. 'superadmin' is the platform owner: manages hotels and can enter any hotel.
  * Everyone else belongs to exactly one hotel and only ever sees that hotel.
@@ -1726,7 +1729,15 @@ export function createServer(opts = {}) {
   api.put('/content', auth('content'), wrap((req, res) => {
     const c = req.body?.content;
     if (!c || typeof c !== 'object') throw bad('content দরকার');
-    const next = { ...content(req.hid), ...c };
+    const cur = content(req.hid);
+    // The guest-TV design is the platform owner's choice: only the super admin may change it.
+    if ('tvTheme' in c) {
+      if (!TV_THEMES.includes(c.tvTheme)) throw bad('টিভির ডিজাইন ঠিক নয়');
+      if (c.tvTheme !== (cur.tvTheme || 'royal') && req.user.role !== 'superadmin') {
+        return res.status(403).json({ error: 'টিভির ডিজাইন শুধু সুপার অ্যাডমিন বদলাতে পারেন' });
+      }
+    }
+    const next = { ...cur, ...c };
     setKv(db, `content:${req.hid}`, next);
     audit(req.hid, req.user, 'content.update', Object.keys(c));
     if (c.signage) audit(req.hid, req.user, 'signage.save', signageSummary(req.hid, c.signage));

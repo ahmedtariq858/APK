@@ -378,9 +378,19 @@ import qrcode from 'qrcode-generator';
     return withTime ? s + ', ' + fmtTime(ts) : s;
   }
 
-  const ROYAL = () => BRAND !== 'rangs' && (((state && state.content) || {}).tvTheme || 'royal') === 'royal';
+  // Guest-TV designs (content.tvTheme, set by the super admin only). 'royal' is the default for every hotel.
+  const THEMES = ['royal', 'classic', 'navy', 'resort', 'night', 'maroon'];
+  const NEW_THEMES = ['navy', 'resort', 'night', 'maroon'];
+  const THEME = () => {
+    const v = ((state && state.content) || {}).tvTheme || 'royal';
+    return THEMES.indexOf(v) >= 0 ? v : 'royal';
+  };
+  const ROYAL = () => BRAND !== 'rangs' && THEME() === 'royal';
   function applyTheme() {
-    try { document.documentElement.classList.toggle('theme-royal', ROYAL()); } catch (e) { /* tests */ }
+    try {
+      const th = BRAND === 'rangs' ? '' : THEME();
+      THEMES.forEach((x) => document.documentElement.classList.toggle('theme-' + x, x === th));
+    } catch (e) { /* tests */ }
   }
   /** Part of the day for the royal clock ("সন্ধ্যা · 28°C"). */
   function dayPart(ts) {
@@ -424,6 +434,63 @@ import qrcode from 'qrcode-generator';
       </div>`;
   }
 
+  /** The four newer designs (navy, resort, night, maroon): same data and tiles as royal, different layouts. */
+  function themeHome(th, c, g, active, checkout) {
+    const q = c.qr || {};
+    const qrBox = (data, cap) => `<div class="th-qr"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qrcap">${esc(cap)}</div></div>`;
+    const qrs = (q.wifi !== false && c.wifi && c.wifi.ssid ? qrBox(wifiText(c.wifi), t('joinWifi')) : '')
+      + (q.menu !== false && state && state.menuUrl ? qrBox(abs(state.menuUrl), t('scanMenu')) : '');
+    const facts = [[t('room'), num(cfg.room || '—')]];
+    if (c.wifi && c.wifi.ssid) { facts.push([t('wifi'), c.wifi.ssid]); facts.push([t('password'), c.wifi.password || '—']); }
+    facts.push([t('checkout'), checkout]);
+    const factsHtml = `<div class="th-facts">${facts.map((f) => `<div class="th-fact"><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join('')}</div>`;
+    const tag = tr(c.tagline);
+    const sub = (tag && tag !== '[object Object]' ? tag : '') || c.address || '';
+    const brand = `<div class="th-brand">${c.logo ? `<span class="th-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ''}
+      <div class="th-bt"><div class="th-name">${esc(tr(c.hotelName) || 'Hotel')}</div>${sub ? `<div class="th-sub">${esc(sub)}</div>` : ''}</div></div>`;
+    const clock = `<div class="th-clock"><span class="th-time" id="clk-t"></span><span class="th-date"><span id="clk-d"></span><span class="wx" id="wx"></span></span></div>`;
+    const hello = `<div class="th-hello">${esc(t('welcome'))}</div><h1 class="th-guest">${esc(g ? g.name : t('guestDefault'))}</h1>
+      ${tr(c.welcome) ? `<div class="th-wish">${esc(tr(c.welcome))}</div>` : ''}`;
+    const tiles = `<div class="th-tiles">${homeTiles().map((x) => `<button class="th-tile f" data-tile="${x.id}">
+      ${x.id === 'roomservice' && active ? `<span class="badge">${num(active)}</span>` : ''}${x.id === 'requests' && openRq() ? `<span class="badge">${num(openRq())}</span>` : ''}
+      <span class="th-ic">${RICON[x.id] || x.ic}</span><span class="th-lb">${esc(x.label || t(x.k))}</span></button>`).join('')}</div>`;
+    const promo = promoList().length && promoCfg().home !== false ? '<div class="promo th-promo" id="promo"></div>' : '';
+    const photo = `<div class="th-photo${c.background ? ' has-image' : ''}"${c.background ? ` style="background-image:url('${esc(abs(c.background))}')"` : ''}></div>`;
+    const admin = cfg.standalone && cfg.adminUrl ? `<div class="adminlink">অ্যাডমিন প্যানেল · Admin: <b>${esc(cfg.adminUrl)}</b></div>` : '';
+    if (th === 'navy') {
+      return `<div class="th-hero">${photo}<div class="th-shade"></div>
+          <div class="th-top">${brand}${clock}</div>
+          <div class="th-welcome">${hello}${factsHtml}</div>
+          ${promo}
+        </div>
+        <div class="th-strip">${qrs ? `<div class="th-qrs">${qrs}</div>` : ''}${tiles}</div>${admin}`;
+    }
+    if (th === 'resort') {
+      return `<div class="th-top">${brand}${clock}</div>
+        <div class="th-body">
+          <div class="th-welcome">${hello}${factsHtml}</div>
+          <div class="th-card">${photo}${promo}${qrs ? `<div class="th-qrs">${qrs}</div>` : ''}</div>
+        </div>
+        ${tiles}${admin}`;
+    }
+    if (th === 'night') {
+      return `${photo}<div class="th-shade"></div>
+        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc(t('room'))} ${esc(num(cfg.room || '—'))}</span></div></div>
+        <div class="th-body">
+          <div class="th-welcome">${clock}${hello}${factsHtml}</div>
+          ${qrs || promo ? `<div class="th-glass">${qrs ? `<div class="th-qrs">${qrs}</div>` : ''}${promo}</div>` : ''}
+        </div>
+        ${tiles}${admin}`;
+    }
+    // maroon: menu down the left, welcome card and info cards on the right
+    return `<div class="th-side">${brand}${tiles}</div>
+      <div class="th-main">
+        <div class="th-hero">${photo}<div class="th-shade"></div><div class="th-welcome">${hello}</div>${clock}</div>
+        <div class="th-row">${qrs ? `<div class="th-box th-qrs">${qrs}</div>` : ''}<div class="th-box">${factsHtml}</div>${promo ? `<div class="th-box th-pbox">${promo}</div>` : ''}</div>
+        ${admin}
+      </div>`;
+  }
+
   function renderHome() {
     if (KIND() !== 'hotel') return renderPlayerHome();
     applyTheme();
@@ -433,8 +500,11 @@ import qrcode from 'qrcode-generator';
     const active = (state && state.orders || []).filter((o) => o.status === 'new' || o.status === 'preparing').length
       + outbox.length;
     const checkout = g && g.checkoutAt ? fmtDate(g.checkoutAt, true) : (c.checkoutTime ? num(c.checkoutTime) : '—');
-    homeEl.className = ROYAL() ? 'royal-home' : '';
-    homeEl.innerHTML = BRAND === 'rangs' ? rangsHome(c, g, active, checkout) : ROYAL() ? royalHome(c, g, active, checkout) : `
+    const th = BRAND === 'rangs' ? '' : THEME();
+    const fresh = NEW_THEMES.indexOf(th) >= 0;
+    homeEl.className = ROYAL() ? 'royal-home' : fresh ? 'th-home th-' + th : '';
+    homeEl.innerHTML = BRAND === 'rangs' ? rangsHome(c, g, active, checkout) : ROYAL() ? royalHome(c, g, active, checkout)
+      : fresh ? themeHome(th, c, g, active, checkout) : `
       <div class="top">
         <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ''}<div class="name">${esc(tr(c.hotelName) || 'Hotel')}</div></div>
         <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
