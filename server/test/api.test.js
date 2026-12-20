@@ -996,7 +996,7 @@ test('TV design: Royal Heritage by default, only the super admin can change it',
   cookie = keep;
   assert.equal((await call('POST', `/api/hotels/${hid}/enter`)).status, 200);
   assert.equal((await call('PUT', '/api/content', { content: { tvTheme: 'disco' } })).status, 400);
-  for (const th of ['navy', 'resort', 'night', 'maroon', 'classic', 'royal', 'maroon']) {
+  for (const th of ['navy', 'resort', 'night', 'golden', 'aurora', 'ocean', 'sand', 'neon', 'cinema', 'garden', 'business', 'classic', 'royal', 'maroon']) {
     assert.equal((await call('PUT', '/api/content', { content: { tvTheme: th } })).status, 200);
   }
   assert.equal(await tvTheme(), 'maroon');

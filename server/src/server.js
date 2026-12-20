@@ -56,7 +56,8 @@ function addMonths(from, months) {
 }
 
 /** Guest-TV designs (content.tvTheme). Unset means 'royal' (Royal Heritage), the default for every hotel. */
-const TV_THEMES = ['royal', 'classic', 'navy', 'resort', 'night', 'maroon'];
+const TV_THEMES = ['royal', 'classic', 'navy', 'resort', 'night', 'maroon',
+  'golden', 'aurora', 'ocean', 'sand', 'neon', 'cinema', 'garden', 'business'];
 
 /**
  * Roles. 'superadmin' is the platform owner: manages hotels and can enter any hotel.

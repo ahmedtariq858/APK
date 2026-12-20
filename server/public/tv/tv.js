@@ -2292,8 +2292,8 @@
       const s = WDAYS[LG()][d.getDay()] + (LG() === "bn" ? ", " : " ") + dayMonth(ts);
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
-    const THEMES = ["royal", "classic", "navy", "resort", "night", "maroon"];
-    const NEW_THEMES = ["navy", "resort", "night", "maroon"];
+    const NEW_THEMES = ["navy", "resort", "night", "maroon", "golden", "aurora", "ocean", "sand", "neon", "cinema", "garden", "business"];
+    const THEMES = ["royal", "classic"].concat(NEW_THEMES);
     const THEME = () => {
       const v = (state && state.content || {}).tvTheme || "royal";
       return THEMES.indexOf(v) >= 0 ? v : "royal";
@@ -2358,7 +2358,11 @@
         facts.push([t("password"), c.wifi.password || "\u2014"]);
       }
       facts.push([t("checkout"), checkout]);
-      const factsHtml = `<div class="th-facts">${facts.map((f) => `<div class="th-fact"><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join("")}</div>`;
+      const fIcons = [RICON.room].concat(c.wifi && c.wifi.ssid ? [RICON.wifi, RICON.lock] : [], [RICON.checkout]);
+      const factsHtml = `<div class="th-facts">${facts.map((f, i) => `<div class="th-fact"><i class="th-fi">${fIcons[i] || ""}</i><div class="th-fv"><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div></div>`).join("")}</div>`;
+      const qcard = (data, k, v) => `<div class="th-qc"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qt"><span>${esc(k)}</span><b>${esc(v)}</b></div></div>`;
+      const qcards = (q.wifi !== false && c.wifi && c.wifi.ssid ? qcard(wifiText(c.wifi), t("scanWifi"), c.wifi.ssid) : "") + (q.menu !== false && state && state.menuUrl ? qcard(abs(state.menuUrl), t("scanMenu"), t("scanMenuSub")) : "");
+      const qcardsHtml = qcards ? `<div class="th-qcs">${qcards}</div>` : "";
       const tag = tr(c.tagline);
       const sub = (tag && tag !== "[object Object]" ? tag : "") || c.address || "";
       const brand = `<div class="th-brand">${c.logo ? `<span class="th-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ""}
@@ -2397,6 +2401,40 @@
         </div>
         ${tiles}${admin}`;
       }
+      const top = `<div class="th-top">${brand}${clock}</div>`;
+      if (th === "golden" || th === "ocean" || th === "neon") {
+        return `<div class="th-fx"></div>${top}
+        <div class="th-body"><div class="th-welcome">${hello}${factsHtml}</div>
+          ${promo || qcardsHtml ? `<div class="th-aside">${promo}${qcardsHtml}</div>` : ""}</div>
+        <div class="th-dock">${tiles}</div>${admin}`;
+      }
+      if (th === "aurora") {
+        return `<div class="th-fx"></div>
+        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}</span></div></div>
+        <div class="th-left">${clock}${hello}${tiles}</div>
+        <div class="th-aside">${promo}<div class="th-card">${factsHtml}</div>${qcardsHtml}</div>${admin}`;
+      }
+      if (th === "sand" || th === "garden") {
+        return `${top}
+        <div class="th-body"><div class="th-col"><div class="th-welcome">${hello}${factsHtml}</div>${qcardsHtml}</div>
+          <div class="th-card">${photo}${promo}</div></div>
+        ${tiles}${admin}`;
+      }
+      if (th === "cinema") {
+        const hero = promo ? promo.replace('class="promo th-promo"', 'class="promo th-promo th-hero"') : `<div class="th-hero">${photo}<div class="th-shade"></div><h1 class="th-big">${esc(g ? g.name : t("guestDefault"))}</h1></div>`;
+        return `${hero}<div class="th-shade th-cshade"></div>
+        <div class="th-head"><div class="th-hi"><b>${esc(t("welcome"))}${g ? ", " + esc(g.name) : ""}</b>
+          <span>${esc(tr(c.hotelName) || "Hotel")} \xB7 ${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}${c.wifi && c.wifi.ssid ? " \xB7 Wi-Fi: " + esc(c.wifi.ssid) + (c.wifi.password ? " / " + esc(c.wifi.password) : "") : ""} \xB7 <span id="clk-t"></span><span class="wx" id="wx"></span></span></div>
+          ${qrs ? `<div class="th-qrs">${qrs}</div>` : ""}</div>
+        ${tiles}${admin}`;
+      }
+      if (th === "business") {
+        return `<div class="th-fx"></div>
+        <div class="th-top">${brand}<div class="th-chips">${clock}<span class="th-chip">${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}</span></div></div>
+        <div class="th-left"><div class="th-card">${hello}${factsHtml}${qrs ? `<div class="th-qrs">${qrs}</div>` : ""}</div></div>
+        <div class="th-mid">${tiles}</div>
+        ${promo ? `<div class="th-aside">${promo}</div>` : ""}${admin}`;
+      }
       return `<div class="th-side">${brand}${tiles}</div>
       <div class="th-main">
         <div class="th-hero">${photo}<div class="th-shade"></div><div class="th-welcome">${hello}</div>${clock}</div>
@@ -2419,7 +2457,7 @@
       const checkout = g && g.checkoutAt ? fmtDate(g.checkoutAt, true) : c.checkoutTime ? num(c.checkoutTime) : "\u2014";
       const th = BRAND === "rangs" ? "" : THEME();
       const fresh = NEW_THEMES.indexOf(th) >= 0;
-      homeEl.className = ROYAL() ? "royal-home" : fresh ? "th-home th-" + th : "";
+      homeEl.className = ROYAL() ? "royal-home" : fresh ? "th-home th-" + th + (["golden", "aurora", "cinema"].indexOf(th) >= 0 ? " th-colorful" : "") : "";
       homeEl.innerHTML = BRAND === "rangs" ? rangsHome(c, g, active, checkout) : ROYAL() ? royalHome(c, g, active, checkout) : fresh ? themeHome(th, c, g, active, checkout) : `
       <div class="top">
         <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<div class="name">${esc(tr(c.hotelName) || "Hotel")}</div></div>
