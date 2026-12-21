@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Portrait sample slides</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #333; font-family: "Hind Siliguri", Inter, sans-serif; }
+.s { position: relative; overflow: hidden; margin: 20px; }
+.tall { width: 1080px; height: 1920px; }
+.sq { width: 900px; height: 1000px; }
+.tag { display: inline-block; font: 700 26px Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase; padding: 10px 22px; border-radius: 40px; }
+.sample { position: absolute; right: 30px; bottom: 22px; font: 500 20px "Hind Siliguri", sans-serif; opacity: .55; }
+svg.i { display: block; }
+
+/* ---------------- restaurant: menu board */
+.r1 { background: radial-gradient(ellipse at 50% 0%, #3a1d10 0%, #1a0e08 55%, #0f0805 100%); color: #f7ead8; padding: 110px 90px; }
+.r1 h1 { font: 800 120px "Playfair Display", serif; color: #ffcf7a; line-height: 1; }
+.r1 .sub { font-size: 40px; color: #d8b98f; margin: 14px 0 40px; }
+.r1 .plate { position: absolute; right: -160px; top: 80px; width: 520px; height: 520px; border-radius: 50%;
+  background: radial-gradient(circle, #fff7ea 0 36%, #e8d6b6 37% 40%, #f6ecda 41% 60%, rgba(0,0,0,0) 61%); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.r1 .plate::after { content: ""; position: absolute; left: 150px; top: 160px; width: 220px; height: 170px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #e08a2f, #9c3d12 70%); }
+.r1 .cat { font: 700 34px Inter, "Hind Siliguri", sans-serif; letter-spacing: 6px; color: #ffb347; text-transform: uppercase; margin: 46px 0 18px; border-bottom: 2px solid rgba(255, 207, 122, .3); padding-bottom: 10px; }
+.r1 .it { display: flex; align-items: baseline; font-size: 46px; font-weight: 600; margin: 16px 0; }
+.r1 .it span { flex: 1; border-bottom: 3px dotted rgba(247, 234, 216, .3); margin: 0 18px; transform: translateY(-12px); }
+.r1 .it b { color: #ffcf7a; font-weight: 700; }
+.r1 .it small { display: block; font-size: 28px; color: #c8ab86; font-weight: 400; }
+.r1 .foot { position: absolute; left: 90px; right: 90px; bottom: 90px; background: #ffcf7a; color: #2a1608; border-radius: 30px; padding: 34px 40px; font-size: 44px; font-weight: 700; text-align: center; }
+
+/* restaurant: combo offer */
+.r2 { background: linear-gradient(170deg, #ff6a2b 0%, #e5262b 55%, #9e0f1e 100%); color: #fff; text-align: center; padding: 120px 80px; }
+.r2 .tag { background: #ffe14d; color: #6b0d14; }
+.r2 h1 { font: 900 150px Inter, sans-serif; line-height: .95; margin-top: 50px; text-transform: uppercase; }
+.r2 h2 { font-size: 64px; font-weight: 700; margin-top: 20px; }
+.r2 .burger { width: 560px; height: 480px; margin: 70px auto 40px; position: relative; }
+.r2 .burger i { position: absolute; left: 0; right: 0; border-radius: 40px; }
+.r2 .b1 { top: 0; height: 170px; background: radial-gradient(circle at 50% 120%, #f6b04a, #d8862b 60%); border-radius: 260px 260px 40px 40px !important; }
+.r2 .b2 { top: 180px; height: 50px; background: #6fbf3a; }
+.r2 .b3 { top: 235px; height: 40px; background: #ffd23f; }
+.r2 .b4 { top: 280px; height: 90px; background: #6a2f12; }
+.r2 .b5 { top: 380px; height: 100px; background: #e19a3c; border-radius: 40px 40px 80px 80px !important; }
+.r2 .price { display: inline-block; background: #fff; color: #c4161f; border-radius: 40px; padding: 26px 70px; margin-top: 10px; }
+.r2 .price s { font-size: 50px; color: #888; margin-right: 24px; }
+.r2 .price b { font: 900 120px Inter, "Hind Siliguri", sans-serif; }
+.r2 .note { font-size: 44px; margin-top: 60px; line-height: 1.4; }
+
+/* restaurant: juice (square) */
+.r3 { background: linear-gradient(160deg, #fff3c4, #ffd166); color: #3d2a00; padding: 70px 60px; }
+.r3 h1 { font: 800 96px "Playfair Display", serif; line-height: 1; }
+.r3 p { font-size: 40px; margin-top: 14px; }
+.r3 .glass { position: absolute; right: 90px; bottom: 140px; width: 260px; height: 420px; border-radius: 20px 20px 70px 70px; background: linear-gradient(180deg, rgba(255,255,255,.6) 0 12%, #ff8a1f 12% 100%); border: 10px solid rgba(255,255,255,.8); }
+.r3 .glass::before { content: ""; position: absolute; left: 150px; top: -120px; width: 18px; height: 260px; background: #2fb36d; transform: rotate(14deg); border-radius: 9px; }
+.r3 .p { position: absolute; left: 60px; bottom: 120px; font: 900 130px Inter, "Hind Siliguri", sans-serif; color: #c4161f; }
+.r3 .p small { display: block; font: 600 36px "Hind Siliguri", sans-serif; color: #3d2a00; }
+
+/* ---------------- hospital: doctors on duty */
+.h1 { background: #f2f8fb; color: #0f2a3d; padding: 100px 80px; }
+.h1 .top { display: flex; align-items: center; }
+.h1 .cross { width: 110px; height: 110px; border-radius: 28px; background: #0a8f7a; position: relative; margin-right: 30px; flex: none; }
+.h1 .cross::before, .h1 .cross::after { content: ""; position: absolute; background: #fff; border-radius: 6px; }
+.h1 .cross::before { left: 44px; top: 22px; width: 22px; height: 66px; } .h1 .cross::after { left: 22px; top: 44px; width: 66px; height: 22px; }
+.h1 h1 { font-size: 76px; font-weight: 700; line-height: 1.1; }
+.h1 h1 small { display: block; font: 600 34px Inter, sans-serif; color: #0a8f7a; letter-spacing: 2px; }
+.h1 .date { margin: 50px 0 30px; font-size: 38px; color: #4a6577; }
+.h1 .row { display: flex; align-items: center; background: #fff; border-radius: 26px; padding: 28px 32px; margin-bottom: 22px; box-shadow: 0 6px 20px rgba(15, 42, 61, .07); }
+.h1 .row .d { width: 96px; height: 96px; border-radius: 50%; background: #dff3ef; color: #0a8f7a; display: flex; align-items: center; justify-content: center; font: 700 40px Inter, sans-serif; margin-right: 26px; flex: none; }
+.h1 .row .n { flex: 1; font-size: 40px; font-weight: 700; line-height: 1.2; }
+.h1 .row .n small { display: block; font-size: 30px; color: #4a6577; font-weight: 500; }
+.h1 .row .t { text-align: right; font: 700 34px Inter, "Hind Siliguri", sans-serif; color: #0a8f7a; }
+.h1 .row .t small { display: block; font: 500 26px "Hind Siliguri", sans-serif; color: #4a6577; }
+.h1 .er { position: absolute; left: 80px; right: 80px; bottom: 90px; background: #d7263d; color: #fff; border-radius: 30px; padding: 34px 40px; font-size: 46px; font-weight: 700; text-align: center; }
+
+/* hospital: health camp */
+.h2 { background: linear-gradient(180deg, #0a8f7a 0%, #087064 60%, #064e47 100%); color: #fff; padding: 120px 80px; text-align: center; }
+.h2 .tag { background: #fff; color: #087064; }
+.h2 h1 { font-size: 104px; font-weight: 700; line-height: 1.1; margin-top: 50px; }
+.h2 .heart { width: 380px; height: 340px; margin: 70px auto 50px; position: relative; }
+.h2 .heart::before, .h2 .heart::after { content: ""; position: absolute; top: 0; width: 200px; height: 320px; background: #ff5a6e; border-radius: 200px 200px 0 0; }
+.h2 .heart::before { left: 190px; transform: rotate(-45deg); transform-origin: 0 100%; }
+.h2 .heart::after { left: -10px; transform: rotate(45deg); transform-origin: 100% 100%; }
+.h2 ul { list-style: none; padding: 0; text-align: left; display: inline-block; font-size: 46px; line-height: 1.7; margin-top: 20px; }
+.h2 ul li::before { content: "✓  "; color: #7ff0d8; font-weight: 700; }
+.h2 .when { position: absolute; left: 80px; right: 80px; bottom: 100px; background: #fff; color: #064e47; border-radius: 30px; padding: 34px; font-size: 48px; font-weight: 700; }
+.h2 .when small { display: block; font-size: 32px; font-weight: 500; color: #3b6b63; }
+
+/* hospital: pharmacy (square) */
+.h3 { background: #e9f7f4; color: #064e47; padding: 70px 60px; }
+.h3 .pill { position: absolute; right: 70px; top: 120px; width: 300px; height: 130px; border-radius: 65px; background: linear-gradient(90deg, #0a8f7a 50%, #fff 50%); transform: rotate(-30deg); box-shadow: 0 16px 40px rgba(6, 78, 71, .25); }
+.h3 h1 { font-size: 100px; font-weight: 700; line-height: 1.05; margin-top: 260px; }
+.h3 p { font-size: 44px; margin-top: 16px; }
+.h3 .big { position: absolute; left: 60px; bottom: 120px; font: 900 150px Inter, sans-serif; color: #0a8f7a; }
+
+/* ---------------- bank: deposit rates */
+.b1 { background: linear-gradient(170deg, #0b2a5b 0%, #0a1f45 60%, #06142e 100%); color: #fff; padding: 110px 80px; }
+.b1 .logo { width: 120px; height: 120px; border-radius: 30px; background: linear-gradient(135deg, #f2c14e, #c8901e); display: flex; align-items: center; justify-content: center; font: 900 64px Inter, sans-serif; color: #0b2a5b; }
+.b1 h1 { font-size: 96px; font-weight: 700; line-height: 1.1; margin-top: 50px; }
+.b1 h1 small { display: block; font: 600 36px Inter, sans-serif; color: #f2c14e; letter-spacing: 3px; margin-top: 10px; }
+.b1 table { width: 100%; border-collapse: separate; border-spacing: 0 18px; margin-top: 50px; }
+.b1 td { background: rgba(255, 255, 255, .07); padding: 30px 34px; font-size: 44px; }
+.b1 td:first-child { border-radius: 22px 0 0 22px; } .b1 td:last-child { border-radius: 0 22px 22px 0; text-align: right; font: 800 60px Inter, sans-serif; color: #f2c14e; }
+.b1 .cta { position: absolute; left: 80px; right: 80px; bottom: 100px; background: #f2c14e; color: #0b2a5b; border-radius: 30px; padding: 34px; font-size: 48px; font-weight: 700; text-align: center; }
+
+/* bank: open an account */
+.b2 { background: #f4f6fb; color: #0b2a5b; padding: 120px 80px; text-align: center; }
+.b2 .phone { width: 380px; height: 640px; margin: 60px auto 50px; border-radius: 60px; background: #0b2a5b; padding: 26px; box-shadow: 0 30px 70px rgba(11, 42, 91, .3); }
+.b2 .scr { height: 100%; border-radius: 40px; background: linear-gradient(180deg, #f2c14e, #ffe39b); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.b2 .scr b { font: 900 120px Inter, sans-serif; color: #0b2a5b; }
+.b2 .scr span { font-size: 38px; font-weight: 600; }
+.b2 h1 { font-size: 100px; font-weight: 700; line-height: 1.1; }
+.b2 .steps { display: flex; justify-content: center; margin-top: 10px; }
+.b2 .steps div { width: 270px; margin: 0 12px; background: #fff; border-radius: 24px; padding: 26px 16px; font-size: 34px; font-weight: 600; box-shadow: 0 6px 20px rgba(11, 42, 91, .08); }
+.b2 .cta2 { position: absolute; left: 80px; right: 80px; bottom: 100px; background: #0b2a5b; color: #fff; border-radius: 30px; padding: 34px; font-size: 48px; font-weight: 700; }
+.b2 .cta2 small { display: block; font-size: 32px; font-weight: 500; color: #f2c14e; margin-top: 6px; }
+.b2 .steps i { display: block; font: 900 50px Inter, sans-serif; font-style: normal; color: #c8901e; }
+
+/* bank: exchange rates (square) */
+.b3 { background: linear-gradient(160deg, #0b2a5b, #06142e); color: #fff; padding: 70px 60px; }
+.b3 h1 { font-size: 70px; font-weight: 700; } .b3 h1 small { display: block; font: 600 30px Inter, sans-serif; color: #f2c14e; letter-spacing: 3px; }
+.b3 .r { display: flex; align-items: center; background: rgba(255,255,255,.07); border-radius: 22px; padding: 24px 30px; margin-top: 22px; font: 700 50px Inter, sans-serif; }
+.b3 .r span { flex: 1; } .b3 .r b { color: #f2c14e; }
+.b3 .r em { font-style: normal; font-size: 30px; color: #9fb3d8; margin-left: 14px; }
+</style>
+</head>
+<body>
+
+<!-- RESTAURANT -->
+<div class="s tall r1" id="restaurant-menu">
+  <div class="plate"></div>
+  <h1>আজকের<br>মেনু</h1>
+  <div class="sub">Today's Menu · দুপুর ১২টা – রাত ১০টা</div>
+  <div class="cat">Rice & Curry</div>
+  <div class="it">কাচ্চি বিরিয়ানি<span></span><b>৳ ৩৫০</b></div>
+  <div class="it">মোরগ পোলাও<span></span><b>৳ ২৮০</b></div>
+  <div class="it">ভুনা খিচুড়ি ও গরুর মাংস<span></span><b>৳ ৩২০</b></div>
+  <div class="cat">Grill</div>
+  <div class="it">চিকেন টিক্কা (৬ পিস)<span></span><b>৳ ২৪০</b></div>
+  <div class="it">বিফ শিক কাবাব<span></span><b>৳ ২৬০</b></div>
+  <div class="cat">Drinks & Dessert</div>
+  <div class="it">বোরহানি<span></span><b>৳ ৬০</b></div>
+  <div class="it">ফিরনি<span></span><b>৳ ৮০</b></div>
+  <div class="it">ঠান্ডা লাচ্ছি<span></span><b>৳ ৯০</b></div>
+  <div class="foot">অর্ডার দিন কাউন্টারে · হোম ডেলিভারি চালু</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s tall r2" id="restaurant-combo">
+  <span class="tag">Lunch Combo</span>
+  <h1>Burger<br>Meal</h1>
+  <h2>বার্গার + ফ্রাই + কোল্ড ড্রিংক</h2>
+  <div class="burger"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><i class="b5"></i></div>
+  <div class="price"><s>৳ ৫২০</s><b>৳ ৩৯৯</b></div>
+  <div class="note">প্রতিদিন দুপুর ১২টা – ৪টা<br>শুধু ডাইন-ইন</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s sq r3" id="restaurant-juice">
+  <h1>Fresh<br>Juice</h1>
+  <p>আম · কমলা · তরমুজ</p>
+  <div class="glass"></div>
+  <div class="p">৳ ১২০<small>প্রতি গ্লাস</small></div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<!-- HOSPITAL -->
+<div class="s tall h1" id="hospital-doctors">
+  <div class="top"><div class="cross"></div><h1><small>DOCTORS ON DUTY</small>আজকের ডাক্তার</h1></div>
+  <div class="date">সকাল ৯টা থেকে · সিরিয়াল দিন রিসেপশনে</div>
+  <div class="row"><div class="d">MED</div><div class="n">মেডিসিন<small>রুম ১০১ · ২য় তলা</small></div><div class="t">৯:০০ – ১:০০<small>সকাল</small></div></div>
+  <div class="row"><div class="d">CAR</div><div class="n">হৃদরোগ<small>রুম ২০৪ · ৩য় তলা</small></div><div class="t">১০:০০ – ২:০০<small>সকাল–দুপুর</small></div></div>
+  <div class="row"><div class="d">PED</div><div class="n">শিশু<small>রুম ১১২ · ২য় তলা</small></div><div class="t">৪:০০ – ৮:০০<small>বিকেল</small></div></div>
+  <div class="row"><div class="d">GYN</div><div class="n">গাইনি<small>রুম ৩০৮ · ৪র্থ তলা</small></div><div class="t">৫:০০ – ৯:০০<small>সন্ধ্যা</small></div></div>
+  <div class="row"><div class="d">ORT</div><div class="n">হাড় ও জোড়া<small>রুম ২১০ · ৩য় তলা</small></div><div class="t">৬:০০ – ৯:০০<small>সন্ধ্যা</small></div></div>
+  <div class="row"><div class="d">ENT</div><div class="n">নাক-কান-গলা<small>রুম ১১৫ · ২য় তলা</small></div><div class="t">৯:০০ – ১২:০০<small>সকাল</small></div></div>
+  <div class="er">ইমার্জেন্সি ২৪ ঘণ্টা খোলা · নিচতলা</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s tall h2" id="hospital-camp">
+  <span class="tag">Free Health Camp</span>
+  <h1>বিনামূল্যে<br>স্বাস্থ্য পরীক্ষা</h1>
+  <div class="heart"></div>
+  <ul><li>রক্তচাপ মাপা</li><li>ডায়াবেটিস পরীক্ষা</li><li>ওজন ও BMI</li><li>ডাক্তারের পরামর্শ</li></ul>
+  <div class="when">প্রতি শুক্রবার · সকাল ৯টা – ১টা<small>নিবন্ধন: রিসেপশন, নিচতলা</small></div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s sq h3" id="hospital-pharmacy">
+  <div class="pill"></div>
+  <h1>ফার্মেসি</h1>
+  <p>সব ওষুধ এক জায়গায় · নিচতলা</p>
+  <div class="big">24/7</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<!-- BANK -->
+<div class="s tall b1" id="bank-deposit">
+  <div class="logo">৳</div>
+  <h1>ফিক্সড ডিপোজিট<small>FIXED DEPOSIT · মুনাফার হার</small></h1>
+  <table>
+    <tr><td>৩ মাস</td><td>৮.৫০%</td></tr>
+    <tr><td>৬ মাস</td><td>৯.০০%</td></tr>
+    <tr><td>১ বছর</td><td>৯.৭৫%</td></tr>
+    <tr><td>২ বছর</td><td>১০.২৫%</td></tr>
+    <tr><td>৩ বছর</td><td>১০.৫০%</td></tr>
+  </table>
+  <div class="cta">বিস্তারিত জানতে কাউন্টারে আসুন</div>
+  <div class="sample">নমুনা হার — আসল হার বসান</div>
+</div>
+
+<div class="s tall b2" id="bank-account">
+  <h1>১০ মিনিটে<br>অ্যাকাউন্ট খুলুন</h1>
+  <div class="phone"><div class="scr"><b>10'</b><span>মোবাইল অ্যাপে</span></div></div>
+  <div class="steps"><div><i>১</i>NID</div><div><i>২</i>ছবি তুলুন</div><div><i>৩</i>শুরু করুন</div></div>
+  <div class="cta2">ন্যূনতম জমা ৳ ৫০০ · কোনো ফি নেই<small>সাহায্য দরকার? যেকোনো কাউন্টারে বলুন</small></div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s sq b3" id="bank-exchange">
+  <h1><small>EXCHANGE RATES</small>আজকের রেট</h1>
+  <div class="r"><span>USD</span><b>১২২.০০</b><em>৳</em></div>
+  <div class="r"><span>EUR</span><b>১২৮.৫০</b><em>৳</em></div>
+  <div class="r"><span>GBP</span><b>১৫৪.২০</b><em>৳</em></div>
+  <div class="r"><span>SAR</span><b>৩২.৫০</b><em>৳</em></div>
+  <div class="r"><span>AED</span><b>৩৩.২০</b><em>৳</em></div>
+  <div class="sample">নমুনা হার — আসল হার বসান</div>
+</div>
+
+</body>
+</html>
