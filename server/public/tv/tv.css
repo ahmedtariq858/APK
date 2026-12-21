@@ -5445,3 +5445,48 @@ html.theme-business .btn:not(.primary) {
 html.theme-business .btn.primary {
   color: #fff;
 }
+#scrnum {
+  display: none;
+}
+#scrnum.small {
+  display: block;
+  position: fixed;
+  right: 1.2vw;
+  bottom: 1.2vh;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  font-size: 1.8vh;
+  padding: 0.6vh 1vw;
+  border-radius: 0.8vh;
+  pointer-events: none;
+}
+#scrnum.big {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  pointer-events: none;
+}
+#scrnum.big b {
+  font-size: 16vh;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+#scrnum.big span {
+  font-size: 4.5vh;
+  margin-top: 2.4vh;
+  color: #ffcc00;
+}

@@ -400,3 +400,22 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .nowrap { white-space: nowrap; }
 .media-info textarea[name=text] { flex: 1 1 300px; min-height: 52px; }
 .mname { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* signage: generic names — each playlist item gets its own number per kind (Video-1, Picture-2 …) */
+.media-list { counter-reset: v-video v-image v-text v-web v-pdf v-slide; }
+.media-row { position: relative; padding-top: 24px; }
+.media-row::before { position: absolute; top: 4px; left: 10px; font-size: 11px; font-weight: 700; letter-spacing: .03em; color: var(--accent); }
+.media-row[data-type="video"] { counter-increment: v-video; } .media-row[data-type="video"]::before { content: "Video-" counter(v-video); }
+.media-row[data-type="image"] { counter-increment: v-image; } .media-row[data-type="image"]::before { content: "Picture-" counter(v-image); }
+.media-row[data-type="text"] { counter-increment: v-text; } .media-row[data-type="text"]::before { content: "Text-" counter(v-text); }
+.media-row[data-type="web"] { counter-increment: v-web; } .media-row[data-type="web"]::before { content: "Web-" counter(v-web); }
+.media-row[data-type="pdf"] { counter-increment: v-pdf; } .media-row[data-type="pdf"]::before { content: "PDF-" counter(v-pdf); }
+.media-row[data-type="slide"] { counter-increment: v-slide; } .media-row[data-type="slide"]::before { content: "Slide-" counter(v-slide); }
+.sg-pic i { color: #fff; font-style: normal; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.sg-pic.split .n { color: #3a2a00; font-size: 8px; }
+details.sg-extra > summary { cursor: pointer; list-style: none; }
+details.sg-extra > summary::-webkit-details-marker { display: none; }
+details.sg-extra > summary h3 { display: inline; margin: 0; }
+details.sg-extra > summary::before { content: "▸ "; color: var(--muted); }
+details.sg-extra[open] > summary::before { content: "▾ "; }
+.sg-extra-in { margin-top: 12px; }

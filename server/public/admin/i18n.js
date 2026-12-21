@@ -9,7 +9,7 @@
   window.ADMIN_LANG = LANG;
   window.setAdminLang = function (l) { try { localStorage.setItem('admin.lang', l); } catch (e) { /* ignore */ } location.reload(); };
   document.documentElement.lang = LANG;
-  if (LANG !== 'en') return;
+  var EN = LANG === 'en';
 
   var D = {
     // ---- login, header, navigation
@@ -264,7 +264,7 @@
 
     // ---- sales report
     'শুরুর তারিখ': 'From', 'শেষের তারিখ': 'To', 'হিসাব দেখুন': 'Show', 'শেষ ৭ দিন': 'Last 7 days', 'এই মাস': 'This month', 'গত মাস': 'Last month', 'এই বছর': 'This year',
-    '⬇ এক্সেল': '⬇ Excel', '🖨 পিডিএফ / প্রিন্ট': '🖨 PDF / print', 'থেকে': 'to', '— চেক-আউট ও ইনভয়েস থেকে বিক্রির হিসাব।': '— sales from check-outs and invoices.',
+    '⬇ এক্সেল': '⬇ Excel', '🖨 পিডিএফ / প্রিন্ট': '🖨 PDF / print', 'থেকে': 'From', '— চেক-আউট ও ইনভয়েস থেকে বিক্রির হিসাব।': '— sales from check-outs and invoices.',
     'এছাড়া': 'Also,', 'টি রুম সার্ভিস অর্ডার (': ' room-service orders (', ') এখনো বিলে ওঠেনি (অতিথি এখনো আছেন)।': ') are not billed yet (guests still in).',
     'মোট বিক্রি': 'Total sales', 'রুম ভাড়া': 'Room rent', 'রুম সার্ভিস': 'Room service', 'ভ্যাট + সার্ভিস চার্জ': 'VAT + service charge', 'রুম অনুযায়ী বিক্রি': 'Sales by room',
     'অতিথি অনুযায়ী বিক্রি': 'Sales by guest', 'পেমেন্ট অনুযায়ী': 'By payment', 'সব ইনভয়েস (': 'All invoices (', 'টি)': ')', 'এই সময়ে কোনো বিক্রি নেই।': 'No sales in this period.',
@@ -392,6 +392,94 @@
     'ওপরে হেডার দেখান': 'Show the header', 'ঘড়ি আর তাপমাত্রা দেখান': 'Show the clock and temperature', '— নেই (বড় অংশ পুরো চওড়া) —': '— none (main area full width) —',
     'লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। নিচের চলমান লেখা দিন “বার্তা ও নোটিশ” → টিকার থেকে। বড় অংশে বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে); পাশের অংশের ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000)। পাশের প্লেলিস্ট না বাছলে বড় অংশ পুরো চওড়া হবে।': 'The logo and name come from the Content page. Set the scrolling text in Messages & notices → ticker. The main area plays the scheduled playlist; side pictures look best nearly square (e.g. 900×1000). With no side playlist the main area takes the full width.', 'টি আরও': ' more',
 
+    // ---- signage page (generic names), screen control
+    "পণ্য-স্লাইড (ঐচ্ছিক) — দাম, তুলনা ও অফার": "Product slides (optional) — prices, comparison and offers",
+    "পণ্য": "Products",
+    "পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ পণ্য-স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।": "Enter each product here once, then use “+ Product slide” in a playlist for a single product, a comparison or an offer wall. Price changes reach every slide by themselves; the screen works out the instalments. Offer prices show only while the offer runs.",
+    "+ পণ্য যোগ": "+ Add product",
+    "+ ৩টা ডেমো পণ্য (নমুনা)": "+ 3 demo products (samples)",
+    "QR কোড: “QR লিংক” ঘরে যেকোনো লিংক দিন (পণ্যের ওয়েবসাইট পাতা, ফেসবুক পেজ, বা হোয়াটসঅ্যাপ: https://wa.me/8801XXXXXXXXX) — টিভি নিজেই সেই লিংকের QR কোড বানিয়ে স্লাইডে বসাবে। খালি রাখলে QR দেখাবে না।": "QR code: put any link in “QR link” (the product’s web page, a Facebook page or WhatsApp: https://wa.me/8801XXXXXXXXX) — the TV makes the QR code for that link and puts it on the slide. Leave it empty for no QR code.",
+    "চলতি অফার": "Current offer",
+    "অফারের নাম": "Offer name",
+    "অফার শেষ হবে (খালি = সবসময় চলবে)": "Offer ends (empty = always on)",
+    "ছোট লেখা (ঐচ্ছিক)": "Short note (optional)",
+    "শেষের সময় দিলে স্লাইডে সেকেন্ড ধরে কাউন্টডাউন চলবে। সময় পার হলে অফার ওয়াল স্লাইড নিজে থেকে বন্ধ হবে আর একক পণ্য/তুলনায় আসল দাম দেখাবে।": "With an end time the slide counts down to the second. When the time is up the offer-wall slide stops by itself and single-product / comparison slides show the regular price.",
+    "+ পণ্য-স্লাইড": "+ Product slide",
+    "+ লেখা (Text)": "+ Text",
+    "+ ওয়েব পেজ": "+ Web page",
+    "MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।": "MP4 videos or JPG/PNG pictures. 1920×1080 works best.",
+    "প্রতিটা স্ক্রিনের কোণে স্ক্রিন নম্বর সবসময় দেখান (বসানোর সময় কাজে লাগে)": "Always show the screen number in a corner of each screen (handy while installing)",
+    "স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি": "Automatic — when the shape does not fit, the whole picture over a blurred background",
+    "সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)": "Always fill the area (edges are cut)",
+    "সবসময় পুরো ছবি দেখান": "Always show the whole picture",
+    "পর্দা চালু / বন্ধের সময়সূচি": "Screen on / off schedule",
+    "প্রতিদিন নির্দিষ্ট সময়ে পর্দা বন্ধ ও চালু হবে": "Switch the screens off and on at set times every day",
+    "বন্ধ হবে": "Off at",
+    "চালু হবে": "On at",
+    "সব স্ক্রিন:": "All screens:",
+    "⏻ পর্দা চালু": "⏻ Screen on",
+    "⏻ পর্দা বন্ধ": "⏻ Screen off",
+    "🔢 স্ক্রিন নম্বর দেখান": "🔢 Show screen numbers",
+    "🔄 রিলোড": "🔄 Reload",
+    "প্রতিটি স্ক্রিন — এখানে বাছাই করলে গ্রুপের সেটিংয়ের চেয়ে এটা আগে মানবে": "Each screen — a choice here wins over the group’s setting",
+    "প্লেলিস্ট": "Playlist",
+    "লেআউট": "Layout",
+    "অবস্থান": "Position",
+    "ঘোরানো": "Rotation",
+    "— গ্রুপ / মূল —": "— group / main —",
+    "— আগের মতো —": "— as before —",
+    "স্বয়ংক্রিয়": "Automatic",
+    "পুরো ভরাট": "Fill",
+    "পুরো ছবি": "Whole picture",
+    "— মাঝে —": "— centre —",
+    "ওপরে": "Top",
+    "নিচে": "Bottom",
+    "বামে": "Left",
+    "ডানে": "Right",
+    "— সোজা —": "— upright —",
+    "↻ ৯০° (খাড়া)": "↻ 90° (portrait)",
+    "↺ ২৭০° (খাড়া)": "↺ 270° (portrait)",
+    "রিপোর্ট": "Reports",
+    "দেখুন": "Show",
+    "⬇ প্লে-ব্যাক রিপোর্ট (Excel)": "⬇ Playback report (Excel)",
+    "⬇ কনটেন্ট আপলোড লগ (Excel)": "⬇ Content upload log (Excel)",
+    "প্লে-ব্যাক রিপোর্ট: কোন কনটেন্ট কোন স্ক্রিনে কতবার, কত মিনিট চলেছে। আপলোড লগ: কে কখন কোন ফাইল আপলোড করেছেন আর কোন প্লেলিস্ট কোন স্ক্রিন/গ্রুপে পাঠিয়েছেন।": "Playback report: which content played on which screen, how often and for how many minutes. Upload log: who uploaded which file when, and which playlist went to which screen / group.",
+    "যেমন: বিজয় অফার": "e.g. Victory Day offer",
+    "যেমন: সুযোগ ৩১ ডিসেম্বর পর্যন্ত · সব শোরুমে": "e.g. Until 31 December · at all branches",
+    "যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত": "e.g. No fee on new accounts — until 31 December",
+    "প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখাবে": "Shows each screen’s number in large type for 15 seconds",
+    "এই স্ক্রিনে ১৫ সেকেন্ড বড় করে নম্বর দেখাবে": "Shows this screen’s number in large type for 15 seconds",
+    "পর্দা চালু": "Screen on",
+    "পর্দা বন্ধ": "Screen off",
+    "স্ক্রিনশট": "Screenshot",
+    "ভাষা: বাংলা": "Language: Bangla",
+    "স্ক্রিন (": "Screens (",
+    "টি · অনলাইন ": " · online ",
+    " · পর্দা বন্ধ ": " · screen off ",
+    "প্রতিটি টিভির জন্য আলাদা": "Each TV needs its own",
+    "৬ অঙ্কের টিভি টোকেন": "6-digit TV token",
+    "লাগে — টোকেন দেন সুপার অ্যাডমিন": "— tokens are given by the super admin",
+    "টিভি-অ্যাডমিন মেনুতে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) টোকেন আর রুম নম্বর দিন।": "Enter the token and the room number in the TV-admin menu (remote: ↑ ↑ ↓ ↓ ← → OK).",
+    "একটা টোকেন একটা টিভিতেই চলে।": "One token works on one TV only.",
+    "সার্ভারের বর্তমান APK:": "APK on the server:",
+    "নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।": "Your service provider uploads new versions; install one on the TVs from here with “Send new version”.",
+    "Section-1 (বড় অংশ)-এ বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে)।": "Section-1 (big area) plays the chosen playlist (following the schedule).",
+    "Section-2 (পাশের অংশ)-এর ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000); Section-2-এর প্লেলিস্ট না বাছলে Section-1 পুরো চওড়া হবে।": "Pictures for Section-2 (side area) look best nearly square (e.g. 900×1000); with no Section-2 playlist, Section-1 takes the full width.",
+    "Scroll-এর লেখা এখানে বা “বার্তা ও নোটিশ” → টিকার থেকে দিন।": "Enter the Scroll text here or in “Messages & notices” → ticker.",
+    "Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি": "Section-1: one playlist on the whole screen, clock in the corner",
+    "Section-2 (পাশের অংশ) — কোন প্লেলিস্ট": "Section-2 (side area) — playlist",
+    "Section-2-এ ছবি বসানো": "Section-2 picture fit",
+    "Scroll — নিচের লেখার বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)": "Scroll — text bar at the bottom (one per line; several lines change every 8 seconds, empty = no bar)",
+    "Scroll বারের রং": "Scroll bar colour",
+    "পণ্য-স্লাইড": "Product slide",
+    "আগে ওপরে “পণ্য-স্লাইড” অংশে অন্তত একটা পণ্য যোগ করুন": "First add at least one product in the “Product slides” part above",
+
+    "প্লেলিস্ট, লেআউট ইত্যাদি বদলে ওপরের “সব সেভ করুন” চাপুন। কোনো স্ক্রিনে কিছু না বাছলে তার গ্রুপের সেটিং, তাও না থাকলে পুরো অ্যাকাউন্টের সেটিং মানবে। ঘোরানো শুধু “পুরো পর্দা” লেআউটে। টিভি বসানোর সময় টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) এই অ্যাকাউন্টের টিভি কোড আর স্ক্রিন নম্বর দিন।": "After changing playlists, layouts etc. press “Save all” above. A screen with nothing chosen follows its group’s setting, or else the whole account’s. Rotation works only with the “Full screen” layout. When installing a TV, enter this account’s TV code and the screen number in the TV-admin menu (remote: ↑ ↑ ↓ ↓ ← → OK).",
+    "বন্ধ মানে পর্দা কালো, কিছু চলবে না, আলো সবচেয়ে কম (Atithi Signage ১.১ থেকে) — টিভি নেটে যুক্ত থাকে, তাই যেকোনো সময় নিচের স্ক্রিন তালিকা থেকে চালু করা যায়। হাতে চালু/বন্ধ করলে সেটা পরের নির্ধারিত সময় পর্যন্ত থাকে।": "Off means a black screen, nothing playing and the lowest backlight (Atithi Signage 1.1 and later) — the TV stays online, so it can be switched on any time from the screen list below. A manual on / off lasts until the next scheduled time.",
+    ": নেই।": ": none.",
+    "সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে।": "Green = the TV checked in during the last 2 minutes.",
+    "রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।": "Click a room to check in or check out.",
+    "ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll": "Logo and clock on top, Section-1 big area, Section-2 beside it, Scroll at the bottom",
     // ---- server messages
     'লগইন করুন': 'Please sign in', 'অনেকবার ভুল পাসওয়ার্ড — ১৫ মিনিট পর আবার চেষ্টা করুন': 'Too many wrong passwords — try again in 15 minutes', 'ইউজারনেম বা পাসওয়ার্ড ভুল': 'Wrong username or password', 'এই কাজের অনুমতি নেই': 'You do not have permission for this',
     'আগে একটা হোটেল বাছুন': 'Choose a hotel first', 'আপনার হোটেলের অ্যাকাউন্ট এখন বন্ধ। সেবাদাতার সাথে যোগাযোগ করুন।': 'Your hotel’s account is switched off. Contact your service provider.',
@@ -418,7 +506,22 @@
     .sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp('(?<![' + BN + '])(?:' + frags.map(esc).join('|') + ')(?![' + BN + '])', 'g');
   var BND = '০১২৩৪৫৬৭৮৯';
-  function tr(s) {
+  // Signage and showroom accounts have screens, not TVs: admin.js sets window.ADMIN_SCREEN for them.
+  // The brand names (Atithi TV, অতিথি টিভি) and TV kinds (Google / Android / Smart TV) stay.
+  var BN_TV = { 'টিভি': 'স্ক্রিন', 'টিভির': 'স্ক্রিনের', 'টিভিতে': 'স্ক্রিনে', 'টিভিতেই': 'স্ক্রিনেই', 'টিভিও': 'স্ক্রিনও', 'টিভিগুলো': 'স্ক্রিনগুলো', 'টিভিগুলোর': 'স্ক্রিনগুলোর', 'টিভিকে': 'স্ক্রিনকে', 'টিভিটা': 'স্ক্রিনটা' };
+  function screenWords(s) {
+    if (!window.ADMIN_SCREEN) return s;
+    s = s.replace(/(অতিথি |Atithi )?টিভি(র|তেই|তে|গুলোর|গুলো|কে|টা|ও)?(?![ঀ-৿])/g, function (m, brand) { return brand ? m : BN_TV[m] || m; });
+    s = s.replace(/রুম নম্বর/g, 'স্ক্রিন নম্বর').replace(/\bRoom number\b/g, 'Screen number').replace(/\broom number\b/g, 'screen number');
+    return s.replace(/(Atithi |Google |Android |Smart |Live )?\bTV(s?)\b/g, function (m, brand, pl, at, all) {
+      if (brand) return m;
+      var start = /^[^A-Za-z]*$/.test(all.slice(0, at)) || /[.!?:]\s+$/.test(all.slice(0, at));
+      return (start ? 'Screen' : 'screen') + (pl ? 's' : '');
+    });
+  }
+  window.adminScreenWords = screenWords;
+  function tr(s) { return screenWords(EN ? trEn(s) : s); }
+  function trEn(s) {
     if (!/[ঀ-৿]/.test(s)) return s;
     var t = s.trim();
     if (Object.prototype.hasOwnProperty.call(D, t)) return s.replace(t, D[t]);
@@ -450,6 +553,11 @@
   window.adminTr = tr;
   ['alert', 'confirm', 'prompt'].forEach(function (f) { var o = window[f]; window[f] = function (m, d) { return o.call(window, tr(String(m == null ? '' : m)), d); }; });
   function start() {
+    if (!EN && !window.ADMIN_SCREEN) { // Bangla hotel panel: nothing to change until a signage account is opened
+      window.adminScreenOn = function () { start(); };
+      return;
+    }
+    window.adminScreenOn = function () { walk(document.body); };
     walk(document.body);
     document.title = tr(document.title);
     new MutationObserver(function (list) {

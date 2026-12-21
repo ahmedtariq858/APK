@@ -210,6 +210,9 @@ const TV_THEMES = [
     me = r.user; warnings = r.warnings || {}; standalone = !!r.standalone;
     license = r.license || null; supportPhone = r.supportPhone || '';
     hotel = r.hotel || null;
+    // signage / showroom accounts say "screen" instead of "TV" everywhere (i18n.js does the wording)
+    window.ADMIN_SCREEN = !!hotel && kind() !== 'hotel';
+    if (window.adminScreenOn) window.adminScreenOn();
     $('#who').textContent = `${hotel ? hotel.name + ' · ' : ''}${me.displayName || me.username} · ${roleName(me.role)}`;
     $('#login').classList.add('hidden');
     $('#app').classList.remove('hidden');
@@ -715,7 +718,7 @@ const TV_THEMES = [
         </div>`).join('')}</div>`).join('')}
       ${d.unassignedDevices.length ? `<div class="card" style="margin-top:16px"><h3>যে টিভির রুম নম্বর তালিকায় নেই</h3>
         ${d.unassignedDevices.map((x) => `<div>${esc(x.room || '—')} · ${esc(x.ip)} · ${esc(x.model || '')} · ${ago(x.last_seen)}</div>`).join('')}</div>` : ''}
-      <p class="muted" style="margin-top:16px">সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে। রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।</p>`;
+      <p class="muted" style="margin-top:16px">সবুজ = টিভি গত ২ মিনিটে সংকেত পাঠিয়েছে।${isHotel() ? ' রুমে ক্লিক করলে চেক-ইন বা চেক-আউট খোলে।' : ''}</p>`;
     const seen = $('#seen', el);
     if (seen) seen.onclick = guard(async () => { await api('/alerts/seen', { method: 'POST' }); go('dashboard'); });
     $$('[data-seen-room]', el).forEach((b) => {
@@ -1545,7 +1548,7 @@ const TV_THEMES = [
     const ids = it.products || [];
     return `<div class="media-row slide-row" data-type="slide" ${rowAttrs(it)}>
       <div class="media-thumb sl-thumb sl-${lay}">${SLIDE_LAYOUTS[lay][2]}</div>
-      <div class="media-info"><b>শোরুম স্লাইড</b>
+      <div class="media-info"><b>পণ্য-স্লাইড</b>
         <select name="layout">${Object.keys(SLIDE_LAYOUTS).map((k) => `<option value="${k}" ${k === lay ? 'selected' : ''}>${SLIDE_LAYOUTS[k][0]}</option>`).join('')}</select>
         ${[0, 1, 2].map((i) => `<select name="p${i}" class="sl-p ${i >= SLIDE_LAYOUTS[lay][1] ? 'hidden' : ''}">${productOptions(products, ids[i])}</select>`).join('')}
         <label class="inline">কত সেকেন্ড <input type="number" name="duration" min="5" max="600" value="${esc(it.duration || 12)}"></label>
@@ -1610,8 +1613,8 @@ const TV_THEMES = [
     const rowOf = (it) => (it.type === 'slide' ? slideRow(it, products()) : it.type === 'text' ? textRow(it) : it.type === 'web' ? webRow(it) : it.type === 'pdf' ? pdfRow(it) : mediaRow(it));
     box.innerHTML = `<div class="media-list">${(items || []).map(rowOf).join('')}</div>
       <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-media></label>
-      ${opts.products ? `<button type="button" class="btn sm" data-sladd>+ শোরুম স্লাইড</button>
-        <button type="button" class="btn sm" data-txadd>+ লেখা</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
+      ${opts.products ? `<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>
+        <button type="button" class="btn sm" data-txadd>+ লেখা (Text)</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
         <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
     const list = $('.media-list', box);
@@ -1622,7 +1625,7 @@ const TV_THEMES = [
       else if (e.target.matches('[data-txadd]')) list.insertAdjacentHTML('beforeend', textRow({}));
       else if (e.target.matches('[data-webadd]')) list.insertAdjacentHTML('beforeend', webRow({}));
       else if (e.target.matches('[data-sladd]')) {
-        if (!products().length) { toast('আগে ওপরে “শোরুমের পণ্য”-তে অন্তত একটা পণ্য যোগ করুন'); return; }
+        if (!products().length) { toast('আগে ওপরে “পণ্য-স্লাইড” অংশে অন্তত একটা পণ্য যোগ করুন'); return; }
         list.insertAdjacentHTML('beforeend', slideRow({ layout: 'product', products: [products()[0].id] }, products()));
       }
     });
@@ -1712,42 +1715,43 @@ const TV_THEMES = [
     if (!sg.playlists.length) sg.playlists.push({ id: 'p1', name: 'সারাদিন', items: [] });
     el.innerHTML = `<h2>ডিজিটাল সাইনেজ</h2>
       <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
-      <div class="card"><h3>শোরুমের পণ্য</h3>
-        <p class="muted">পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ শোরুম স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।</p>
+      <details class="card sg-extra"><summary><h3>পণ্য-স্লাইড (ঐচ্ছিক) — দাম, তুলনা ও অফার</h3></summary><div class="sg-extra-in"><h3>পণ্য</h3>
+        <p class="muted">পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ পণ্য-স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।</p>
         <div id="prods"></div><button type="button" class="btn sm" id="prod-add">+ পণ্য যোগ</button>
         <button type="button" class="btn sm" id="prod-demo">+ ৩টা ডেমো পণ্য (নমুনা)</button>
-        <p class="muted">QR কোড: “QR লিংক” ঘরে যেকোনো লিংক দিন (পণ্যের ওয়েবসাইট পাতা, ফেসবুক পেজ, বা হোয়াটসঅ্যাপ: https://wa.me/8801XXXXXXXXX) — টিভি নিজেই সেই লিংকের QR কোড বানিয়ে স্লাইডে বসাবে। খালি রাখলে QR দেখাবে না।</p></div>
-      <div class="card"><h3>চলতি অফার</h3><div class="grid2">
+        <p class="muted">QR কোড: “QR লিংক” ঘরে যেকোনো লিংক দিন (পণ্যের ওয়েবসাইট পাতা, ফেসবুক পেজ, বা হোয়াটসঅ্যাপ: https://wa.me/8801XXXXXXXXX) — টিভি নিজেই সেই লিংকের QR কোড বানিয়ে স্লাইডে বসাবে। খালি রাখলে QR দেখাবে না।</p>
+      <h3>চলতি অফার</h3><div class="grid2">
         <label>অফারের নাম<input id="of-title" maxlength="60" value="${esc((sg.offer || {}).title || '')}" placeholder="যেমন: বিজয় অফার"></label>
         <label>অফার শেষ হবে (খালি = সবসময় চলবে)<input type="datetime-local" id="of-until" value="${esc((sg.offer || {}).until || '')}"></label></div>
         <label>ছোট লেখা (ঐচ্ছিক)<input id="of-note" maxlength="100" value="${esc((sg.offer || {}).note || '')}" placeholder="যেমন: সুযোগ ৩১ ডিসেম্বর পর্যন্ত · সব শোরুমে"></label>
-        <p class="muted">শেষের সময় দিলে স্লাইডে সেকেন্ড ধরে কাউন্টডাউন চলবে। সময় পার হলে অফার ওয়াল স্লাইড নিজে থেকে বন্ধ হবে আর একক পণ্য/তুলনায় আসল দাম দেখাবে।</p></div>
+        <p class="muted">শেষের সময় দিলে স্লাইডে সেকেন্ড ধরে কাউন্টডাউন চলবে। সময় পার হলে অফার ওয়াল স্লাইড নিজে থেকে বন্ধ হবে আর একক পণ্য/তুলনায় আসল দাম দেখাবে।</p></div></details>
       <div id="pls"></div>
       <button type="button" class="btn" id="pl-add">+ নতুন প্লেলিস্ট</button>
       <div class="card" style="margin-top:14px"><h3>সময়সূচি</h3><div id="rules"></div><button type="button" class="btn sm" id="rule-add">+ নিয়ম যোগ</button>
         <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
       <div class="card"><h3>স্ক্রিনের লেআউট</h3>
         <div class="sg-layouts">
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' ? 'checked' : ''}><span class="sg-pic full"><i></i></span><b>পুরো পর্দা</b><small>একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m"></i><i class="s"></i><i class="n"></i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, বড় ভিডিও, পাশে অফার, নিচে নোটিশ</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="n">Scroll</i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll</small></label>
         </div>
         <div id="sg-split" class="${sg.layout === 'split' ? '' : 'hidden'}">
           <div class="grid2">
-            <label>পাশের অংশে কোন প্লেলিস্ট<select id="sg-side"></select></label>
-            <label>পাশের ছবি বসানো<select id="sg-sidefit">${fitOptions(sg.sideFit)}</select></label>
+            <label>Section-2 (পাশের অংশ) — কোন প্লেলিস্ট<select id="sg-side"></select></label>
+            <label>Section-2-এ ছবি বসানো<select id="sg-sidefit">${fitOptions(sg.sideFit)}</select></label>
             <label>হেডারে নাম (খালি = কনটেন্টের নাম)<input id="sg-title" maxlength="60" value="${esc(sg.title || '')}" placeholder="${esc(c.hotelName && (c.hotelName.bn || c.hotelName.en) || '')}"></label>
             <label><span><input type="checkbox" id="sg-group" style="width:auto" ${sg.showGroup ? 'checked' : ''}> নামের পাশে স্ক্রিনের গ্রুপ / শাখা (যেমন “· গুলশান শাখা”)</span></label>
             <label>হেডারের রং<input type="color" id="sg-headc" value="${esc(sg.headColor || '#0b5cab')}"></label>
-            <label>নোটিশ বারের রং<input type="color" id="sg-notec" value="${esc(sg.noticeColor || '#ffcc00')}"></label>
+            <label>Scroll বারের রং<input type="color" id="sg-notec" value="${esc(sg.noticeColor || '#ffcc00')}"></label>
           </div>
-          <label>নোটিশ বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)<textarea id="sg-notice" rows="3" maxlength="600" placeholder="যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত">${esc(sg.notice || '')}</textarea></label>
+          <label>Scroll — নিচের লেখার বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)<textarea id="sg-notice" rows="3" maxlength="600" placeholder="যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত">${esc(sg.notice || '')}</textarea></label>
           <label><span><input type="checkbox" id="sg-header" style="width:auto" ${sg.header !== false ? 'checked' : ''}> ওপরে হেডার দেখান</span></label>
-          <p class="muted">লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। নিচের চলমান লেখা দিন “বার্তা ও নোটিশ” → টিকার থেকে। বড় অংশে বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে); পাশের অংশের ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000)। পাশের প্লেলিস্ট না বাছলে বড় অংশ পুরো চওড়া হবে।</p>
+          <p class="muted">লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। Section-1 (বড় অংশ)-এ বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে)। Section-2 (পাশের অংশ)-এর ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000); Section-2-এর প্লেলিস্ট না বাছলে Section-1 পুরো চওড়া হবে। Scroll-এর লেখা এখানে বা “বার্তা ও নোটিশ” → টিকার থেকে দিন।</p>
         </div>
       </div>
       <div class="card"><h3>সেটিংস</h3>
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
+        <label><span><input type="checkbox" id="sg-num" style="width:auto" ${sg.showNumber ? 'checked' : ''}> প্রতিটা স্ক্রিনের কোণে স্ক্রিন নম্বর সবসময় দেখান (বসানোর সময় কাজে লাগে)</span></label>
         <label>ছবি বসানো<select id="sg-fit">${fitOptions(sg.fit)}</select></label></div>
       <div class="card"><h3>পর্দা চালু / বন্ধের সময়সূচি</h3>
         <label><span><input type="checkbox" id="pw-on" style="width:auto" ${(sg.power || {}).enabled ? 'checked' : ''}> প্রতিদিন নির্দিষ্ট সময়ে পর্দা বন্ধ ও চালু হবে</span></label>
@@ -1789,11 +1793,11 @@ const TV_THEMES = [
     $('#prod-demo', el).onclick = () => {
       const demo = [
         { model: 'Smart TV X3', size: '55" · 4K · Google TV', badge: '', price: 74900, offerPrice: 62900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
-          link: 'https://atithitv.com', features: '4K, Google TV, HDR10', specs: 'রেজুলেশন: 4K\nসাউন্ড: ২০ ওয়াট\nবসার দূরত্ব: ৫–৭ ফুট', image: '/demo/products/tv-x3.jpg' },
+          link: 'https://www.daraz.com.bd/catalog/?q=55+inch+4k+smart+tv', features: '4K, Google TV, HDR10', specs: 'রেজুলেশন: 4K\nসাউন্ড: ২০ ওয়াট\nবসার দূরত্ব: ৫–৭ ফুট', image: '/demo/products/tv-x3.jpg' },
         { model: 'Smart TV X7', size: '65" · 4K HDR · Google TV', badge: 'নতুন মডেল', price: 129900, offerPrice: 109900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
-          link: 'https://atithitv.com', features: '4K HDR, Dolby Vision, Google TV, ২ বছর ওয়ারেন্টি', specs: 'রেজুলেশন: 4K HDR\nসাউন্ড: ৪০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৭–১০ ফুট', image: '/demo/products/tv-x7.jpg' },
+          link: 'https://www.alibaba.com/trade/search?SearchText=65+inch+4k+smart+tv', features: '4K HDR, Dolby Vision, Google TV, ২ বছর ওয়ারেন্টি', specs: 'রেজুলেশন: 4K HDR\nসাউন্ড: ৪০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৭–১০ ফুট', image: '/demo/products/tv-x7.jpg' },
         { model: 'Smart TV X9', size: '75" · Mini LED · 120Hz', badge: 'সবচেয়ে জনপ্রিয়', price: 219900, offerPrice: 184900, emiMonths: 12, emiNote: '০% সুদ · ২০+ ব্যাংকের কার্ডে',
-          link: 'https://atithitv.com', features: 'Mini LED, 120Hz, Dolby Vision, Dolby Atmos', specs: 'রেজুলেশন: 4K Mini LED\nসাউন্ড: ৬০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৮–১২ ফুট', image: '/demo/products/tv-x9.jpg' },
+          link: 'https://www.daraz.com.bd/catalog/?q=75+inch+smart+tv', features: 'Mini LED, 120Hz, Dolby Vision, Dolby Atmos', specs: 'রেজুলেশন: 4K Mini LED\nসাউন্ড: ৬০ ওয়াট Dolby Atmos\nবসার দূরত্ব: ৮–১২ ফুট', image: '/demo/products/tv-x9.jpg' },
       ];
       prodBox.insertAdjacentHTML('beforeend', demo.map(prodRow).join(''));
       if (!$('#of-title', el).value) $('#of-title', el).value = 'শীতের অফার';
@@ -1866,7 +1870,7 @@ const TV_THEMES = [
       for (const x of rules) if (!!x.from !== !!x.to) throw new Error('সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)');
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
-        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, fit: $('#sg-fit', el).value,
+        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
         layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
         headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
@@ -1914,7 +1918,7 @@ const TV_THEMES = [
       const groups = [...new Set(rooms.map((r) => r.floor).filter(Boolean))];
       const online = rooms.filter((r) => r.screen).length, off = rooms.filter((r) => r.screen && r.screen.power === 'off').length;
       box.innerHTML = `<h3>স্ক্রিন (${rooms.length}টি · অনলাইন ${online}${off ? ` · পর্দা বন্ধ ${off}` : ''})</h3>
-        <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">⏻ পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">⏻ পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>
+        <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">⏻ পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">⏻ পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="identify" title="প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখাবে">🔢 স্ক্রিন নম্বর দেখান</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>
         ${groups.length ? `<h4>গ্রুপ / শাখা — গ্রুপের সব স্ক্রিনে একসাথে</h4><div class="table-wrap"><table class="scr-t"><tr><th>গ্রুপ</th><th>স্ক্রিন</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
           ${groups.map((g) => `<tr data-grp="${esc(g)}"><td><b>${esc(g)}</b></td><td>${rooms.filter((r) => r.floor === g).length}</td>${cfgCells(scr.groups[g] || {}, '— মূল প্লেলিস্ট —')}
             <td class="nowrap"><button type="button" class="btn sm" data-gcmd="screenOn" title="পর্দা চালু">⏻ চালু</button> <button type="button" class="btn sm danger" data-gcmd="screenOff" title="পর্দা বন্ধ">⏻ বন্ধ</button></td></tr>`).join('')}</table></div>` : ''}
@@ -1922,7 +1926,7 @@ const TV_THEMES = [
         <div class="table-wrap"><table class="scr-t"><tr><th>স্ক্রিন</th><th>গ্রুপ</th><th>অবস্থা</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
         ${rooms.map((r) => `<tr data-scr="${esc(r.number)}"><td><b>${esc(r.number)}</b></td><td>${esc(r.floor || '—')}</td><td class="scr-st">${stateCell(r)}</td>${cfgCells(scr.screens[r.number] || {}, '— গ্রুপ / মূল —')}
           <td class="nowrap"><button type="button" class="btn sm" data-cmd="screenOn" title="পর্দা চালু">⏻</button> <button type="button" class="btn sm danger" data-cmd="screenOff" title="পর্দা বন্ধ">⏻</button>
-            <button type="button" class="btn sm" data-shot title="স্ক্রিনশট">📷</button> <button type="button" class="btn sm" data-sedit="${esc(r.number)}" data-sg="${esc(r.floor || '')}">গ্রুপ</button>
+            <button type="button" class="btn sm" data-cmd="identify" title="এই স্ক্রিনে ১৫ সেকেন্ড বড় করে নম্বর দেখাবে">🔢</button> <button type="button" class="btn sm" data-shot title="স্ক্রিনশট">📷</button> <button type="button" class="btn sm" data-sedit="${esc(r.number)}" data-sg="${esc(r.floor || '')}">গ্রুপ</button>
             <button type="button" class="btn sm danger" data-sdel="${esc(r.number)}">✕</button></td></tr>`).join('')}</table></div>
         <div class="row" style="margin-top:10px"><label>নতুন স্ক্রিন নম্বর<input id="sn" placeholder="যেমন 7"></label><label>গ্রুপ / শাখা<input id="sgp" placeholder="যেমন গুলশান / কাউন্টার"></label><button type="button" class="btn" id="sadd">যোগ</button></div>
         <p class="muted">প্লেলিস্ট, লেআউট ইত্যাদি বদলে ওপরের “সব সেভ করুন” চাপুন। কোনো স্ক্রিনে কিছু না বাছলে তার গ্রুপের সেটিং, তাও না থাকলে পুরো অ্যাকাউন্টের সেটিং মানবে। ঘোরানো শুধু “পুরো পর্দা” লেআউটে। টিভি বসানোর সময় টিভি-অ্যাডমিনে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) এই অ্যাকাউন্টের টিভি কোড আর স্ক্রিন নম্বর দিন।</p>`;
@@ -1981,7 +1985,7 @@ const TV_THEMES = [
     $('#rp-log', rep).onclick = () => { location.href = '/api/signage/log.xlsx?' + q(); };
     $('#rp-show', rep).onclick = guard(async () => {
       const r = await api('/signage/plays?' + q());
-      const TY = { video: 'ভিডিও', image: 'ছবি', slide: 'শোরুম স্লাইড', text: 'লেখা', web: 'ওয়েব পেজ', pdf: 'PDF' };
+      const TY = { video: 'ভিডিও', image: 'ছবি', slide: 'পণ্য-স্লাইড', text: 'লেখা', web: 'ওয়েব পেজ', pdf: 'PDF' };
       $('#rp-out', rep).innerHTML = r.byContent.length ? `<div class="table-wrap"><table><tr><th>কনটেন্ট</th><th>ধরন</th><th>কতবার</th><th>মোট মিনিট</th><th>স্ক্রিন</th></tr>
         ${r.byContent.map((c) => `<tr><td>${esc(c.name)}</td><td>${TY[c.type] || esc(c.type)}</td><td>${c.plays}</td><td>${Math.round(c.sec / 6) / 10}</td><td>${c.screens}</td></tr>`).join('')}</table></div>`
         : 'এই সময়ে কোনো প্লে-ব্যাক তথ্য নেই।';

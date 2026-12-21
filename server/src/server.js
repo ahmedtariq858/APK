@@ -1888,7 +1888,7 @@ export function createServer(opts = {}) {
 
   api.post('/tv/command', auth('tv'), wrap((req, res) => {
     const { rooms, command } = req.body || {};
-    const allowed = ['restart', 'reload', 'update', 'clearGuestData', 'screenOff', 'screenOn', 'screenshot'];
+    const allowed = ['restart', 'reload', 'update', 'clearGuestData', 'screenOff', 'screenOn', 'screenshot', 'identify'];
     if (!allowed.includes(command)) throw bad('অজানা নির্দেশ');
     let targets = rooms === 'all' ? db.prepare('SELECT number FROM rooms WHERE hotel_id = ?').all(req.hid).map((r) => r.number) : rooms;
     if (!Array.isArray(targets) || targets.length === 0) throw bad('রুম বাছুন');
@@ -2273,7 +2273,7 @@ export function createServer(opts = {}) {
   api.get('/signage/log.xlsx', auth('content'), wrap((req, res) => {
     const r = range(req.query);
     const LABEL = { 'media.upload': 'ফাইল আপলোড', 'signage.save': 'প্লেলিস্ট / স্ক্রিন সেটিং সেভ', 'tv.screenOff': 'পর্দা বন্ধের নির্দেশ', 'tv.screenOn': 'পর্দা চালুর নির্দেশ',
-      'tv.reload': 'রিলোড', 'tv.restart': 'রিস্টার্ট', 'tv.update': 'অ্যাপ আপডেট', 'tv.screenshot': 'স্ক্রিনশট' };
+      'tv.reload': 'রিলোড', 'tv.restart': 'রিস্টার্ট', 'tv.update': 'অ্যাপ আপডেট', 'tv.screenshot': 'স্ক্রিনশট', 'tv.identify': 'স্ক্রিন নম্বর দেখানো' };
     const logs = db.prepare(`SELECT * FROM audit_log WHERE hotel_id = ? AND at >= ? AND at < ? AND action IN (${Object.keys(LABEL).map(() => '?').join(',')}) ORDER BY id`)
       .all(req.hid, r.a, r.b, ...Object.keys(LABEL));
     const rows = [];

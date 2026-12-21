@@ -683,7 +683,7 @@ import qrcode from 'qrcode-generator';
     if (it.pdf) return `${it.name} — পাতা ${it.page}`;
     if (it.name || it.title) return it.name || it.title;
     if (it.type === 'text') return String(it.text || '').split('\n')[0].slice(0, 60) || 'লেখা';
-    if (it.type === 'slide') return 'শোরুম স্লাইড: ' + slideProducts(it).map((x) => x.model).join(', ');
+    if (it.type === 'slide') return 'পণ্য-স্লাইড: ' + slideProducts(it).map((x) => x.model).join(', ');
     if (it.type === 'web') return 'ওয়েব: ' + String(it.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
     return String(it.url || '').split('?')[0].split('/').pop() || it.type;
   };
@@ -1045,8 +1045,25 @@ import qrcode from 'qrcode-generator';
     if (tEl.textContent !== lines[i]) { tEl.textContent = lines[i]; tEl.className = ''; void tEl.offsetWidth; tEl.className = 'in'; }
   }
 
+  // Screen number: always in a corner (signage setting "showNumber"), or big for 15 s when the admin asks (identify).
+  let identifyUntil = 0;
+  function screenLabel() {
+    if (!document.body) return;
+    let el = document.getElementById('scrnum');
+    if (!el) { el = document.createElement('div'); el.id = 'scrnum'; document.body.appendChild(el); }
+    const word = KIND() === 'hotel' ? 'ROOM' : 'SCREEN';
+    const room = esc(String(cfg.room || '—'));
+    const big = Date.now() < identifyUntil;
+    const small = !big && KIND() !== 'hotel' && !!SG().showNumber;
+    const html = big ? `<b>${word} ${room}</b>${state && state.floor ? `<span>${esc(String(state.floor))}</span>` : ''}` : small ? `${word} ${room}` : '';
+    const cls = big ? 'big' : small ? 'small' : '';
+    if (el.className !== cls) el.className = cls;
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
   function renderPlayerHome() {
     const kind = KIND();
+    screenLabel();
     mediaSync();
     if (!powerOn) { stopPlayback(); return; }
     const c = (state && state.content) || {};
@@ -2089,6 +2106,8 @@ import qrcode from 'qrcode-generator';
       } else if (c.command === 'screenOff' || c.command === 'screenOn') {
         if (KIND() === 'hotel') { ok = false; message = 'signage only'; }
         else { manualPower = { on: c.command === 'screenOn', at: now() }; store.set('manualPower', manualPower); powerTick(); message = powerOn ? 'on' : 'off'; }
+      } else if (c.command === 'identify') {
+        identifyUntil = Date.now() + 15000; screenLabel(); setTimeout(screenLabel, 15100); message = 'ok';
       } else if (c.command === 'screenshot') {
         const shot = A && A.screenshot ? A.screenshot() : '';
         if (shot && ws && wsOk) { ws.send(JSON.stringify({ type: 'screenshot', jpeg: shot })); message = 'ok'; }

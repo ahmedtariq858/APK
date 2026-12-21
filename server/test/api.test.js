@@ -971,7 +971,7 @@ test('signage reports, screenshots and screen power commands', async () => {
   }
   assert.equal((await call('GET', '/api/signage/plays')).status, 200);
   assert.equal((await fetch(base + '/api/signage/shot/101', { headers: { cookie } })).status, 404, 'no screenshot yet');
-  for (const command of ['screenOff', 'screenOn', 'screenshot']) assert.equal((await call('POST', '/api/tv/command', { rooms: ['101'], command })).status, 200, command);
+  for (const command of ['screenOff', 'screenOn', 'screenshot', 'identify']) assert.equal((await call('POST', '/api/tv/command', { rooms: ['101'], command })).status, 200, command);
   const pdf = await fetch(base + '/vendor/pdf.min.js');
   assert.equal(pdf.status, 200, 'pdf.js is served by the server itself');
 });

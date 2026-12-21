@@ -2610,7 +2610,7 @@
       if (it.pdf) return `${it.name} \u2014 \u09AA\u09BE\u09A4\u09BE ${it.page}`;
       if (it.name || it.title) return it.name || it.title;
       if (it.type === "text") return String(it.text || "").split("\n")[0].slice(0, 60) || "\u09B2\u09C7\u0996\u09BE";
-      if (it.type === "slide") return "\u09B6\u09CB\u09B0\u09C1\u09AE \u09B8\u09CD\u09B2\u09BE\u0987\u09A1: " + slideProducts(it).map((x) => x.model).join(", ");
+      if (it.type === "slide") return "\u09AA\u09A3\u09CD\u09AF-\u09B8\u09CD\u09B2\u09BE\u0987\u09A1: " + slideProducts(it).map((x) => x.model).join(", ");
       if (it.type === "web") return "\u0993\u09AF\u09BC\u09C7\u09AC: " + String(it.url || "").replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, 80);
       return String(it.url || "").split("?")[0].split("/").pop() || it.type;
     };
@@ -3034,8 +3034,27 @@
         tEl.className = "in";
       }
     }
+    let identifyUntil = 0;
+    function screenLabel() {
+      if (!document.body) return;
+      let el = document.getElementById("scrnum");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "scrnum";
+        document.body.appendChild(el);
+      }
+      const word = KIND() === "hotel" ? "ROOM" : "SCREEN";
+      const room = esc(String(cfg.room || "\u2014"));
+      const big = Date.now() < identifyUntil;
+      const small = !big && KIND() !== "hotel" && !!SG().showNumber;
+      const html = big ? `<b>${word} ${room}</b>${state && state.floor ? `<span>${esc(String(state.floor))}</span>` : ""}` : small ? `${word} ${room}` : "";
+      const cls = big ? "big" : small ? "small" : "";
+      if (el.className !== cls) el.className = cls;
+      if (el.innerHTML !== html) el.innerHTML = html;
+    }
     function renderPlayerHome() {
       const kind = KIND();
+      screenLabel();
       mediaSync();
       if (!powerOn) {
         stopPlayback();
@@ -4253,6 +4272,11 @@
             powerTick();
             message = powerOn ? "on" : "off";
           }
+        } else if (c.command === "identify") {
+          identifyUntil = Date.now() + 15e3;
+          screenLabel();
+          setTimeout(screenLabel, 15100);
+          message = "ok";
         } else if (c.command === "screenshot") {
           const shot = A && A.screenshot ? A.screenshot() : "";
           if (shot && ws && wsOk) {
