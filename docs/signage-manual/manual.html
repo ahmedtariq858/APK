@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Atithi Signage — Manual</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+@page { size: A4; margin: 14mm 15mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", "Noto Sans Bengali", sans-serif; color: #1c2233; font-size: 10.4pt; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cover { height: 265mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.cover .logo { width: 22mm; height: 22mm; border-radius: 5mm; margin-bottom: 8mm; }
+.cover h1 { font-size: 30pt; line-height: 1.2; margin: 0 0 4mm; }
+.cover .sub { font-size: 14pt; color: #475069; margin-bottom: 12mm; }
+.cover .toc { border-top: 1px solid #e3e7ef; padding-top: 6mm; columns: 2; column-gap: 10mm; font-size: 10.5pt; }
+.cover .toc div { break-inside: avoid; margin-bottom: 1.6mm; }
+.cover .toc b { color: #0b5cab; display: inline-block; width: 7mm; }
+h2 { font-size: 15pt; margin: 0 0 3mm; display: flex; align-items: center; gap: 3mm; break-after: avoid; }
+h2 .n { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: #0b5cab; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; }
+h3 { font-size: 11.2pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+section { margin-bottom: 7mm; break-inside: avoid; }
+section.new { break-before: page; }
+p { margin: 0 0 2.5mm; }
+ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+code, .k { font-family: Consolas, "Courier New", monospace; background: #eef2f8; border: 1px solid #dde3ee; border-radius: 1.2mm; padding: 0 1.2mm; font-size: 9.3pt; }
+b.ui { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 1.2mm; padding: 0 1.4mm; font-weight: 600; }
+figure { margin: 2mm 0 4mm; break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 120mm; border: 1px solid #dde3ee; border-radius: 2mm; }
+figure.small img { max-height: 70mm; }
+figcaption { font-size: 8.8pt; color: #6b7487; margin-top: 1.2mm; }
+.tip { border-left: 1.2mm solid #0891b2; background: #ecfeff; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 9.8pt; break-inside: avoid; }
+.warn { border-left: 1.2mm solid #d97706; background: #fffbeb; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 9.8pt; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9.6pt; break-inside: avoid; }
+th, td { border: 1px solid #dde3ee; padding: 1.6mm 2.4mm; text-align: left; vertical-align: top; }
+th { background: #f1f5fb; }
+.areas { display: flex; gap: 3mm; margin: 2mm 0 3mm; }
+.areas div { flex: 1; border: 1px solid #dde3ee; border-radius: 2mm; padding: 2mm 3mm; font-size: 9.4pt; }
+.areas b { display: block; color: #0b5cab; }
+html[data-lang="bn"] [data-l="en"], html[data-lang="en"] [data-l="bn"] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img class="logo" src="../../server/public/site/logo.webp" alt="">
+  <h1>Atithi Signage<br><span data-l="bn">ব্যবহারের ম্যানুয়াল</span><span data-l="en">User manual</span></h1>
+  <div class="sub" data-l="bn">স্ক্রিন বসানো থেকে শুরু করে ছবি-ভিডিও আপলোড, প্লেলিস্ট, লেআউট, সময়সূচি আর রিপোর্ট — ধাপে ধাপে</div>
+  <div class="sub" data-l="en">From installing a screen to uploading pictures and videos, playlists, layouts, schedules and reports — step by step</div>
+  <div class="toc" data-l="bn">
+    <div><b>১</b>স্ক্রিনে অ্যাপ বসানো</div><div><b>২</b>অ্যাডমিন প্যানেলে লগইন</div><div><b>৩</b>ড্যাশবোর্ড</div>
+    <div><b>৪</b>স্ক্রিন যোগ ও গ্রুপ</div><div><b>৫</b>ছবি ও ভিডিও আপলোড</div><div><b>৬</b>লেখা, ওয়েব পেজ ও PDF</div>
+    <div><b>৭</b>একাধিক প্লেলিস্ট</div><div><b>৮</b>স্ক্রিনের লেআউট: Section ও Scroll</div><div><b>৯</b>সময়সূচি</div>
+    <div><b>১০</b>সেভ করা</div><div><b>১১</b>প্রতিটা স্ক্রিন আলাদা করে</div><div><b>১২</b>স্ক্রিন নম্বর, স্ক্রিনশট, চালু/বন্ধ</div>
+    <div><b>১৩</b>পর্দা চালু/বন্ধের সময়সূচি</div><div><b>১৪</b>রিপোর্ট</div><div><b>১৫</b>পণ্য-স্লাইড (ঐচ্ছিক)</div>
+    <div><b>১৬</b>ভালো ফলের জন্য টিপস</div>
+  </div>
+  <div class="toc" data-l="en">
+    <div><b>1</b>Installing the app on a screen</div><div><b>2</b>Signing in to the admin panel</div><div><b>3</b>Dashboard</div>
+    <div><b>4</b>Adding screens and groups</div><div><b>5</b>Uploading pictures and videos</div><div><b>6</b>Text, web pages and PDF</div>
+    <div><b>7</b>Several playlists</div><div><b>8</b>Screen layout: Sections and Scroll</div><div><b>9</b>Schedule</div>
+    <div><b>10</b>Saving</div><div><b>11</b>Each screen on its own</div><div><b>12</b>Screen numbers, screenshots, on / off</div>
+    <div><b>13</b>Screen on / off schedule</div><div><b>14</b>Reports</div><div><b>15</b>Product slides (optional)</div>
+    <div><b>16</b>Tips for the best results</div>
+  </div>
+</div>
+
+<!-- 1 -->
+<section>
+  <h2><span class="n">1</span><span data-l="bn">স্ক্রিনে অ্যাপ বসানো</span><span data-l="en">Installing the app on a screen</span></h2>
+  <div data-l="bn">
+    <p>যেকোনো Android TV বা Google TV-তে <b>Atithi Signage</b> অ্যাপ চলে। দুইভাবে বসানো যায়:</p>
+    <h3>ক) কম্পিউটার দিয়ে (সুপারিশকৃত) — <code>setup-tv.bat</code></h3>
+    <ol>
+      <li>টিভিতে <b>Developer options → Wireless debugging</b> চালু করুন। টিভি আর কম্পিউটার একই নেটওয়ার্কে থাকবে। প্রথমবার কম্পিউটারে <code>adb pair IP:port</code> দিয়ে টিভির সাথে জোড়া লাগান।</li>
+      <li><code>setup-tv.bat</code> যে ফোল্ডারে আছে, সেখানে শুধু <code>atithi-signage-….apk</code> রাখুন।</li>
+      <li><code>setup-tv.bat</code> চালান, টিভির <b>IP:port</b> দিন (যেমন 192.168.1.107:41043)। স্ক্রিপ্ট অ্যাপ বসাবে, টিভির হোম হিসেবে সেট করবে আর নিজেই চালু করবে।</li>
+      <li>স্ক্রিপ্ট যখন জিজ্ঞেস করবে, এই স্ক্রিনের <b>৬ অঙ্কের টোকেন</b> (সেবাদাতা দেন) আর <b>স্ক্রিন নম্বর</b> (যেমন 1) দিন।</li>
+    </ol>
+    <h3>খ) USB বা পেনড্রাইভ দিয়ে হাতে</h3>
+    <ol>
+      <li>APK ফাইল টিভিতে ইনস্টল করুন।</li>
+      <li><b>প্রথমবার একবার</b> টিভির <b>Apps</b> থেকে <b>Atithi Signage</b> খুলুন। Android নিয়ম অনুযায়ী নতুন ইনস্টল করা অ্যাপ প্রথমবার নিজে চালু হয় না।</li>
+      <li>অ্যাপ জিজ্ঞেস করলে একে <b>Home app</b> হিসেবে বেছে নিন। এরপর টিভি চালু হলেই Signage নিজে চলে আসবে।</li>
+      <li>রিমোটে <code>↑ ↑ ↓ ↓ ← → OK</code> চেপে স্ক্রিন-অ্যাডমিন মেনু খুলুন, ৬ অঙ্কের টোকেন আর স্ক্রিন নম্বর দিন।</li>
+    </ol>
+    <div class="tip">প্রতিটা স্ক্রিনের নম্বর আলাদা হবে (1, 2, 3 …)। এই নম্বর দিয়েই প্যানেল থেকে আলাদা আলাদা স্ক্রিন চেনা যায়।</div>
+  </div>
+  <div data-l="en">
+    <p>The <b>Atithi Signage</b> app runs on any Android TV or Google TV. There are two ways to install it:</p>
+    <h3>a) From a computer (recommended) — <code>setup-tv.bat</code></h3>
+    <ol>
+      <li>On the TV, turn on <b>Developer options → Wireless debugging</b>. The TV and the computer must be on the same network. The first time, pair the computer with the TV using <code>adb pair IP:port</code>.</li>
+      <li>Put only the <code>atithi-signage-….apk</code> file in the folder that holds <code>setup-tv.bat</code>.</li>
+      <li>Run <code>setup-tv.bat</code> and enter the TV's <b>IP:port</b> (for example 192.168.1.107:41043). The script installs the app, makes it the TV's home screen and starts it.</li>
+      <li>When the script asks, enter this screen's <b>6-digit token</b> (from your service provider) and the <b>screen number</b> (for example 1).</li>
+    </ol>
+    <h3>b) By hand from USB / a pen drive</h3>
+    <ol>
+      <li>Install the APK file on the TV.</li>
+      <li><b>Once, the first time</b>, open <b>Atithi Signage</b> from the TV's <b>Apps</b>. Android does not let a newly installed app start by itself the first time.</li>
+      <li>When the app asks, choose it as the <b>Home app</b>. From then on Signage starts by itself whenever the TV is switched on.</li>
+      <li>Press <code>↑ ↑ ↓ ↓ ← → OK</code> on the remote to open the screen-admin menu and enter the 6-digit token and the screen number.</li>
+    </ol>
+    <div class="tip">Give every screen its own number (1, 2, 3 …). The admin panel tells screens apart by this number.</div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="new">
+  <h2><span class="n">2</span><span data-l="bn">অ্যাডমিন প্যানেলে লগইন</span><span data-l="en">Signing in to the admin panel</span></h2>
+  <p data-l="bn">কম্পিউটার বা মোবাইলের ব্রাউজারে <code>https://app.atithitv.com/admin</code> খুলুন, ইউজারনেম আর পাসওয়ার্ড দিন। ওপরের ডান কোণের <b class="ui">English / বাংলা</b> বাটনে প্যানেলের ভাষা বদলায়।</p>
+  <p data-l="en">Open <code>https://app.atithitv.com/admin</code> in a browser on a computer or phone and enter your username and password. The <b class="ui">English / বাংলা</b> button at the top right changes the panel's language.</p>
+  <figure class="small"><img data-shot="login" alt=""></figure>
+</section>
+
+<!-- 3 -->
+<section>
+  <h2><span class="n">3</span><span data-l="bn">ড্যাশবোর্ড</span><span data-l="en">Dashboard</span></h2>
+  <p data-l="bn">কয়টা স্ক্রিন অনলাইন, কয়টা অফলাইন আর মোট কয়টা স্ক্রিন, এক নজরে দেখা যায়। সবুজ দাগ = স্ক্রিন গত ২ মিনিটে সার্ভারের সাথে যোগাযোগ করেছে।</p>
+  <p data-l="en">See at a glance how many screens are online, offline and in total. Green = the screen contacted the server in the last 2 minutes.</p>
+  <figure class="small"><img data-shot="dashboard" alt=""></figure>
+</section>
+
+<!-- 4 -->
+<section class="new">
+  <h2><span class="n">4</span><span data-l="bn">স্ক্রিন যোগ ও গ্রুপ</span><span data-l="en">Adding screens and groups</span></h2>
+  <div data-l="bn">
+    <p><b class="ui">📺 সাইনেজ (প্লেলিস্ট)</b> পাতার নিচে <b>স্ক্রিন</b> তালিকা আছে।</p>
+    <ol>
+      <li><b>নতুন স্ক্রিন নম্বর</b> ঘরে নম্বর দিন (যেমন 4)।</li>
+      <li>চাইলে <b>গ্রুপ / শাখা</b> দিন (যেমন গুলশান শাখা)। একই গ্রুপের সব স্ক্রিনে একসাথে একই কনটেন্ট চালানো যায়।</li>
+      <li><b class="ui">যোগ</b> চাপুন।</li>
+    </ol>
+  </div>
+  <div data-l="en">
+    <p>The <b>screen</b> list is at the bottom of the <b class="ui">📺 Signage (playlists)</b> page.</p>
+    <ol>
+      <li>Type a number in <b>New screen number</b> (for example 4).</li>
+      <li>Optionally enter a <b>Group / branch</b> (for example Gulshan branch). All screens in a group can play the same content together.</li>
+      <li>Press <b class="ui">Add</b>.</li>
+    </ol>
+  </div>
+  <figure><img data-shot="screens" alt=""></figure>
+</section>
+
+<!-- 5 -->
+<section class="new">
+  <h2><span class="n">5</span><span data-l="bn">ছবি ও ভিডিও আপলোড</span><span data-l="en">Uploading pictures and videos</span></h2>
+  <div data-l="bn">
+    <ol>
+      <li><b class="ui">📺 সাইনেজ (প্লেলিস্ট)</b> পাতায় যান।</li>
+      <li>প্লেলিস্টের নিচে <b class="ui">+ ছবি / ভিডিও যোগ</b> চাপুন, এক বা একাধিক ফাইল বেছে নিন। আপলোড চলার সময় শতাংশ দেখাবে।</li>
+      <li>প্রতিটা আইটেম নিজে থেকে নাম পায়: <b>Video-1</b>, <b>Picture-1</b>, <b>Picture-2</b>, <b>Text-1</b> … ক্রম বদলালে নম্বরও বদলায়।</li>
+      <li><b>কত সেকেন্ড</b>: ছবি কতক্ষণ দেখাবে। ভিডিও খালি রাখলে পুরো ভিডিও চলবে।</li>
+      <li><b>▲</b> দিয়ে ক্রম ওপরে আনুন, <b>✕</b> দিয়ে মুছুন।</li>
+      <li>শেষে পাতার নিচের <b class="ui">সব সেভ করুন</b> চাপুন (১০ নম্বর ধাপ)।</li>
+    </ol>
+    <div class="tip">একবার আপলোড করা ভিডিও প্রতিটা স্ক্রিন একবারই নামিয়ে রাখে, তারপর নিজের কপি থেকে চালায়। তাই ইন্টারনেট ধীর হলেও ভিডিও আটকায় না।</div>
+  </div>
+  <div data-l="en">
+    <ol>
+      <li>Go to the <b class="ui">📺 Signage (playlists)</b> page.</li>
+      <li>Under a playlist press <b class="ui">+ Add pictures / videos</b> and choose one or more files. The upload shows its progress in percent.</li>
+      <li>Each item is named for you: <b>Video-1</b>, <b>Picture-1</b>, <b>Picture-2</b>, <b>Text-1</b> … The numbers follow the order.</li>
+      <li><b>Seconds</b>: how long a picture stays. Leave it empty for a video to play the whole video.</li>
+      <li>Use <b>▲</b> to move an item up and <b>✕</b> to remove it.</li>
+      <li>Finally press <b class="ui">Save all</b> at the bottom of the page (step 10).</li>
+    </ol>
+    <div class="tip">Each screen downloads a video once and then plays its own copy, so a slow internet connection does not make videos stop.</div>
+  </div>
+  <figure><img data-shot="playlist" alt=""></figure>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2><span class="n">6</span><span data-l="bn">লেখা, ওয়েব পেজ ও PDF</span><span data-l="en">Text, web pages and PDF</span></h2>
+  <table data-l="bn">
+    <tr><th>বাটন</th><th>কী হয়</th></tr>
+    <tr><td><b>+ লেখা (Text)</b></td><td>রঙিন পটভূমিতে বড় লেখার স্লাইড। পটভূমি, লেখার রং, আকার আর অবস্থান বেছে নিন।</td></tr>
+    <tr><td><b>+ ওয়েব পেজ</b></td><td>যেকোনো ওয়েবসাইটের ঠিকানা (https://…) দিলে সেটা স্ক্রিনে দেখাবে, যেমন ডলারের রেট বা খেলার স্কোর।</td></tr>
+    <tr><td><b>+ PDF</b></td><td>PDF-এর প্রতিটা পাতা আলাদা ছবি হয়ে একটার পর একটা দেখাবে, যেমন মেনু বা ব্রোশার।</td></tr>
+  </table>
+  <table data-l="en">
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td><b>+ Text</b></td><td>A slide of large text on a coloured background. Choose the background, text colour, size and position.</td></tr>
+    <tr><td><b>+ Web page</b></td><td>Shows any website by its address (https://…), for example exchange rates or a match score.</td></tr>
+    <tr><td><b>+ PDF</b></td><td>Every page of the PDF becomes a picture and they show one after another, for example a menu or a brochure.</td></tr>
+  </table>
+</section>
+
+<!-- 7 -->
+<section>
+  <h2><span class="n">7</span><span data-l="bn">একাধিক প্লেলিস্ট</span><span data-l="en">Several playlists</span></h2>
+  <p data-l="bn"><b class="ui">+ নতুন প্লেলিস্ট</b> দিয়ে যত খুশি প্লেলিস্ট বানান, যেমন "সারাদিন", "সকালের মেনু", "পাশের অফার"। যেটায় <b>মূল প্লেলিস্ট</b> বাছা থাকবে, কোনো নিয়ম না মিললে সেটাই চলবে।</p>
+  <p data-l="en">Make as many playlists as you like with <b class="ui">+ New playlist</b>, for example "All day", "Breakfast menu" and "Side offers". The one marked <b>Main playlist</b> plays whenever no rule matches.</p>
+</section>
+
+<!-- 8 -->
+<section class="new">
+  <h2><span class="n">8</span><span data-l="bn">স্ক্রিনের লেআউট: Section ও Scroll</span><span data-l="en">Screen layout: Sections and Scroll</span></h2>
+  <div class="areas" data-l="bn">
+    <div><b>Section-1</b>বড় অংশ। সময়সূচি অনুযায়ী বাছাই করা প্লেলিস্ট চলে।</div>
+    <div><b>Section-2</b>পাশের অংশ (শুধু বিভক্ত পর্দায়)। আলাদা একটা প্লেলিস্ট, প্রায় বর্গাকার ছবি (900×1000) ভালো দেখায়।</div>
+    <div><b>Scroll</b>নিচের লেখার বার। প্রতি লাইনে একটা লেখা, একাধিক হলে ৮ সেকেন্ড পর পর বদলায়।</div>
+  </div>
+  <div class="areas" data-l="en">
+    <div><b>Section-1</b>The big area. Plays the playlist chosen by the schedule.</div>
+    <div><b>Section-2</b>The side area (split screen only). Its own playlist; nearly square pictures (900×1000) look best.</div>
+    <div><b>Scroll</b>The text bar at the bottom. One message per line; several lines change every 8 seconds.</div>
+  </div>
+  <p data-l="bn"><b>পুরো পর্দা</b> বাছলে শুধু Section-1 পুরো স্ক্রিনে চলে। <b>বিভক্ত পর্দা</b> বাছলে ওপরে লোগো, নাম ও ঘড়ি, তারপর Section-1, Section-2 আর নিচে Scroll। হেডার আর Scroll বারের রংও এখানে বদলানো যায়।</p>
+  <p data-l="en">With <b>Full screen</b> only Section-1 fills the screen. With <b>Split screen</b> there is a header with the logo, name and clock, then Section-1, Section-2 and the Scroll bar at the bottom. The header and Scroll bar colours are set here too.</p>
+  <figure><img data-shot="layout" alt=""></figure>
+  <figure><img src="shots/tv-split.png" alt=""><figcaption data-l="bn">স্ক্রিনে বিভক্ত পর্দা: বাঁয়ে Section-1, ডানে Section-2, নিচে Scroll</figcaption><figcaption data-l="en">Split screen on a screen: Section-1 on the left, Section-2 on the right, Scroll at the bottom</figcaption></figure>
+</section>
+
+<!-- 9 -->
+<section class="new">
+  <h2><span class="n">9</span><span data-l="bn">সময়সূচি</span><span data-l="en">Schedule</span></h2>
+  <div data-l="bn">
+    <p><b class="ui">+ নিয়ম যোগ</b> দিয়ে ঠিক করুন কোন প্লেলিস্ট কখন চলবে:</p>
+    <ul>
+      <li><b>প্লেলিস্ট</b>: কোনটা চলবে।</li>
+      <li><b>কোন স্ক্রিনে</b>: খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর (যেমন 2) বা গ্রুপের নাম।</li>
+      <li><b>দিন</b>: কিছু না বাছলে প্রতিদিন।</li>
+      <li><b>শুরু – শেষ সময়</b>: যেমন সকাল ৮টা – ১১টা।</li>
+    </ul>
+    <p>ওপরের নিয়ম আগে দেখা হয়। কোনো নিয়ম না মিললে মূল প্লেলিস্ট চলে।</p>
+  </div>
+  <div data-l="en">
+    <p>Use <b class="ui">+ Add rule</b> to decide which playlist plays when:</p>
+    <ul>
+      <li><b>Playlist</b>: which one plays.</li>
+      <li><b>Which screen</b>: empty = all screens; or a screen number (for example 2) or a group name.</li>
+      <li><b>Days</b>: none ticked = every day.</li>
+      <li><b>From – to</b>: for example 8:00 to 11:00.</li>
+    </ul>
+    <p>Rules higher up win. When no rule matches, the main playlist plays.</p>
+  </div>
+  <figure><img data-shot="schedule" alt=""></figure>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2><span class="n">10</span><span data-l="bn">সেভ করা</span><span data-l="en">Saving</span></h2>
+  <p data-l="bn">যেকোনো পরিবর্তনের পর পাতার নিচের <b class="ui">সব সেভ করুন</b> চাপুন। কয়েক সেকেন্ডের মধ্যে সব স্ক্রিনে পৌঁছে যায়।</p>
+  <p data-l="en">After any change press <b class="ui">Save all</b> at the bottom of the page. It reaches every screen within a few seconds.</p>
+  <figure class="small"><img data-shot="save" alt=""></figure>
+  <div class="warn" data-l="bn">সেভ না করে পাতা বন্ধ করলে বা অন্য পাতায় গেলে পরিবর্তন হারিয়ে যাবে।</div>
+  <div class="warn" data-l="en">Changes are lost if you close the page or go to another page without saving.</div>
+</section>
+
+<!-- 11 -->
+<section class="new">
+  <h2><span class="n">11</span><span data-l="bn">প্রতিটা স্ক্রিন আলাদা করে</span><span data-l="en">Each screen on its own</span></h2>
+  <div data-l="bn">
+    <p>স্ক্রিন তালিকায় প্রতিটা গ্রুপ বা স্ক্রিনের জন্য আলাদা করে বেছে নেওয়া যায়:</p>
+    <ul>
+      <li><b>প্লেলিস্ট</b> — এই স্ক্রিনে সবসময় কোনটা চলবে।</li>
+      <li><b>লেআউট</b> — পুরো পর্দা বা বিভক্ত পর্দা।</li>
+      <li><b>ছবি বসানো</b> — স্বয়ংক্রিয় (মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি), পুরো ভরাট, বা পুরো ছবি।</li>
+      <li><b>অবস্থান</b> ও <b>ঘোরানো</b> — খাড়া করে লাগানো স্ক্রিনের জন্য 90° বা 270°।</li>
+    </ul>
+    <p>স্ক্রিনে কিছু না বাছলে তার গ্রুপের সেটিং, তাও না থাকলে পুরো অ্যাকাউন্টের সেটিং মানে।</p>
+  </div>
+  <div data-l="en">
+    <p>In the screen list each group or screen can have its own:</p>
+    <ul>
+      <li><b>Playlist</b> — what always plays on this screen.</li>
+      <li><b>Layout</b> — full screen or split screen.</li>
+      <li><b>Picture fit</b> — automatic (whole picture over a blurred background when the shape does not fit), fill, or whole picture.</li>
+      <li><b>Position</b> and <b>Rotation</b> — 90° or 270° for screens mounted upright.</li>
+    </ul>
+    <p>A screen with nothing chosen follows its group, or else the whole account.</p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section>
+  <h2><span class="n">12</span><span data-l="bn">স্ক্রিন নম্বর, স্ক্রিনশট, চালু/বন্ধ</span><span data-l="en">Screen numbers, screenshots, on / off</span></h2>
+  <table data-l="bn">
+    <tr><th>বাটন</th><th>কী হয়</th></tr>
+    <tr><td><b>🔢 স্ক্রিন নম্বর দেখান</b></td><td>প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখায়। কোন স্ক্রিন কত নম্বর, দেখে বোঝা যায়। সারিতে 🔢 চাপলে শুধু সেই স্ক্রিনে দেখায়।</td></tr>
+    <tr><td><b>সেটিংস → কোণে স্ক্রিন নম্বর</b></td><td>চালু রাখলে প্রতিটা স্ক্রিনের কোণে সবসময় ছোট করে নম্বর থাকে। স্ক্রিন বসানোর সময় কাজে লাগে।</td></tr>
+    <tr><td><b>📷</b></td><td>স্ক্রিনে এখন কী দেখাচ্ছে, তার ছবি প্যানেলে আসে।</td></tr>
+    <tr><td><b>⏻ চালু / ⏻ বন্ধ</b></td><td>পর্দা সঙ্গে সঙ্গে চালু বা বন্ধ (কালো) হয়। সব স্ক্রিন, একটা গ্রুপ বা একটা স্ক্রিনে।</td></tr>
+    <tr><td><b>🔄 রিলোড</b></td><td>স্ক্রিন নতুন করে সব কনটেন্ট লোড করে।</td></tr>
+  </table>
+  <table data-l="en">
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td><b>🔢 Show screen numbers</b></td><td>Shows each screen's number in large type for 15 seconds, so you can tell which screen is which. 🔢 in a row shows it on that screen only.</td></tr>
+    <tr><td><b>Settings → screen number in a corner</b></td><td>When on, every screen always shows its number small in a corner. Handy while installing.</td></tr>
+    <tr><td><b>📷</b></td><td>Brings a picture of what the screen is showing right now into the panel.</td></tr>
+    <tr><td><b>⏻ On / ⏻ Off</b></td><td>Switches the picture on or off (black) at once, on all screens, a group or one screen.</td></tr>
+    <tr><td><b>🔄 Reload</b></td><td>The screen loads all its content again.</td></tr>
+  </table>
+  <figure class="small"><img src="shots/tv-identify.png" alt=""><figcaption data-l="bn">"স্ক্রিন নম্বর দেখান" চাপলে স্ক্রিনে যা দেখায়</figcaption><figcaption data-l="en">What a screen shows after "Show screen numbers"</figcaption></figure>
+  <figure class="small"><img data-shot="settings" alt=""></figure>
+</section>
+
+<!-- 13 -->
+<section>
+  <h2><span class="n">13</span><span data-l="bn">পর্দা চালু/বন্ধের সময়সূচি</span><span data-l="en">Screen on / off schedule</span></h2>
+  <p data-l="bn">চালু করলে প্রতিদিন নির্দিষ্ট সময়ে সব পর্দা বন্ধ (কালো) আর আবার চালু হয়, যেমন রাত ১০টায় বন্ধ, সকাল ৮টায় চালু। পর্দা বন্ধ থাকলেও স্ক্রিন অনলাইনে থাকে, তাই যেকোনো সময় প্যানেল থেকে চালু করা যায়।</p>
+  <p data-l="en">When on, all screens go black and come back at set times every day, for example off at 10 pm and on at 8 am. A screen that is off stays online, so it can be switched on from the panel any time.</p>
+  <figure class="small"><img data-shot="power" alt=""></figure>
+</section>
+
+<!-- 14 -->
+<section>
+  <h2><span class="n">14</span><span data-l="bn">রিপোর্ট</span><span data-l="en">Reports</span></h2>
+  <ul data-l="bn">
+    <li><b>প্লে-ব্যাক রিপোর্ট (Excel)</b>: কোন কনটেন্ট কোন স্ক্রিনে কতবার আর কত মিনিট চলেছে।</li>
+    <li><b>কনটেন্ট আপলোড লগ (Excel)</b>: কে কখন কোন ফাইল আপলোড করেছেন, কোন প্লেলিস্ট কোথায় পাঠিয়েছেন।</li>
+  </ul>
+  <ul data-l="en">
+    <li><b>Playback report (Excel)</b>: which content played on which screen, how often and for how many minutes.</li>
+    <li><b>Content upload log (Excel)</b>: who uploaded which file when, and where each playlist was sent.</li>
+  </ul>
+  <figure class="small"><img data-shot="reports" alt=""></figure>
+</section>
+
+<!-- 15 -->
+<section class="new">
+  <h2><span class="n">15</span><span data-l="bn">পণ্য-স্লাইড (ঐচ্ছিক)</span><span data-l="en">Product slides (optional)</span></h2>
+  <p data-l="bn">দোকান বা শোরুমের জন্য। পাতার ওপরের <b class="ui">পণ্য-স্লাইড (ঐচ্ছিক)</b> খুলে পণ্যের নাম, দাম, অফারের দাম, কিস্তি আর QR লিংক দিন। তারপর প্লেলিস্টে <b class="ui">+ পণ্য-স্লাইড</b> দিয়ে একক পণ্য, দুই পণ্যের তুলনা বা অফার ওয়াল বানান। QR লিংকে যেকোনো ওয়েব পাতা দেওয়া যায় (যেমন Daraz বা নিজের ওয়েবসাইটের পণ্যের পাতা)।</p>
+  <p data-l="en">For shops and showrooms. Open <b class="ui">Product slides (optional)</b> at the top of the page and enter the product name, price, offer price, instalments and a QR link. Then use <b class="ui">+ Product slide</b> in a playlist for a single product, a comparison of two or an offer wall. The QR link can be any web page (for example a Daraz page or your own website's product page).</p>
+  <figure><img data-shot="products" alt=""></figure>
+</section>
+
+<!-- 16 -->
+<section>
+  <h2><span class="n">16</span><span data-l="bn">ভালো ফলের জন্য টিপস</span><span data-l="en">Tips for the best results</span></h2>
+  <table data-l="bn">
+    <tr><th>বিষয়</th><th>পরামর্শ</th></tr>
+    <tr><td>ছবি</td><td>JPG বা PNG, 1920×1080 (পুরো পর্দা / Section-1); Section-2-এর জন্য প্রায় বর্গাকার, যেমন 900×1000।</td></tr>
+    <tr><td>ভিডিও</td><td>MP4 (H.264), 1920×1080 বা 1280×720। ফাইল যত ছোট, তত তাড়াতাড়ি স্ক্রিনে পৌঁছায়।</td></tr>
+    <tr><td>খাড়া স্ক্রিন</td><td>লেআউট "পুরো পর্দা" রেখে ঘোরানো 90° বা 270° দিন; ছবি 1080×1920।</td></tr>
+    <tr><td>নতুন স্ক্রিন</td><td>সেটিংসে "কোণে স্ক্রিন নম্বর" চালু রাখুন, সব বসানো শেষে বন্ধ করুন।</td></tr>
+    <tr><td>ইন্টারনেট</td><td>কনটেন্ট একবার নামানোর পর ইন্টারনেট চলে গেলেও স্ক্রিন চলতে থাকে।</td></tr>
+  </table>
+  <table data-l="en">
+    <tr><th>Topic</th><th>Advice</th></tr>
+    <tr><td>Pictures</td><td>JPG or PNG, 1920×1080 (full screen / Section-1); nearly square for Section-2, for example 900×1000.</td></tr>
+    <tr><td>Videos</td><td>MP4 (H.264), 1920×1080 or 1280×720. Smaller files reach the screens sooner.</td></tr>
+    <tr><td>Upright screens</td><td>Keep the "Full screen" layout and set rotation to 90° or 270°; pictures 1080×1920.</td></tr>
+    <tr><td>New screens</td><td>Turn on "screen number in a corner" in Settings and turn it off when all screens are installed.</td></tr>
+    <tr><td>Internet</td><td>Once the content is downloaded, screens keep playing even if the internet goes down.</td></tr>
+  </table>
+</section>
+
+<script>
+  var lang = (location.search.match(/lang=(bn|en)/) || [])[1] || 'bn';
+  document.documentElement.setAttribute('data-lang', lang);
+  document.documentElement.lang = lang;
+  document.title = lang === 'en' ? 'Atithi Signage — User manual' : 'Atithi Signage — ব্যবহারের ম্যানুয়াল';
+  document.querySelectorAll('img[data-shot]').forEach(function (i) { i.src = 'shots/' + lang + '-' + i.getAttribute('data-shot') + '.png'; });
+</script>
+</body>
+</html>
