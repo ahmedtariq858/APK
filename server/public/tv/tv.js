@@ -2530,7 +2530,7 @@
     }
     let homeKind = "";
     const mkPlayer = (stage, cap, dots) => ({ stage, cap, dots, key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
-    const players = { main: mkPlayer("pl-stage", "pl-cap", ""), side: mkPlayer("sp-side", "sp-side-cap", "sp-dots") };
+    const players = { main: mkPlayer("pl-stage", "pl-cap", ""), side: mkPlayer("sp-side", "sp-side-cap", "sp-dots"), third: mkPlayer("sp-third", "sp-third-cap", "sp-third-dots") };
     const toMin = (v) => {
       const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "").trim());
       return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -2558,6 +2558,7 @@
       if (!p) {
         stopPlayback(players.main);
         stopPlayback(players.side);
+        stopPlayback(players.third);
         return;
       }
       playEnd(p);
@@ -2598,7 +2599,7 @@
       const sg = SG(), g = (sg.groups || {})[String(state && state.floor || "")] || {}, sc = (sg.screens || {})[String(cfg.room)] || {};
       const o = {};
       for (const k in sg) o[k] = sg[k];
-      [g, sc].forEach((x) => ["layout", "fit", "sideFit", "sidePlaylist", "align", "rotate"].forEach((k) => {
+      [g, sc].forEach((x) => ["layout", "fit", "sideFit", "sidePlaylist", "thirdPlaylist", "align", "rotate"].forEach((k) => {
         if (x[k] != null && x[k] !== "") o[k] = x[k];
       }));
       o.screenPlaylist = sc.playlist || g.playlist || "";
@@ -2631,7 +2632,7 @@
       if (p === players.main) sendStatus();
     }
     function flushPlays() {
-      [players.main, players.side].forEach((p) => {
+      [players.main, players.side, players.third].forEach((p) => {
         if (p.cur && Date.now() - p.cur.t0 > 6e5) {
           const c = p.cur;
           playEnd(p);
@@ -2688,6 +2689,7 @@
       if (!on) {
         playEnd(players.main);
         playEnd(players.side);
+        playEnd(players.third);
       }
       powerOn = on;
       let blank = document.getElementById("blank");
@@ -2825,8 +2827,11 @@
     function fitSlide(wrap) {
       const box = wrap.firstElementChild;
       const W = wrap.clientWidth || window.innerWidth, H = wrap.clientHeight || window.innerHeight;
-      const k = Math.min(W / 1920, H / 1080);
-      if (box) box.style.transform = `translate(${Math.round((W - 1920 * k) / 2)}px,${Math.round((H - 1080 * k) / 2)}px) scale(${k})`;
+      const port = H > W * 1.2;
+      if (box && box.classList) box.classList.toggle("sl-port", port);
+      const bw = port ? 1080 : 1920, bh = port ? 1920 : 1080;
+      const k = Math.min(W / bw, H / bh);
+      if (box) box.style.transform = `translate(${Math.round((W - bw * k) / 2)}px,${Math.round((H - bh * k) / 2)}px) scale(${k})`;
     }
     function slideTick() {
       const list = document.querySelectorAll(".pl-slide");
@@ -2986,6 +2991,7 @@
       if (dots) dots.innerHTML = list.length > 1 ? list.map((_, i) => `<i class="${i === p.idx ? "on" : ""}"></i>`).join("") : "";
     }
     const SPLIT_HTML = '<div class="sp-wrap"><div class="sp-head" id="sp-head"></div><div class="sp-body"><div class="sp-main"><div id="pl-stage"></div><div id="pl-cap"></div></div><div class="sp-side"><div id="sp-side"></div><div id="sp-side-cap"></div><div class="sp-dots" id="sp-dots"></div></div></div><div class="sp-notice hidden" id="sp-notice"><span id="sp-notice-t"></span></div></div>';
+    const PORTRAIT_HTML = '<div class="sp-wrap"><div class="sp-head" id="sp-head"></div><div class="sp-body"><div class="sp-main"><div id="pl-stage"></div><div id="pl-cap"></div></div><div class="sp-row"><div class="sp-side"><div id="sp-side"></div><div id="sp-side-cap"></div><div class="sp-dots" id="sp-dots"></div></div><div class="sp-third"><div id="sp-third"></div><div id="sp-third-cap"></div><div class="sp-dots" id="sp-third-dots"></div></div></div></div><div class="sp-notice hidden" id="sp-notice"><span id="sp-notice-t"></span></div></div>';
     const hexOk = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || "")) ? v : d;
     const inkFor = (hex) => {
       const n = parseInt(hex.slice(1), 16);
@@ -3010,10 +3016,15 @@
       const lists = sg.playlists || [];
       const side = lists.filter((x) => x.id === sg.sidePlaylist)[0];
       const sideItems = side ? expandItems(side.items) : [];
+      const third = sg.layout === "portrait" ? lists.filter((x) => x.id === sg.thirdPlaylist)[0] : null;
+      const thirdItems = third ? expandItems(third.items) : [];
       homeEl.classList.toggle("sp-noside", !sideItems.length);
+      homeEl.classList.toggle("sp-nothird", !thirdItems.length);
       playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t("noMedia"));
       if (sideItems.length) playItems(players.side, sideItems, { sound: false, fit: sg.sideFit }, "");
       else stopPlayback(players.side);
+      if (thirdItems.length) playItems(players.third, thirdItems, { sound: false, fit: sg.sideFit }, "");
+      else stopPlayback(players.third);
       noticeTick(true);
     }
     let noticeIdx = -1;
@@ -3062,18 +3073,20 @@
       }
       const c = state && state.content || {};
       const sg = kind === "signage" ? sgEff() : c.signage || {};
-      const split = kind === "signage" && sg.layout === "split";
-      const rot = kind === "signage" && !split && (sg.rotate === "90" || sg.rotate === "270") ? sg.rotate : "";
+      const portrait = kind === "signage" && sg.layout === "portrait";
+      const split = kind === "signage" && (sg.layout === "split" || portrait);
+      const rot = kind === "signage" && (!split || portrait) && (sg.rotate === "90" || sg.rotate === "270") ? sg.rotate : "";
       if (document.documentElement.getAttribute("data-rot") !== rot) {
         document.documentElement.setAttribute("data-rot", rot);
         homeKind = "";
       }
-      const want = kind + (split ? ":split" : "");
+      document.documentElement.style.setProperty("--pu", (Math.min(window.innerWidth, window.innerHeight) / 100).toFixed(2) + "px");
+      const want = kind + (portrait ? ":portrait" : split ? ":split" : "");
       if (homeKind !== want || !$("#pl-stage")) {
         stopPlayback();
         homeKind = want;
-        homeEl.className = "pl-home pl-" + kind + (split ? " pl-split" : "");
-        homeEl.innerHTML = split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
+        homeEl.className = "pl-home pl-" + kind + (split ? " pl-split" : "") + (portrait ? " pl-portrait" : "");
+        homeEl.innerHTML = portrait ? PORTRAIT_HTML : split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
       }
       if (document.body) document.body.classList.toggle("sp-on", split);
       if (kind === "signage") {

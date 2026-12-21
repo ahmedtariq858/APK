@@ -1733,13 +1733,16 @@ const TV_THEMES = [
         <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
       <div class="card"><h3>স্ক্রিনের লেআউট</h3>
         <div class="sg-layouts">
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' && sg.layout !== 'portrait' ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
           <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="n">Scroll</i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="portrait" ${sg.layout === 'portrait' ? 'checked' : ''}><span class="sg-pic port"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="t">S3</i><i class="n">Scroll</i></span><b>খাড়া পর্দা</b><small>খাড়া টিভির জন্য: ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, নিচে Section-2 ও Section-3 পাশাপাশি, একদম নিচে Scroll</small></label>
         </div>
-        <div id="sg-split" class="${sg.layout === 'split' ? '' : 'hidden'}">
+        <div id="sg-split" class="${sg.layout === 'split' || sg.layout === 'portrait' ? '' : 'hidden'}">
+          <p class="muted sg-port-only ${sg.layout === 'portrait' ? '' : 'hidden'}">খাড়া টিভিতে নিচের স্ক্রিন তালিকায় সেই স্ক্রিনের <b>লেআউট</b> “খাড়া পর্দা” আর <b>ঘোরানো</b> 90° বা 270° দিন (টিভির নিজের পর্দা খাড়া হলে “সোজা”)। ছবির মাপ: Section-1 প্রায় বর্গাকার (যেমন 1080×1080), Section-2 ও Section-3 প্রায় বর্গাকার (যেমন 900×1000)। খাড়া পর্দায় “বার্তা ও নোটিশ”-এর টিকার দেখায় না, Scroll বার ব্যবহার করুন।</p>
           <div class="grid2">
             <label>Section-2 (পাশের অংশ) — কোন প্লেলিস্ট<select id="sg-side"></select></label>
-            <label>Section-2-এ ছবি বসানো<select id="sg-sidefit">${fitOptions(sg.sideFit)}</select></label>
+            <label class="sg-port-only ${sg.layout === 'portrait' ? '' : 'hidden'}">Section-3 (খাড়া পর্দায় Section-2-এর পাশে) — কোন প্লেলিস্ট<select id="sg-third"></select></label>
+            <label>Section-2 ও Section-3-এ ছবি বসানো<select id="sg-sidefit">${fitOptions(sg.sideFit)}</select></label>
             <label>হেডারে নাম (খালি = কনটেন্টের নাম)<input id="sg-title" maxlength="60" value="${esc(sg.title || '')}" placeholder="${esc(c.hotelName && (c.hotelName.bn || c.hotelName.en) || '')}"></label>
             <label><span><input type="checkbox" id="sg-group" style="width:auto" ${sg.showGroup ? 'checked' : ''}> নামের পাশে স্ক্রিনের গ্রুপ / শাখা (যেমন “· গুলশান শাখা”)</span></label>
             <label>হেডারের রং<input type="color" id="sg-headc" value="${esc(sg.headColor || '#0b5cab')}"></label>
@@ -1854,10 +1857,17 @@ const TV_THEMES = [
       $$('#screens select[data-k=playlist]', el).forEach((s2) => { const v = s2.value, first = s2.options[0] ? s2.options[0].outerHTML : ''; s2.innerHTML = first + plOptions(v); });
       const side = $('#sg-side', el);
       if (side) { const v = side.dataset.init != null ? side.dataset.init : side.value; delete side.dataset.init; side.innerHTML = '<option value="">— নেই (বড় অংশ পুরো চওড়া) —</option>' + plOptions(v); }
+      const third = $('#sg-third', el);
+      if (third) { const v = third.dataset.init != null ? third.dataset.init : third.value; delete third.dataset.init; third.innerHTML = '<option value="">— নেই —</option>' + plOptions(v); }
     }
+    $('#sg-third', el).dataset.init = sg.thirdPlaylist || '';
     $('#sg-side', el).dataset.init = sg.sidePlaylist || '';
     refreshRuleOptions();
-    $$('[name=sg-layout]', el).forEach((r) => { r.onchange = () => $('#sg-split', el).classList.toggle('hidden', $('[name=sg-layout]:checked', el).value !== 'split'); });
+    $$('[name=sg-layout]', el).forEach((r) => { r.onchange = () => {
+      const v = $('[name=sg-layout]:checked', el).value;
+      $('#sg-split', el).classList.toggle('hidden', v !== 'split' && v !== 'portrait');
+      $$('.sg-port-only', el).forEach((x) => x.classList.toggle('hidden', v !== 'portrait'));
+    }; });
     rulesBox.addEventListener('click', (e) => { if (e.target.matches('[data-rrm]')) e.target.closest('.rule-row').remove(); });
     $('#rule-add', el).onclick = () => rulesBox.insertAdjacentHTML('beforeend', ruleRow());
     $('#pl-add', el).onclick = () => { addPlaylist({ id: 'p' + Date.now().toString(36), name: 'নতুন প্লেলিস্ট', items: [] }); refreshRuleOptions(); };
@@ -1873,7 +1883,7 @@ const TV_THEMES = [
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
         clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
-        layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, sideFit: $('#sg-sidefit', el).value,
+        layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
         headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
         products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() },
@@ -1884,7 +1894,7 @@ const TV_THEMES = [
     // ---- screens & groups: own playlist / layout / fit / position / rotation, status, power, screenshot
     let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
     const OPT = {
-      layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা']],
+      layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা'], ['portrait', 'খাড়া পর্দা']],
       fit: [['', '— আগের মতো —'], ['cover', 'স্বয়ংক্রিয়'], ['fill', 'পুরো ভরাট'], ['contain', 'পুরো ছবি']],
       align: [['', '— মাঝে —'], ['center top', 'ওপরে'], ['center bottom', 'নিচে'], ['left center', 'বামে'], ['right center', 'ডানে']],
       rotate: [['', '— সোজা —'], ['90', '↻ ৯০° (খাড়া)'], ['270', '↺ ২৭০° (খাড়া)']]

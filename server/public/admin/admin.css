@@ -422,3 +422,11 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 
 .ic-pw { vertical-align: -2px; margin-right: 3px; }
 .btn .ic-pw:only-child { margin-right: 0; }
+
+/* portrait layout picture */
+.sg-pic.port { width: 44px; height: 78px; }
+.sg-pic.port .h { left: 0; right: 0; top: 0; height: 8px; background: #0b5cab; border-radius: 0; }
+.sg-pic.port .m { left: 3px; right: 3px; top: 11px; height: 34px; background: #4f8fdf; }
+.sg-pic.port .s { left: 3px; width: 17px; top: 48px; height: 18px; background: #e8743b; font-size: 8px; }
+.sg-pic.port .t { left: 24px; right: 3px; top: 48px; height: 18px; background: #8e5bd9; font-size: 8px; }
+.sg-pic.port .n { left: 0; right: 0; bottom: 0; height: 8px; background: #ffcc00; border-radius: 0; font-size: 6px; color: #3a2a00; }

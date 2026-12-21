@@ -613,7 +613,7 @@ import qrcode from 'qrcode-generator';
   let homeKind = ''; // what #home currently shows ('' = hotel home)
   // one player per screen area: the main stage, and the side area of the split signage layout
   const mkPlayer = (stage, cap, dots) => ({ stage, cap, dots, key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
-  const players = { main: mkPlayer('pl-stage', 'pl-cap', ''), side: mkPlayer('sp-side', 'sp-side-cap', 'sp-dots') };
+  const players = { main: mkPlayer('pl-stage', 'pl-cap', ''), side: mkPlayer('sp-side', 'sp-side-cap', 'sp-dots'), third: mkPlayer('sp-third', 'sp-third-cap', 'sp-third-dots') };
   const toMin = (v) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
   /** Signage: the first schedule rule that matches this screen, day and time wins; otherwise the default list. */
@@ -638,7 +638,7 @@ import qrcode from 'qrcode-generator';
   }
 
   function stopPlayback(p) {
-    if (!p) { stopPlayback(players.main); stopPlayback(players.side); return; }
+    if (!p) { stopPlayback(players.main); stopPlayback(players.side); stopPlayback(players.third); return; }
     playEnd(p);
     clearTimeout(p.timer);
     const st = document.getElementById(p.stage);
@@ -671,7 +671,7 @@ import qrcode from 'qrcode-generator';
     const sg = SG(), g = (sg.groups || {})[String((state && state.floor) || '')] || {}, sc = (sg.screens || {})[String(cfg.room)] || {};
     const o = {};
     for (const k in sg) o[k] = sg[k];
-    [g, sc].forEach((x) => ['layout', 'fit', 'sideFit', 'sidePlaylist', 'align', 'rotate'].forEach((k) => { if (x[k] != null && x[k] !== '') o[k] = x[k]; }));
+    [g, sc].forEach((x) => ['layout', 'fit', 'sideFit', 'sidePlaylist', 'thirdPlaylist', 'align', 'rotate'].forEach((k) => { if (x[k] != null && x[k] !== '') o[k] = x[k]; }));
     o.screenPlaylist = sc.playlist || g.playlist || '';
     return o;
   }
@@ -705,7 +705,7 @@ import qrcode from 'qrcode-generator';
   }
   function flushPlays() {
     // an item that runs for a long time (a single looping video) is logged in 10-minute pieces
-    [players.main, players.side].forEach((p) => { if (p.cur && Date.now() - p.cur.t0 > 600000) { const c = p.cur; playEnd(p); p.cur = { cid: c.cid, name: c.name, type: c.type, at: now(), t0: Date.now() }; } });
+    [players.main, players.side, players.third].forEach((p) => { if (p.cur && Date.now() - p.cur.t0 > 600000) { const c = p.cur; playEnd(p); p.cur = { cid: c.cid, name: c.name, type: c.type, at: now(), t0: Date.now() }; } });
     if (!plays.length || !ws || !wsOk) return;
     while (plays.length) ws.send(JSON.stringify({ type: 'plays', items: plays.splice(0, 500) }));
     store.set('plays', plays);
@@ -745,7 +745,7 @@ import qrcode from 'qrcode-generator';
   }
   function setPower(on) {
     if (on === powerOn) return;
-    if (!on) { playEnd(players.main); playEnd(players.side); }
+    if (!on) { playEnd(players.main); playEnd(players.side); playEnd(players.third); }
     powerOn = on;
     let blank = document.getElementById('blank');
     if (!blank && document.body) { blank = document.createElement('div'); blank.id = 'blank'; document.body.appendChild(blank); }
@@ -878,8 +878,11 @@ import qrcode from 'qrcode-generator';
   function fitSlide(wrap) {
     const box = wrap.firstElementChild;
     const W = wrap.clientWidth || window.innerWidth, H = wrap.clientHeight || window.innerHeight;
-    const k = Math.min(W / 1920, H / 1080);
-    if (box) box.style.transform = `translate(${Math.round((W - 1920 * k) / 2)}px,${Math.round((H - 1080 * k) / 2)}px) scale(${k})`;
+    const port = H > W * 1.2; // upright area: the slide is laid out 1080 × 1920
+    if (box && box.classList) box.classList.toggle('sl-port', port);
+    const bw = port ? 1080 : 1920, bh = port ? 1920 : 1080;
+    const k = Math.min(W / bw, H / bh);
+    if (box) box.style.transform = `translate(${Math.round((W - bw * k) / 2)}px,${Math.round((H - bh * k) / 2)}px) scale(${k})`;
   }
   function slideTick() {
     const list = document.querySelectorAll('.pl-slide');
@@ -1008,6 +1011,11 @@ import qrcode from 'qrcode-generator';
     '<div class="sp-body"><div class="sp-main"><div id="pl-stage"></div><div id="pl-cap"></div></div>' +
     '<div class="sp-side"><div id="sp-side"></div><div id="sp-side-cap"></div><div class="sp-dots" id="sp-dots"></div></div></div>' +
     '<div class="sp-notice hidden" id="sp-notice"><span id="sp-notice-t"></span></div></div>';
+  const PORTRAIT_HTML = '<div class="sp-wrap"><div class="sp-head" id="sp-head"></div>' +
+    '<div class="sp-body"><div class="sp-main"><div id="pl-stage"></div><div id="pl-cap"></div></div>' +
+    '<div class="sp-row"><div class="sp-side"><div id="sp-side"></div><div id="sp-side-cap"></div><div class="sp-dots" id="sp-dots"></div></div>' +
+    '<div class="sp-third"><div id="sp-third"></div><div id="sp-third-cap"></div><div class="sp-dots" id="sp-third-dots"></div></div></div></div>' +
+    '<div class="sp-notice hidden" id="sp-notice"><span id="sp-notice-t"></span></div></div>';
   const hexOk = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
   const inkFor = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? '#1b1b1b' : '#ffffff'; };
   const noticeLines = () => String((((state && state.content) || {}).signage || {}).notice || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -1025,10 +1033,15 @@ import qrcode from 'qrcode-generator';
     const lists = sg.playlists || [];
     const side = lists.filter((x) => x.id === sg.sidePlaylist)[0];
     const sideItems = side ? expandItems(side.items) : [];
+    const third = sg.layout === 'portrait' ? lists.filter((x) => x.id === sg.thirdPlaylist)[0] : null;
+    const thirdItems = third ? expandItems(third.items) : [];
     homeEl.classList.toggle('sp-noside', !sideItems.length);
+    homeEl.classList.toggle('sp-nothird', !thirdItems.length);
     playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit }, t('noMedia'));
     if (sideItems.length) playItems(players.side, sideItems, { sound: false, fit: sg.sideFit }, '');
     else stopPlayback(players.side);
+    if (thirdItems.length) playItems(players.third, thirdItems, { sound: false, fit: sg.sideFit }, '');
+    else stopPlayback(players.third);
     noticeTick(true);
   }
   let noticeIdx = -1;
@@ -1068,16 +1081,19 @@ import qrcode from 'qrcode-generator';
     if (!powerOn) { stopPlayback(); return; }
     const c = (state && state.content) || {};
     const sg = kind === 'signage' ? sgEff() : (c.signage || {});
-    const split = kind === 'signage' && sg.layout === 'split';
-    // portrait screens: the picture is turned (full-screen layout only)
-    const rot = kind === 'signage' && !split && (sg.rotate === '90' || sg.rotate === '270') ? sg.rotate : '';
+    const portrait = kind === 'signage' && sg.layout === 'portrait';
+    const split = kind === 'signage' && (sg.layout === 'split' || portrait);
+    // upright screens: the picture is turned (full-screen and portrait layouts)
+    const rot = kind === 'signage' && (!split || portrait) && (sg.rotate === '90' || sg.rotate === '270') ? sg.rotate : '';
     if (document.documentElement.getAttribute('data-rot') !== rot) { document.documentElement.setAttribute('data-rot', rot); homeKind = ''; }
-    const want = kind + (split ? ':split' : '');
+    // one unit = 1 % of the screen's short side, for the portrait layout's sizes (vh/vw follow the TV, not the turned picture)
+    document.documentElement.style.setProperty('--pu', (Math.min(window.innerWidth, window.innerHeight) / 100).toFixed(2) + 'px');
+    const want = kind + (portrait ? ':portrait' : split ? ':split' : '');
     if (homeKind !== want || !$('#pl-stage')) {
       stopPlayback();
       homeKind = want;
-      homeEl.className = 'pl-home pl-' + kind + (split ? ' pl-split' : '');
-      homeEl.innerHTML = split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
+      homeEl.className = 'pl-home pl-' + kind + (split ? ' pl-split' : '') + (portrait ? ' pl-portrait' : '');
+      homeEl.innerHTML = portrait ? PORTRAIT_HTML : split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
     }
     if (document.body) document.body.classList.toggle('sp-on', split);
     if (kind === 'signage') {
