@@ -1,0 +1,87 @@
+name: Build Android app
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["android/**", ".github/workflows/build-android.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Optional: a fixed signing key, so new versions install over old ones.
+      # Add the repository secrets ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD
+      # and ANDROID_KEY_ALIAS (see android/README.md). Without them a temporary key is used.
+      - name: Signing key
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Using release key from secrets"
+          else
+            echo "No signing secrets: using a temporary debug key"
+          fi
+
+      - name: Build APKs
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p out
+          cd app/build/outputs/apk/release
+          cp app-arm64-v8a-release.apk    ../../../../../out/VideoDownloader-arm64.apk
+          cp app-armeabi-v7a-release.apk  ../../../../../out/VideoDownloader-arm32.apk
+          cp app-universal-release.apk    ../../../../../out/VideoDownloader-universal.apk
+          ls -la ../../../../../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoDownloader-android
+          path: android/out/*.apk
+
+      # Keeps a release called "android-latest" with the newest APKs,
+      # so they can be downloaded straight onto a phone.
+      - name: Publish android-latest release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest out/*.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Video Downloader for Android (latest build)" \
+            --notes "Most phones: download **VideoDownloader-arm64.apk**. Older phones: VideoDownloader-arm32.apk. Not sure: VideoDownloader-universal.apk (bigger, works on all). Built from ${GITHUB_SHA::7}."
+
+      - name: Publish versioned release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/out/*.apk

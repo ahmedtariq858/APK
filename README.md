@@ -1,4 +1,6 @@
-# Video Downloader for Windows
+# Video Downloader for Windows and Android
+
+> **Android (mobile) version:** see [android/README.md](android/README.md). Get the APK from the [android-latest release](https://github.com/ahmedtariq858/APK/releases/tag/android-latest).
 
 A simple Windows program to save videos from **YouTube, Facebook, Telegram (public channels), Instagram, TikTok, X/Twitter, Vimeo** and 1000+ other sites. It's built on [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
