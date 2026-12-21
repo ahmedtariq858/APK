@@ -1,0 +1,74 @@
+প্রাইভেসি পলিসি — মিল খাতা
+Privacy Policy — Mil Khata
+
+কার্যকর হওয়ার তারিখ / Effective date: ২১ ডিসেম্বর ২০২৬ / 21 December 2026
+প্রকাশক / Publisher: Tariq enterprises LLC
+যোগাযোগ / Contact: [আপনার সাপোর্ট ইমেইল]
+
+============================================================
+বাংলা
+============================================================
+
+"মিল খাতা" একটি অফলাইন হিসাব রাখার অ্যাপ। মেসের ম্যানেজাররা এটি দিয়ে সদস্যদের মিল, বাজার, অন্যান্য খরচ ও জমার হিসাব রাখেন। আমরা আপনার গোপনীয়তাকে সম্মান করি। এই নীতিমালায় বলা হয়েছে অ্যাপটি আপনার তথ্য কীভাবে রাখে।
+
+১. আমরা কোনো তথ্য সংগ্রহ করি না
+আপনি অ্যাপে যে তথ্য লেখেন, যেমন মেসের নাম, ম্যানেজার ও সদস্যদের নাম, মোবাইল নম্বর, রুম নম্বর, মিল, বাজার, খরচ আর জমার হিসাব, তা শুধু আপনার ফোনেই থাকে। এসব তথ্য আমাদের কোনো সার্ভারে পাঠানো হয় না। আমরা এগুলো দেখতে পারি না, আর কারো সাথে শেয়ারও করি না।
+
+২. ইন্টারনেট, বিজ্ঞাপন ও ট্র্যাকিং
+অ্যাপটির ইন্টারনেট ব্যবহারের অনুমতি (INTERNET permission) নেই। অ্যাপে কোনো বিজ্ঞাপন নেই, অ্যানালিটিক্স নেই, আর কোনো ট্র্যাকিং নেই।
+
+৩. কন্টাক্ট
+সদস্য যোগ করার সময় আপনি চাইলে ফোনের কন্টাক্ট লিস্ট থেকে একটি নম্বর বেছে নিতে পারেন। তখন শুধু আপনার বেছে নেওয়া নম্বর আর নামটি অ্যাপে আসে। অ্যাপ আপনার পুরো কন্টাক্ট লিস্ট পড়ে না, আর কন্টাক্ট পড়ার অনুমতিও চায় না।
+
+৪. কল, SMS ও হোয়াটসঅ্যাপ
+কল, SMS, হোয়াটসঅ্যাপ আর শেয়ার বাটন চাপলে শুধু আপনার ফোনের সংশ্লিষ্ট অ্যাপটি খোলে। আপনি নিজে "পাঠান" চাপলে তবেই মেসেজ যায়। অ্যাপ নিজে থেকে কোনো কল বা মেসেজ করে না।
+
+৫. ব্যাকআপ
+আপনি "ব্যাকআপ নিন" চাপলে ব্যাকআপ ফাইলটি আপনার বেছে নেওয়া জায়গায় সেভ হয়, যেমন ফোনের স্টোরেজ বা Google Drive। ফাইলটি কোথায় রাখবেন আর কার সাথে শেয়ার করবেন, তা আপনার নিয়ন্ত্রণে।
+আপনার ফোনে Android-এর স্বয়ংক্রিয় ব্যাকআপ চালু থাকলে Google আপনার Google অ্যাকাউন্টে অ্যাপের ডেটার একটি এনক্রিপ্ট করা কপি রাখতে পারে। এটি Google-এর নিজস্ব নীতিমালা অনুযায়ী চলে, আমরা এই কপি দেখতে পারি না।
+
+৬. তথ্য মুছে ফেলা
+অ্যাপের সেটিংসে "সব ডেটা মুছে ফেলুন" চাপলে, বা অ্যাপটি আনইনস্টল করলে, সব তথ্য আপনার ফোন থেকে মুছে যায়।
+
+৭. শিশুদের গোপনীয়তা
+অ্যাপটি প্রাপ্তবয়স্ক মেস সদস্য ও ম্যানেজারদের জন্য তৈরি, শিশুদের জন্য নয়। আমরা জেনেশুনে শিশুদের কোনো তথ্য সংগ্রহ করি না।
+
+৮. নীতিমালার পরিবর্তন
+এই নীতিমালা পরিবর্তন হলে এই পাতায় আপডেট করা হবে, আর উপরের তারিখটি বদলে দেওয়া হবে।
+
+৯. যোগাযোগ
+এই নীতিমালা নিয়ে কোনো প্রশ্ন থাকলে যোগাযোগ করুন: [আপনার সাপোর্ট ইমেইল]
+
+============================================================
+ENGLISH
+============================================================
+
+"Mil Khata" is an offline bookkeeping app that mess (shared housing) managers use to record members' meals, grocery (bazar) costs, shared expenses and deposits. We respect your privacy. This policy explains how the app handles your information.
+
+1. We do not collect any data
+Everything you enter in the app, such as the mess name, manager and member names, phone numbers, room numbers, meals, expenses and deposits, is stored only on your device. None of it is sent to our servers. We cannot see it, and we do not share it with anyone.
+
+2. Internet, ads and tracking
+The app does not have the INTERNET permission. It contains no ads, no analytics and no tracking.
+
+3. Contacts
+When adding a member, you may pick a phone number from your contacts. Only the single contact you pick (its name and number) is shared with the app. The app does not read your contact list and does not request the Contacts permission.
+
+4. Call, SMS and WhatsApp
+The call, SMS, WhatsApp and share buttons only open the corresponding app on your phone. A message is sent only if you send it yourself. The app never makes calls or sends messages on its own.
+
+5. Backups
+When you tap "Backup", the backup file is saved to a location you choose, such as your phone storage or Google Drive. You control where the file is kept and who it is shared with.
+If Android Auto Backup is enabled on your phone, Google may store an encrypted copy of the app's data in your Google account. This is governed by Google's own policies, and we cannot access that copy.
+
+6. Deleting your data
+Use "Delete all data" in the app's Settings, or uninstall the app, to remove all data from your device.
+
+7. Children's privacy
+The app is made for adult mess members and managers and is not directed at children. We do not knowingly collect any information from children.
+
+8. Changes to this policy
+If this policy changes, this page will be updated and the effective date above will be changed.
+
+9. Contact
+If you have any questions about this policy, contact us at: [your support email]
