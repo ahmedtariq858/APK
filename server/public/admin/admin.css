@@ -394,7 +394,7 @@ tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
 @media (max-width: 640px) { .prod-row { flex-wrap: wrap; } .prod-media { width: 100%; } }
 
 /* signage screens table */
-.scr-t select { min-width: 0; max-width: 150px; padding: 4px 6px; font-size: 13px; }
+.scr-t select { min-width: 112px; max-width: 150px; padding: 4px 6px; font-size: 13px; }
 .scr-t td { vertical-align: middle; }
 .scr-now { font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
 .nowrap { white-space: nowrap; }
@@ -419,3 +419,6 @@ details.sg-extra > summary h3 { display: inline; margin: 0; }
 details.sg-extra > summary::before { content: "▸ "; color: var(--muted); }
 details.sg-extra[open] > summary::before { content: "▾ "; }
 .sg-extra-in { margin-top: 12px; }
+
+.ic-pw { vertical-align: -2px; margin-right: 3px; }
+.btn .ic-pw:only-child { margin-right: 0; }

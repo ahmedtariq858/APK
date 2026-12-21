@@ -1705,6 +1705,8 @@ const TV_THEMES = [
     }); });
   }
 
+  // power icon drawn as SVG: the ⏻ character shows as an empty box on many phones
+  const PWR = '<svg class="ic-pw" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
   const DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
   // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
   const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান']]
@@ -1918,14 +1920,14 @@ const TV_THEMES = [
       const groups = [...new Set(rooms.map((r) => r.floor).filter(Boolean))];
       const online = rooms.filter((r) => r.screen).length, off = rooms.filter((r) => r.screen && r.screen.power === 'off').length;
       box.innerHTML = `<h3>স্ক্রিন (${rooms.length}টি · অনলাইন ${online}${off ? ` · পর্দা বন্ধ ${off}` : ''})</h3>
-        <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">⏻ পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">⏻ পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="identify" title="প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখাবে">🔢 স্ক্রিন নম্বর দেখান</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>
+        <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">${PWR} পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">${PWR} পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="identify" title="প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখাবে">🔢 স্ক্রিন নম্বর দেখান</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>
         ${groups.length ? `<h4>গ্রুপ / শাখা — গ্রুপের সব স্ক্রিনে একসাথে</h4><div class="table-wrap"><table class="scr-t"><tr><th>গ্রুপ</th><th>স্ক্রিন</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
           ${groups.map((g) => `<tr data-grp="${esc(g)}"><td><b>${esc(g)}</b></td><td>${rooms.filter((r) => r.floor === g).length}</td>${cfgCells(scr.groups[g] || {}, '— মূল প্লেলিস্ট —')}
-            <td class="nowrap"><button type="button" class="btn sm" data-gcmd="screenOn" title="পর্দা চালু">⏻ চালু</button> <button type="button" class="btn sm danger" data-gcmd="screenOff" title="পর্দা বন্ধ">⏻ বন্ধ</button></td></tr>`).join('')}</table></div>` : ''}
+            <td class="nowrap"><button type="button" class="btn sm" data-gcmd="screenOn" title="পর্দা চালু">${PWR} চালু</button> <button type="button" class="btn sm danger" data-gcmd="screenOff" title="পর্দা বন্ধ">${PWR} বন্ধ</button></td></tr>`).join('')}</table></div>` : ''}
         <h4>প্রতিটি স্ক্রিন — এখানে বাছাই করলে গ্রুপের সেটিংয়ের চেয়ে এটা আগে মানবে</h4>
         <div class="table-wrap"><table class="scr-t"><tr><th>স্ক্রিন</th><th>গ্রুপ</th><th>অবস্থা</th><th>প্লেলিস্ট</th><th>লেআউট</th><th>ছবি বসানো</th><th>অবস্থান</th><th>ঘোরানো</th><th></th></tr>
         ${rooms.map((r) => `<tr data-scr="${esc(r.number)}"><td><b>${esc(r.number)}</b></td><td>${esc(r.floor || '—')}</td><td class="scr-st">${stateCell(r)}</td>${cfgCells(scr.screens[r.number] || {}, '— গ্রুপ / মূল —')}
-          <td class="nowrap"><button type="button" class="btn sm" data-cmd="screenOn" title="পর্দা চালু">⏻</button> <button type="button" class="btn sm danger" data-cmd="screenOff" title="পর্দা বন্ধ">⏻</button>
+          <td class="nowrap"><button type="button" class="btn sm" data-cmd="screenOn" title="পর্দা চালু">${PWR}</button> <button type="button" class="btn sm danger" data-cmd="screenOff" title="পর্দা বন্ধ">${PWR}</button>
             <button type="button" class="btn sm" data-cmd="identify" title="এই স্ক্রিনে ১৫ সেকেন্ড বড় করে নম্বর দেখাবে">🔢</button> <button type="button" class="btn sm" data-shot title="স্ক্রিনশট">📷</button> <button type="button" class="btn sm" data-sedit="${esc(r.number)}" data-sg="${esc(r.floor || '')}">গ্রুপ</button>
             <button type="button" class="btn sm danger" data-sdel="${esc(r.number)}">✕</button></td></tr>`).join('')}</table></div>
         <div class="row" style="margin-top:10px"><label>নতুন স্ক্রিন নম্বর<input id="sn" placeholder="যেমন 7"></label><label>গ্রুপ / শাখা<input id="sgp" placeholder="যেমন গুলশান / কাউন্টার"></label><button type="button" class="btn" id="sadd">যোগ</button></div>
