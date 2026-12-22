@@ -904,7 +904,9 @@ import qrcode from 'qrcode-generator';
       const W = st.clientWidth, H = st.clientHeight;
       if (!w || !h || !W || !H || !el.parentNode) return;
       const r = (w / h) / (W / H);
-      if (!always && r < 1.18 && r > 0.85) return; // close enough: fill the area
+      // nearly the same shape (at most ~5 % would be cut): fill the area; otherwise show it whole over a blurred copy,
+      // so a menu, price list or poster of any size is never cut
+      if (!always && r < 1.05 && r > 0.952) return;
       el.style.objectFit = 'contain';
       el.style.background = 'transparent';
       if (isVideo || el.getAttribute('data-bg')) return;

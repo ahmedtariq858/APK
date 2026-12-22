@@ -2847,7 +2847,7 @@
         const W = st.clientWidth, H = st.clientHeight;
         if (!w || !h || !W || !H || !el.parentNode) return;
         const r = w / h / (W / H);
-        if (!always && r < 1.18 && r > 0.85) return;
+        if (!always && r < 1.05 && r > 0.952) return;
         el.style.objectFit = "contain";
         el.style.background = "transparent";
         if (isVideo || el.getAttribute("data-bg")) return;
