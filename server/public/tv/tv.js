@@ -4506,6 +4506,12 @@
       flushPlays();
       sendStatus();
     }, 6e4);
+    setTimeout(() => {
+      try {
+        if (A && A.pageReady) A.pageReady();
+      } catch (e) {
+      }
+    }, 0);
     setInterval(promoTick, 1e3);
     setInterval(slideTick, 1e3);
     setInterval(powerTick, 2e4);

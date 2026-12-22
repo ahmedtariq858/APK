@@ -47,8 +47,18 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemUi()
 
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
-        web = WebView(this).apply {
+        // No usable WebView (missing, switched off, broken update): say so on a plain screen with a way out,
+        // instead of crashing or sitting on black.
+        try {
+            WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+            web = WebView(this)
+        } catch (e: Throwable) {
+            Log.e(TAG, "no WebView", e)
+            showRescueScreen("Android System WebView চালু নেই বা নষ্ট — অ্যাপের পর্দা আঁকা যাচ্ছে না।\nAndroid System WebView is missing or broken.\n\n${e.javaClass.simpleName}: ${e.message ?: ""}")
+            return
+        }
+        if (prefs.softRender) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        web.apply {
             setBackgroundColor(Color.parseColor(if (BuildConfig.BRAND == "rangs") "#EEF0F4" else "#0D1420"))
             isFocusable = true
             isFocusableInTouchMode = true
@@ -82,7 +92,117 @@ class MainActivity : Activity() {
         KeepAliveService.start(this)
         HomeGuardService.ensureEnabled(this)
         loadStartPage()
+        startWatchdog()
         firstRunSetup()
+    }
+
+    // ---------------------------------------------------------------- safety: black screen, way out
+
+    @Volatile private var pageAlive = false
+    private var watchStage = 0
+    private val backPresses = ArrayList<Long>()
+    private var okLongShown = false
+    private var rescueDialog: android.app.AlertDialog? = null
+
+    /** The page has drawn its first screen (Bridge.pageReady). */
+    fun onPageAlive() { pageAlive = true }
+
+    /**
+     * If the page has not drawn anything within 25 s, the WebView is most likely failing on this TV:
+     * first try drawing without the GPU (fixes black screens on some AOSP boards), then open the rescue menu.
+     */
+    private fun startWatchdog() {
+        pageAlive = false
+        watchStage = 0
+        main.postDelayed(::watchdogTick, 25_000)
+    }
+
+    private fun watchdogTick() {
+        if (pageAlive || isFinishing) return
+        if (watchStage == 0 && !prefs.softRender) {
+            watchStage = 1
+            Log.w(TAG, "page not drawn after 25 s: switching to software drawing")
+            prefs.softRender = true
+            web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            loadStartPage()
+            main.postDelayed(::watchdogTick, 25_000)
+            return
+        }
+        Log.w(TAG, "page still not drawn: opening the rescue menu")
+        showRescueMenu("পর্দা আসছে না — The screen did not load.")
+    }
+
+    /** What this TV runs, for the rescue menu: Android, WebView and how the page is drawn. */
+    private fun diagnostics(): String {
+        val wv = webViewVersion()
+        val major = wv.substringBefore('.').toIntOrNull() ?: 0
+        val old = if (major in 1..50) "  ⚠ পুরোনো — ৫১ বা নতুন দরকার / too old, 51+ needed" else ""
+        return "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}\n" +
+            "WebView: ${wv.ifBlank { "?" }}$old\n" +
+            "App: ${BuildConfig.VERSION_NAME} · drawing: ${if (prefs.softRender) "software" else "GPU"} · page: ${if (pageAlive) "OK" else "not drawn"}\n" +
+            "Server: ${prefs.effectiveServer.ifBlank { "—" }} · room/screen: ${prefs.room.ifBlank { "—" }}"
+    }
+
+    private fun webViewVersion(): String {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.let { return it.versionName ?: "" }
+        } catch (e: Throwable) { /* fall through */ }
+        for (pkg in listOf("com.google.android.webview", "com.android.webview", "com.android.chrome")) {
+            try { return packageManager.getPackageInfo(pkg, 0).versionName ?: "" } catch (e: Exception) { /* next */ }
+        }
+        return ""
+    }
+
+    /** A native menu (not drawn by the WebView), so it works even when the page is black. */
+    fun showRescueMenu(reason: String = "") {
+        if (isFinishing || rescueDialog?.isShowing == true) return
+        val items = arrayOf(
+            "🔄  আবার চালু করুন — Restart the app",
+            if (prefs.softRender) "🖥  GPU দিয়ে আঁকুন (স্বাভাবিক) — Draw with the GPU" else "🖥  GPU ছাড়া আঁকুন (কালো পর্দায়) — Draw without the GPU",
+            "⚙  Android সেটিংস খুলুন — Open Android settings",
+            "🚪  অ্যাপ থেকে বের হন (রিস্টার্ট পর্যন্ত) — Leave until restart",
+            "✖  বন্ধ করুন — Close this menu"
+        )
+        rescueDialog = android.app.AlertDialog.Builder(this)
+            .setTitle((if (reason.isNotBlank()) "$reason\n\n" else "") + diagnostics())
+            .setItems(items) { d, which ->
+                d.dismiss()
+                when (which) {
+                    0 -> restartApp()
+                    1 -> { prefs.softRender = !prefs.softRender; restartApp() }
+                    2 -> openAndroidSettings()
+                    3 -> leave(false)
+                }
+            }
+            .create()
+        try { rescueDialog?.show() } catch (e: Exception) { Log.w(TAG, "rescue menu", e) }
+    }
+
+    private fun openAndroidSettings() {
+        stopKiosk()
+        try { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { Log.w(TAG, "settings", e) }
+    }
+
+    /** Shown instead of the page when there is no WebView at all: the reason and the same ways out, as buttons. */
+    private fun showRescueScreen(msg: String) {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0D1420"))
+            setPadding(pad * 2, pad * 2, pad * 2, pad * 2)
+        }
+        box.addView(android.widget.TextView(this).apply {
+            setTextColor(Color.WHITE); textSize = 22f; text = msg + "\n\n" + diagnostics()
+        })
+        fun button(label: String, act: () -> Unit) = android.widget.Button(this).apply {
+            text = label; isFocusable = true; setOnClickListener { act() }
+            box.addView(this)
+        }
+        val first = button("⚙  Android সেটিংস খুলুন — Open Android settings") { openAndroidSettings() }
+        button("🔄  আবার চেষ্টা করুন — Try again") { restartApp() }
+        button("🚪  অ্যাপ থেকে বের হন — Leave the app") { leave(false) }
+        setContentView(box)
+        first.requestFocus()
     }
 
     // ---------------------------------------------------------------- become the TV's main screen
@@ -182,6 +302,19 @@ class MainActivity : Activity() {
             if (request.isForMainFrame && !request.url.toString().startsWith("file:")) main.post { loadFallback() }
         }
 
+        // The page's renderer crashed or was killed for memory: start the app again instead of staying black,
+        // but not over and over: the third time within 5 minutes, the rescue menu opens instead.
+        @android.annotation.TargetApi(26)
+        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+            Log.e(TAG, "WebView renderer gone (crash=${detail.didCrash()})")
+            val sp = getSharedPreferences("launcher", MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val n = if (now - sp.getLong("rgAt", 0) < 5 * 60_000) sp.getInt("rgCount", 0) + 1 else 1
+            sp.edit().putLong("rgAt", now).putInt("rgCount", n).apply()
+            main.post { if (n >= 3) showRescueMenu("পর্দার অংশ বারবার বন্ধ হয়ে যাচ্ছে — The page keeps crashing.") else restartApp() }
+            return true
+        }
+
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
             if (request.isForMainFrame && response.statusCode >= 400) main.post { loadFallback() }
         }
@@ -240,7 +373,19 @@ class MainActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         KeepAliveService.touch()
+        // Way out that never depends on the page: Back 5 times within 3 s, or OK held for 10 s, opens the rescue menu.
+        val ok = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER
+        if (ok && event.action == KeyEvent.ACTION_DOWN) {
+            if (event.repeatCount == 0) okLongShown = false
+            if (!okLongShown && event.eventTime - event.downTime >= 10_000) { okLongShown = true; showRescueMenu(); return true }
+        }
         if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                val now = event.eventTime
+                backPresses.add(now)
+                backPresses.removeAll { now - it > 3000 }
+                if (backPresses.size >= 5) { backPresses.clear(); showRescueMenu(); return true }
+            }
             // The guest can never back out of the launcher; the page closes its own screens.
             if (event.action == KeyEvent.ACTION_UP && ::web.isInitialized) js("window.HotelTV && HotelTV.back()")
             return true

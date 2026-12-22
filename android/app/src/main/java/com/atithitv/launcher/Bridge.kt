@@ -27,6 +27,10 @@ class Bridge(private val a: MainActivity) {
     private val prefs get() = a.prefs
     private val tag = "HotelBridge"
 
+    /** The page calls this once it has drawn its first screen: the black-screen watchdog stands down. */
+    @JavascriptInterface
+    fun pageReady() { a.onPageAlive() }
+
     @JavascriptInterface
     fun getConfig(): String = JSONObject().apply {
         put("serverUrl", prefs.effectiveServer)

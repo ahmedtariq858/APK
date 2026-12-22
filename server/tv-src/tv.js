@@ -2301,6 +2301,8 @@ import qrcode from 'qrcode-generator';
     flushPlays();
     sendStatus();
   }, 60000);
+  // tell the app the page runs (its black-screen watchdog stands down; Atithi TV / Signage 2.6 / 1.2 and later)
+  setTimeout(() => { try { if (A && A.pageReady) A.pageReady(); } catch (e) { /* older app */ } }, 0);
   setInterval(promoTick, 1000);
   setInterval(slideTick, 1000);
   setInterval(powerTick, 20000);

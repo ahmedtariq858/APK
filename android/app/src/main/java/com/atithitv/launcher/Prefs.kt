@@ -12,6 +12,11 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences = ctx.getSharedPreferences("launcher", Context.MODE_PRIVATE)
     private val cache: SharedPreferences = ctx.getSharedPreferences("guest_cache", Context.MODE_PRIVATE)
 
+    /** Draw the page without the GPU: some AOSP boards show only black with hardware drawing. */
+    var softRender: Boolean
+        get() = sp.getBoolean("softRender", false)
+        set(v) = sp.edit().putBoolean("softRender", v).apply()
+
     var room: String
         get() = sp.getString("room", null) ?: if (standalone) "101" else ""
         set(v) = sp.edit().putString("room", v).apply()
