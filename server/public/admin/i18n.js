@@ -129,8 +129,8 @@
     'হোটেল সেবা ও সময়': 'Hotel services & hours', '+ সেবা যোগ': '+ Add service', 'আশপাশের জায়গা': 'Nearby places', '+ জায়গা যোগ': '+ Add place',
     'আবহাওয়া (টিভিতে সময়ের পাশে তাপমাত্রা)': 'Weather (temperature next to the clock)', 'শহর বাছুন': 'Choose a city', '— নিজে লিখুন —': '— type it —', 'জায়গার নাম': 'Place name',
     'অক্ষাংশ (latitude)': 'Latitude', 'দ্রাঘিমাংশ (longitude)': 'Longitude', 'অক্ষাংশ/দ্রাঘিমাংশ ঠিক নয়': 'Latitude/longitude is not valid',
-    'অন্য জায়গার জন্য: Google Maps-এ হোটেলের জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।':
-      'For another place: long-press the hotel in Google Maps and enter the two numbers it shows (e.g. 21.4272, 92.0058). Empty = no temperature on the TV. Weather comes from Open-Meteo; the TV needs internet.',
+    'অন্য জায়গার জন্য: Google Maps-এ আপনার জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।':
+      'For another place: long-press your place in Google Maps and enter the two numbers it shows (e.g. 21.4272, 92.0058). Empty = no temperature on the TV. Weather comes from Open-Meteo; the TV needs internet.',
     'ঢাকা': 'Dhaka', 'চট্টগ্রাম': 'Chattogram', 'কক্সবাজার': 'Cox’s Bazar', 'সিলেট': 'Sylhet', 'শ্রীমঙ্গল': 'Sreemangal', 'খুলনা': 'Khulna', 'রাজশাহী': 'Rajshahi',
     'রংপুর': 'Rangpur', 'বরিশাল': 'Barishal', 'কুয়াকাটা': 'Kuakata',
     'প্রোমো ও বিজ্ঞাপন স্লাইড': 'Promo & ad slides',
@@ -554,6 +554,26 @@
     "এখনো কোনো কাস্টম লেআউট নেই। \"+ নতুন\" বা \"টেমপ্লেট থেকে\" দিয়ে শুরু করুন।": "No custom layout yet. Start with \"+ New\" or \"From a template\".",
     "কোনো অংশ বাছা নেই।": "No zone selected.",
     "— সময়সূচি অনুযায়ী (মূল) —": "— by the schedule (main) —",
+    "প্রতিষ্ঠান": "Business", "প্রতিষ্ঠানের নাম (বাংলা)": "Business name (Bangla)", "স্ক্রিনের তালিকা": "Screens",
+    "যেমন 7": "e.g. 7", "যেমন গুলশান শাখা": "e.g. Gulshan branch",
+    "প্রতিষ্ঠানের নাম, লোগো, আবহাওয়া, স্ক্রিনের তালিকা": "Business name, logo, weather, screen list", "স্ক্রিনগুলোর অবস্থা দেখা": "See the screens' status",
+    "কনটেন্ট সেভ": "Content saved", "প্লেলিস্ট / স্ক্রিন সেটিং সেভ": "Playlists / screen settings saved", "ফাইল আপলোড": "File upload", "রুম যোগ / বদল": "Room added / changed", "স্ক্রিন যোগ / বদল": "Screen added / changed",
+    "রুম মোছা": "Room removed", "স্ক্রিন মোছা": "Screen removed", "নোটিশ পাঠানো": "Notice sent", "নোটিশ মোছা": "Notice removed",
+    "নতুন ইউজার": "New user", "ইউজার বদল": "User changed", "পাসওয়ার্ড বদল": "Password changed", "ভুল পাসওয়ার্ডে লগইনের চেষ্টা": "Failed login",
+    "টিভি সেটিং সেভ": "TV settings saved", "স্ক্রিন সেটিং সেভ": "Screen settings saved", "APK আপলোড": "APK upload", "অ্যাকাউন্ট তৈরি": "Account created",
+    "অ্যাকাউন্ট বদল": "Account changed", "পেমেন্ট": "Payment", "মেনু সেভ": "Menu saved", "মেনু মোছা": "Menu item removed", "অর্ডারের অবস্থা": "Order status",
+    "চেক-ইন": "Check-in", "চেক-আউট": "Check-out", "বুকিং": "Booking", "বুকিং বদল": "Booking changed", "বুকিং থেকে চেক-ইন": "Check-in from booking",
+    "ইনভয়েস": "Invoice", "পেমেন্ট যোগ": "Payment added", "পেমেন্ট মোছা": "Payment removed", "রুমের পরিষ্কারের অবস্থা": "Room cleaning status",
+    "সেবা অনুরোধ": "Service request", "সেবার সেটিং": "Service settings", "ব্যাকআপ ডাউনলোড": "Backup download", "ক্লাউড ব্যাকআপ": "Cloud backup",
+    "ব্যাকআপ ফেরত": "Backup restore", "টিভি টোকেন তৈরি": "TV token made", "টিভি টোকেন চালু": "TV token activated", "টোকেনের সীমা": "Token limit",
+    "রিলোডের নির্দেশ": "Reload command", "রিস্টার্টের নির্দেশ": "Restart command", "আপডেটের নির্দেশ": "Update command",
+    "স্ক্রিনশট": "Screenshot", "স্ক্রিন নম্বর দেখানো": "Show screen number", "অতিথির লগইন মোছা": "Guest sign-ins cleared", "রুম": "Room",
+    "প্রতিটা অংশের মাপ এডিটরে লেখা": "Each zone's size is shown in the editor",
+    "অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে। প্রতিটা অংশে লেখা মাপ (যেমন 1080×768 px) হলো Full HD স্ক্রিনে সেই অংশের ছবি/ভিডিওর সঠিক মাপ।": "Drag a zone to move it, drag its bottom-right corner to resize it. Click a zone to see its settings below. The size written in each zone (e.g. 1080×768 px) is the exact picture/video size for that zone on a Full HD screen.",
+    "সব জমা": "All stored",
+    "জমা হচ্ছে": "Storing",
+    "জায়গা কম": "Low space",
+    "স্ক্রিনে জমা": "Stored on the screen", "খালি জায়গা": "free space",
     "প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট": "Different content on each screen",
     "(খালি রাখলে ওপরেরটাই দেখাবে)": "(left empty = the one above)",
     "— ওপরেরটাই —": "— same as above —",
@@ -638,6 +658,8 @@
     if (EN) s = s.replace(/^(\s*)(?:ফ্লোর|গ্রুপ) (?=[ঀ-৿])/, '$1Group ');
     s = s.replace(/ফ্লোর(?![ঀ-৿])/g, 'গ্রুপ').replace(/\bFloor\b/g, 'Group').replace(/\bfloor\b/g, 'group');
     s = s.replace(/রুম নম্বর/g, 'স্ক্রিন নম্বর').replace(/\bRoom number\b/g, 'Screen number').replace(/\broom number\b/g, 'screen number');
+    s = s.replace(/রুম(ের|ে)?(?![ঀ-৿])/g, function (m, x) { return 'স্ক্রিন' + (x || ''); })
+      .replace(/\bRoom(s?)\b/g, 'Screen$1').replace(/\broom(s?)\b/g, 'screen$1');
     return s.replace(/(Atithi |Google |Android |Smart |Live )?\bTV(s?)\b/g, function (m, brand, pl, at, all) {
       if (brand) return m;
       var start = /^[^A-Za-z]*$/.test(all.slice(0, at)) || /[.!?:]\s+$/.test(all.slice(0, at));

@@ -117,6 +117,10 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun mediaLocal(url: String): String = try { MediaCache.local(a, url) } catch (e: Exception) { "" }
 
+    /** How many playlist files are already on the TV (JSON, see MediaCache.status). */
+    @JavascriptInterface
+    fun mediaStatus(): String = try { MediaCache.status(a) } catch (e: Exception) { "" }
+
     /** Every file the playlists use (JSON array of URLs): fetch the new ones once, drop the unused ones. */
     @JavascriptInterface
     fun mediaSync(urlsJson: String) {

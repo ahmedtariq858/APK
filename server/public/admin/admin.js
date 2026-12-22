@@ -212,6 +212,11 @@ const TV_THEMES = [
     hotel = r.hotel || null;
     // signage / showroom accounts say "screen" instead of "TV" everywhere (i18n.js does the wording)
     window.ADMIN_SCREEN = !!hotel && kind() !== 'hotel';
+    if (window.ADMIN_SCREEN) {
+      const lg = $('#app .logo');
+      if (lg) lg.innerHTML = '<img src="mark.webp" alt="" class="logo-mark"><span data-notr>অতিথি সাইনেজ</span> <span class="muted" data-notr>Atithi Signage</span>';
+      document.title = 'Atithi Signage';
+    }
     if (window.adminScreenOn) window.adminScreenOn();
     $('#who').textContent = `${hotel ? hotel.name + ' · ' : ''}${me.displayName || me.username} · ${roleName(me.role)}`;
     $('#login').classList.add('hidden');
@@ -1359,20 +1364,20 @@ const TV_THEMES = [
       </div></div>`;
     const wx = c.weather || {};
     el.innerHTML = `<h2>কনটেন্ট</h2>
-      ${isHotel() ? '' : '<style>#svc,#near,#promos,#features,#livetv-card{display:none}</style>'}
+      ${isHotel() ? '' : '<style>#svc,#near,#promos,#features,#livetv-card,.ho{display:none}</style>'}
       <form id="cf">
-        <div class="card"><h3>হোটেল</h3><div class="grid2">
-          <label>হোটেলের নাম (বাংলা)<input name="hotelName_bn" value="${esc(c.hotelName?.bn)}"></label>
-          <label>Hotel name (English)<input name="hotelName_en" value="${esc(c.hotelName?.en)}"></label>
-          <label>স্বাগত বার্তা (বাংলা)<input name="welcome_bn" value="${esc(c.welcome?.bn)}"></label>
-          <label>Welcome message<input name="welcome_en" value="${esc(c.welcome?.en)}"></label>
-          <label>Wi-Fi নাম<input name="wifi_ssid" value="${esc(c.wifi?.ssid)}"></label>
-          <label>Wi-Fi পাসওয়ার্ড<input name="wifi_password" value="${esc(c.wifi?.password)}"></label>
-          <label>রিসেপশনের নম্বর<input name="receptionPhone" value="${esc(c.receptionPhone)}"></label>
-          <label>হোটেলের ঠিকানা (ইনভয়েস ও রিপোর্টে)<input name="address" value="${esc(c.address || '')}" placeholder="যেমন: কলাতলী রোড, কক্সবাজার"></label>
-          <label>ইমেইল (ইনভয়েসে)<input name="email" value="${esc(c.email || '')}"></label>
-          <label>ইনভয়েসের নিচের লেখা<input name="invoiceFooter" value="${esc(c.invoiceFooter || '')}"></label>
-          <label>সাধারণ চেক-আউটের সময়<input name="checkoutTime" value="${esc(c.checkoutTime)}"></label>
+        <div class="card"><h3>${isHotel() ? 'হোটেল' : 'প্রতিষ্ঠান'}</h3><div class="grid2">
+          <label>${isHotel() ? 'হোটেলের নাম (বাংলা)' : 'প্রতিষ্ঠানের নাম (বাংলা)'}<input name="hotelName_bn" value="${esc(c.hotelName?.bn)}"></label>
+          <label>${isHotel() ? 'Hotel name (English)' : 'Name (English)'}<input name="hotelName_en" value="${esc(c.hotelName?.en)}"></label>
+          <label class="ho">স্বাগত বার্তা (বাংলা)<input name="welcome_bn" value="${esc(c.welcome?.bn)}"></label>
+          <label class="ho">Welcome message<input name="welcome_en" value="${esc(c.welcome?.en)}"></label>
+          <label class="ho">Wi-Fi নাম<input name="wifi_ssid" value="${esc(c.wifi?.ssid)}"></label>
+          <label class="ho">Wi-Fi পাসওয়ার্ড<input name="wifi_password" value="${esc(c.wifi?.password)}"></label>
+          <label class="ho">রিসেপশনের নম্বর<input name="receptionPhone" value="${esc(c.receptionPhone)}"></label>
+          <label class="ho">হোটেলের ঠিকানা (ইনভয়েস ও রিপোর্টে)<input name="address" value="${esc(c.address || '')}" placeholder="যেমন: কলাতলী রোড, কক্সবাজার"></label>
+          <label class="ho">ইমেইল (ইনভয়েসে)<input name="email" value="${esc(c.email || '')}"></label>
+          <label class="ho">ইনভয়েসের নিচের লেখা<input name="invoiceFooter" value="${esc(c.invoiceFooter || '')}"></label>
+          <label class="ho">সাধারণ চেক-আউটের সময়<input name="checkoutTime" value="${esc(c.checkoutTime)}"></label>
           ${isHotel() ? `<label>চেক-আউট বিলে ভ্যাট (%) — ০ = নেই<input type="number" name="vatPct" min="0" max="100" step="0.5" value="${Number(c.billing?.vatPct) || 0}"></label>
           <label>চেক-আউট বিলে সার্ভিস চার্জ (%) — ০ = নেই<input type="number" name="servicePct" min="0" max="100" step="0.5" value="${Number(c.billing?.servicePct) || 0}"></label>` : ''}
           ${isHotel() ? `${isSuper()
@@ -1390,7 +1395,7 @@ const TV_THEMES = [
           <label>জায়গার নাম<input name="wx_city" value="${esc(wx.city?.bn || '')}"></label>
           <label>অক্ষাংশ (latitude)<input name="wx_lat" value="${esc(wx.lat ?? '')}" placeholder="23.8103"></label>
           <label>দ্রাঘিমাংশ (longitude)<input name="wx_lon" value="${esc(wx.lon ?? '')}" placeholder="90.4125"></label>
-        </div><p class="muted">অন্য জায়গার জন্য: Google Maps-এ হোটেলের জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।</p></div>
+        </div><p class="muted">অন্য জায়গার জন্য: Google Maps-এ আপনার জায়গায় চেপে ধরলে যে দুটো সংখ্যা আসে (যেমন 21.4272, 92.0058) সেগুলো দিন। খালি রাখলে টিভিতে তাপমাত্রা দেখাবে না। তাপমাত্রা আসে Open-Meteo থেকে, টিভিতে ইন্টারনেট লাগে।</p></div>
         <div class="card" id="promos"><h3>প্রোমো ও বিজ্ঞাপন স্লাইড</h3>
           <p class="muted">হোটেলের অফার (বুফে, স্পা, প্যাকেজ) বা বাইরের কোম্পানির বিজ্ঞাপন। হোম স্ক্রিনের ডান পাশে ঘুরে ঘুরে দেখাবে, আর রিমোট কিছুক্ষণ না চাপলে পুরো স্ক্রিন জুড়ে স্লাইডশো চলবে। ছবি 16:9 (যেমন 1600×900) হলে সবচেয়ে ভালো দেখায়।</p>
           <div id="promo-list">${(c.promos || []).map(promoRow).join('')}</div>
@@ -1415,8 +1420,8 @@ const TV_THEMES = [
           <textarea name="lt_channels" rows="5">${esc((lt.channels || []).map((x) => `${x.name} | ${x.url}`).join('\n'))}</textarea></label></div>
         <div class="toolbar"><button class="btn primary">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব টিভিতে পৌঁছে যায়।</span></div>
       </form>
-      <div class="card"><h3>রুমের তালিকা</h3>
-        <div class="row"><label>রুম নম্বর<input id="rn" placeholder="305"></label><label>ফ্লোর<input id="rf" placeholder="3"></label><button class="btn" id="radd">যোগ / বদলান</button></div>
+      <div class="card"><h3>${isHotel() ? 'রুমের তালিকা' : 'স্ক্রিনের তালিকা'}</h3>
+        <div class="row"><label>রুম নম্বর<input id="rn" placeholder="${isHotel() ? '305' : 'যেমন 7'}"></label><label>ফ্লোর<input id="rf" placeholder="${isHotel() ? '3' : 'যেমন গুলশান শাখা'}"></label><button class="btn" id="radd">যোগ / বদলান</button></div>
         <div class="checks" style="margin-top:12px">${rooms.map((r) => `<label>${esc(r.number)} <span class="muted">ফ্লোর ${esc(r.floor)}</span> <button class="btn sm ghost" data-rdel="${esc(r.number)}">✕</button></label>`).join('')}</div>
       </div>`;
     $$('[data-add]', el).forEach((b) => { b.onclick = () => b.insertAdjacentHTML('beforebegin', svcRow()); });
@@ -1730,11 +1735,13 @@ const TV_THEMES = [
         <div class="cl-add"><b>যোগ করুন:</b> ${Object.keys(ZONE_KINDS).map((k) => `<button type="button" class="btn sm" data-cl="add" data-k="${k}">+ ${ZONE_KINDS[k][0]} <span>${ZONE_KINDS[k][1]}</span></button>`).join(' ')}</div>
         <div class="cl-wrap ${l.orient === 'portrait' ? 'cl-port' : ''}"><div class="cl-canvas" style="background:${esc(l.bg || '#000000')}">
           ${(l.zones || []).slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map((z) => `<div class="cl-zone cl-${esc(z.kind)} ${z.id === selZ ? 'sel' : ''}" data-z="${esc(z.id)}"
-            style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(plName(z.playlist))}</small>` : ''}</span><i class="cl-h"></i></div>`).join('')}
+            style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(plName(z.playlist))}</small>` : ''}<em class="cl-res" data-notr>${zonePx(l, z)}</em></span><i class="cl-h"></i></div>`).join('')}
         </div></div>
-        <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে।</p>
+        <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে। প্রতিটা অংশে লেখা মাপ (যেমন 1080×768 px) হলো Full HD স্ক্রিনে সেই অংশের ছবি/ভিডিওর সঠিক মাপ।</p>
         <div class="cl-props" data-pz="${esc(selZ || '')}">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
     }
+    // the zone's size in pixels on a Full HD screen (1920×1080, or 1080×1920 upright): the picture size to make
+    const zonePx = (l, z) => { const W = l.orient === 'portrait' ? 1080 : 1920, H = l.orient === 'portrait' ? 1920 : 1080; return Math.round(W * z.w / 100) + '×' + Math.round(H * z.h / 100) + ' px'; };
     const plName = (v) => { const f = plList().filter((x) => x[0] === (v == null ? 'auto' : v))[0]; return f ? f[1] : '—'; };
     const zoneOf = (id) => (lay().zones || []).filter((z) => z.id === id)[0];
     function propsHtml() {
@@ -1856,7 +1863,10 @@ const TV_THEMES = [
       else { z.x = r1(Math.max(0, Math.min(100 - z.w, drag.x + dx))); z.y = r1(Math.max(0, Math.min(100 - z.h, drag.y + dy))); }
       drag.moved = true;
       const el2 = $(`.cl-zone[data-z="${CSS.escape(z.id)}"]`, box);
-      if (el2) { el2.style.left = z.x + '%'; el2.style.top = z.y + '%'; el2.style.width = z.w + '%'; el2.style.height = z.h + '%'; }
+      if (el2) {
+        el2.style.left = z.x + '%'; el2.style.top = z.y + '%'; el2.style.width = z.w + '%'; el2.style.height = z.h + '%';
+        const rs = el2.querySelector('.cl-res'); if (rs) rs.textContent = zonePx(lay(), z);
+      }
     });
     window.addEventListener('pointerup', () => { if (drag && drag.moved && box.isConnected) { const p2 = $('.cl-props', box); if (p2) p2.innerHTML = propsHtml(); } drag = null; });
     draw();
@@ -1918,10 +1928,10 @@ const TV_THEMES = [
         <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
       <div class="card"><h3>স্ক্রিনের লেআউট</h3>
         <div class="sg-layouts">
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${['split', 'portrait'].indexOf(sg.layout) < 0 && String(sg.layout || '').indexOf('custom:') !== 0 ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="n">Scroll</i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll</small></label>
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="portrait" ${sg.layout === 'portrait' ? 'checked' : ''}><span class="sg-pic port"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="t">S3</i><i class="n">Scroll</i></span><b>খাড়া পর্দা</b><small>খাড়া টিভির জন্য: ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, নিচে Section-2 ও Section-3 পাশাপাশি, একদম নিচে Scroll</small></label>
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="custom" ${String(sg.layout || '').indexOf('custom:') === 0 ? 'checked' : ''}><span class="sg-pic cust"><i class="a">1</i><i class="b">2</i><i class="c">3</i><i class="d">🕘</i></span><b>কাস্টম লেআউট</b><small>নিচে নিজের বানানো লেআউট থেকে একটা</small><select id="sg-custom" style="margin-top:6px"></select></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${['split', 'portrait'].indexOf(sg.layout) < 0 && String(sg.layout || '').indexOf('custom:') !== 0 ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small><small class="sg-px" data-notr>S1 1920×1080 px</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="n">Scroll</i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll</small><small class="sg-px" data-notr>S1 1150×850 · S2 720×850 px</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="portrait" ${sg.layout === 'portrait' ? 'checked' : ''}><span class="sg-pic port"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="t">S3</i><i class="n">Scroll</i></span><b>খাড়া পর্দা</b><small>খাড়া টিভির জন্য: ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, নিচে Section-2 ও Section-3 পাশাপাশি, একদম নিচে Scroll</small><small class="sg-px" data-notr>S1 1050×1130 · S2, S3 520×560 px</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="custom" ${String(sg.layout || '').indexOf('custom:') === 0 ? 'checked' : ''}><span class="sg-pic cust"><i class="a">1</i><i class="b">2</i><i class="c">3</i><i class="d">🕘</i></span><b>কাস্টম লেআউট</b><small>নিচে নিজের বানানো লেআউট থেকে একটা</small><small class="sg-px">প্রতিটা অংশের মাপ এডিটরে লেখা</small><select id="sg-custom" style="margin-top:6px"></select></label>
         </div>
         <div id="sg-split" class="${sg.layout === 'split' || sg.layout === 'portrait' ? '' : 'hidden'}">
           <p class="muted sg-port-only ${sg.layout === 'portrait' ? '' : 'hidden'}">খাড়া টিভিতে নিচের স্ক্রিন তালিকায় সেই স্ক্রিনের <b>লেআউট</b> “খাড়া পর্দা” আর <b>ঘোরানো</b> 90° বা 270° দিন (টিভির নিজের পর্দা খাড়া হলে “সোজা”)। ছবির মাপ: Section-1 প্রায় বর্গাকার (যেমন 1080×1080), Section-2 ও Section-3 প্রায় বর্গাকার (যেমন 900×1000)। খাড়া পর্দায় “বার্তা ও নোটিশ”-এর টিকার দেখায় না, Scroll বার ব্যবহার করুন।</p>
@@ -2124,11 +2134,17 @@ const TV_THEMES = [
       const r = await api('/tv/command', { method: 'POST', body: { rooms, command } });
       toast(`${label}: ${r.delivered}টি স্ক্রিনে পাঠানো হলো${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}`);
     };
+    // videos / pictures already stored on the screen (they then play without the internet)
+    const cacheLine = (c) => {
+      if (!c || !c.total) return '';
+      const full = c.done >= c.total;
+      return `<div class="scr-cache ${full ? 'ok' : 'wait'}" title="স্ক্রিনে জমা ${c.mb} MB · খালি জায়গা ${c.freeMb} MB">💾 <span>${full ? 'সব জমা' : 'জমা হচ্ছে'}</span> ${c.done}/${c.total}${!full && c.freeMb < 200 ? ' <b>⚠ <span>জায়গা কম</span></b>' : ''}</div>`;
+    };
     const stateCell = (r) => {
       if (r.tv === 'none') return '<span class="muted">যুক্ত হয়নি</span>';
       if (!r.screen) return `<span class="pill p-bad">অফলাইন${r.lastSeen ? ' · ' + ago(r.lastSeen) : ''}</span>`;
       return `<span class="pill p-ok">অনলাইন</span> ${r.screen.power === 'off' ? '<span class="pill p-bad">পর্দা বন্ধ</span>' : '<span class="pill p-ok">পর্দা চালু</span>'}
-        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}`;
+        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}${cacheLine(r.screen.cache)}`;
     };
     async function drawScreens() {
       const box = $('#screens', el);
@@ -2271,14 +2287,14 @@ const TV_THEMES = [
           <button class="btn" data-cmd="reload">পেজ রিলোড</button>
           <button class="btn" data-cmd="restart">অ্যাপ রিস্টার্ট</button>
           <button class="btn" data-cmd="update">নতুন ভার্সন পাঠান</button>
-          <button class="btn danger" data-cmd="clearGuestData">অতিথির লগইন মুছুন</button>
+          ${isHotel() ? '<button class="btn danger" data-cmd="clearGuestData">অতিথির লগইন মুছুন</button>' : ''}
         </div>
         <p class="muted">অফলাইন টিভি নির্দেশটা পাবে যখন আবার চালু হবে।</p></div>
       <form class="card" id="ts"><h3>টিভি সেটিংস</h3><div class="grid2">
         <label>নতুন টিভি-অ্যাডমিন পিন (৪ অঙ্ক, খালি = বদলাবে না)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off"></label>
         <label>সর্বোচ্চ ভলিউম: <b id="volv">${s.maxVolume}%</b><input type="range" name="maxVolume" min="10" max="100" step="5" value="${s.maxVolume}"></label>
         <label>লুকানো কম্বিনেশন (↑ ↓ ← → OK, ফাঁকা দিয়ে)<input name="combo" value="${esc(s.combo.map((k) => KEYN[k]).join(' '))}"></label>
-        <label>চেক-আউটে যে অ্যাপের ডেটা মোছা হবে (কমা দিয়ে)<input name="clearPackages" value="${esc(s.clearPackages.join(', '))}"></label>
+        <label ${isHotel() ? '' : 'style="display:none"'}>চেক-আউটে যে অ্যাপের ডেটা মোছা হবে (কমা দিয়ে)<input name="clearPackages" value="${esc(s.clearPackages.join(', '))}"></label>
         <label><span><input type="checkbox" name="kiosk" style="width:auto" ${s.kiosk ? 'checked' : ''}> কড়া লক (Kiosk / Lock Task) — শুধু Device Owner টিভিতে কাজ করে</span></label>
       </div><div style="margin-top:12px"><button class="btn primary">সেভ</button></div></form>
       ${canUploadApk === false ? `<div class="card"><h3>অ্যাপ আপডেট</h3><p class="muted">সার্ভারের বর্তমান APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode})` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।</p></div>` : `
@@ -2775,17 +2791,46 @@ const TV_THEMES = [
   }
 
   const PERM_NAMES = {
-    dashboard: ['ড্যাশবোর্ড', 'রুম, টিভি আর অতিথির অবস্থা দেখা'],
+    dashboard: ['ড্যাশবোর্ড', 'রুম, টিভি আর অতিথির অবস্থা দেখা', 'স্ক্রিনগুলোর অবস্থা দেখা'],
     checkin: ['চেক-ইন ও চেক-আউট', 'অতিথি তোলা, চেক-আউটের বিল ও ইনভয়েস'],
     'orders.view': ['অর্ডার দেখা', 'রুম সার্ভিস অর্ডার দেখা ও বিল প্রিন্ট'],
     'orders.manage': ['অর্ডার সামলানো', 'অর্ডারের অবস্থা বদলানো, বাতিল'],
     notices: ['বার্তা ও নোটিশ', 'টিভিতে নোটিশ পাঠানো'],
     menu: ['রুম সার্ভিস মেনু', 'খাবার, দাম ও ছবি বদলানো'],
-    content: ['কনটেন্ট', 'হোটেলের তথ্য, Wi-Fi, প্রোমো, রুমের তালিকা'],
+    content: ['কনটেন্ট', 'হোটেলের তথ্য, Wi-Fi, প্রোমো, রুমের তালিকা', 'প্রতিষ্ঠানের নাম, লোগো, আবহাওয়া, স্ক্রিনের তালিকা'],
     tv: ['টিভি নিয়ন্ত্রণ', 'টিভি রিস্টার্ট, পিন, আপডেট'],
     reports: ['রিপোর্ট ও বিক্রির হিসাব', 'বিক্রি, ইনভয়েস, এক্সেল ও পিডিএফ'],
     housekeeping: ['হাউসকিপিং', 'অতিথির সেবা অনুরোধ, রুম পরিষ্কারের অবস্থা'],
     users: ['ইউজার ও লগ', 'ইউজার তৈরি ও কাজের লগ দেখা']
+  };
+
+  // the activity log in words: hotel actions for hotels, screen words for signage / showroom accounts
+  const ACTIONS = {
+    'login': 'লগইন', 'logout': 'লগআউট', 'content.update': 'কনটেন্ট সেভ', 'signage.save': 'প্লেলিস্ট / স্ক্রিন সেটিং সেভ', 'media.upload': 'ফাইল আপলোড',
+    'room.save': ['রুম যোগ / বদল', 'স্ক্রিন যোগ / বদল'], 'room.delete': ['রুম মোছা', 'স্ক্রিন মোছা'],
+    'notice.create': 'নোটিশ পাঠানো', 'notice.delete': 'নোটিশ মোছা', 'user.create': 'নতুন ইউজার', 'user.update': 'ইউজার বদল',
+    'password.change': 'পাসওয়ার্ড বদল', 'login.failed': 'ভুল পাসওয়ার্ডে লগইনের চেষ্টা', 'tv.settings': ['টিভি সেটিং সেভ', 'স্ক্রিন সেটিং সেভ'],
+    'tv.apk.upload': 'APK আপলোড', 'hotel.create': ['অ্যাকাউন্ট তৈরি', 'অ্যাকাউন্ট তৈরি'], 'hotel.update': 'অ্যাকাউন্ট বদল', 'hotel.payment': 'পেমেন্ট',
+    'menu.save': 'মেনু সেভ', 'menu.delete': 'মেনু মোছা', 'order.status': 'অর্ডারের অবস্থা', 'checkin': 'চেক-ইন', 'checkout': 'চেক-আউট',
+    'booking.create': 'বুকিং', 'booking.update': 'বুকিং বদল', 'booking.checkin': 'বুকিং থেকে চেক-ইন', 'invoice.create': 'ইনভয়েস',
+    'payment.add': 'পেমেন্ট যোগ', 'payment.delete': 'পেমেন্ট মোছা', 'room.hk': 'রুমের পরিষ্কারের অবস্থা', 'service.create': 'সেবা অনুরোধ',
+    'service.settings': 'সেবার সেটিং', 'backup.download': 'ব্যাকআপ ডাউনলোড', 'backup.cloud': 'ক্লাউড ব্যাকআপ', 'backup.restore': 'ব্যাকআপ ফেরত',
+    'token.create': 'টিভি টোকেন তৈরি', 'token.activate': 'টিভি টোকেন চালু', 'token.limit': 'টোকেনের সীমা',
+    'tv.reload': 'রিলোডের নির্দেশ', 'tv.restart': 'রিস্টার্টের নির্দেশ', 'tv.update': 'আপডেটের নির্দেশ', 'tv.screenOff': 'পর্দা বন্ধের নির্দেশ',
+    'tv.screenOn': 'পর্দা চালুর নির্দেশ', 'tv.screenshot': 'স্ক্রিনশট', 'tv.identify': 'স্ক্রিন নম্বর দেখানো', 'tv.clearGuestData': 'অতিথির লগইন মোছা'
+  };
+  const actionName = (a) => { const v = ACTIONS[a]; return v == null ? a : Array.isArray(v) ? v[isHotel() ? 0 : 1] : v; };
+  // details: {"rooms":["1"]} → "rooms: 1"; screen accounts read "স্ক্রিন" for rooms
+  const detailText = (d) => {
+    let o; try { o = JSON.parse(d); } catch (e) { return d || ''; }
+    if (!o || typeof o !== 'object') return String(o == null ? '' : o);
+    // a list of things (a list of playlists, ...) reads as how many; a list of words as the words
+    const val = (v) => Array.isArray(v) ? (v.some((x) => x && typeof x === 'object') ? String(v.length) : v.join(', ')) : v && typeof v === 'object' ? Object.keys(v).join(', ') : v;
+    if (Array.isArray(o)) return String(val(o));
+    return Object.keys(o).map((k) => {
+      const name = /^(rooms?|room_number|number)$/.test(k) ? (isHotel() ? 'রুম' : 'স্ক্রিন') : k;
+      return name + ': ' + val(o[k]);
+    }).join(' · ');
   };
 
   async function pageUsers(el) {
@@ -2802,7 +2847,7 @@ const TV_THEMES = [
           <td>${u.active ? '<span class="pill p-ok">চালু</span>' : '<span class="pill p-mute">বন্ধ</span>'}</td>
           <td>${!boss && u.role === 'manager' ? '' : `<button class="btn sm" data-u="${u.id}">বদলান</button>`}</td></tr>`).join('')}</table></div>
       <div class="card table-wrap"><h3>কে কখন কী বদলালেন (শেষ ৩০০)</h3><table><tr><th>সময়</th><th>ইউজার</th><th>কাজ</th><th>বিস্তারিত</th></tr>
-        ${log.map((l) => `<tr><td>${dt(l.at)}</td><td>${esc(l.username || '')}</td><td>${esc(l.action)}</td><td class="muted" style="font-size:12px;word-break:break-all">${esc(l.detail || '')}</td></tr>`).join('')}</table></div>`;
+        ${log.map((l) => `<tr><td>${dt(l.at)}</td><td>${esc(l.username || '')}</td><td>${esc(actionName(l.action))}</td><td class="muted" style="font-size:12px;word-break:break-all">${esc(detailText(l.detail))}</td></tr>`).join('')}</table></div>`;
     const roles = Object.entries(ROLES).filter(([k]) => boss || k !== 'manager');
     const edit = guard(async (u) => {
       const startRole = u?.role || 'reception';
@@ -2812,7 +2857,7 @@ const TV_THEMES = [
         <label>রোল (শুরুর অনুমতি ঠিক করে দেয়)<select name="role" id="u-role">${roles.map(([k, v]) => `<option value="${k}" ${k === startRole ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <fieldset class="perm-box" id="u-perms"><legend>এই ইউজার কী কী পারবে</legend>
           ${allPerms.map((p) => `<label class="perm"><input type="checkbox" value="${p}">
-            <span><b>${esc(PERM_NAMES[p]?.[0] || p)}</b><small>${esc(PERM_NAMES[p]?.[1] || '')}</small></span></label>`).join('')}
+            <span><b>${esc(PERM_NAMES[p]?.[0] || p)}</b><small>${esc((!isHotel() && PERM_NAMES[p]?.[2]) || PERM_NAMES[p]?.[1] || '')}</small></span></label>`).join('')}
           <p class="muted" id="u-mgr-note">ম্যানেজার / মালিক সব কিছু পারেন।</p>
         </fieldset>
         <label>${u ? 'নতুন পাসওয়ার্ড (খালি = বদলাবে না)' : 'পাসওয়ার্ড'}<input type="password" name="password" minlength="6" ${u ? '' : 'required'}></label>

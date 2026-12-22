@@ -458,3 +458,12 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .cl-per-t { width: 100%; margin-top: 8px; }
 .cl-per-t td, .cl-per-t th { padding: 4px 6px; text-align: left; vertical-align: middle; }
 .cl-per-t select, .cl-per-t input, .cl-per-t textarea { width: 100%; min-width: 160px; }
+
+/* screens table: how much of the content is stored on the screen */
+.scr-cache { font-size: 12px; margin-top: 3px; }
+.scr-cache.ok { color: #1d7a46; }
+.scr-cache.wait { color: #a5670a; }
+
+/* picture sizes: under each layout, and inside each zone of the layout editor */
+.sg-px { display: block; margin-top: 4px; font-weight: 600; color: #8a5a12; }
+.cl-res { display: block; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 600; opacity: .85; letter-spacing: .02em; }

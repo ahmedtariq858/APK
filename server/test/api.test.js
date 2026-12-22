@@ -57,6 +57,11 @@ test('check-in reaches the TV over WebSocket, check-out resets it', async () => 
 
   const dash = await call('GET', '/api/dashboard');
   assert.equal(dash.body.rooms.find((r) => r.number === '101').tv, 'online');
+  // a screen reports how many playlist files it has stored; only numbers reach the dashboard
+  ws.send(JSON.stringify({ type: 'status', now: 'a', itemType: 'video', power: 'on', cache: { total: 9, done: '7', mb: 812.6, freeMb: -5, evil: '<x>' } }));
+  let cache = null;
+  for (let i = 0; i < 50 && !cache; i++) { await new Promise((r) => setTimeout(r, 20)); cache = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen?.cache; }
+  assert.deepEqual(cache, { total: 9, done: 7, mb: 812, freeMb: 0 });
 
   // order from the TV, twice with the same clientId (outbox retry) → one order
   const item = named.state.menu[0];

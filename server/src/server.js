@@ -2391,7 +2391,11 @@ export function createServer(opts = {}) {
       else if (msg.type === 'status') {
         const old = screenStatus.get(k) || {};
         const power = msg.power === 'off' ? 'off' : 'on';
-        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, at: Date.now() });
+        // cache: how many of the playlists' files the screen holds (app 1.2.1+), numbers only
+        const c = msg.cache && typeof msg.cache === 'object' ? msg.cache : null;
+        const n = (v) => Math.max(0, Math.min(1e7, Math.floor(Number(v) || 0)));
+        const cache = c ? { total: n(c.total), done: n(c.done), mb: n(c.mb), freeMb: n(c.freeMb) } : null;
+        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, cache, at: Date.now() });
         if (old.power !== power) notifyAdmins(hid, { type: 'rooms.changed' });
       } else if (msg.type === 'plays' && Array.isArray(msg.items)) {
         const ins = db.prepare('INSERT INTO plays (hotel_id, room, cid, name, type, started_at, seconds) VALUES (?,?,?,?,?,?,?)');

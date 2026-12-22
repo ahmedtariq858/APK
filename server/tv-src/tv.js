@@ -590,10 +590,12 @@ import qrcode from 'qrcode-generator';
   // from the TV's own storage — no repeat downloads every time the playlist comes round.
   // If this TV's browser refuses the local copy (some newer WebViews block pages from reaching 127.0.0.1),
   // stream from the cloud for the rest of this run instead of showing a black screen.
-  let localBroken = false;
+  // ...but only for 10 minutes: a passing error must not make every later round stream from the cloud.
+  let localBroken = false, localBrokenAt = 0;
   const mediaSrc = (u) => {
     const a = abs(u);
-    if (localBroken) return a;
+    if (localBroken && Date.now() - localBrokenAt < 10 * 60 * 1000) return a;
+    localBroken = false;
     try { return (A && A.mediaLocal && /^https?:/.test(a) && A.mediaLocal(a)) || a; } catch (e) { return a; }
   };
   const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
@@ -609,6 +611,17 @@ import qrcode from 'qrcode-generator';
     if (k === mediaSyncKey) return;
     mediaSyncKey = k;
     try { A.mediaSync(k); } catch (e) { /* older app */ }
+  }
+  // files that failed to download (weak internet, TV was off) are tried again every 10 minutes,
+  // not only when the playlists change
+  setInterval(() => { mediaSyncKey = ''; mediaSync(); }, 10 * 60 * 1000);
+  setInterval(() => sendStatus(), 2 * 60 * 1000); // the storing progress also moves while one video loops
+  // how many of the playlists' files are on the TV already (app 1.2.1+): shown in the admin's screen list
+  function cacheStatus() {
+    try {
+      const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || 'null') : null;
+      return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0 } : null;
+    } catch (e) { return null; }
   }
   let homeKind = ''; // what #home currently shows ('' = hotel home)
   // one player per screen area: the main stage, and the side area of the split signage layout
@@ -715,7 +728,7 @@ import qrcode from 'qrcode-generator';
   function sendStatus() {
     try { if (!ws || !wsOk || KIND() === 'hotel') return; } catch (e) { return; } // called before the connection code has run
     const c = players.main.cur;
-    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off' }));
+    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off', cache: cacheStatus() }));
   }
 
   // ---- screen power: off = black screen, playback stopped, backlight down (app 1.1+); on by schedule or from the admin
@@ -953,7 +966,7 @@ import qrcode from 'qrcode-generator';
       el.innerHTML = it.type === 'text' ? textSlideHtml(it) : showroomSlideHtml(it);
       el.className = 'pl-slide';
       Array.prototype.forEach.call(el.querySelectorAll('[data-remote]'), (m) => {
-        m.onerror = () => { const r = m.getAttribute('data-remote'); if (isLocal(m.src) && r) { localBroken = true; m.src = r; } };
+        m.onerror = () => { const r = m.getAttribute('data-remote'); if (isLocal(m.src) && r) { localBroken = true; localBrokenAt = Date.now(); m.src = r; } };
       });
       // a slide is drawn again every round, so new prices and the offer's end show up even when it is alone
       p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 12) * 1000);
@@ -968,7 +981,7 @@ import qrcode from 'qrcode-generator';
       if (list.length === 1 && src !== abs(it.url)) el.loop = true;
       el.onended = next;
       el.onerror = () => {
-        if (isLocal(el.src)) { localBroken = true; el.loop = false; el.src = abs(it.url); const pp = el.play && el.play(); if (pp && pp.catch) pp.catch(() => {}); return; }
+        if (isLocal(el.src)) { localBroken = true; localBrokenAt = Date.now(); el.loop = false; el.src = abs(it.url); const pp = el.play && el.play(); if (pp && pp.catch) pp.catch(() => {}); return; }
         p.timer = setTimeout(next, 3000);
       };
       el.src = src;

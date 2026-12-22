@@ -51,6 +51,23 @@ object MediaCache {
         return if (server != null) "http://127.0.0.1:$PORT/m/${f.name}" else ""
     }
 
+    /**
+     * How far the playlists' files are on this TV, for the admin panel:
+     * {"total":9,"done":7,"mb":812,"freeMb":3100}. done = files fully downloaded and played from the TV.
+     */
+    fun status(ctx: Context): String {
+        init(ctx)
+        val list = wanted
+        var done = 0
+        var bytes = 0L
+        for (u in list) {
+            val f = File(dir, nameFor(u))
+            if (f.isFile && f.length() > 0) { done++; bytes += f.length() }
+        }
+        val free = (dir.usableSpace - KEEP_FREE).coerceAtLeast(0)
+        return "{\"total\":${list.size},\"done\":$done,\"mb\":${bytes / 1048576},\"freeMb\":${free / 1048576}}"
+    }
+
     /** The playlists' files: download the missing ones, delete the ones no longer used. */
     fun sync(ctx: Context, urls: List<String>) {
         init(ctx)

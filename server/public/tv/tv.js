@@ -2499,10 +2499,11 @@
       const k = state && state.kind || "hotel";
       return SIGNAGE_APP && k === "hotel" ? "signage" : k;
     };
-    let localBroken = false;
+    let localBroken = false, localBrokenAt = 0;
     const mediaSrc = (u) => {
       const a = abs(u);
-      if (localBroken) return a;
+      if (localBroken && Date.now() - localBrokenAt < 10 * 60 * 1e3) return a;
+      localBroken = false;
       try {
         return A && A.mediaLocal && /^https?:/.test(a) && A.mediaLocal(a) || a;
       } catch (e) {
@@ -2526,6 +2527,19 @@
       try {
         A.mediaSync(k);
       } catch (e) {
+      }
+    }
+    setInterval(() => {
+      mediaSyncKey = "";
+      mediaSync();
+    }, 10 * 60 * 1e3);
+    setInterval(() => sendStatus(), 2 * 60 * 1e3);
+    function cacheStatus() {
+      try {
+        const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || "null") : null;
+        return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0 } : null;
+      } catch (e) {
+        return null;
       }
     }
     let homeKind = "";
@@ -2650,7 +2664,7 @@
         return;
       }
       const c = players.main.cur;
-      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off" }));
+      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus() }));
     }
     let powerOn = true;
     let manualPower = store.get("manualPower", null);
@@ -2906,6 +2920,7 @@
             const r = m.getAttribute("data-remote");
             if (isLocal(m.src) && r) {
               localBroken = true;
+              localBrokenAt = Date.now();
               m.src = r;
             }
           };
@@ -2922,6 +2937,7 @@
         el.onerror = () => {
           if (isLocal(el.src)) {
             localBroken = true;
+            localBrokenAt = Date.now();
             el.loop = false;
             el.src = abs(it.url);
             const pp = el.play && el.play();
