@@ -2268,15 +2268,15 @@
     }
     function promoTick() {
       const list = promoList();
-      const pc = promoCfg();
+      const pc2 = promoCfg();
       if (saverOn() && !list.length) hideSaver();
-      if (list.length && Date.now() - promoAt >= Math.max(3, Number(pc.interval) || 8) * 1e3) {
+      if (list.length && Date.now() - promoAt >= Math.max(3, Number(pc2.interval) || 8) * 1e3) {
         promoAt = Date.now();
         promoIdx = (promoIdx + 1) % list.length;
         if (saverOn()) renderSaver();
         else if (!viewName) showPromo();
       }
-      const idleMin = Number(pc.screensaver) || 0;
+      const idleMin = Number(pc2.screensaver) || 0;
       if (list.length && idleMin > 0 && !saverOn() && !document.hidden && !viewName && !playing && popupEl.classList.contains("hidden") && Date.now() - lastKey >= idleMin * 6e4 && saverEl()) {
         renderSaver();
         saverEl().classList.remove("hidden");
@@ -2531,6 +2531,8 @@
     let homeKind = "";
     const mkPlayer = (stage, cap, dots) => ({ stage, cap, dots, key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
     const players = { main: mkPlayer("pl-stage", "pl-cap", ""), side: mkPlayer("sp-side", "sp-side-cap", "sp-dots"), third: mkPlayer("sp-third", "sp-third-cap", "sp-third-dots") };
+    const zonePlayers = {};
+    const allPlayers = () => [players.main, players.side, players.third].concat(Object.keys(zonePlayers).map((k) => zonePlayers[k]));
     const toMin = (v) => {
       const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || "").trim());
       return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -2556,9 +2558,7 @@
     }
     function stopPlayback(p) {
       if (!p) {
-        stopPlayback(players.main);
-        stopPlayback(players.side);
-        stopPlayback(players.third);
+        allPlayers().forEach((x) => stopPlayback(x));
         return;
       }
       playEnd(p);
@@ -2632,7 +2632,7 @@
       if (p === players.main) sendStatus();
     }
     function flushPlays() {
-      [players.main, players.side, players.third].forEach((p) => {
+      allPlayers().forEach((p) => {
         if (p.cur && Date.now() - p.cur.t0 > 6e5) {
           const c = p.cur;
           playEnd(p);
@@ -2686,11 +2686,7 @@
     }
     function setPower(on) {
       if (on === powerOn) return;
-      if (!on) {
-        playEnd(players.main);
-        playEnd(players.side);
-        playEnd(players.third);
-      }
+      if (!on) allPlayers().forEach((x) => playEnd(x));
       powerOn = on;
       let blank = document.getElementById("blank");
       if (!blank && document.body) {
@@ -3027,6 +3023,88 @@
       else stopPlayback(players.third);
       noticeTick(true);
     }
+    const pc = (v) => Math.max(0, Math.min(100, Number(v) || 0));
+    const zid = (z) => "zn-" + String(z.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    function customLayout(sg) {
+      const id = String(sg.layout || "").slice(7);
+      return (sg.layouts || []).filter((l) => l && l.id === id)[0] || null;
+    }
+    const customKey = (lay) => JSON.stringify([lay.id, lay.bg, lay.orient, (lay.zones || []).map((z) => [z.id, z.kind, z.x, z.y, z.w, z.h, z.z, z.url])]);
+    function customHtml(lay) {
+      const zs = (lay.zones || []).slice().sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
+      return `<div id="zn-root" class="zn-root" style="background:${hexOk(lay.bg, "#000000")}">` + zs.map((z) => {
+        const st = `left:${pc(z.x)}%;top:${pc(z.y)}%;width:${pc(z.w)}%;height:${pc(z.h)}%;z-index:${(Number(z.z) || 0) + 1}`;
+        if (z.kind === "playlist") return `<div class="zn" style="${st}"><div class="zn-stage" id="${zid(z)}"></div><div class="zn-cap" id="${zid(z)}-cap"></div></div>`;
+        if (z.kind === "web") return `<div class="zn" style="${st}"><iframe class="zn-web" frameborder="0" scrolling="no" src="${esc(/^https?:\/\//i.test(z.url || "") ? z.url : "about:blank")}"></iframe></div>`;
+        return `<div class="zn zn-w" id="${zid(z)}" style="${st}"></div>`;
+      }).join("") + "</div>";
+    }
+    function renderCustom(sg, lay, pl) {
+      const lists = sg.playlists || [];
+      (lay.zones || []).forEach((z) => {
+        if (z.kind !== "playlist") return;
+        const id = zid(z);
+        const p = zonePlayers[id] || (zonePlayers[id] = mkPlayer(id, id + "-cap", ""));
+        const list = !z.playlist || z.playlist === "auto" ? pl : lists.filter((x) => x.id === z.playlist)[0];
+        playItems(p, list ? list.items : [], { sound: !!z.sound, fit: z.fit || sg.fit, align: z.align || "" }, "");
+      });
+      widgetTick();
+    }
+    function localTime(v) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(v || ""));
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : NaN;
+    }
+    const UNITS = { bn: ["\u09A6\u09BF\u09A8", "\u0998\u09A3\u09CD\u099F\u09BE", "\u09AE\u09BF\u09A8\u09BF\u099F", "\u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1"], en: ["days", "hrs", "min", "sec"] };
+    function widgetHtml(z) {
+      const box = (cls, inner) => `<div class="zw ${cls}" style="color:${hexOk(z.color, "#ffffff")};${z.bg ? "background:" + hexOk(z.bg, "#000000") + ";" : ""}">${inner}</div>`;
+      if (z.kind === "clock") return box("zw-clock", `<b>${fmtTime(now())}</b>${z.date !== false ? `<span>${esc(fmtDate(now()))}</span>` : ""}`);
+      if (z.kind === "weather") {
+        const place = weatherPlace();
+        const fresh = weather && place && Math.abs(weather.lat - place.lat) < 0.01 && Math.abs(weather.lon - place.lon) < 0.01 && Date.now() - weather.at < 3 * 3600 * 1e3;
+        return box("zw-weather", fresh ? `<b>${weatherIcon(weather.code)} ${num(Math.round(weather.temp))}\xB0C</b><span>${esc(tr(place.city))}</span>` : "<b>\u2014</b>");
+      }
+      if (z.kind === "countdown") {
+        const left = Math.floor((localTime(z.until) - now()) / 1e3);
+        if (!(left > 0)) return box("zw-cd", `<div class="t">${esc(z.done || z.text || "")}</div>`);
+        const u = UNITS[LG()] || UNITS.en, v = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+        return box("zw-cd", `${z.text ? `<div class="t">${esc(z.text)}</div>` : ""}<div class="us">${v.map((n, i) => `<div class="u"><b>${num(String(n).padStart(2, "0"))}</b><i>${u[i]}</i></div>`).join("")}</div>`);
+      }
+      if (z.kind === "qr") return box("zw-qr", `<div class="zw-qrbox">${qrSvg(z.url || "")}</div>${z.text ? `<div class="zw-qrcap">${esc(z.text)}</div>` : ""}`);
+      if (z.kind === "text") {
+        const txt = String(z.text || "");
+        return box(
+          "zw-text zw-" + (z.scroll ? "scroll" : "still") + " zw-al-" + (["left", "right"].indexOf(z.align) >= 0 ? z.align : "center"),
+          z.scroll ? `<span style="animation-duration:${Math.max(8, Math.round(txt.length / 4))}s">${esc(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span>${esc(txt)}</span>`
+        );
+      }
+      return "";
+    }
+    const FONT = { clock: [0.42, 0.17], weather: [0.34, 0.13], countdown: [0.26, 0.075], qr: [0.12, 0.1], text: [0.34, 1] };
+    function widgetTick() {
+      if (!document.getElementById("zn-root")) return;
+      const lay = customLayout(sgEff());
+      if (!lay) return;
+      (lay.zones || []).forEach((z) => {
+        if (z.kind === "playlist" || z.kind === "web") return;
+        const el = document.getElementById(zid(z));
+        if (!el) return;
+        const html = widgetHtml(z);
+        if (el.getAttribute("data-h") !== html) {
+          el.innerHTML = html;
+          el.setAttribute("data-h", html);
+        }
+        const h = el.clientHeight, w = el.clientWidth, f = FONT[z.kind] || [0.3, 0.12];
+        const still = z.kind === "text" && !z.scroll ? Math.max(1, String(z.text || "").split("\n").length) : 1;
+        const size = Math.max(8, Math.min(h * f[0] / (still > 1 ? still * 0.85 : 1), w * f[1])) * (Number(z.scale) || 1);
+        el.style.fontSize = Math.round(size) + "px";
+        const q = el.querySelector(".zw-qrbox");
+        if (q) {
+          const s2 = Math.round(Math.min(h * (z.text ? 0.72 : 0.9), w * 0.9));
+          q.style.width = s2 + "px";
+          q.style.height = s2 + "px";
+        }
+      });
+    }
     let noticeIdx = -1;
     function noticeTick(force) {
       const box = $("#sp-notice");
@@ -3073,25 +3151,31 @@
       }
       const c = state && state.content || {};
       const sg = kind === "signage" ? sgEff() : c.signage || {};
-      const portrait = kind === "signage" && sg.layout === "portrait";
-      const split = kind === "signage" && (sg.layout === "split" || portrait);
-      const rot = kind === "signage" && (!split || portrait) && (sg.rotate === "90" || sg.rotate === "270") ? sg.rotate : "";
+      const lay = kind === "signage" && String(sg.layout || "").indexOf("custom:") === 0 ? customLayout(sg) : null;
+      const portrait = !lay && kind === "signage" && sg.layout === "portrait";
+      const split = !lay && kind === "signage" && (sg.layout === "split" || portrait);
+      const turnable = lay ? lay.orient === "portrait" : !split || portrait;
+      const rot = kind === "signage" && turnable && (sg.rotate === "90" || sg.rotate === "270") ? sg.rotate : "";
       if (document.documentElement.getAttribute("data-rot") !== rot) {
         document.documentElement.setAttribute("data-rot", rot);
         homeKind = "";
       }
       document.documentElement.style.setProperty("--pu", (Math.min(window.innerWidth, window.innerHeight) / 100).toFixed(2) + "px");
-      const want = kind + (portrait ? ":portrait" : split ? ":split" : "");
-      if (homeKind !== want || !$("#pl-stage")) {
+      const want = kind + (lay ? ":custom:" + customKey(lay) : portrait ? ":portrait" : split ? ":split" : "");
+      if (homeKind !== want || !(lay ? $("#zn-root") : $("#pl-stage"))) {
         stopPlayback();
+        Object.keys(zonePlayers).forEach((k) => {
+          delete zonePlayers[k];
+        });
         homeKind = want;
-        homeEl.className = "pl-home pl-" + kind + (split ? " pl-split" : "") + (portrait ? " pl-portrait" : "");
-        homeEl.innerHTML = portrait ? PORTRAIT_HTML : split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
+        homeEl.className = "pl-home pl-" + kind + (split ? " pl-split" : "") + (portrait ? " pl-portrait" : "") + (lay ? " pl-custom" : "");
+        homeEl.innerHTML = lay ? customHtml(lay) : portrait ? PORTRAIT_HTML : split ? SPLIT_HTML : '<div id="pl-stage"></div><div id="pl-cap"></div><div id="pl-over"></div>';
       }
       if (document.body) document.body.classList.toggle("sp-on", split);
       if (kind === "signage") {
         const pl = signagePlaylist();
-        if (split) renderSplit(c, sg, pl);
+        if (lay) renderCustom(sg, lay, pl);
+        else if (split) renderSplit(c, sg, pl);
         else {
           $("#pl-over").innerHTML = sg.clock === false ? "" : `<div class="pl-clock"><span class="wx" id="wx"></span><span id="clk-t"></span></div>`;
           playItems(players.main, pl ? pl.items : [], { sound: !!sg.sound, fit: sg.fit, align: sg.align || "" }, t("noMedia"));
@@ -4426,6 +4510,7 @@
     setInterval(slideTick, 1e3);
     setInterval(powerTick, 2e4);
     setInterval(() => noticeTick(false), 1e3);
+    setInterval(widgetTick, 1e3);
     setInterval(() => {
       if (KIND() === "signage" && !viewName) renderPlayerHome();
     }, 3e4);

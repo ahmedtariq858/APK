@@ -1143,3 +1143,29 @@ html[data-rot="90"] .tk-on .sp-wrap, html[data-rot="270"] .tk-on .sp-wrap { bott
 .sl-port .slo-hero { left: 40px; right: 40px; width: auto; top: 120px; height: 520px; }
 .sl-port .slo-grid { left: 40px; right: 40px; top: 670px; height: 1110px; }
 .sl-port.sl-text { padding: 120px 80px; }
+
+/* ================================================================ signage: custom layouts
+   zones are placed in percent; a playlist zone has its own player, a widget zone sizes its text from its own height */
+.zn-root { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.zn { position: absolute; overflow: hidden; }
+.zn-stage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #000; }
+.zn-cap { position: absolute; left: 4%; right: 4%; bottom: 5%; z-index: 3; }
+.zn-cap span { background: rgba(0, 0, 0, 0.6); padding: 0.6vh 1vw; border-radius: 0.8vh; font-size: 2.4vh; font-weight: 600; }
+.zn-web { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.zw { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; line-height: 1.15; font-family: Inter, "Hind Siliguri", "Noto Sans Bengali", sans-serif; padding: 2% 3%; overflow: hidden; }
+.zw b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zw-clock span, .zw-weather span { font-size: 0.4em; opacity: 0.85; margin-top: 0.25em; white-space: nowrap; }
+.zw-cd .t { font-size: 0.45em; font-weight: 700; margin-bottom: 0.3em; }
+.zw-cd .us { display: flex; }
+.zw-cd .u { margin: 0 0.18em; min-width: 1.6em; }
+.zw-cd .u b { display: block; font-size: 1em; }
+.zw-cd .u i { display: block; font-style: normal; font-size: 0.34em; opacity: 0.85; }
+.zw-qrbox { background: #fff; padding: 3%; border-radius: 4%; }
+.zw-qrbox svg, .zw-qrbox .qr { display: block; width: 100%; height: 100%; margin: 0; }
+.zw-qrcap { font-size: 1em; font-weight: 600; margin-top: 0.4em; }
+.zw-text { font-weight: 700; }
+.zw-still span { white-space: pre-line; }
+.zw-al-left { align-items: flex-start; text-align: left; } .zw-al-right { align-items: flex-end; text-align: right; }
+.zw-scroll { align-items: flex-start; white-space: nowrap; }
+.zw-scroll span { display: inline-block; padding-left: 100%; animation: marquee 20s linear infinite; }

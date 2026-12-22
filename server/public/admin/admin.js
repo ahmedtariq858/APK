@@ -1682,6 +1682,161 @@ const TV_THEMES = [
       return it;
     });
   }
+
+  // ---- custom layout editor (signage): zones in percent of the screen, dragged and resized on a small picture of it
+  const ZONE_KINDS = { playlist: ['▶', 'প্লেলিস্ট'], clock: ['🕘', 'ঘড়ি'], weather: ['⛅', 'আবহাওয়া'], countdown: ['⏳', 'কাউন্টডাউন'], qr: ['▦', 'QR কোড'], text: ['T', 'লেখা'], web: ['🌐', 'ওয়েব পেজ'] };
+  const ZONE_NEW = {
+    playlist: { w: 50, h: 50, playlist: 'auto' }, clock: { w: 22, h: 16, color: '#ffffff' }, weather: { w: 22, h: 16, color: '#ffffff' },
+    countdown: { w: 40, h: 22, color: '#ffffff', bg: '#c4161f', text: 'অফার শেষ হবে' }, qr: { w: 18, h: 30, color: '#ffffff', url: 'https://', text: 'স্ক্যান করুন' },
+    text: { w: 100, h: 12, color: '#1b1b1b', bg: '#ffcc00', text: 'এখানে আপনার লেখা', scroll: true }, web: { w: 40, h: 50, url: 'https://' }
+  };
+  const LAYOUT_TEMPLATES = [
+    { name: 'ভিডিও + পাশে ছবি + নিচে লেখা', orient: 'landscape', zones: [
+      { kind: 'playlist', x: 0, y: 0, w: 68, h: 88, playlist: 'auto' }, { kind: 'playlist', x: 68, y: 0, w: 32, h: 88, playlist: '' },
+      { kind: 'text', x: 0, y: 88, w: 100, h: 12, text: 'এখানে আপনার লেখা', scroll: true, color: '#1b1b1b', bg: '#ffcc00' }] },
+    { name: 'পুরো ভিডিও + কোণে ঘড়ি', orient: 'landscape', zones: [
+      { kind: 'playlist', x: 0, y: 0, w: 100, h: 100, playlist: 'auto' }, { kind: 'clock', x: 77, y: 3, w: 20, h: 15, z: 1, color: '#ffffff' }] },
+    { name: 'দুটো ভিডিও + মাঝে ঘড়ি', orient: 'landscape', zones: [
+      { kind: 'playlist', x: 0, y: 0, w: 100, h: 50, playlist: 'auto' }, { kind: 'playlist', x: 0, y: 50, w: 100, h: 50, playlist: '' },
+      { kind: 'clock', x: 38, y: 41, w: 24, h: 18, z: 1, color: '#ffffff', bg: '#000000' }] },
+    { name: 'চার ভাগ', orient: 'landscape', zones: [
+      { kind: 'playlist', x: 0, y: 0, w: 50, h: 50, playlist: 'auto' }, { kind: 'playlist', x: 50, y: 0, w: 50, h: 50, playlist: '' },
+      { kind: 'playlist', x: 0, y: 50, w: 50, h: 50, playlist: '' }, { kind: 'playlist', x: 50, y: 50, w: 50, h: 50, playlist: '' }] },
+    { name: 'খাড়া: ওপরে ভিডিও, মাঝে ছবি, নিচে QR ও লেখা', orient: 'portrait', zones: [
+      { kind: 'playlist', x: 0, y: 0, w: 100, h: 42, playlist: 'auto' }, { kind: 'playlist', x: 0, y: 42, w: 100, h: 40, playlist: '' },
+      { kind: 'qr', x: 0, y: 82, w: 34, h: 18, url: 'https://', text: 'স্ক্যান করুন', color: '#ffffff', bg: '#0b2a5b' },
+      { kind: 'text', x: 34, y: 82, w: 66, h: 18, text: 'এখানে আপনার লেখা', color: '#ffffff', bg: '#0b5cab' }] }
+  ];
+  function layoutEditor(box, layouts, opts) {
+    const L = JSON.parse(JSON.stringify(layouts || []));
+    let cur = L.length ? 0 : -1, selZ = null;
+    const lay = () => L[cur];
+    const r1 = (v) => Math.round(v * 2) / 2; // half-percent steps
+    const changed = () => { if (opts.onChange) opts.onChange(); };
+    const plList = () => [['auto', '— সময়সূচি অনুযায়ী (মূল) —'], ['', '— কিছু না —']].concat(opts.playlists());
+    function draw() {
+      const l = lay();
+      box.innerHTML = `<div class="row cl-top">
+          <label>লেআউট<select data-cl="pick">${L.length ? L.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${esc(x.name || 'নামহীন')} (${x.orient === 'portrait' ? 'খাড়া' : 'আড়াআড়ি'})</option>`).join('') : '<option value="">— এখনো নেই —</option>'}</select></label>
+          <button type="button" class="btn sm" data-cl="new" data-o="landscape">+ নতুন (আড়াআড়ি)</button>
+          <button type="button" class="btn sm" data-cl="new" data-o="portrait">+ নতুন (খাড়া)</button>
+          <label>টেমপ্লেট থেকে<select data-cl="tpl"><option value="">— বাছুন —</option>${LAYOUT_TEMPLATES.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('')}</select></label>
+        </div>
+        ${l ? `<div class="row cl-top">
+          <label>নাম<input data-cl="name" maxlength="40" value="${esc(l.name || '')}"></label>
+          <label>পটভূমি<input type="color" data-cl="bg" value="${esc(l.bg || '#000000')}"></label>
+          <button type="button" class="btn sm danger" data-cl="del">লেআউট মুছুন</button>
+        </div>
+        <div class="cl-add"><b>যোগ করুন:</b> ${Object.keys(ZONE_KINDS).map((k) => `<button type="button" class="btn sm" data-cl="add" data-k="${k}">+ ${ZONE_KINDS[k][0]} <span>${ZONE_KINDS[k][1]}</span></button>`).join(' ')}</div>
+        <div class="cl-wrap ${l.orient === 'portrait' ? 'cl-port' : ''}"><div class="cl-canvas" style="background:${esc(l.bg || '#000000')}">
+          ${(l.zones || []).slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map((z) => `<div class="cl-zone cl-${esc(z.kind)} ${z.id === selZ ? 'sel' : ''}" data-z="${esc(z.id)}"
+            style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(plName(z.playlist))}</small>` : ''}</span><i class="cl-h"></i></div>`).join('')}
+        </div></div>
+        <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে।</p>
+        <div class="cl-props">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
+    }
+    const plName = (v) => { const f = plList().filter((x) => x[0] === (v == null ? 'auto' : v))[0]; return f ? f[1] : '—'; };
+    const zoneOf = (id) => (lay().zones || []).filter((z) => z.id === id)[0];
+    function propsHtml() {
+      const z = selZ && zoneOf(selZ);
+      if (!z) return '<p class="muted">কোনো অংশ বাছা নেই।</p>';
+      const inp = (k, label, type, extra) => `<label>${label}<input data-zp="${k}" type="${type || 'text'}" value="${esc(z[k] == null ? '' : z[k])}" ${extra || ''}></label>`;
+      const col = (k, label, d) => `<label>${label}<input data-zp="${k}" type="color" value="${esc(z[k] || d)}"></label>`;
+      const chk = (k, label, on) => `<label><span><input data-zp="${k}" type="checkbox" style="width:auto" ${on ? 'checked' : ''}> ${label}</span></label>`;
+      const bgSel = `<label>পটভূমি<select data-zp="bgOn"><option value="">স্বচ্ছ (নিচের জিনিস দেখা যাবে)</option><option value="1" ${z.bg ? 'selected' : ''}>রং</option></select></label>${z.bg ? col('bg', 'পটভূমির রং', '#000000') : ''}`;
+      let f = '';
+      if (z.kind === 'playlist') f = `<label>প্লেলিস্ট<select data-zp="playlist">${plList().map(([v, t]) => `<option value="${esc(v)}" ${String(z.playlist == null ? 'auto' : z.playlist) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label>ছবি বসানো<select data-zp="fit">${fitOptions(z.fit)}</select></label>${chk('sound', 'ভিডিওর শব্দ (একটা অংশেই রাখুন)', z.sound)}`;
+      else if (z.kind === 'clock') f = col('color', 'লেখার রং', '#ffffff') + bgSel + chk('date', 'তারিখও দেখান', z.date !== false);
+      else if (z.kind === 'weather') f = col('color', 'লেখার রং', '#ffffff') + bgSel + '<p class="muted">শহর বদলাতে: “কনটেন্ট” পাতা → আবহাওয়া।</p>';
+      else if (z.kind === 'countdown') f = inp('until', 'শেষ হবে', 'datetime-local') + inp('text', 'ওপরের লেখা') + inp('done', 'শেষ হলে যা দেখাবে') + col('color', 'লেখার রং', '#ffffff') + bgSel;
+      else if (z.kind === 'qr') f = inp('url', 'QR লিংক', 'url') + inp('text', 'নিচের লেখা') + col('color', 'লেখার রং', '#ffffff') + bgSel;
+      else if (z.kind === 'text') f = `<label>লেখা<textarea data-zp="text" rows="2" maxlength="400">${esc(z.text || '')}</textarea></label>` + chk('scroll', 'চলমান লেখা (ডান থেকে বাঁয়ে)', z.scroll)
+        + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
+      else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজের ঠিকানা', 'url');
+      if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.7', 'ছোট'], ['1', 'স্বাভাবিক'], ['1.3', 'বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}
+        ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
+        ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}</div>
+        <div class="toolbar"><button type="button" class="btn sm" data-cl="front">⬆ সামনে আনুন</button><button type="button" class="btn sm" data-cl="back">⬇ পেছনে পাঠান</button>
+        <button type="button" class="btn sm" data-cl="dup">⧉ কপি</button><button type="button" class="btn sm danger" data-cl="zdel">✕ অংশ মুছুন</button></div>`;
+    }
+    const addLayout = (orient, tpl) => {
+      L.push({ id: newId(), name: tpl ? tpl.name : (orient === 'portrait' ? 'খাড়া লেআউট' : 'নতুন লেআউট') + ' ' + (L.length + 1), orient, bg: '#000000',
+        zones: tpl ? tpl.zones.map((z) => Object.assign({ id: newId() }, z)) : [Object.assign({ id: newId(), kind: 'playlist', x: 0, y: 0, z: 0 }, ZONE_NEW.playlist, { w: 100, h: 100 })] });
+      cur = L.length - 1; selZ = null; draw(); changed();
+    };
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cl]');
+      const zEl = e.target.closest('.cl-zone');
+      if (zEl && !b) { if (selZ !== zEl.dataset.z) { selZ = zEl.dataset.z; draw(); } return; }
+      if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+      const l = lay(), a = b.dataset.cl;
+      if (a === 'new') addLayout(b.dataset.o);
+      else if (a === 'del' && l) { if (!confirm(`লেআউট “${l.name}” মুছবেন?`)) return; L.splice(cur, 1); cur = L.length ? 0 : -1; selZ = null; draw(); changed(); }
+      else if (a === 'add' && l) {
+        const k = b.dataset.k, top = Math.max(0, ...(l.zones || []).map((z) => z.z || 0)) + 1;
+        const z = Object.assign({ id: newId(), kind: k, x: 5, y: 5, z: top }, JSON.parse(JSON.stringify(ZONE_NEW[k])));
+        (l.zones = l.zones || []).push(z); selZ = z.id; draw();
+      } else if (selZ && l) {
+        const z = zoneOf(selZ);
+        if (!z) return;
+        const zs = l.zones.map((x) => x.z || 0);
+        if (a === 'front') z.z = Math.max(...zs) + 1;
+        else if (a === 'back') { l.zones.forEach((x) => { x.z = (x.z || 0) + 1; }); z.z = 0; }
+        else if (a === 'dup') { const c = Object.assign({}, z, { id: newId(), x: Math.min(100 - z.w, z.x + 3), y: Math.min(100 - z.h, z.y + 3), z: Math.max(...zs) + 1 }); l.zones.push(c); selZ = c.id; }
+        else if (a === 'zdel') { l.zones = l.zones.filter((x) => x.id !== z.id); selZ = null; }
+        draw();
+      }
+    });
+    box.addEventListener('change', (e) => {
+      const t = e.target, l = lay();
+      if (t.dataset.cl === 'pick') { cur = Number(t.value); selZ = null; draw(); return; }
+      if (t.dataset.cl === 'tpl') { if (t.value !== '') { const tp = LAYOUT_TEMPLATES[Number(t.value)]; addLayout(tp.orient, tp); } return; }
+      if (t.dataset.cl === 'name' && l) { l.name = t.value.trim() || 'নামহীন'; draw(); changed(); return; }
+      if (t.dataset.cl === 'bg' && l) { l.bg = t.value; draw(); return; }
+      const k = t.dataset.zp, z = selZ && zoneOf(selZ);
+      if (!k || !z) return;
+      if (k === 'bgOn') { if (t.value) z.bg = z.bg || '#000000'; else delete z.bg; draw(); return; }
+      let v = t.type === 'checkbox' ? t.checked : t.value;
+      if (['x', 'y', 'w', 'h'].indexOf(k) >= 0) {
+        v = r1(Math.max(k === 'w' || k === 'h' ? 2 : 0, Math.min(100, Number(v) || 0)));
+        if (k === 'x') v = Math.min(v, 100 - z.w); if (k === 'y') v = Math.min(v, 100 - z.h);
+        if (k === 'w') v = Math.min(v, 100 - z.x); if (k === 'h') v = Math.min(v, 100 - z.y);
+      }
+      if (k === 'scale') v = Number(v) || 1;
+      z[k] = v;
+      draw();
+    });
+    // drag to move, drag the corner to resize (mouse, pen and touch)
+    let drag = null;
+    box.addEventListener('pointerdown', (e) => {
+      const zEl = e.target.closest('.cl-zone');
+      if (!zEl) return;
+      const z = zoneOf(zEl.dataset.z), cv = $('.cl-canvas', box).getBoundingClientRect();
+      if (!z) return;
+      e.preventDefault();
+      if (selZ !== z.id) { selZ = z.id; draw(); }
+      drag = { z, resize: e.target.classList.contains('cl-h'), sx: e.clientX, sy: e.clientY, x: z.x, y: z.y, w: z.w, h: z.h, cw: cv.width, ch: cv.height, moved: false };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!drag || !box.isConnected) return;
+      const dx = (e.clientX - drag.sx) / drag.cw * 100, dy = (e.clientY - drag.sy) / drag.ch * 100, z = drag.z;
+      if (drag.resize) { z.w = r1(Math.max(2, Math.min(100 - z.x, drag.w + dx))); z.h = r1(Math.max(2, Math.min(100 - z.y, drag.h + dy))); }
+      else { z.x = r1(Math.max(0, Math.min(100 - z.w, drag.x + dx))); z.y = r1(Math.max(0, Math.min(100 - z.h, drag.y + dy))); }
+      drag.moved = true;
+      const el2 = $(`.cl-zone[data-z="${CSS.escape(z.id)}"]`, box);
+      if (el2) { el2.style.left = z.x + '%'; el2.style.top = z.y + '%'; el2.style.width = z.w + '%'; el2.style.height = z.h + '%'; }
+    });
+    window.addEventListener('pointerup', () => { if (drag && drag.moved && box.isConnected) { const p2 = $('.cl-props', box); if (p2) p2.innerHTML = propsHtml(); } drag = null; });
+    draw();
+    return {
+      get: () => L.map((l) => ({ id: l.id, name: l.name || 'নামহীন', orient: l.orient === 'portrait' ? 'portrait' : 'landscape', bg: l.bg || '#000000',
+        zones: (l.zones || []).filter((z) => ZONE_KINDS[z.kind]).map((z) => { const o = {}; Object.keys(z).forEach((k) => { if (z[k] !== '' && z[k] != null) o[k] = z[k]; }); return o; }) })),
+      list: () => L.map((l) => [l.id, l.name || 'নামহীন', l.orient]),
+      redraw: draw
+    };
+  }
   /** Screens of a signage / showroom account (rooms underneath), with group and TV status. */
   async function screensCard(box, groupLabel) {
     const d = await api('/dashboard');
@@ -1733,9 +1888,10 @@ const TV_THEMES = [
         <p class="muted">“কোন স্ক্রিনে” খালি = সব স্ক্রিন; অথবা স্ক্রিন নম্বর বা গ্রুপের নাম। দিন কিছু না বাছলে = প্রতিদিন। ওপরের নিয়ম আগে দেখা হয়।</p></div>
       <div class="card"><h3>স্ক্রিনের লেআউট</h3>
         <div class="sg-layouts">
-          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${sg.layout !== 'split' && sg.layout !== 'portrait' ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="full" ${['split', 'portrait'].indexOf(sg.layout) < 0 && String(sg.layout || '').indexOf('custom:') !== 0 ? 'checked' : ''}><span class="sg-pic full"><i>S1</i></span><b>পুরো পর্দা</b><small>Section-1: একটা প্লেলিস্ট পুরো স্ক্রিনে, কোণে ঘড়ি</small></label>
           <label class="sg-lay"><input type="radio" name="sg-layout" value="split" ${sg.layout === 'split' ? 'checked' : ''}><span class="sg-pic split"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="n">Scroll</i></span><b>বিভক্ত পর্দা</b><small>ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, Section-2 পাশে, নিচে Scroll</small></label>
           <label class="sg-lay"><input type="radio" name="sg-layout" value="portrait" ${sg.layout === 'portrait' ? 'checked' : ''}><span class="sg-pic port"><i class="h"></i><i class="m">S1</i><i class="s">S2</i><i class="t">S3</i><i class="n">Scroll</i></span><b>খাড়া পর্দা</b><small>খাড়া টিভির জন্য: ওপরে লোগো ও ঘড়ি, Section-1 বড় অংশ, নিচে Section-2 ও Section-3 পাশাপাশি, একদম নিচে Scroll</small></label>
+          <label class="sg-lay"><input type="radio" name="sg-layout" value="custom" ${String(sg.layout || '').indexOf('custom:') === 0 ? 'checked' : ''}><span class="sg-pic cust"><i class="a">1</i><i class="b">2</i><i class="c">3</i><i class="d">🕘</i></span><b>কাস্টম লেআউট</b><small>নিচে নিজের বানানো লেআউট থেকে একটা</small><select id="sg-custom" style="margin-top:6px"></select></label>
         </div>
         <div id="sg-split" class="${sg.layout === 'split' || sg.layout === 'portrait' ? '' : 'hidden'}">
           <p class="muted sg-port-only ${sg.layout === 'portrait' ? '' : 'hidden'}">খাড়া টিভিতে নিচের স্ক্রিন তালিকায় সেই স্ক্রিনের <b>লেআউট</b> “খাড়া পর্দা” আর <b>ঘোরানো</b> 90° বা 270° দিন (টিভির নিজের পর্দা খাড়া হলে “সোজা”)। ছবির মাপ: Section-1 প্রায় বর্গাকার (যেমন 1080×1080), Section-2 ও Section-3 প্রায় বর্গাকার (যেমন 900×1000)। খাড়া পর্দায় “বার্তা ও নোটিশ”-এর টিকার দেখায় না, Scroll বার ব্যবহার করুন।</p>
@@ -1753,6 +1909,9 @@ const TV_THEMES = [
           <p class="muted">লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। Section-1 (বড় অংশ)-এ বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে)। Section-2 (পাশের অংশ)-এর ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000); Section-2-এর প্লেলিস্ট না বাছলে Section-1 পুরো চওড়া হবে। Scroll-এর লেখা এখানে বা “বার্তা ও নোটিশ” → টিকার থেকে দিন।</p>
         </div>
       </div>
+      <div class="card" id="cl-card"><h3>কাস্টম লেআউট — নিজে সাজান</h3>
+        <p class="muted">স্ক্রিনকে যত খুশি অংশে ভাগ করুন: প্রতিটা অংশে একটা প্লেলিস্ট বা উইজেট (ঘড়ি, আবহাওয়া, কাউন্টডাউন, QR, লেখা, ওয়েব পেজ)। একটার ওপর আরেকটা রাখা যায়। কোন স্ক্রিনে চলবে: ওপরে “কাস্টম লেআউট” বাছুন, অথবা নিচের স্ক্রিন তালিকায় স্ক্রিন বা গ্রুপের লেআউট থেকে।</p>
+        <div id="cl-box"></div></div>
       <div class="card"><h3>সেটিংস</h3>
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
@@ -1861,6 +2020,20 @@ const TV_THEMES = [
       if (third) { const v = third.dataset.init != null ? third.dataset.init : third.value; delete third.dataset.init; third.innerHTML = '<option value="">— নেই —</option>' + plOptions(v); }
     }
     $('#sg-third', el).dataset.init = sg.thirdPlaylist || '';
+    const customInit = String(sg.layout || '').indexOf('custom:') === 0 ? String(sg.layout).slice(7) : '';
+    const clEd = layoutEditor($('#cl-box', el), sg.layouts || [], {
+      playlists: () => $$('.pl-card', el).map((cd) => [cd.dataset.id, $('.pl-name', cd).value || 'নামহীন']),
+      onChange: () => refreshLayoutOptions()
+    });
+    // the account's custom-layout choice, and the layout column of the screens table, list the custom layouts
+    function refreshLayoutOptions() {
+      const cs = $('#sg-custom', el);
+      if (cs) { const v = cs.dataset.init != null ? cs.dataset.init : cs.value; delete cs.dataset.init; cs.innerHTML = clEd.list().map(([id, n]) => `<option value="${esc(id)}" ${id === v ? 'selected' : ''}>${esc(n)}</option>`).join('') || '<option value="">— আগে নিচে একটা বানান —</option>'; }
+      $$('#screens select[data-k=layout]', el).forEach((s2) => { const v = s2.value; s2.innerHTML = layoutOpts().map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${t}</option>`).join(''); });
+    }
+    $('#sg-custom', el).dataset.init = customInit;
+    refreshLayoutOptions();
+    $('#sg-custom', el).onchange = () => { const r = $('[name=sg-layout][value=custom]', el); if (r) r.checked = true; };
     $('#sg-side', el).dataset.init = sg.sidePlaylist || '';
     refreshRuleOptions();
     $$('[name=sg-layout]', el).forEach((r) => { r.onchange = () => {
@@ -1883,7 +2056,8 @@ const TV_THEMES = [
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
         clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
-        layout: $('[name=sg-layout]:checked', el).value, sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
+        layout: (() => { const v = $('[name=sg-layout]:checked', el).value; if (v !== 'custom') return v; const c2 = $('#sg-custom', el).value; if (!c2) throw new Error('কাস্টম লেআউট বাছা হয়নি — আগে নিচে একটা লেআউট বানান'); return 'custom:' + c2; })(),
+        layouts: clEd.get(), sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
         headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
         products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() },
@@ -1894,14 +2068,15 @@ const TV_THEMES = [
     // ---- screens & groups: own playlist / layout / fit / position / rotation, status, power, screenshot
     let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
     const OPT = {
-      layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা'], ['portrait', 'খাড়া পর্দা']],
+      layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা'], ['portrait', 'খাড়া পর্দা']],  // + custom layouts: layoutOpts()
       fit: [['', '— আগের মতো —'], ['cover', 'স্বয়ংক্রিয়'], ['fill', 'পুরো ভরাট'], ['contain', 'পুরো ছবি']],
       align: [['', '— মাঝে —'], ['center top', 'ওপরে'], ['center bottom', 'নিচে'], ['left center', 'বামে'], ['right center', 'ডানে']],
       rotate: [['', '— সোজা —'], ['90', '↻ ৯০° (খাড়া)'], ['270', '↺ ২৭০° (খাড়া)']]
     };
+    const layoutOpts = () => OPT.layout.concat(clEd.list().map(([id, n]) => ['custom:' + id, 'কাস্টম: ' + esc(n)]));
     const sel = (name, opts, v) => `<select data-k="${name}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(v || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const plSel = (v, emptyText) => `<select data-k="playlist"><option value="">${emptyText}</option>${plOptions(v)}</select>`;
-    const cfgCells = (c, emptyPl) => `<td>${plSel(c.playlist, emptyPl)}</td><td>${sel('layout', OPT.layout, c.layout)}</td><td>${sel('fit', OPT.fit, c.fit)}</td><td>${sel('align', OPT.align, c.align)}</td><td>${sel('rotate', OPT.rotate, c.rotate)}</td>`;
+    const cfgCells = (c, emptyPl) => `<td>${plSel(c.playlist, emptyPl)}</td><td>${sel('layout', layoutOpts(), c.layout)}</td><td>${sel('fit', OPT.fit, c.fit)}</td><td>${sel('align', OPT.align, c.align)}</td><td>${sel('rotate', OPT.rotate, c.rotate)}</td>`;
     const readCfg = (tr) => { const o = {}; $$('select[data-k]', tr).forEach((x) => { if (x.value) o[x.dataset.k] = x.value; }); return o; };
     function screenSettings() {
       const box = $('#screens', el);
