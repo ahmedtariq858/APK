@@ -1800,7 +1800,7 @@ const TV_THEMES = [
       if (k === 'bgOn') { if (t.value) z.bg = z.bg || '#000000'; else delete z.bg; draw(); return; }
       let v = t.type === 'checkbox' ? t.checked : t.value;
       if (['x', 'y', 'w', 'h'].indexOf(k) >= 0) {
-        v = r1(Math.max(k === 'w' || k === 'h' ? 2 : 0, Math.min(100, Number(v) || 0)));
+        v = r1(Math.max(k === 'w' || k === 'h' ? 5 : 0, Math.min(100, Number(v) || 0)));
         if (k === 'x') v = Math.min(v, 100 - z.w); if (k === 'y') v = Math.min(v, 100 - z.h);
         if (k === 'w') v = Math.min(v, 100 - z.x); if (k === 'h') v = Math.min(v, 100 - z.y);
       }
@@ -1822,7 +1822,7 @@ const TV_THEMES = [
     window.addEventListener('pointermove', (e) => {
       if (!drag || !box.isConnected) return;
       const dx = (e.clientX - drag.sx) / drag.cw * 100, dy = (e.clientY - drag.sy) / drag.ch * 100, z = drag.z;
-      if (drag.resize) { z.w = r1(Math.max(2, Math.min(100 - z.x, drag.w + dx))); z.h = r1(Math.max(2, Math.min(100 - z.y, drag.h + dy))); }
+      if (drag.resize) { z.w = r1(Math.max(5, Math.min(100 - z.x, drag.w + dx))); z.h = r1(Math.max(5, Math.min(100 - z.y, drag.h + dy))); }
       else { z.x = r1(Math.max(0, Math.min(100 - z.w, drag.x + dx))); z.y = r1(Math.max(0, Math.min(100 - z.h, drag.y + dy))); }
       drag.moved = true;
       const el2 = $(`.cl-zone[data-z="${CSS.escape(z.id)}"]`, box);
