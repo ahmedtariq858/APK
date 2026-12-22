@@ -14,7 +14,7 @@
 |---|---|
 | **App name** (Play Store) | `মিল খাতা - মেসের হিসাব` (২২ অক্ষর) |
 | **ফোনে আইকনের নিচে নাম** | মিল খাতা |
-| **Package name** | `com.khatabondhu.milkhata` |
+| **Package name** | `com.alisterllc.mealkhata` |
 | **Version** | 1.0.0 (version code 1) |
 | **আপলোডের ফাইল** | `1-Play-Store-Upload/MilKhata-v1.0.0.aab` |
 | **পরীক্ষার ফাইল** | `1-Play-Store-Upload/MilKhata-v1.0.0.apk` (Play-তে আপলোড নয়) |
@@ -32,7 +32,7 @@
 | **Upload key** | `4-Upload-Key-SECRET/keystore/milkhata-upload.jks` (alias: `upload`) |
 | **Android** | 7.0+ (API 24) · Target API 36 · কোনো পারমিশন নেই · ইন্টারনেট লাগে না |
 | **প্রকাশক** | Tariq enterprises LLC |
-| **স্টোরে অ্যাপের লিংক (পাবলিশের পর)** | `https://play.google.com/store/apps/details?id=com.khatabondhu.milkhata` |
+| **স্টোরে অ্যাপের লিংক (পাবলিশের পর)** | `https://play.google.com/store/apps/details?id=com.alisterllc.mealkhata` |
 
 **Short description (৭৮ অক্ষর):**
 ```
@@ -102,11 +102,10 @@ First release of Mil Khata: daily meals, bazar & expenses, deposits, automatic m
 - এগুলো কখনো GitHub-এ বা পাবলিক কোথাও রাখবেন না।
 - ⚠️ এটি **খাতা বন্ধুর key থেকে আলাদা**। দুটি অ্যাপের key আলাদা ফোল্ডারে নাম দিয়ে রাখুন, যেন গুলিয়ে না যায়।
 
-### ২.২ Package name একবার দেখে নিন
-এখন অ্যাপের package name হলো **`com.khatabondhu.milkhata`**।
+### ২.২ Package name (চূড়ান্ত)
+অ্যাপের চূড়ান্ত package name: **`com.alisterllc.mealkhata`**। AAB আর APK এই নামেই বিল্ড করা।
 - পাবলিশ হয়ে গেলে এটি **আর কখনো বদলানো যায় না**।
-- আপনার প্রতিষ্ঠানের ডোমেইন দিয়ে নাম চাইলে (যেমন `com.yourcompany.mess`) পাবলিশের **আগেই** `app/build.gradle.kts` ফাইলে `applicationId` বদলে নতুন করে বিল্ড করুন ([অধ্যায় ৯](#৯-সোর্স-কোড-খোলা-ও-বিল্ড-করা) দেখুন)।
-- এখনকার নামেই সমস্যা না থাকলে কিছু করার দরকার নেই।
+- Play Console-এ আপলোডের সময় যদি বলে নামটি অন্য কেউ ব্যবহার করছে, তাহলে [অধ্যায় ১০](#১০-সাধারণ-সমস্যা-ও-সমাধান) দেখুন।
 
 ### ২.৩ প্রাইভেসি পলিসি অনলাইনে রাখুন
 Play Console একটি **পাবলিক URL** চাইবে।
@@ -281,7 +280,7 @@ Play Console-এর হোম পেজে কোনো ভেরিফিকে
 ## ৭. রিভিউয়ের পর যা করবেন
 
 - ✅ **পাস হলে:** Play Console আর ইমেইলে জানানো হবে। স্টোরে অ্যাপ দেখা যেতে কয়েক ঘণ্টা লাগতে পারে।
-  - অ্যাপের লিংক হবে: `https://play.google.com/store/apps/details?id=com.khatabondhu.milkhata`
+  - অ্যাপের লিংক হবে: `https://play.google.com/store/apps/details?id=com.alisterllc.mealkhata`
   - অ্যাপের ভেতরের "রেটিং দিন" ও "শেয়ার" বাটন এই লিংকেই যায়।
 - ❌ **রিজেক্ট হলে:** ইমেইলে কারণ লেখা থাকবে। সমস্যাটা ঠিক করে আবার জমা দিন। সাধারণ কারণগুলো [অধ্যায় ১০](#১০-সাধারণ-সমস্যা-ও-সমাধান)-এ দেওয়া আছে।
 - 📊 পাবলিশের পর **Quality → Android vitals**-এ দেখতে পাবেন অ্যাপ কোনো ফোনে ক্র্যাশ করছে কিনা।
@@ -380,7 +379,7 @@ python3 tools/make_icons.py             # আইকন
 
 | সমস্যা | সমাধান |
 |---|---|
-| **"You need to use a different package name"** | এই package name আগেই অন্য কেউ ব্যবহার করছে। `applicationId` বদলে আবার বিল্ড করুন ([২.২](#২২-package-name-একবার-দেখে-নিন))। |
+| **"You need to use a different package name"** | এই package name আগেই অন্য কেউ ব্যবহার করছে। `app/build.gradle.kts` ফাইলে `applicationId` বদলে আবার বিল্ড করুন ([অধ্যায় ৯](#৯-সোর্স-কোড-খোলা-ও-বিল্ড-করা))। |
 | **"Version code 1 has already been used"** | `versionCode` এক বাড়িয়ে আবার বিল্ড করুন। |
 | **"The Android App Bundle was signed with the wrong key"** | আপলোড করা AAB অন্য key দিয়ে সাইন করা হয়েছে। `keystore/milkhata-upload.jks` দিয়ে আবার বিল্ড করুন (ভুল করে খাতা বন্ধুর key ব্যবহার হয়নি তো, দেখুন)। key হারিয়ে গেলে Play Console-এর **App integrity** পাতা থেকে upload key reset-এর অনুরোধ করুন। |
 | **Privacy policy নিয়ে রিজেক্ট** | URL কাজ করছে কিনা, লগইন ছাড়া খোলে কিনা, আর তাতে প্রতিষ্ঠানের নাম ও ইমেইল আছে কিনা দেখুন। |
@@ -396,7 +395,7 @@ python3 tools/make_icons.py             # আইকন
 পাবলিশের আগে সবগুলোতে টিক দিন:
 
 - [ ] Upload key ও পাসওয়ার্ড দুই জায়গায় ব্যাকআপ রাখা হয়েছে
-- [ ] Package name চূড়ান্ত করা হয়েছে
+- [ ] Package name: `com.alisterllc.mealkhata`
 - [ ] নিজের ফোনে APK পরীক্ষা করা হয়েছে
 - [ ] প্রাইভেসি পলিসিতে নাম ও ইমেইল বসিয়ে অনলাইনে রাখা হয়েছে
 - [ ] Play Console অ্যাকাউন্টের ভেরিফিকেশন সম্পূর্ণ
@@ -413,7 +412,7 @@ python3 tools/make_icons.py             # আইকন
 | | |
 |---|---|
 | অ্যাপের নাম | মিল খাতা |
-| Package | `com.khatabondhu.milkhata` |
+| Package | `com.alisterllc.mealkhata` |
 | Version | 1.0.0 (version code 1) |
 | Android | 7.0 (API 24) থেকে চলবে · Target API 36 |
 | পারমিশন | কোনোটিই না |

@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // ⚠️ Play Store-এ একবার পাবলিশ হলে applicationId আর বদলানো যায় না।
-        applicationId = "com.khatabondhu.milkhata"
+        applicationId = "com.alisterllc.mealkhata"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
