@@ -46,7 +46,15 @@ async function seed() {
       defaultPlaylist: 'p1', layout: 'split', sidePlaylist: 'p2', sideFit: 'cover', fit: 'cover', clock: true, header: true,
       title: 'Demo Store', showGroup: true, headColor: '#0b5cab', noticeColor: '#ffcc00',
       notice: 'আজ সব পণ্যে ১০% ছাড়\nনতুন শাখা খুলেছে গুলশানে',
-      power: { enabled: true, off: '22:00', on: '08:00' }, showNumber: false
+      power: { enabled: true, off: '22:00', on: '08:00' }, showNumber: false,
+      // a custom layout (two playlists, clock, countdown, QR) for screen 2
+      layouts: [{ id: 'cl1', name: 'Demo layout', orient: 'landscape', bg: '#000000', zones: [
+        { id: 'z1', kind: 'playlist', x: 0, y: 0, w: 68, h: 100, playlist: 'auto' },
+        { id: 'z2', kind: 'playlist', x: 68, y: 0, w: 32, h: 62, playlist: 'p2' },
+        { id: 'z3', kind: 'countdown', x: 68, y: 62, w: 32, h: 22, until: '2027-01-01T00:00', text: 'অফার শেষ হবে', color: '#ffffff', bg: '#c4161f' },
+        { id: 'z4', kind: 'qr', x: 68, y: 84, w: 32, h: 16, url: 'https://www.daraz.com.bd/', color: '#ffffff', bg: '#0b2a5b' },
+        { id: 'z5', kind: 'clock', x: 2, y: 3, w: 20, h: 14, z: 1, color: '#ffffff' }] }],
+      screens: { '2': { layout: 'custom:cl1' } }
     }) } });
   return (await call('GET', '/api/me')).hotel.code;
 }
@@ -76,6 +84,8 @@ async function seed() {
     await shot('save', p.locator('#sg-save').locator('xpath=..'));
     await shot('screens', p.locator('#screens'));
     await shot('reports', p.locator('#sg-reports'));
+    await p.locator('.cl-zone.cl-countdown').click(); await p.waitForTimeout(300);
+    await shot('custom', p.locator('#cl-card'));
     await p.locator('details.sg-extra > summary').click(); await p.waitForTimeout(300);
     await shot('products', p.locator('details.sg-extra'));
     await p.goto(B + '/admin/#tv'); await p.waitForTimeout(1800);
@@ -86,6 +96,9 @@ async function seed() {
   const tv = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
   await tv.goto(`${B}/tv/?room=1&hotel=${code}`); await tv.waitForTimeout(4000);
   await tv.screenshot({ path: path.join(OUT, 'tv-split.png') });
+  const tv2 = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  await tv2.goto(`${B}/tv/?room=2&hotel=${code}`); await tv2.waitForTimeout(4000);
+  await tv2.screenshot({ path: path.join(OUT, 'tv-custom.png') });
   await call('POST', '/api/tv/command', { rooms: ['1'], command: 'identify' });
   await tv.waitForTimeout(1500);
   await tv.screenshot({ path: path.join(OUT, 'tv-identify.png') });
