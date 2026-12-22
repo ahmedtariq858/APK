@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>1080x768 sample slides</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { background: #333; font-family: "Hind Siliguri", Inter, sans-serif; }
+.s { position: relative; width: 1080px; height: 768px; overflow: hidden; margin: 20px; }
+.tag { display: inline-block; font: 700 24px Inter, sans-serif; letter-spacing: 4px; text-transform: uppercase; padding: 9px 20px; border-radius: 40px; }
+.sample { position: absolute; right: 24px; bottom: 16px; font-size: 18px; opacity: .55; }
+
+/* 1 · restaurant: biryani offer */
+.a { background: radial-gradient(ellipse at 80% 40%, #5a2a10 0%, #2a120a 55%, #150905 100%); color: #f7ead8; padding: 70px 70px; }
+.a .tag { background: #ffcf7a; color: #3a1d08; }
+.a h1 { font: 800 92px "Playfair Display", "Hind Siliguri", serif; line-height: 1.05; margin-top: 26px; color: #ffcf7a; }
+.a p { font-size: 36px; margin-top: 14px; color: #e3cba9; }
+.a .price { position: absolute; left: 70px; bottom: 70px; font: 900 110px Inter, "Hind Siliguri", sans-serif; color: #fff; }
+.a .price small { font: 600 34px "Hind Siliguri", sans-serif; color: #ffcf7a; margin-left: 14px; }
+.a .plate { position: absolute; right: -90px; top: 120px; width: 560px; height: 560px; border-radius: 50%;
+  background: radial-gradient(circle, #fff7ea 0 36%, #e8d6b6 37% 40%, #f6ecda 41% 60%, rgba(0,0,0,0) 61%); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.a .plate::after { content: ""; position: absolute; left: 140px; top: 150px; width: 280px; height: 230px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #f0b04a, #b35a18 70%); }
+
+/* 2 · shop: big sale */
+.b { background: linear-gradient(135deg, #ff3d6e 0%, #c4161f 60%, #7a0a14 100%); color: #fff; text-align: center; padding-top: 70px; }
+.b .tag { background: #fff; color: #c4161f; }
+.b h1 { font: 900 200px Inter, sans-serif; line-height: 1; margin-top: 30px; letter-spacing: -4px; }
+.b h1 span { font-size: 90px; vertical-align: top; letter-spacing: 0; }
+.b h2 { font-size: 64px; font-weight: 700; margin-top: 4px; }
+.b p { font-size: 34px; margin-top: 24px; opacity: .95; }
+.b .burst { position: absolute; width: 380px; height: 380px; border-radius: 50%; border: 30px solid rgba(255,255,255,.08); }
+
+/* 3 · new arrival (electronics, no brand) */
+.c { background: linear-gradient(160deg, #0d1a33 0%, #091226 100%); color: #fff; padding: 70px; }
+.c .tag { background: #3ef0ff; color: #062238; }
+.c h1 { font-size: 84px; font-weight: 700; line-height: 1.1; margin-top: 30px; }
+.c ul { list-style: none; padding: 0; margin-top: 30px; font-size: 34px; line-height: 1.7; color: #c8d6f0; }
+.c ul li::before { content: "●  "; color: #3ef0ff; font-size: 24px; }
+.c .tv { position: absolute; right: 60px; top: 240px; width: 420px; height: 260px; border-radius: 16px; border: 14px solid #1b2a48;
+  background: linear-gradient(135deg, #3ef0ff 0%, #7a5cff 50%, #ff4dc4 100%); box-shadow: 0 30px 70px rgba(0,0,0,.6); }
+.c .tv::after { content: ""; position: absolute; left: 146px; bottom: -70px; width: 100px; height: 50px; background: #1b2a48; border-radius: 0 0 10px 10px; }
+.c .price { position: absolute; right: 70px; bottom: 70px; font: 800 72px Inter, "Hind Siliguri", sans-serif; color: #3ef0ff; }
+
+/* 4 · hospital: health package */
+.d { background: #eef8f6; color: #0f3d36; padding: 70px; }
+.d .tag { background: #0a8f7a; color: #fff; }
+.d h1 { font-size: 80px; font-weight: 700; line-height: 1.1; margin-top: 28px; }
+.d .box { display: flex; margin-top: 36px; }
+.d .box div { background: #fff; border-radius: 22px; padding: 24px 26px; margin-right: 18px; font-size: 30px; font-weight: 600; box-shadow: 0 6px 20px rgba(15,61,54,.08); }
+.d .box b { display: block; font: 800 44px Inter, "Hind Siliguri", sans-serif; color: #0a8f7a; }
+.d .price { position: absolute; left: 70px; bottom: 70px; font: 800 66px Inter, "Hind Siliguri", sans-serif; }
+.d .price small { font-size: 30px; font-weight: 500; color: #3b6b63; margin-left: 12px; }
+.d .cross { position: absolute; right: 80px; top: 80px; width: 200px; height: 200px; border-radius: 48px; background: #0a8f7a; }
+.d .cross::before, .d .cross::after { content: ""; position: absolute; background: #fff; border-radius: 10px; }
+.d .cross::before { left: 80px; top: 40px; width: 40px; height: 120px; } .d .cross::after { left: 40px; top: 80px; width: 120px; height: 40px; }
+
+/* 5 · bank: loan */
+.e { background: linear-gradient(160deg, #0b2a5b 0%, #06142e 100%); color: #fff; padding: 70px; }
+.e .tag { background: #f2c14e; color: #0b2a5b; }
+.e h1 { font-size: 86px; font-weight: 700; line-height: 1.1; margin-top: 28px; }
+.e .rate { font: 900 150px Inter, "Hind Siliguri", sans-serif; color: #f2c14e; margin-top: 20px; line-height: 1; }
+.e .rate small { font: 600 40px "Hind Siliguri", sans-serif; color: #fff; margin-left: 16px; }
+.e p { font-size: 32px; color: #9fb3d8; margin-top: 22px; }
+.e .coin { position: absolute; right: 90px; top: 150px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe39b, #c8901e 70%); box-shadow: 0 20px 60px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; font: 900 150px Inter, sans-serif; color: #7a5208; }
+
+/* 6 · cafe: coffee */
+.f { background: linear-gradient(160deg, #f5ead9 0%, #e6d2b5 100%); color: #3b2414; padding: 70px; }
+.f .tag { background: #3b2414; color: #f5ead9; }
+.f h1 { font: 800 96px "Playfair Display", "Hind Siliguri", serif; line-height: 1.05; margin-top: 28px; }
+.f p { font-size: 36px; margin-top: 16px; }
+.f .cup { position: absolute; right: 120px; bottom: 120px; width: 300px; height: 260px; background: #fff; border-radius: 0 0 120px 120px; box-shadow: 0 20px 50px rgba(59,36,20,.25); }
+.f .cup::before { content: ""; position: absolute; left: 20px; right: 20px; top: 18px; height: 40px; border-radius: 50%; background: #6b3a1c; }
+.f .cup::after { content: ""; position: absolute; right: -90px; top: 50px; width: 90px; height: 120px; border: 22px solid #fff; border-left: 0; border-radius: 0 70px 70px 0; }
+.f .price { position: absolute; left: 70px; bottom: 70px; font: 900 100px Inter, "Hind Siliguri", sans-serif; color: #8a3f1c; }
+</style>
+</head>
+<body>
+
+<div class="s a" id="restaurant-biryani"><div class="plate"></div>
+  <span class="tag">Today's Special</span>
+  <h1>কাচ্চি<br>বিরিয়ানি</h1>
+  <p>সাথে বোরহানি ও সালাদ</p>
+  <div class="price">৳ ৩৯৯<small>প্রতি প্লেট</small></div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s b" id="shop-sale">
+  <div class="burst" style="left:-120px;top:-120px"></div><div class="burst" style="right:-140px;bottom:-160px"></div>
+  <span class="tag">Mega Sale</span>
+  <h1>৫০<span>%</span></h1>
+  <h2>পর্যন্ত ছাড়</h2>
+  <p>নির্বাচিত পণ্যে · সীমিত সময়</p>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s c" id="shop-new-arrival"><div class="tv"></div>
+  <span class="tag">New Arrival</span>
+  <h1>নতুন স্মার্ট টিভি</h1>
+  <ul><li>55" 4K স্ক্রিন</li><li>Google TV</li><li>০% কিস্তিতে কেনা যায়</li></ul>
+  <div class="price">৳ ৬২,৯০০</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s d" id="hospital-checkup"><div class="cross"></div>
+  <span class="tag">Health Package</span>
+  <h1>সম্পূর্ণ শারীরিক<br>পরীক্ষা</h1>
+  <div class="box"><div><b>১২টি</b>পরীক্ষা</div><div><b>১ দিন</b>রিপোর্ট</div><div><b>ফ্রি</b>ডাক্তারের পরামর্শ</div></div>
+  <div class="price">৳ ২,৪৯৯<small>প্যাকেজ মূল্য</small></div>
+  <div class="sample">নমুনা</div>
+</div>
+
+<div class="s e" id="bank-loan"><div class="coin">৳</div>
+  <span class="tag">Home Loan</span>
+  <h1>নিজের বাড়ি,<br>সহজ কিস্তিতে</h1>
+  <div class="rate">৯.৫%<small>থেকে শুরু</small></div>
+  <p>২৫ বছর পর্যন্ত মেয়াদ · বিস্তারিত কাউন্টারে</p>
+  <div class="sample">নমুনা হার — আসল হার বসান</div>
+</div>
+
+<div class="s f" id="cafe-coffee"><div class="cup"></div>
+  <span class="tag">Coffee Time</span>
+  <h1>Hot<br>Cappuccino</h1>
+  <p>সাথে একটা কুকি ফ্রি</p>
+  <div class="price">৳ ১৮০</div>
+  <div class="sample">নমুনা</div>
+</div>
+
+</body>
+</html>
