@@ -3027,7 +3027,26 @@
     const zid = (z) => "zn-" + String(z.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
     function customLayout(sg) {
       const id = String(sg.layout || "").slice(7);
-      return (sg.layouts || []).filter((l) => l && l.id === id)[0] || null;
+      const lay = (sg.layouts || []).filter((l) => l && l.id === id)[0] || null;
+      if (!lay) return null;
+      const me = String(cfg.room || ""), grp = String(state && state.floor || "");
+      let any = false;
+      const zones = (lay.zones || []).map((z) => {
+        const per = z.per || {}, o = per[me] || grp && per[grp];
+        if (!o) return z;
+        any = true;
+        const c = {};
+        for (const k in z) c[k] = z[k];
+        ["playlist", "url", "text"].forEach((k) => {
+          if (o[k]) c[k] = o[k];
+        });
+        return c;
+      });
+      if (!any) return lay;
+      const l2 = {};
+      for (const k in lay) l2[k] = lay[k];
+      l2.zones = zones;
+      return l2;
     }
     const customKey = (lay) => JSON.stringify([lay.id, lay.bg, lay.orient, (lay.zones || []).map((z) => [z.id, z.kind, z.x, z.y, z.w, z.h, z.z, z.url])]);
     function customHtml(lay) {

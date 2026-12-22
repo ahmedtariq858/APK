@@ -1733,7 +1733,7 @@ const TV_THEMES = [
             style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(plName(z.playlist))}</small>` : ''}</span><i class="cl-h"></i></div>`).join('')}
         </div></div>
         <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে।</p>
-        <div class="cl-props">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
+        <div class="cl-props" data-pz="${esc(selZ || '')}">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
     }
     const plName = (v) => { const f = plList().filter((x) => x[0] === (v == null ? 'auto' : v))[0]; return f ? f[1] : '—'; };
     const zoneOf = (id) => (lay().zones || []).filter((z) => z.id === id)[0];
@@ -1755,11 +1755,30 @@ const TV_THEMES = [
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজের ঠিকানা', 'url');
       if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.7', 'ছোট'], ['1', 'স্বাভাবিক'], ['1.3', 'বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}
+      return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}<div class="grid2">
         ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
         ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}</div>
         <div class="toolbar"><button type="button" class="btn sm" data-cl="front">⬆ সামনে আনুন</button><button type="button" class="btn sm" data-cl="back">⬇ পেছনে পাঠান</button>
         <button type="button" class="btn sm" data-cl="dup">⧉ কপি</button><button type="button" class="btn sm danger" data-cl="zdel">✕ অংশ মুছুন</button></div>`;
+    }
+    // a different playlist / QR link / text on each screen (or group): zone.per = { '<screen or group>': { playlist, url, text } }
+    const PER_KEYS = { playlist: ['playlist'], qr: ['url', 'text'], text: ['text'], countdown: ['text'], web: ['url'] };
+    function perHtml(z) {
+      const keys = PER_KEYS[z.kind];
+      if (!keys) return '';
+      const who = opts.screens ? opts.screens() : [];
+      if (!who.length) return '<p class="muted">প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট দিতে আগে নিচের “স্ক্রিন” তালিকায় স্ক্রিন যোগ করুন।</p>';
+      const per = z.per || {};
+      const field = (s, k) => {
+        const v = (per[s] || {})[k];
+        if (k === 'playlist') return `<select data-pz="${esc(z.id)}" data-ps="${esc(s)}" data-pk="playlist"><option value="">— ওপরেরটাই —</option>${opts.playlists().map(([id, n]) => `<option value="${esc(id)}" ${v === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+        if (k === 'text' && z.kind === 'text') return `<textarea data-pz="${esc(z.id)}" data-ps="${esc(s)}" data-pk="text" rows="1" maxlength="400" placeholder="— ওপরেরটাই —">${esc(v || '')}</textarea>`;
+        return `<input data-pz="${esc(z.id)}" data-ps="${esc(s)}" data-pk="${k}" ${k === 'url' ? 'type="url" placeholder="— ওপরের লিংকই —"' : 'placeholder="— ওপরেরটাই —"'} value="${esc(v || '')}">`;
+      };
+      const head = { playlist: 'প্লেলিস্ট', url: z.kind === 'web' ? 'ওয়েব পেজ' : 'QR লিংক', text: z.kind === 'qr' ? 'নিচের লেখা' : 'লেখা' };
+      return `<details class="cl-per" ${Object.keys(per).length ? 'open' : ''}><summary><b>প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট</b> <span class="muted">(খালি রাখলে ওপরেরটাই দেখাবে)</span></summary>
+        <div class="table-wrap"><table class="cl-per-t"><tr><th>স্ক্রিন / গ্রুপ</th>${keys.map((k) => `<th>${head[k]}</th>`).join('')}</tr>
+        ${who.map(([s, kind, label]) => `<tr><td><span>${kind}</span> <b>${esc(label)}</b></td>${keys.map((k) => `<td>${field(s, k)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
     }
     const addLayout = (orient, tpl) => {
       L.push({ id: newId(), name: tpl ? tpl.name : (orient === 'portrait' ? 'খাড়া লেআউট' : 'নতুন লেআউট') + ' ' + (L.length + 1), orient, bg: '#000000',
@@ -1795,7 +1814,18 @@ const TV_THEMES = [
       if (t.dataset.cl === 'tpl') { if (t.value !== '') { const tp = LAYOUT_TEMPLATES[Number(t.value)]; addLayout(tp.orient, tp); } return; }
       if (t.dataset.cl === 'name' && l) { l.name = t.value.trim() || 'নামহীন'; draw(); changed(); return; }
       if (t.dataset.cl === 'bg' && l) { l.bg = t.value; draw(); return; }
-      const k = t.dataset.zp, z = selZ && zoneOf(selZ);
+      if (t.dataset.ps != null) {
+        // the field names its own zone: a change that lands after another zone was clicked still goes to the right one
+        const z = l && zoneOf(t.dataset.pz), s = t.dataset.ps;
+        if (!z) return;
+        const pk = t.dataset.pk, v = t.value.trim();
+        const per = z.per = z.per || {}, o = per[s] = per[s] || {};
+        if (v) o[pk] = v; else delete o[pk];
+        if (!Object.keys(o).length) delete per[s];
+        if (!Object.keys(per).length) delete z.per;
+        return;
+      }
+      const host = t.closest('[data-pz]'), k = t.dataset.zp, z = l && host && zoneOf(host.dataset.pz);
       if (!k || !z) return;
       if (k === 'bgOn') { if (t.value) z.bg = z.bg || '#000000'; else delete z.bg; draw(); return; }
       let v = t.type === 'checkbox' ? t.checked : t.value;
@@ -2023,8 +2053,11 @@ const TV_THEMES = [
     const customInit = String(sg.layout || '').indexOf('custom:') === 0 ? String(sg.layout).slice(7) : '';
     const clEd = layoutEditor($('#cl-box', el), sg.layouts || [], {
       playlists: () => $$('.pl-card', el).map((cd) => [cd.dataset.id, $('.pl-name', cd).value || 'নামহীন']),
+      // screens first, then groups: [key, label]
+      screens: () => scrList.map((n) => [n, 'স্ক্রিন', n]).concat(grpList.map((g) => [g, 'গ্রুপ', g])),
       onChange: () => refreshLayoutOptions()
     });
+    let scrList = [], grpList = [];
     // the account's custom-layout choice, and the layout column of the screens table, list the custom layouts
     function refreshLayoutOptions() {
       const cs = $('#sg-custom', el);
@@ -2103,6 +2136,9 @@ const TV_THEMES = [
       const d = await api('/dashboard');
       const rooms = d.rooms;
       const groups = [...new Set(rooms.map((r) => r.floor).filter(Boolean))];
+      const hadNone = !scrList.length;
+      scrList = rooms.map((r) => String(r.number)); grpList = groups;
+      if (hadNone && scrList.length) clEd.redraw();
       const online = rooms.filter((r) => r.screen).length, off = rooms.filter((r) => r.screen && r.screen.power === 'off').length;
       box.innerHTML = `<h3>স্ক্রিন (${rooms.length}টি · অনলাইন ${online}${off ? ` · পর্দা বন্ধ ${off}` : ''})</h3>
         <div class="toolbar"><b>সব স্ক্রিন:</b><button type="button" class="btn sm" data-all="screenOn">${PWR} পর্দা চালু</button><button type="button" class="btn sm danger" data-all="screenOff">${PWR} পর্দা বন্ধ</button><button type="button" class="btn sm" data-all="identify" title="প্রতিটা স্ক্রিনে ১৫ সেকেন্ড বড় করে তার নম্বর দেখাবে">🔢 স্ক্রিন নম্বর দেখান</button><button type="button" class="btn sm" data-all="reload">🔄 রিলোড</button></div>

@@ -474,6 +474,11 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   await call('PUT', '/api/content', { content: { signage: { playlists: [{ id: 'p1', name: 'a', items: [{ type: 'video', url: body.url }] }], defaultPlaylist: 'p1' } } });
   const st2 = await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`);
   assert.equal(st2.body.content.signage.playlists[0].items[0].url, body.url);
+  // a custom layout zone can hold different content per screen / group; the TV gets it unchanged
+  const per = { 1: { playlist: 'p1' }, 2: { url: 'https://example.com/2', text: 'two' }, Gulshan: { text: 'g' } };
+  await call('PUT', '/api/content', { content: { signage: { layout: 'custom:L1', layouts: [{ id: 'L1', name: 'x', orient: 'portrait', zones: [{ id: 'q', kind: 'qr', x: 0, y: 0, w: 50, h: 50, url: 'https://example.com', per }] }] } } });
+  const st3 = await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=2`);
+  assert.deepEqual(st3.body.content.signage.layouts[0].zones[0].per, per);
   assert.equal((await call('PUT', `/api/hotels/${made.body.hotel.id}`, { kind: 'showroom' })).status, 200);
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });

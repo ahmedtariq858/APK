@@ -454,3 +454,10 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .sg-pic.cust .b { left: 78px; top: 4px; right: 4px; height: 40px; background: #e8743b; }
 .sg-pic.cust .c { left: 4px; right: 4px; bottom: 4px; height: 18px; background: #ffcc00; color: #3a2a00; }
 .sg-pic.cust .d { right: 8px; top: 8px; width: 22px; height: 14px; background: #8e5bd9; font-size: 8px; }
+
+/* layout editor: a different playlist / QR / text on each screen */
+.cl-per { margin: 10px 0; border: 1px solid #e3e0d8; border-radius: 10px; padding: 8px 12px; background: #fbfaf7; }
+.cl-per summary { cursor: pointer; }
+.cl-per-t { width: 100%; margin-top: 8px; }
+.cl-per-t td, .cl-per-t th { padding: 4px 6px; text-align: left; vertical-align: middle; }
+.cl-per-t select, .cl-per-t input, .cl-per-t textarea { width: 100%; min-width: 160px; }
