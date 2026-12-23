@@ -497,6 +497,37 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   await call('PUT', '/api/content', { content: { signage: { layout: 'custom:L1', layouts: [{ id: 'L1', name: 'x', orient: 'portrait', zones: [{ id: 'q', kind: 'qr', x: 0, y: 0, w: 50, h: 50, url: 'https://example.com', per }] }] } } });
   const st3 = await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=2`);
   assert.deepEqual(st3.body.content.signage.layouts[0].zones[0].per, per);
+  // pendrive: the ZIP holds the settings with every file path pointing inside it, and the files themselves
+  await call('PUT', '/api/content', { content: { signage: { ...st3.body.content.signage, playlists: [{ id: 'p1', name: 'a', items: [{ type: 'video', url: body.url }] }] } } });
+  const zr = await fetch(base + '/api/signage/usb-export', { headers: { cookie } });
+  assert.equal(zr.status, 200);
+  assert.match(zr.headers.get('content-disposition') || '', /atithi-usb-.*\.zip/);
+  const zbuf = Buffer.from(await zr.arrayBuffer());
+  const eocd = zbuf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const count = zbuf.readUInt16LE(eocd + 10);
+  const entries = {};
+  for (let i = 0, p = zbuf.readUInt32LE(eocd + 16); i < count; i++) {
+    const size = zbuf.readUInt32LE(p + 24), nlen = zbuf.readUInt16LE(p + 28), elen = zbuf.readUInt16LE(p + 30), clen = zbuf.readUInt16LE(p + 32), at = zbuf.readUInt32LE(p + 42);
+    const name = zbuf.slice(p + 46, p + 46 + nlen).toString();
+    const ln = zbuf.readUInt16LE(at + 26), le = zbuf.readUInt16LE(at + 28);
+    entries[name] = zbuf.slice(at + 30 + ln + le, at + 30 + ln + le + size);
+    p += 46 + nlen + elen + clen;
+  }
+  const man = JSON.parse(entries['ATITHI/atithi-usb.json'].toString());
+  assert.equal(man.app, 'atithi-signage');
+  const zoneItem = man.content.signage.layouts[0].zones[0];
+  assert.match(zoneItem.url, /^https:\/\/example.com/, 'a QR link is not a file');
+  const usbUrl = man.content.signage.playlists[0].items[0].url;
+  assert.match(usbUrl, /^media\/1-[\w.]+$/);
+  assert.deepEqual(entries['ATITHI/' + usbUrl], png, 'the uploaded file is inside the ZIP, byte for byte');
+  // "the latest wins": the settings remember when they last changed; saving the same again does not move it
+  const s1 = (await call('GET', '/api/content')).body.content.signage;
+  assert.ok(s1.savedAt > 0);
+  await call('PUT', '/api/content', { content: { signage: s1 } });
+  assert.equal((await call('GET', '/api/content')).body.content.signage.savedAt, s1.savedAt);
+  await call('PUT', '/api/content', { content: { signage: { ...s1, notice: 'new' } } });
+  assert.ok((await call('GET', '/api/content')).body.content.signage.savedAt >= s1.savedAt);
+  assert.equal((await call('POST', '/api/tv/command', { rooms: ['1'], command: 'usbOff' })).status, 200, 'back to the server content');
   assert.equal((await call('PUT', `/api/hotels/${made.body.hotel.id}`, { kind: 'showroom' })).status, 200);
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });

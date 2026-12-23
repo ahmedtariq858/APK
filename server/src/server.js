@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { openDb, getKv, setKv, createHotel, newHotelCode, parseRooms, KINDS } from './db.js';
 import { xlsx } from './xlsx.js';
+import { zipWriter } from './zipstream.js';
 import * as bk from './backup.js';
 import {
   sha256, hashPassword, verifyPassword, randomToken,
@@ -1739,6 +1740,10 @@ export function createServer(opts = {}) {
       }
     }
     const next = { ...cur, ...c };
+    if (c.signage && typeof c.signage === 'object') {
+      const strip = (x) => { const o = { ...(x || {}) }; delete o.savedAt; return JSON.stringify(o); };
+      next.signage = { ...c.signage, savedAt: strip(c.signage) !== strip(cur.signage) ? Date.now() : (cur.signage || {}).savedAt || Date.now() };
+    }
     setKv(db, `content:${req.hid}`, next);
     audit(req.hid, req.user, 'content.update', Object.keys(c));
     if (c.signage) audit(req.hid, req.user, 'signage.save', signageSummary(req.hid, c.signage));
@@ -1778,6 +1783,48 @@ export function createServer(opts = {}) {
   const mediaPublic = String(opts.mediaPublicUrl !== undefined ? opts.mediaPublicUrl : process.env.MEDIA_PUBLIC_URL || '').trim().replace(/\/+$/, '');
   const mediaCloud = mediaCfg && /^https?:\/\//i.test(mediaPublic) ? mediaCfg : null;
   if (mediaCfg && !mediaCloud) console.warn('[media] MEDIA_S3_* is set but MEDIA_PUBLIC_URL is missing — uploads stay on this server');
+  // ---- pendrive: one ZIP with the account's signage settings and every file they use (ATITHI/atithi-usb.json + ATITHI/media/…).
+  // Put the ZIP (or its ATITHI folder) on a pendrive; the screen copies it and plays it without internet.
+  api.get('/signage/usb-export', auth('content'), awrap(async (req, res) => {
+    const c = content(req.hid);
+    const files = new Map(); // media url → name inside the ZIP
+    const isMedia = (u) => typeof u === 'string' && (/^\/uploads\/[\w.-]+$/.test(u) || (mediaPublic && u.startsWith(mediaPublic + '/')));
+    const rewrite = (v) => {
+      if (Array.isArray(v)) return v.map(rewrite);
+      if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = rewrite(v[k]); return o; }
+      if (isMedia(v)) {
+        if (!files.has(v)) files.set(v, `${files.size + 1}-${path.basename(v.split('?')[0]).replace(/[^\w.-]/g, '_')}`);
+        return 'media/' + files.get(v);
+      }
+      return v;
+    };
+    const signage = rewrite(c.signage || {});
+    const logo = rewrite(c.logo || '');
+    let total = 0;
+    for (const u of files.keys()) if (u.startsWith('/uploads/')) { try { total += fs.statSync(path.join(uploadDir, path.basename(u))).size; } catch { /* missing file: skipped below */ } }
+    if (total > 3.8e9) throw bad('পেনড্রাইভের ফাইল ৪ GB-এর বেশি — কয়েকটা ভিডিও সরিয়ে আবার চেষ্টা করুন');
+    const manifest = { v: 1, app: 'atithi-signage', exportedAt: Date.now(), name: getHotel(req.hid)?.name || '',
+      content: { hotelName: c.hotelName || {}, logo, weather: c.weather || null, signage } };
+    const day = new Date().toISOString().slice(0, 10);
+    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="atithi-usb-${day}.zip"`, 'Cache-Control': 'no-store, no-transform' });
+    const zip = zipWriter(res);
+    await zip.add('ATITHI/atithi-usb.json', Buffer.from(JSON.stringify(manifest)));
+    await zip.add('ATITHI/README.txt', Buffer.from('Atithi Signage — pendrive content\r\nCopy this ZIP file (or the ATITHI folder) to the pendrive and plug it into the screen.\r\n' +
+      'এই ZIP ফাইলটা (বা ATITHI ফোল্ডারটা) পেনড্রাইভে রেখে স্ক্রিনে লাগান। ভেতরের ফাইল বদলাবেন না।\r\n'));
+    for (const [u, name] of files) {
+      if (u.startsWith('/uploads/')) {
+        const f = path.join(uploadDir, path.basename(u));
+        if (fs.existsSync(f)) await zip.add('ATITHI/media/' + name, fs.createReadStream(f));
+      } else {
+        const r = await fetch(u).catch(() => null);
+        if (r && r.ok && r.body) await zip.add('ATITHI/media/' + name, r.body);
+      }
+    }
+    await zip.finish();
+    res.end();
+    audit(req.hid, req.user, 'signage.usbExport', { files: files.size, size: total });
+  }));
+
   api.get('/media/cloud', auth('content'), (req, res) => res.json({ configured: !!mediaCloud, maxMb: mediaCloud ? 2048 : 200 }));
   api.post('/media/presign', auth('content'), wrap((req, res) => {
     if (!mediaCloud) throw bad('ক্লাউড মিডিয়া (R2) চালু নেই');
@@ -1888,7 +1935,7 @@ export function createServer(opts = {}) {
 
   api.post('/tv/command', auth('tv'), wrap((req, res) => {
     const { rooms, command } = req.body || {};
-    const allowed = ['restart', 'reload', 'update', 'clearGuestData', 'screenOff', 'screenOn', 'screenshot', 'identify'];
+    const allowed = ['restart', 'reload', 'update', 'clearGuestData', 'screenOff', 'screenOn', 'screenshot', 'identify', 'usbOff'];
     if (!allowed.includes(command)) throw bad('অজানা নির্দেশ');
     let targets = rooms === 'all' ? db.prepare('SELECT number FROM rooms WHERE hotel_id = ?').all(req.hid).map((r) => r.number) : rooms;
     if (!Array.isArray(targets) || targets.length === 0) throw bad('রুম বাছুন');
@@ -2393,9 +2440,10 @@ export function createServer(opts = {}) {
         const power = msg.power === 'off' ? 'off' : 'on';
         // cache: how many of the playlists' files the screen holds (app 1.2.1+), numbers only
         const c = msg.cache && typeof msg.cache === 'object' ? msg.cache : null;
-        const n = (v) => Math.max(0, Math.min(1e7, Math.floor(Number(v) || 0)));
+        const n = (v) => Math.max(0, Math.min(1e10, Math.floor(Number(v) || 0)));
         const cache = c ? { total: n(c.total), done: n(c.done), mb: n(c.mb), freeMb: n(c.freeMb) } : null;
-        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, cache, at: Date.now() });
+        const usb = msg.usb && typeof msg.usb === 'object' ? { on: !!msg.usb.on, at: n(msg.usb.at / 1000) * 1000, simple: !!msg.usb.simple } : null;
+        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, cache, usb, at: Date.now() });
         if (old.power !== power) notifyAdmins(hid, { type: 'rooms.changed' });
       } else if (msg.type === 'plays' && Array.isArray(msg.items)) {
         const ins = db.prepare('INSERT INTO plays (hotel_id, room, cid, name, type, started_at, seconds) VALUES (?,?,?,?,?,?,?)');

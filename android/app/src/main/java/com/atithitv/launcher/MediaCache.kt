@@ -27,6 +27,8 @@ object MediaCache {
     private const val KEEP_FREE = 400L * 1024 * 1024
 
     private lateinit var dir: File
+    /** the pendrive copy (UsbContent), served under /u/ */
+    @Volatile var usbRoot: File? = null
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var wanted: List<String> = emptyList()
     @Volatile private var server: ServerSocket? = null
@@ -128,6 +130,9 @@ object MediaCache {
 
     // ------------------------------------------------------------------ local server (with Range for video)
 
+    /** Make sure the local server runs (the pendrive's files are served by it too). */
+    fun ensureServer(ctx: Context) { init(ctx); startServer() }
+
     @Synchronized private fun startServer() {
         if (server != null) return
         server = try { ServerSocket(PORT, 16, InetAddress.getByName("127.0.0.1")) } catch (e: Exception) { Log.e(TAG, "server", e); null }
@@ -159,9 +164,13 @@ object MediaCache {
                 val out = c.getOutputStream()
                 val lines = readHead(inp) ?: return
                 val parts = lines[0].split(" ")
-                val name = parts.getOrNull(1)?.removePrefix("/m/")?.substringBefore('?') ?: ""
-                val f = File(dir, name)
-                if (parts[0] !in listOf("GET", "HEAD") || !Regex("^[0-9a-f]{24}\\.[a-z0-9]{2,5}$").matches(name) || !f.isFile) {
+                val reqPath = parts.getOrNull(1)?.substringBefore('?') ?: ""
+                // /m/<name>: a cached playlist file; /u/<path>: a file copied from a pendrive (UsbContent)
+                val usb = reqPath.startsWith("/u/")
+                val name = if (usb) reqPath.removePrefix("/u/") else reqPath.removePrefix("/m/")
+                val okName = if (usb) name.split('/').all { Regex("^[A-Za-z0-9_][A-Za-z0-9_.-]*$").matches(it) } else Regex("^[0-9a-f]{24}\\.[a-z0-9]{2,5}$").matches(name)
+                val f = if (usb && usbRoot != null) File(usbRoot, name) else File(dir, name)
+                if (parts[0] !in listOf("GET", "HEAD") || !okName || (usb && usbRoot == null) || !f.isFile) {
                     out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); return
                 }
                 val len = f.length()
@@ -205,6 +214,7 @@ object MediaCache {
 
     private fun mime(name: String) = when (name.substringAfterLast('.')) {
         "mp4" -> "video/mp4"; "webm" -> "video/webm"; "jpg", "jpeg" -> "image/jpeg"
-        "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"; else -> "application/octet-stream"
+        "png" -> "image/png"; "webp" -> "image/webp"; "gif" -> "image/gif"; "bmp" -> "image/bmp"
+        "mkv" -> "video/x-matroska"; "m4v" -> "video/mp4"; "3gp" -> "video/3gpp"; "json" -> "application/json"; else -> "application/octet-stream"
     }
 }

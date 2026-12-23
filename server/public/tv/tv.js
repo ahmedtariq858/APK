@@ -1940,6 +1940,15 @@
         gateS: "\u09AA\u09CD\u09B0\u09A5\u09AE\u09AC\u09BE\u09B0 \u099B\u09AC\u09BF \u0993 \u09AD\u09BF\u09A1\u09BF\u0993 \u098F\u0987 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u09C7 \u09B0\u09BE\u0996\u09BE \u09B9\u099A\u09CD\u099B\u09C7\u0964 \u09B6\u09C7\u09B7 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u09A5\u09C7\u0995\u09C7\u0987 \u099A\u09BE\u09B2\u09C1 \u09B9\u09AC\u09C7, \u0986\u09B0 \u09AA\u09B0\u09C7 \u09A8\u09C7\u099F \u09A8\u09BE \u09A5\u09BE\u0995\u09B2\u09C7\u0993 \u099A\u09B2\u09AC\u09C7\u0964",
         gateF: "\u09AB\u09BE\u0987\u09B2",
         gateMb: "\u09A8\u09BE\u09AE\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7",
+        usbFound: "\u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD\u09C7 \u0995\u09A8\u09CD\u099F\u09C7\u09A8\u09CD\u099F \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u0997\u09C7\u099B\u09C7",
+        usbWill: "{n} \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1 \u09AA\u09B0 \u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD \u09A5\u09C7\u0995\u09C7 \u099A\u09BE\u09B2\u09BE\u09A8\u09CB \u09B9\u09AC\u09C7",
+        usbCancel: "\u09AC\u09BE\u09A4\u09BF\u09B2 \u0995\u09B0\u09A4\u09C7 Back \u099A\u09BE\u09AA\u09C1\u09A8",
+        usbCopy: "\u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD \u09A5\u09C7\u0995\u09C7 \u0995\u09AA\u09BF \u09B9\u099A\u09CD\u099B\u09C7\u2026",
+        usbCopyS: "\u09B6\u09C7\u09B7 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u09A5\u09C7\u0995\u09C7\u0987 \u099A\u09BE\u09B2\u09C1 \u09B9\u09AC\u09C7\u0964 \u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD \u0996\u09C1\u09B2\u09C7 \u09AB\u09C7\u09B2\u09AC\u09C7\u09A8 \u09A8\u09BE\u0964",
+        usbErr: "\u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD \u09A5\u09C7\u0995\u09C7 \u0995\u09AA\u09BF \u0995\u09B0\u09BE \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF",
+        usbSpace: "\u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u09AF\u09A5\u09C7\u09B7\u09CD\u099F \u099C\u09BE\u09AF\u09BC\u0997\u09BE \u09A8\u09C7\u0987",
+        usbPerm: "\u09AA\u09C7\u09A8\u09A1\u09CD\u09B0\u09BE\u0987\u09AD \u09AA\u09A1\u09BC\u09BE\u09B0 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BF\u09A8",
+        usbPermS: '\u0996\u09CB\u09B2\u09BE \u09AA\u09BE\u09A4\u09BE\u09AF\u09BC Atithi Signage-\u0995\u09C7 "All files access" / "\u09B8\u09AC \u09AB\u09BE\u0987\u09B2\u09C7\u09B0 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF" \u09A6\u09BF\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 Back \u099A\u09BE\u09AA\u09C1\u09A8\u0964',
         noDemo: "\u09A1\u09C7\u09AE\u09CB \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B6\u09CB\u09B0\u09C1\u09AE",
         mediaFail: "\u099B\u09AC\u09BF\u099F\u09BE \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF (\u0996\u09C1\u09AC \u09AC\u09A1\u09BC \u09AC\u09BE \u09A8\u09C7\u099F \u09A8\u09C7\u0987) \u2014 \u098F\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u09A5\u09C7\u0995\u09C7 \u0986\u09AC\u09BE\u09B0 \u0986\u09AA\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8, \u09E7\u09EF\u09E8\u09E6\xD7\u09E7\u09E6\u09EE\u09E6 \u09AE\u09BE\u09AA\u09C7",
         srHint: "\u09B0\u09BF\u09AE\u09CB\u099F\u09C7\u09B0 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8 \u2014 \u099F\u09BF\u09AD\u09BF\u099F\u09BF \u09A8\u09BF\u099C\u09C7 \u099A\u09BE\u09B2\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
@@ -2056,6 +2065,15 @@
         gateS: "Pictures and videos are being stored on this screen for the first time. It starts by itself when done, and then plays even without internet.",
         gateF: "files",
         gateMb: "downloaded",
+        usbFound: "Content found on the pendrive",
+        usbWill: "Playing from the pendrive in {n} s",
+        usbCancel: "Press Back to cancel",
+        usbCopy: "Copying from the pendrive\u2026",
+        usbCopyS: "It starts by itself when done. Do not pull the pendrive out.",
+        usbErr: "Could not copy from the pendrive",
+        usbSpace: "Not enough space on the TV",
+        usbPerm: "Allow reading the pendrive",
+        usbPermS: 'On the page that opened, give Atithi Signage "All files access", then press Back.',
         noDemo: "No demo video yet \u2014 admin panel \u2192 Showroom",
         mediaFail: "This picture could not be shown on this TV (too large or no internet) \u2014 upload it again at 1920\xD71080",
         srHint: "Press any button on the remote to try this TV yourself",
@@ -2095,6 +2113,7 @@
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const abs = (u) => !u ? "" : /^(https?:|data:)/.test(u) ? u : apiBase() + u;
     let state = store.get("state", null);
+    let serverState = state;
     let serverOffset = 0;
     const now = () => Date.now() + serverOffset;
     const BD_MS = 6 * 36e5;
@@ -2524,8 +2543,160 @@
       }
     };
     const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
+    let usb = { on: false, at: 0, simple: false, data: null, base: "" };
+    const usbMap = (v, base) => {
+      if (Array.isArray(v)) return v.map((x) => usbMap(x, base));
+      if (v && typeof v === "object") {
+        const o = {};
+        for (const k in v) o[k] = usbMap(v[k], base);
+        return o;
+      }
+      return typeof v === "string" && /^media\/[\w.-]+$/.test(v) ? base + v : v;
+    };
+    function usbSignage(d, base) {
+      const it = (list, p) => (list || []).map((x, i) => x.type === "text" ? { id: p + i, type: "text", text: x.text, size: 90, bg: "#0b2e66", color: "#ffffff", duration: 10 } : { id: p + i, type: x.type, url: base + x.file, name: x.name || "", title: "", duration: x.type === "image" ? 10 : void 0 });
+      const pls = [
+        { id: "u0", name: "USB", items: it(d.root, "r") },
+        { id: "u1", name: "section-1", items: it(d.s1, "a") },
+        { id: "u2", name: "section-2", items: it(d.s2, "b") },
+        { id: "u3", name: "section-3", items: it(d.s3, "c") }
+      ];
+      const lay = String(d.layout || "");
+      const sections = pls[1].items.length || pls[2].items.length;
+      return {
+        playlists: pls,
+        defaultPlaylist: pls[1].items.length ? "u1" : "u0",
+        sidePlaylist: "u2",
+        thirdPlaylist: "u3",
+        layout: /portrait|খাড়া/.test(lay) ? "portrait" : /split|বিভক্ত/.test(lay) || sections && !/full/.test(lay) ? "split" : "full",
+        rotate: /270/.test(lay) ? "270" : /90/.test(lay) ? "90" : "",
+        fit: "cover",
+        clock: true,
+        header: true,
+        notice: d.scroll || "",
+        noticeMode: d.scroll ? "rtl" : "",
+        noticeSpeed: "normal",
+        screens: {},
+        groups: {},
+        rules: []
+      };
+    }
+    function usbWrap(s) {
+      if (!usb.on || !usb.data) return s;
+      const saved = Number((((s || {}).content || {}).signage || {}).savedAt) || 0;
+      if (saved > usb.at) {
+        usb.on = false;
+        try {
+          if (A && A.usbOff) A.usbOff();
+        } catch (e) {
+        }
+        return s;
+      }
+      const base = s || { room: cfg.room, kind: "signage", guest: null, orders: [], menu: [], notices: [], floor: "" };
+      const content = {};
+      for (const k in base.content || {}) content[k] = base.content[k];
+      if (usb.simple) content.signage = usbSignage(usb.data, usb.base);
+      else {
+        const m = usbMap((usb.data.manifest || {}).content || {}, usb.base);
+        content.signage = m.signage || {};
+        if (m.hotelName && (m.hotelName.bn || m.hotelName.en)) content.hotelName = m.hotelName;
+        if (m.logo) content.logo = m.logo;
+        if (m.weather && !content.weather) content.weather = m.weather;
+      }
+      const o = {};
+      for (const k in base) o[k] = base[k];
+      o.kind = "signage";
+      o.content = content;
+      return o;
+    }
+    let usbAskUntil = 0, usbErrUntil = 0;
+    function usbBox(html) {
+      let el = document.getElementById("usbask");
+      if (!html) {
+        if (el) el.parentNode.removeChild(el);
+        return;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "usbask";
+        document.body.appendChild(el);
+      }
+      if (el.getAttribute("data-h") !== html) {
+        el.innerHTML = html;
+        el.setAttribute("data-h", html);
+      }
+    }
+    const usbAsking = () => !!document.getElementById("usbask") && usbAskUntil > 0;
+    function usbCancel() {
+      usbAskUntil = 0;
+      usbBox("");
+      try {
+        A.usbDismiss();
+      } catch (e) {
+      }
+    }
+    function usbTick() {
+      if (!A || !A.usbState || KIND() === "hotel") return;
+      let st;
+      try {
+        st = JSON.parse(A.usbState() || "null");
+      } catch (e) {
+        return;
+      }
+      if (!st) return;
+      const now2 = Date.now();
+      if (st.status === "found") {
+        if (!usbAskUntil) usbAskUntil = now2 + 1e4;
+        const left = Math.ceil((usbAskUntil - now2) / 1e3);
+        if (left <= 0) {
+          usbAskUntil = 0;
+          try {
+            A.usbAccept();
+          } catch (e) {
+          }
+        } else usbBox(`<div class="ua-in"><div class="ua-ic">\u{1F4BE}</div><div class="ua-t">${esc(t("usbFound"))}</div><div class="ua-n">${esc(t("usbWill", { n: num(left) }))}</div><div class="ua-s">${esc(t("usbCancel"))}</div></div>`);
+      } else if (st.status === "copying") {
+        usbAskUntil = 0;
+        const p = Number(st.pct) || 0;
+        usbBox(`<div class="ua-in"><div class="gate-spin"></div><div class="ua-t">${esc(t("usbCopy"))}</div><div class="gate-bar"><i style="width:${Math.max(3, p)}%"></i></div><div class="ua-n">${num(p)}%</div><div class="ua-s">${esc(t("usbCopyS"))}</div></div>`);
+      } else if (st.status === "error" || st.status === "noperm") {
+        usbAskUntil = 0;
+        if (!usbErrUntil) usbErrUntil = now2 + 2e4;
+        if (now2 < usbErrUntil) {
+          const perm = st.status === "noperm";
+          usbBox(`<div class="ua-in"><div class="ua-ic">\u26A0</div><div class="ua-t">${esc(t(perm ? "usbPerm" : /^space/.test(st.error) ? "usbSpace" : "usbErr"))}</div><div class="ua-s">${esc(perm ? t("usbPermS") : String(st.error || ""))}</div></div>`);
+        } else usbBox("");
+      } else {
+        usbAskUntil = 0;
+        usbErrUntil = 0;
+        usbBox("");
+      }
+      const on = !!st.on && !!st.data;
+      if (on && (!usb.on || usb.at !== st.at)) {
+        usb = { on: true, at: Number(st.at) || 0, simple: !!st.simple, data: st.data, base: st.base || "" };
+        state = usbWrap(serverState);
+        if (!usb.on) return;
+        renderAll();
+        sendStatus();
+      } else if (!on && usb.on) {
+        usb = { on: false, at: 0, simple: false, data: null, base: "" };
+        state = serverState;
+        renderAll();
+        sendStatus();
+      }
+      let mark = document.getElementById("usbmark");
+      if (usb.on && !mark) {
+        mark = document.createElement("div");
+        mark.id = "usbmark";
+        mark.textContent = "USB";
+        document.body.appendChild(mark);
+      } else if (!usb.on && mark) mark.parentNode.removeChild(mark);
+    }
+    setInterval(usbTick, 2e3);
+    setTimeout(usbTick, 300);
     let mediaSyncKey = "";
     function mediaUrls() {
+      if (usb.on) return [];
       const c = state && state.content || {}, urls = [];
       const one = (u) => {
         if (u && urls.indexOf(abs(u)) < 0) urls.push(abs(u));
@@ -2560,7 +2731,7 @@
     setInterval(() => sendStatus(), 2 * 60 * 1e3);
     let gateFrom = 0, gateMoved = 0, gateSig = "", gateGaveUp = false;
     function gateState() {
-      if (gateGaveUp || KIND() === "hotel" || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get("mediaFilled", false)) return null;
+      if (gateGaveUp || usb.on || KIND() === "hotel" || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get("mediaFilled", false)) return null;
       const urls = mediaUrls();
       if (!urls.length) return null;
       let done = 0;
@@ -2749,7 +2920,7 @@
         return;
       }
       const c = players.main.cur;
-      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus() }));
+      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple } }));
     }
     let powerOn = true;
     let manualPower = store.get("manualPower", null);
@@ -4244,6 +4415,10 @@
       }
     }
     function back() {
+      if (usbAsking()) {
+        usbCancel();
+        return true;
+      }
       if (saverOn()) {
         hideSaver();
         return true;
@@ -4485,7 +4660,8 @@
       const prevGuestKey = state && state.guest ? state.guest.name + "|" + state.guest.checkinAt : "";
       const nextGuestKey = s.guest ? s.guest.name + "|" + s.guest.checkinAt : "";
       serverOffset = (s.serverTime || Date.now()) - Date.now();
-      state = s;
+      serverState = s;
+      state = usbWrap(s);
       store.set("state", s);
       store.set("lastSync", Date.now());
       const prevPlace = weather ? weather.lat + "," + weather.lon : "";
@@ -4560,6 +4736,15 @@
             store.set("manualPower", manualPower);
             powerTick();
             message = powerOn ? "on" : "off";
+          }
+        } else if (c.command === "usbOff") {
+          if (A && A.usbOff) {
+            A.usbOff();
+            setTimeout(usbTick, 200);
+            message = "ok";
+          } else {
+            ok = false;
+            message = "no pendrive support in this app";
           }
         } else if (c.command === "identify") {
           identifyUntil = Date.now() + 15e3;

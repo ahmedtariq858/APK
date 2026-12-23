@@ -2048,6 +2048,20 @@ const TV_THEMES = [
           <label>চালু হবে<input type="time" id="pw-on-t" value="${esc((sg.power || {}).on || '08:00')}"></label></div>
         <p class="muted">বন্ধ মানে পর্দা কালো, কিছু চলবে না, আলো সবচেয়ে কম (Atithi Signage ১.১ থেকে) — টিভি নেটে যুক্ত থাকে, তাই যেকোনো সময় নিচের স্ক্রিন তালিকা থেকে চালু করা যায়। হাতে চালু/বন্ধ করলে সেটা পরের নির্ধারিত সময় পর্যন্ত থাকে।</p></div>
       <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
+      <div class="card usb-card"><h3>💾 পেনড্রাইভ — নেট ছাড়া চালানো</h3>
+        <p>এই পাতার সব প্লেলিস্ট, লেআউট, লেখা আর ফাইল একটা ZIP ফাইলে নামবে। ZIP ফাইলটা পেনড্রাইভে রেখে স্ক্রিনে লাগান — খুলতে হবে না।
+          স্ক্রিন ১০ সেকেন্ড পর কপি করে নিয়ে নেট ছাড়াই হুবহু এভাবে চালাবে।</p>
+        <div class="toolbar"><a class="btn" id="usb-dl" href="/api/signage/usb-export" download>⬇ পেনড্রাইভের জন্য নামান</a>
+          <span class="muted">আগে “সব সেভ করুন” চাপুন — সেভ করা সেটিংই নামবে।</span></div>
+        <details><summary>নিয়ম ও সহজ ফোল্ডার</summary>
+          <ul>
+            <li><b>শেষে যেটা দেওয়া হয়েছে, সেটাই চলবে:</b> পেনড্রাইভ লাগালে তার কন্টেন্ট চলবে; পরে এখানে কিছু বদলে সেভ করলে স্ক্রিন আবার সার্ভারের কন্টেন্টে ফিরবে (নেট থাকলে)। স্ক্রিন তালিকা থেকেও “↩ সার্ভারে” চাপে ফেরানো যায়।</li>
+            <li>পেনড্রাইভ খুলে ফেললেও কপি করা কন্টেন্ট চলতে থাকবে।</li>
+            <li><b>সহজ ফোল্ডার (প্যানেল ছাড়া):</b> পেনড্রাইভে <code>ATITHI</code> ফোল্ডার বানিয়ে তাতে ভিডিও, ছবি, PDF বা .txt (লেখা) রাখুন — নামের ক্রমে পুরো পর্দায় চলবে।
+              <code>section-1</code>, <code>section-2</code> ফোল্ডার থাকলে বিভক্ত পর্দা; <code>scroll.txt</code> = নিচের চলমান লেখা; <code>layout.txt</code>-এ <code>portrait</code> লিখলে খাড়া লেআউট।</li>
+            <li>পেনড্রাইভ FAT32 বা exFAT হলে ভালো। প্রথমবার Android ১১+ টিভিতে “All files access” অনুমতি চাইবে — দিতে হবে।</li>
+          </ul></details>
+      </div>
       <div class="card" id="screens"></div>
       <div class="card" id="sg-reports"></div>`;
     // ---- products
@@ -2229,7 +2243,7 @@ const TV_THEMES = [
       if (r.tv === 'none') return '<span class="muted">যুক্ত হয়নি</span>';
       if (!r.screen) return `<span class="pill p-bad">অফলাইন${r.lastSeen ? ' · ' + ago(r.lastSeen) : ''}</span>`;
       return `<span class="pill p-ok">অনলাইন</span> ${r.screen.power === 'off' ? '<span class="pill p-bad">পর্দা বন্ধ</span>' : '<span class="pill p-ok">পর্দা চালু</span>'}
-        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}${cacheLine(r.screen.cache)}`;
+        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}${r.screen.usb && r.screen.usb.on ? `<div class="scr-usb">💾 <span>পেনড্রাইভ থেকে চলছে</span> <button type="button" class="btn sm" data-cmd="usbOff" title="পেনড্রাইভের কন্টেন্ট বন্ধ করে সার্ভারের কন্টেন্ট চালাবে">↩ <span>সার্ভারে</span></button></div>` : cacheLine(r.screen.cache)}`;
     };
     async function drawScreens() {
       const box = $('#screens', el);
@@ -2902,7 +2916,7 @@ const TV_THEMES = [
     'service.settings': 'সেবার সেটিং', 'backup.download': 'ব্যাকআপ ডাউনলোড', 'backup.cloud': 'ক্লাউড ব্যাকআপ', 'backup.restore': 'ব্যাকআপ ফেরত',
     'token.create': 'টিভি টোকেন তৈরি', 'token.activate': 'টিভি টোকেন চালু', 'token.limit': 'টোকেনের সীমা',
     'tv.reload': 'রিলোডের নির্দেশ', 'tv.restart': 'রিস্টার্টের নির্দেশ', 'tv.update': 'আপডেটের নির্দেশ', 'tv.screenOff': 'পর্দা বন্ধের নির্দেশ',
-    'tv.screenOn': 'পর্দা চালুর নির্দেশ', 'tv.screenshot': 'স্ক্রিনশট', 'tv.identify': 'স্ক্রিন নম্বর দেখানো', 'tv.clearGuestData': 'অতিথির লগইন মোছা'
+    'tv.screenOn': 'পর্দা চালুর নির্দেশ', 'tv.screenshot': 'স্ক্রিনশট', 'tv.usbOff': 'সার্ভারের কন্টেন্টে ফেরানোর নির্দেশ', 'signage.usbExport': 'পেনড্রাইভের ফাইল নামানো', 'tv.identify': 'স্ক্রিন নম্বর দেখানো', 'tv.clearGuestData': 'অতিথির লগইন মোছা'
   };
   const actionName = (a) => { const v = ACTIONS[a]; return v == null ? a : Array.isArray(v) ? v[isHotel() ? 0 : 1] : v; };
   // details: {"rooms":["1"]} → "rooms: 1"; screen accounts read "স্ক্রিন" for rooms

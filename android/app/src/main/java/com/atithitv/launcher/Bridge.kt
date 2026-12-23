@@ -117,6 +117,30 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun mediaLocal(url: String): String = try { MediaCache.local(a, url) } catch (e: Exception) { "" }
 
+    // ---------------------------------------------------------------- pendrive (UsbContent)
+
+    /** {status: none|noperm|found|copying|ready|error, pct, error, on, at, perm, simple, data, base} */
+    @JavascriptInterface
+    fun usbState(): String = try {
+        MediaCache.ensureServer(a)
+        MediaCache.usbRoot = UsbContent.dir(a)
+        JSONObject(UsbContent.state(a)).put("base", "http://127.0.0.1:${MediaCache.PORT}/u/").toString()
+    } catch (e: Exception) { Log.w(tag, "usbState", e); "" }
+
+    @JavascriptInterface
+    fun usbAccept() { UsbContent.accept(a) }
+
+    @JavascriptInterface
+    fun usbDismiss() { UsbContent.dismiss(a) }
+
+    /** back to the server's content (the admin's "সার্ভারের কন্টেন্টে ফেরান", or newer settings on the server) */
+    @JavascriptInterface
+    fun usbOff() { UsbContent.off(a) }
+
+    /** open the screen where Android allows reading the pendrive */
+    @JavascriptInterface
+    fun usbAskPermission() { a.runOnUiThread { a.askUsbPermission() } }
+
     /** How many playlist files are already on the TV (JSON, see MediaCache.status). */
     @JavascriptInterface
     fun mediaStatus(): String = try { MediaCache.status(a) } catch (e: Exception) { "" }

@@ -94,6 +94,7 @@ class MainActivity : Activity() {
         HomeGuardService.ensureEnabled(this)
         loadStartPage()
         startWatchdog()
+        main.postDelayed(::usbTick, 4000)
         firstRunSetup()
     }
 
@@ -103,6 +104,32 @@ class MainActivity : Activity() {
     private val backPresses = ArrayList<Long>()
     private var okLongShown = false
     private var rescueDialog: android.app.AlertDialog? = null
+
+    // ---------------------------------------------------------------- pendrive
+
+    /** Look for a pendrive every 5 s (signage only); the page asks and shows the copying. */
+    private fun usbTick() {
+        if (isFinishing) return
+        if (prefs.mode != "hotel") {
+            Thread { try { UsbContent.scan(this) } catch (e: Exception) { Log.w(TAG, "usb scan", e) } }.start()
+            if (UsbContent.status == "noperm" && !usbAsked) { usbAsked = true; askUsbPermission() }
+        }
+        main.postDelayed(::usbTick, 5000)
+    }
+    private var usbAsked = false
+
+    /** Android 11+: "All files access" for this app; older: the storage permission. */
+    fun askUsbPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                stopKiosk()
+                val tries = listOf(
+                    Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:$packageName")),
+                    Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                for (i in tries) { try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) { /* next */ } }
+            } else requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE), 52)
+        } catch (e: Exception) { Log.w(TAG, "usb permission", e) }
+    }
 
     /** The page has drawn its first screen (Bridge.pageReady). */
     fun onPageAlive() { pageAlive = true }

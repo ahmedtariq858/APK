@@ -98,6 +98,10 @@ import qrcode from 'qrcode-generator';
       noMedia: 'এই স্ক্রিনের জন্য এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → সাইনেজ',
       gateT: 'কন্টেন্ট লোড হচ্ছে…', gateS: 'প্রথমবার ছবি ও ভিডিও এই স্ক্রিনে রাখা হচ্ছে। শেষ হলে নিজে থেকেই চালু হবে, আর পরে নেট না থাকলেও চলবে।',
       gateF: 'ফাইল', gateMb: 'নামানো হয়েছে',
+      usbFound: 'পেনড্রাইভে কন্টেন্ট পাওয়া গেছে', usbWill: '{n} সেকেন্ড পর পেনড্রাইভ থেকে চালানো হবে', usbCancel: 'বাতিল করতে Back চাপুন',
+      usbCopy: 'পেনড্রাইভ থেকে কপি হচ্ছে…', usbCopyS: 'শেষ হলে নিজে থেকেই চালু হবে। পেনড্রাইভ খুলে ফেলবেন না।',
+      usbErr: 'পেনড্রাইভ থেকে কপি করা যায়নি', usbSpace: 'টিভিতে যথেষ্ট জায়গা নেই', usbPerm: 'পেনড্রাইভ পড়ার অনুমতি দিন',
+      usbPermS: 'খোলা পাতায় Atithi Signage-কে "All files access" / "সব ফাইলের অনুমতি" দিন, তারপর Back চাপুন।',
       noDemo: 'ডেমো ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → শোরুম',
       mediaFail: 'ছবিটা এই টিভিতে দেখানো যায়নি (খুব বড় বা নেট নেই) — এডমিন প্যানেল থেকে আবার আপলোড করুন, ১৯২০×১০৮০ মাপে',
       srHint: 'রিমোটের যেকোনো বোতাম চাপুন — টিভিটি নিজে চালিয়ে দেখুন', srExplore: 'টিভির ফিচার ঘুরে দেখুন',
@@ -136,6 +140,10 @@ import qrcode from 'qrcode-generator';
       noMedia: 'No pictures or videos for this screen yet — admin panel → Signage',
       gateT: 'Loading content…', gateS: 'Pictures and videos are being stored on this screen for the first time. It starts by itself when done, and then plays even without internet.',
       gateF: 'files', gateMb: 'downloaded',
+      usbFound: 'Content found on the pendrive', usbWill: 'Playing from the pendrive in {n} s', usbCancel: 'Press Back to cancel',
+      usbCopy: 'Copying from the pendrive…', usbCopyS: 'It starts by itself when done. Do not pull the pendrive out.',
+      usbErr: 'Could not copy from the pendrive', usbSpace: 'Not enough space on the TV', usbPerm: 'Allow reading the pendrive',
+      usbPermS: 'On the page that opened, give Atithi Signage "All files access", then press Back.',
       noDemo: 'No demo video yet — admin panel → Showroom',
       mediaFail: 'This picture could not be shown on this TV (too large or no internet) — upload it again at 1920×1080',
       srHint: 'Press any button on the remote to try this TV yourself', srExplore: 'Explore this TV',
@@ -174,6 +182,7 @@ import qrcode from 'qrcode-generator';
 
   // ---------------------------------------------------------------- state
   let state = store.get('state', null);
+  let serverState = state; // the server's last state; `state` is it, or the pendrive's content standing in (usbWrap)
   let serverOffset = 0;
   const now = () => Date.now() + serverOffset;
   const BD_MS = 6 * 3600000; // Bangladesh: UTC+6, no summer time
@@ -605,8 +614,104 @@ import qrcode from 'qrcode-generator';
     try { return (A && A.mediaLocal && /^https?:/.test(a) && A.mediaLocal(a)) || a; } catch (e) { return a; }
   };
   const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
+  // ---- pendrive (app 1.3+, UsbContent): "the latest wins" — a pendrive accepted after the server's last change
+  // to the signage settings plays; a newer change on the server (or the admin's "back to server") ends it.
+  let usb = { on: false, at: 0, simple: false, data: null, base: '' };
+  const usbMap = (v, base) => {
+    if (Array.isArray(v)) return v.map((x) => usbMap(x, base));
+    if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = usbMap(v[k], base); return o; }
+    return typeof v === 'string' && /^media\/[\w.-]+$/.test(v) ? base + v : v;
+  };
+  function usbSignage(d, base) {
+    const it = (list, p) => (list || []).map((x, i) => x.type === 'text'
+      ? { id: p + i, type: 'text', text: x.text, size: 90, bg: '#0b2e66', color: '#ffffff', duration: 10 }
+      : { id: p + i, type: x.type, url: base + x.file, name: x.name || '', title: '', duration: x.type === 'image' ? 10 : undefined });
+    const pls = [{ id: 'u0', name: 'USB', items: it(d.root, 'r') }, { id: 'u1', name: 'section-1', items: it(d.s1, 'a') },
+      { id: 'u2', name: 'section-2', items: it(d.s2, 'b') }, { id: 'u3', name: 'section-3', items: it(d.s3, 'c') }];
+    const lay = String(d.layout || '');
+    const sections = pls[1].items.length || pls[2].items.length;
+    return { playlists: pls, defaultPlaylist: pls[1].items.length ? 'u1' : 'u0', sidePlaylist: 'u2', thirdPlaylist: 'u3',
+      layout: /portrait|খাড়া/.test(lay) ? 'portrait' : /split|বিভক্ত/.test(lay) || (sections && !/full/.test(lay)) ? 'split' : 'full',
+      rotate: /270/.test(lay) ? '270' : /90/.test(lay) ? '90' : '', fit: 'cover', clock: true, header: true,
+      notice: d.scroll || '', noticeMode: d.scroll ? 'rtl' : '', noticeSpeed: 'normal', screens: {}, groups: {}, rules: [] };
+  }
+  function usbWrap(s) {
+    if (!usb.on || !usb.data) return s;
+    const saved = Number((((s || {}).content || {}).signage || {}).savedAt) || 0;
+    if (saved > usb.at) { // changed on the server after the pendrive was given: the server wins
+      usb.on = false;
+      try { if (A && A.usbOff) A.usbOff(); } catch (e) { /* ignore */ }
+      return s;
+    }
+    const base = s || { room: cfg.room, kind: 'signage', guest: null, orders: [], menu: [], notices: [], floor: '' };
+    const content = {};
+    for (const k in (base.content || {})) content[k] = base.content[k];
+    if (usb.simple) content.signage = usbSignage(usb.data, usb.base);
+    else {
+      const m = usbMap(((usb.data.manifest || {}).content) || {}, usb.base);
+      content.signage = m.signage || {};
+      if (m.hotelName && (m.hotelName.bn || m.hotelName.en)) content.hotelName = m.hotelName;
+      if (m.logo) content.logo = m.logo;
+      if (m.weather && !content.weather) content.weather = m.weather;
+    }
+    const o = {};
+    for (const k in base) o[k] = base[k];
+    o.kind = 'signage'; o.content = content;
+    return o;
+  }
+  // the notice while a new pendrive is found / copied
+  let usbAskUntil = 0, usbErrUntil = 0;
+  function usbBox(html) {
+    let el = document.getElementById('usbask');
+    if (!html) { if (el) el.parentNode.removeChild(el); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'usbask'; document.body.appendChild(el); }
+    if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
+  }
+  const usbAsking = () => !!document.getElementById('usbask') && usbAskUntil > 0;
+  function usbCancel() { usbAskUntil = 0; usbBox(''); try { A.usbDismiss(); } catch (e) { /* ignore */ } }
+  function usbTick() {
+    if (!A || !A.usbState || KIND() === 'hotel') return;
+    let st;
+    try { st = JSON.parse(A.usbState() || 'null'); } catch (e) { return; }
+    if (!st) return;
+    const now2 = Date.now();
+    if (st.status === 'found') {
+      if (!usbAskUntil) usbAskUntil = now2 + 10000;
+      const left = Math.ceil((usbAskUntil - now2) / 1000);
+      if (left <= 0) { usbAskUntil = 0; try { A.usbAccept(); } catch (e) { /* ignore */ } }
+      else usbBox(`<div class="ua-in"><div class="ua-ic">💾</div><div class="ua-t">${esc(t('usbFound'))}</div><div class="ua-n">${esc(t('usbWill', { n: num(left) }))}</div><div class="ua-s">${esc(t('usbCancel'))}</div></div>`);
+    } else if (st.status === 'copying') {
+      usbAskUntil = 0;
+      const p = Number(st.pct) || 0;
+      usbBox(`<div class="ua-in"><div class="gate-spin"></div><div class="ua-t">${esc(t('usbCopy'))}</div><div class="gate-bar"><i style="width:${Math.max(3, p)}%"></i></div><div class="ua-n">${num(p)}%</div><div class="ua-s">${esc(t('usbCopyS'))}</div></div>`);
+    } else if (st.status === 'error' || st.status === 'noperm') {
+      usbAskUntil = 0;
+      if (!usbErrUntil) usbErrUntil = now2 + 20000;
+      if (now2 < usbErrUntil) {
+        const perm = st.status === 'noperm';
+        usbBox(`<div class="ua-in"><div class="ua-ic">⚠</div><div class="ua-t">${esc(t(perm ? 'usbPerm' : /^space/.test(st.error) ? 'usbSpace' : 'usbErr'))}</div><div class="ua-s">${esc(perm ? t('usbPermS') : String(st.error || ''))}</div></div>`);
+      } else usbBox('');
+    } else { usbAskUntil = 0; usbErrUntil = 0; usbBox(''); }
+    // the pendrive's content starts, changes or ends
+    const on = !!st.on && !!st.data;
+    if (on && (!usb.on || usb.at !== st.at)) {
+      usb = { on: true, at: Number(st.at) || 0, simple: !!st.simple, data: st.data, base: st.base || '' };
+      state = usbWrap(serverState);
+      if (!usb.on) return; // the server's settings were newer
+      renderAll(); sendStatus();
+    } else if (!on && usb.on) {
+      usb = { on: false, at: 0, simple: false, data: null, base: '' };
+      state = serverState; renderAll(); sendStatus();
+    }
+    let mark = document.getElementById('usbmark');
+    if (usb.on && !mark) { mark = document.createElement('div'); mark.id = 'usbmark'; mark.textContent = 'USB'; document.body.appendChild(mark); }
+    else if (!usb.on && mark) mark.parentNode.removeChild(mark);
+  }
+  setInterval(usbTick, 2000);
+  setTimeout(usbTick, 300);
   let mediaSyncKey = '';
   function mediaUrls() {
+    if (usb.on) return [];
     const c = (state && state.content) || {}, urls = [];
     const one = (u) => { if (u && urls.indexOf(abs(u)) < 0) urls.push(abs(u)); };
     const add = (list) => (list || []).forEach((x) => { if (!x) return; one(x.url); (x.pages || []).forEach(one); });
@@ -633,7 +738,7 @@ import qrcode from 'qrcode-generator';
   // after 20 minutes, or 3 minutes without progress (no internet, no space), it plays as before.
   let gateFrom = 0, gateMoved = 0, gateSig = '', gateGaveUp = false;
   function gateState() {
-    if (gateGaveUp || KIND() === 'hotel' || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get('mediaFilled', false)) return null;
+    if (gateGaveUp || usb.on || KIND() === 'hotel' || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get('mediaFilled', false)) return null;
     const urls = mediaUrls();
     if (!urls.length) return null;
     let done = 0;
@@ -780,7 +885,7 @@ import qrcode from 'qrcode-generator';
   function sendStatus() {
     try { if (!ws || !wsOk || KIND() === 'hotel') return; } catch (e) { return; } // called before the connection code has run
     const c = players.main.cur;
-    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off', cache: cacheStatus() }));
+    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off', cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple } }));
   }
 
   // ---- screen power: off = black screen, playback stopped, backlight down (app 1.1+); on by schedule or from the admin
@@ -2142,6 +2247,7 @@ import qrcode from 'qrcode-generator';
   }
 
   function back() {
+    if (usbAsking()) { usbCancel(); return true; }
     if (saverOn()) { hideSaver(); return true; }
     if (srMenuOpen() && !viewName) { hideSrMenu(); return true; }
     if (playing) { stopPlayer(); return true; }
@@ -2279,7 +2385,8 @@ import qrcode from 'qrcode-generator';
     const prevGuestKey = state && state.guest ? state.guest.name + '|' + state.guest.checkinAt : '';
     const nextGuestKey = s.guest ? s.guest.name + '|' + s.guest.checkinAt : '';
     serverOffset = (s.serverTime || Date.now()) - Date.now();
-    state = s;
+    serverState = s;
+    state = usbWrap(s);
     store.set('state', s);
     store.set('lastSync', Date.now());
     const prevPlace = weather ? weather.lat + ',' + weather.lon : '';
@@ -2340,6 +2447,8 @@ import qrcode from 'qrcode-generator';
       } else if (c.command === 'screenOff' || c.command === 'screenOn') {
         if (KIND() === 'hotel') { ok = false; message = 'signage only'; }
         else { manualPower = { on: c.command === 'screenOn', at: now() }; store.set('manualPower', manualPower); powerTick(); message = powerOn ? 'on' : 'off'; }
+      } else if (c.command === 'usbOff') {
+        if (A && A.usbOff) { A.usbOff(); setTimeout(usbTick, 200); message = 'ok'; } else { ok = false; message = 'no pendrive support in this app'; }
       } else if (c.command === 'identify') {
         identifyUntil = Date.now() + 15000; screenLabel(); setTimeout(screenLabel, 15100); message = 'ok';
       } else if (c.command === 'screenshot') {
