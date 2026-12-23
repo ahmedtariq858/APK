@@ -107,8 +107,32 @@ const SERVICE_DEFS = [
   { id: 'dnd', icon: 'dnd', bn: 'বিরক্ত করবেন না', en: 'Do not disturb', dnd: true }
 ];
 
+/**
+ * A full disk stops the database and with it the whole server. Before it opens: leftovers of unfinished copies
+ * go, and while less than 250 MB is free, the extra safety copies (before a delete / before a restore, oldest
+ * first; never the nightly database copies) and recycled files of deleted customers go too.
+ */
+export function freeDiskSpace(dataDir) {
+  const bdir = path.join(dataDir, 'backups');
+  const free = () => { try { const s = fs.statfsSync(dataDir); return s.bavail * s.bsize; } catch { return Infinity; } };
+  const removed = [];
+  let names = [];
+  try { names = fs.readdirSync(bdir); } catch { return removed; }
+  for (const f of names) if (/^snap-.*\.tmp$/.test(f)) { fs.rmSync(path.join(bdir, f), { force: true }); removed.push(f); }
+  const extra = names.filter((f) => /^(pre-delete-|pre-restore-|deleted-)/.test(f))
+    .map((f) => { const p = path.join(bdir, f); let t = 0; try { t = fs.statSync(p).mtimeMs; } catch { /* gone */ } return { f, p, t }; })
+    .sort((a, b) => a.t - b.t);
+  for (const x of extra) {
+    if (free() >= 250 * 1048576) break;
+    fs.rmSync(x.p, { recursive: true, force: true }); removed.push(x.f);
+  }
+  if (removed.length) console.warn('[disk] freed space, removed:', removed.join(', '));
+  return removed;
+}
+
 export function createServer(opts = {}) {
   const dataDir = opts.dataDir || process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+  freeDiskSpace(dataDir);
   const db = openDb(dataDir);
   const uploadDir = path.join(dataDir, 'uploads');
   const apkDir = path.join(dataDir, 'apk');
@@ -1107,9 +1131,12 @@ export function createServer(opts = {}) {
     for (const r of db.prepare("SELECT key, value FROM kv WHERE key LIKE 'content:%' AND key <> ?").all(`content:${h.id}`)) others.push(r.value);
     others.push(JSON.stringify(db.prepare('SELECT image FROM menu_items WHERE hotel_id <> ?').all(h.id)));
     const elsewhere = others.join('\n');
-    const safety = `pre-delete-${h.id}-${bdStamp()}.tar.gz`;
-    await bk.archiveToFile(db, uploadDir, backupDir, path.join(backupDir, safety));
-    const old = fs.readdirSync(backupDir).filter((f) => /^pre-delete-\d+-\d{8}-\d{4}\.tar\.gz$/.test(f)).sort();
+    // safety copy: the database only (small); the customer's own files are moved, not copied (see below)
+    const stamp = bdStamp(), safety = `pre-delete-${h.id}-${stamp}.db`;
+    const dbSize = (() => { try { return fs.statSync(path.join(dataDir, 'hotel.db')).size; } catch { return 0; } })();
+    try { const st = fs.statfsSync(dataDir); if (st.bavail * st.bsize < dbSize * 2 + 50 * 1048576) throw bad('সার্ভারের ডিস্কে জায়গা কম — আগে জায়গা খালি করুন বা Render-এ ডিস্ক বাড়ান'); } catch (e) { if (e.expose) throw e; }
+    db.exec(`VACUUM INTO '${path.join(backupDir, safety).replace(/'/g, "''")}'`);
+    const old = fs.readdirSync(backupDir).filter((f) => /^pre-delete-\d+-\d{8}-\d{4}\.(db|tar\.gz)$/.test(f)).sort();
     for (const f of old.slice(0, -10)) fs.rmSync(path.join(backupDir, f), { force: true });
     const users = db.prepare('SELECT id FROM users WHERE hotel_id = ?').all(h.id).map((u) => u.id);
     db.exec('BEGIN');
@@ -1122,10 +1149,14 @@ export function createServer(opts = {}) {
       db.prepare('DELETE FROM hotels WHERE id = ?').run(h.id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    // its own files go to a recycle folder (a move on the same disk, no extra space), emptied after 14 days
     let removed = 0;
+    const bin = path.join(backupDir, `deleted-${h.id}-${stamp}`);
     for (const f of mine) {
       if (elsewhere.includes('/uploads/' + f)) continue;
-      try { fs.rmSync(path.join(uploadDir, path.basename(f)), { force: true }); removed++; } catch { /* already gone */ }
+      const from = path.join(uploadDir, path.basename(f));
+      if (!fs.existsSync(from)) continue;
+      try { fs.mkdirSync(bin, { recursive: true }); fs.renameSync(from, path.join(bin, path.basename(f))); removed++; } catch { /* already gone */ }
     }
     for (const [k, set] of tvSockets) if (k.startsWith(h.id + ':')) for (const ws of set) { try { ws.close(4004, 'deleted'); } catch { /* ignore */ } }
     audit(null, req.user, 'hotel.delete', { id: h.id, name: h.name, code: h.code, kind: h.kind, filesRemoved: removed, safety });
@@ -1282,11 +1313,11 @@ export function createServer(opts = {}) {
     return cloudBackup();
   };
 
-  const LOCAL_NAME = /^(hotel-\d{4}-\d{2}-\d{2}\.db|pre-restore-\d{8}-\d{4}\.tar\.gz|pre-delete-\d+-\d{8}-\d{4}\.tar\.gz)$/;
+  const LOCAL_NAME = /^(hotel-\d{4}-\d{2}-\d{2}\.db|pre-restore-\d{8}-\d{4}\.tar\.gz|pre-delete-\d+-\d{8}-\d{4}\.db)$/;
   api.get('/backups', auth('hotels', { platform: true }), wrap((req, res) => {
     const list = (re) => fs.readdirSync(backupDir).filter((f) => re.test(f)).sort().reverse()
       .map((f) => { const st = fs.statSync(path.join(backupDir, f)); return { name: f, size: st.size, at: st.mtimeMs }; });
-    res.json({ files: list(/^hotel-\d{4}-\d{2}-\d{2}\.db$/), safety: list(/^pre-(restore|delete-\d+)-\d{8}-\d{4}\.tar\.gz$/),
+    res.json({ files: list(/^hotel-\d{4}-\d{2}-\d{2}\.db$/), safety: list(/^(pre-restore-\d{8}-\d{4}\.tar\.gz|pre-delete-\d+-\d{8}-\d{4}\.db)$/),
       lastDownload: getKv(db, 'lastBackupDownload'), lastRestore: getKv(db, 'lastRestore'), cloud: cloudInfo() });
   }));
   api.get('/backups/:name', auth('hotels', { platform: true }), (req, res) => {
@@ -2601,8 +2632,12 @@ export function createServer(opts = {}) {
       const file = path.join(backupDir, `hotel-${todayKey()}.db`);
       if (fs.existsSync(file)) fs.unlinkSync(file);
       db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-      const files = fs.readdirSync(backupDir).filter((f) => f.endsWith('.db')).sort();
+      const files = fs.readdirSync(backupDir).filter((f) => /^hotel-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
       for (const f of files.slice(0, -14)) fs.unlinkSync(path.join(backupDir, f));
+      for (const f of fs.readdirSync(backupDir).filter((x) => /^deleted-\d+-/.test(x))) {
+        const p = path.join(backupDir, f);
+        if (Date.now() - fs.statSync(p).mtimeMs > 14 * 86400000) fs.rmSync(p, { recursive: true, force: true });
+      }
       if (process.env.BACKUP_COPY_DIR) fs.copyFileSync(file, path.join(process.env.BACKUP_COPY_DIR, path.basename(file)));
     } catch (e) { console.error('[backup]', e.message); }
   };

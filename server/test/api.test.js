@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import WebSocket from 'ws';
-import { createServer } from '../src/server.js';
+import { createServer, freeDiskSpace } from '../src/server.js';
 import { sha256 } from '../src/util.js';
 
 let srv, base, cookie = '';
@@ -549,6 +549,17 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });
 
+test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
+  fs.mkdirSync(path.join(d, 'backups'));
+  for (const f of ['snap-1-ab.tmp', 'pre-delete-3-20261224-0101.db', 'hotel-2026-12-24.db']) fs.writeFileSync(path.join(d, 'backups', f), 'x');
+  const removed = freeDiskSpace(d);
+  assert.deepEqual(removed, ['snap-1-ab.tmp']);
+  assert.ok(fs.existsSync(path.join(d, 'backups', 'pre-delete-3-20261224-0101.db')), 'kept while there is room');
+  assert.ok(fs.existsSync(path.join(d, 'backups', 'hotel-2026-12-24.db')), 'nightly copies are never touched');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 test('super admin deletes a customer for good: name to confirm, safety copy first, shared files kept', async () => {
   const mk = async (name) => (await call('POST', '/api/hotels', { name, kind: 'signage', rooms: '1-2', managerUsername: name.toLowerCase().replace(/\W/g, ''), managerPassword: 'secret123' })).body.hotel;
   const gone = await mk('Gone Shop'), stay = await mk('Stay Shop');
@@ -563,7 +574,7 @@ test('super admin deletes a customer for good: name to confirm, safety copy firs
   assert.equal((await fetch(base + onlyMine)).status, 200, 'nothing deleted yet');
   const del = await call('DELETE', `/api/hotels/${gone.id}`, { confirm: 'Gone Shop' });
   assert.equal(del.status, 200);
-  assert.match(del.body.safety, /^pre-delete-\d+-\d{8}-\d{4}\.tar\.gz$/);
+  assert.match(del.body.safety, /^pre-delete-\d+-\d{8}-\d{4}\.db$/);
   assert.equal(del.body.filesRemoved, 1);
   assert.equal((await fetch(base + onlyMine)).status, 404, 'a file only it used is removed');
   assert.equal((await fetch(base + shared)).status, 200, 'a file another customer uses is kept');
