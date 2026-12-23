@@ -1562,15 +1562,52 @@ const TV_THEMES = [
   };
   const actBtns = '<div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div>';
   const durInput = (v, d) => `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="3600" value="${esc(v || d)}"></label>`;
-  const textRow = (it) => `<div class="media-row" data-type="text" ${rowAttrs(it)}>
-      <div class="media-thumb sl-thumb" style="background:${esc(it.bg || '#0b2e66')};color:${esc(it.color || '#ffffff')};font-size:20px">Aa</div>
+  const textRow = (it) => {
+    const opt = (list, v) => list.map(([k, t]) => `<option value="${esc(k)}" ${String(v == null ? '' : v) === k ? 'selected' : ''}>${t}</option>`).join('');
+    const lab = (t, inner) => `<label class="tx-f"><span>${t}</span>${inner}</label>`;
+    return `<div class="media-row tx-row" data-type="text" ${rowAttrs(it)}>
+      <div class="media-thumb sl-thumb tx-prev">Aa</div>
       <div class="media-info"><b>📝 লেখা</b>
         <textarea name="text" rows="2" maxlength="600" placeholder="যা লিখবেন তা-ই পুরো পর্দায় দেখাবে (Enter = নতুন লাইন)">${esc(it.text || '')}</textarea>
-        <label class="inline">পটভূমি <input type="color" name="bg" value="${esc(it.bg || '#0b2e66')}"></label>
-        <label class="inline">লেখার রং <input type="color" name="color" value="${esc(it.color || '#ffffff')}"></label>
-        <select name="size">${[['s', 'ছোট লেখা'], ['m', 'মাঝারি'], ['l', 'বড়'], ['xl', 'খুব বড়']].map(([k, t]) => `<option value="${k}" ${(it.size || 'm') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        <select name="align">${[['center', 'মাঝে'], ['left', 'বামে'], ['right', 'ডানে']].map(([k, t]) => `<option value="${k}" ${(it.align || 'center') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        ${durInput(it.duration, 10)}</div>${actBtns}</div>`;
+        <div class="tx-grid">
+          ${lab('ফন্ট', `<select name="font">${opt(TEXT_FONTS, it.font || '')}</select>`)}
+          ${lab('সাইজ (px)', `<input type="number" name="size" min="20" max="400" step="5" value="${textPx(it.size)}">`)}
+          ${lab('মোটা / পাতলা', `<select name="weight">${opt([['700', 'মোটা (Bold)'], ['400', 'সাধারণ']], it.weight || '700')}</select>`)}
+          ${lab('বাঁকা (Italic)', `<input type="checkbox" name="italic" ${it.italic ? 'checked' : ''}>`)}
+          ${lab('লেখার রং', `<input type="color" name="color" value="${esc(it.color || '#ffffff')}">`)}
+          ${lab('পটভূমি', `<input type="color" name="bg" value="${esc(it.bg || '#0b2e66')}">`)}
+          ${lab('দুই রঙের পটভূমি', `<span class="tx-two"><input type="checkbox" name="bg2on" ${it.bg2 ? 'checked' : ''}><input type="color" name="bg2" value="${esc(it.bg2 || '#6a1b9a')}"></span>`)}
+          ${lab('ছায়া', `<input type="checkbox" name="shadow" ${it.shadow ? 'checked' : ''}>`)}
+          ${lab('পাশাপাশি অবস্থান', `<select name="align">${opt([['center', 'মাঝে'], ['left', 'বামে'], ['right', 'ডানে']], it.align || 'center')}</select>`)}
+          ${lab('ওপর-নিচ অবস্থান', `<select name="valign">${opt([['middle', 'মাঝে'], ['top', 'ওপরে'], ['bottom', 'নিচে']], it.valign || 'middle')}</select>`)}
+          ${lab('চলমান লেখা', `<select name="scroll">${opt([['', 'না — স্থির'], ['rtl', 'ডান থেকে বাঁয়ে ←'], ['ltr', 'বাঁ থেকে ডানে →'], ['up', 'নিচ থেকে ওপরে ↑']], it.scroll || '')}</select>`)}
+          ${lab('চলার গতি', `<select name="speed">${opt([['slow', 'ধীরে'], ['normal', 'মাঝারি'], ['fast', 'দ্রুত']], it.speed || 'normal')}</select>`)}
+          ${lab('আসার ধরন (স্থির লেখায়)', `<select name="anim">${opt([['', 'সাধারণ'], ['fade', 'আস্তে ফুটে ওঠা'], ['zoom', 'বড় হয়ে আসা'], ['up', 'নিচ থেকে ওঠা']], it.anim || '')}</select>`)}
+          ${durInput(it.duration, 10)}
+        </div></div>${actBtns}</div>`;
+  };
+  // the fonts the screens have (public/tv/fonts; same list as TEXT_FONTS in tv.js)
+  const TEXT_FONTS = [['', 'সাধারণ (স্ক্রিনের নিজের)'],
+    ['Hind Siliguri', 'Hind Siliguri — বাংলা + English'], ['Baloo Da 2', 'Baloo Da 2 — বাংলা + English'], ['Tiro Bangla', 'Tiro Bangla — বাংলা + English'],
+    ['Galada', 'Galada — বাংলা + English'], ['Atma', 'Atma — বাংলা + English'], ['Mina', 'Mina — বাংলা + English'],
+    ['Noto Serif Bengali', 'Noto Serif Bengali — বাংলা + English'], ['Anek Bangla', 'Anek Bangla — বাংলা + English'],
+    ['Poppins', 'Poppins — English'], ['Montserrat', 'Montserrat — English'], ['Playfair Display', 'Playfair Display — English'],
+    ['Bebas Neue', 'Bebas Neue — English'], ['Oswald', 'Oswald — English'], ['Lobster', 'Lobster — English'],
+    ['Pacifico', 'Pacifico — English'], ['Dancing Script', 'Dancing Script — English']];
+  const textPx = (v) => { const n = Number(v); return n >= 20 && n <= 400 ? n : { s: 60, m: 90, l: 130, xl: 180 }[v] || 90; };
+  /** the small preview of a text slide: its first line in its font, colours and style */
+  function textPreview(row) {
+    const p = $('.tx-prev', row), v = (n) => { const e = $(`[name=${n}]`, row); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
+    if (!p) return;
+    const bg = v('bg'), bg2 = v('bg2on') ? v('bg2') : '';
+    p.style.background = bg2 ? `linear-gradient(135deg,${bg},${bg2})` : bg;
+    p.style.color = v('color');
+    p.style.fontFamily = v('font') ? `'${v('font')}', 'Noto Sans Bengali', sans-serif` : '';
+    p.style.fontWeight = v('weight') === '400' ? '400' : '700';
+    p.style.fontStyle = v('italic') ? 'italic' : '';
+    p.style.textShadow = v('shadow') ? '0 2px 6px rgba(0,0,0,.6)' : '';
+    p.textContent = (String(v('text')).split('\n')[0] || 'Aa').slice(0, 18);
+  }
   const webRow = (it) => `<div class="media-row" data-type="web" ${rowAttrs(it)}>
       <div class="media-thumb sl-thumb">🌐</div>
       <div class="media-info"><b>ওয়েব পেজ</b><input name="url" value="${esc(it.url || '')}" placeholder="https://…" style="flex:1 1 260px">
@@ -1617,17 +1654,18 @@ const TV_THEMES = [
     const products = () => (opts.products ? opts.products() : []);
     const rowOf = (it) => (it.type === 'slide' ? slideRow(it, products()) : it.type === 'text' ? textRow(it) : it.type === 'web' ? webRow(it) : it.type === 'pdf' ? pdfRow(it) : mediaRow(it));
     box.innerHTML = `<div class="media-list">${(items || []).map(rowOf).join('')}</div>
-      <label class="btn sm media-add">+ ছবি / ভিডিও যোগ<input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-media></label>
+      <div class="media-adds"><label class="btn sm media-add">+ 🎬 ভিডিও<input type="file" accept="video/mp4,video/webm" multiple hidden data-media></label>
+      <label class="btn sm media-add">+ 🖼 ছবি<input type="file" accept="image/*" multiple hidden data-media></label>
       ${opts.products ? `<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>
         <button type="button" class="btn sm" data-txadd>+ লেখা (Text)</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
-        <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}
+        <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}</div>
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
     const list = $('.media-list', box);
     box.addEventListener('click', (e) => {
       const row = e.target.closest('.media-row');
       if (e.target.matches('[data-mrm]')) row.remove();
       else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
-      else if (e.target.matches('[data-txadd]')) list.insertAdjacentHTML('beforeend', textRow({}));
+      else if (e.target.matches('[data-txadd]')) { list.insertAdjacentHTML('beforeend', textRow({})); textPreview(list.lastElementChild); }
       else if (e.target.matches('[data-webadd]')) list.insertAdjacentHTML('beforeend', webRow({}));
       else if (e.target.matches('[data-sladd]')) {
         if (!products().length) { toast('আগে ওপরে “পণ্য-স্লাইড” অংশে অন্তত একটা পণ্য যোগ করুন'); return; }
@@ -1651,7 +1689,7 @@ const TV_THEMES = [
       list.insertAdjacentHTML('beforeend', pdfRow({ name: f.name, pages, duration: 10 }));
       toast(`✔ PDF-এর ${pages.length} পাতা যোগ হলো — সেভ করতে ভুলবেন না`);
     });
-    $('input[data-media]', box).onchange = guard(async (e) => {
+    $$('input[data-media]', box).forEach((inp) => { inp.onchange = guard(async (e) => {
       const files = [...e.target.files];
       e.target.value = '';
       for (const [i, f] of files.entries()) {
@@ -1660,7 +1698,11 @@ const TV_THEMES = [
         list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: d.type === 'video' ? '' : 10, name: f.name }));
       }
       toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
-    });
+    }); });
+    // text slides: the preview follows every change
+    $$('.tx-row', list).forEach(textPreview);
+    box.addEventListener('input', (e) => { const r = e.target.closest('.tx-row'); if (r) textPreview(r); });
+    box.addEventListener('change', (e) => { const r = e.target.closest('.tx-row'); if (r) textPreview(r); });
     return () => $$('.media-row', list).map((row) => {
       if (row.dataset.type === 'slide') {
         const layout = $('[name=layout]', row).value, n = SLIDE_LAYOUTS[layout][1];
@@ -1673,7 +1715,12 @@ const TV_THEMES = [
       if (t === 'text') {
         const text = $('[name=text]', row).value.trim();
         if (!text) throw new Error('লেখার স্লাইডে কিছু লিখুন');
-        return { ...base, type: 'text', text, bg: $('[name=bg]', row).value, color: $('[name=color]', row).value, size: $('[name=size]', row).value, align: $('[name=align]', row).value, duration: dur(10) };
+        const g = (n) => $(`[name=${n}]`, row), on = (n) => !!(g(n) && g(n).checked);
+        const o = { ...base, type: 'text', text, bg: g('bg').value, color: g('color').value, size: textPx(g('size').value), align: g('align').value,
+          valign: g('valign').value, font: g('font').value, weight: g('weight').value, italic: on('italic'), shadow: on('shadow'),
+          scroll: g('scroll').value, speed: g('speed').value, anim: g('anim').value, duration: dur(10) };
+        if (on('bg2on')) o.bg2 = g('bg2').value;
+        return o;
       }
       if (t === 'web') {
         const url = $('[name=url]', row).value.trim();
@@ -1758,10 +1805,16 @@ const TV_THEMES = [
       else if (z.kind === 'weather') f = col('color', 'লেখার রং', '#ffffff') + bgSel + '<p class="muted">শহর বদলাতে: “কনটেন্ট” পাতা → আবহাওয়া।</p>';
       else if (z.kind === 'countdown') f = inp('until', 'শেষ হবে', 'datetime-local') + inp('text', 'ওপরের লেখা') + inp('done', 'শেষ হলে যা দেখাবে') + col('color', 'লেখার রং', '#ffffff') + bgSel;
       else if (z.kind === 'qr') f = inp('url', 'QR লিংক', 'url') + inp('text', 'নিচের লেখা') + col('color', 'লেখার রং', '#ffffff') + bgSel;
-      else if (z.kind === 'text') f = `<label>লেখা<textarea data-zp="text" rows="2" maxlength="400">${esc(z.text || '')}</textarea></label>` + chk('scroll', 'চলমান লেখা (ডান থেকে বাঁয়ে)', z.scroll)
+      else if (z.kind === 'text') f = `<label>লেখা<textarea data-zp="text" rows="2" maxlength="400">${esc(z.text || '')}</textarea></label>`
+        + `<label>ফন্ট<select data-zp="font">${TEXT_FONTS.map(([v, t]) => `<option value="${esc(v)}" ${(z.font || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`
+        + `<label>মোটা / পাতলা<select data-zp="weight"><option value="700">মোটা (Bold)</option><option value="400" ${z.weight === '400' ? 'selected' : ''}>সাধারণ</option></select></label>`
+        + chk('italic', 'বাঁকা (Italic)', z.italic) + chk('shadow', 'ছায়া', z.shadow)
+        + chk('scroll', 'চলমান লেখা', z.scroll)
+        + (z.scroll ? `<label>চলার দিক<select data-zp="dir"><option value="rtl">ডান থেকে বাঁয়ে ←</option><option value="ltr" ${z.dir === 'ltr' ? 'selected' : ''}>বাঁ থেকে ডানে →</option></select></label>`
+          + `<label>চলার গতি<select data-zp="speed">${[['slow', 'ধীরে'], ['normal', 'মাঝারি'], ['fast', 'দ্রুত']].map(([v, t]) => `<option value="${v}" ${(z.speed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '')
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজের ঠিকানা', 'url');
-      if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.7', 'ছোট'], ['1', 'স্বাভাবিক'], ['1.3', 'বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
       return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}<div class="grid2">
         ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
         ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}</div>

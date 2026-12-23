@@ -467,3 +467,17 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 /* picture sizes: under each layout, and inside each zone of the layout editor */
 .sg-px { display: block; margin-top: 4px; font-weight: 600; color: #8a5a12; }
 .cl-res { display: block; margin-top: 2px; font-style: normal; font-size: 10px; font-weight: 600; opacity: .85; letter-spacing: .02em; }
+
+/* text slide editor: options in a grid, a live preview in the thumbnail */
+.tx-row .media-info { flex-wrap: wrap; }
+.tx-row textarea { flex: 1 1 100%; }
+.tx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; width: 100%; margin-top: 6px; }
+.tx-f { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: #5b6478; }
+.tx-f input[type=number], .tx-f select { width: 100%; }
+.tx-f input[type=checkbox] { width: auto; align-self: flex-start; }
+.tx-two { display: flex; align-items: center; gap: 8px; }
+.tx-prev { font-size: 15px !important; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px; }
+
+/* playlist add buttons: one row, video first, then picture, then the rest */
+.media-adds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 4px; }
+.media-adds .btn, .media-adds label.btn { display: inline-flex; width: auto; flex-direction: row; margin: 0; }

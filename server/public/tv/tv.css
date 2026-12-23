@@ -5791,6 +5791,9 @@ html[data-rot="270"] .tk-on .sp-wrap {
   padding-left: 100%;
   animation: marquee 20s linear infinite;
 }
+.zw-ltr span {
+  animation-direction: reverse;
+}
 #gate {
   position: fixed;
   top: 0;
@@ -5863,5 +5866,102 @@ html[data-rot="270"] .tk-on .sp-wrap {
 @keyframes gatespin {
   to {
     transform: rotate(360deg);
+  }
+}
+.slt-mq {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.slt-mq span {
+  display: inline-block;
+  padding-left: 100%;
+  -webkit-animation: marquee 20s linear infinite;
+  animation: marquee 20s linear infinite;
+}
+.slt-ltr span {
+  -webkit-animation-direction: reverse;
+  animation-direction: reverse;
+}
+.slt-up {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  line-height: 1.3;
+}
+.slt-up > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  -webkit-animation: slt-up 20s linear infinite;
+  animation: slt-up 20s linear infinite;
+}
+@-webkit-keyframes slt-up {
+  from {
+    top: 100%;
+    -webkit-transform: translateY(0);
+  }
+  to {
+    top: 0;
+    -webkit-transform: translateY(-100%);
+  }
+}
+@keyframes slt-up {
+  from {
+    top: 100%;
+    transform: translateY(0);
+  }
+  to {
+    top: 0;
+    transform: translateY(-100%);
+  }
+}
+.slt-a-fade {
+  -webkit-animation: slt-fade 1s ease-out both;
+  animation: slt-fade 1s ease-out both;
+}
+.slt-a-zoom {
+  -webkit-animation: slt-zoom .9s ease-out both;
+  animation: slt-zoom .9s ease-out both;
+}
+.slt-a-up {
+  -webkit-animation: slt-rise .9s ease-out both;
+  animation: slt-rise .9s ease-out both;
+}
+@-webkit-keyframes slt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@-webkit-keyframes slt-zoom {
+  from {
+    opacity: 0;
+    -webkit-transform: scale(.7);
+  }
+}
+@keyframes slt-zoom {
+  from {
+    opacity: 0;
+    transform: scale(.7);
+  }
+}
+@-webkit-keyframes slt-rise {
+  from {
+    opacity: 0;
+    -webkit-transform: translateY(80px);
+  }
+}
+@keyframes slt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(80px);
   }
 }

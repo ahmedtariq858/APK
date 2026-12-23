@@ -267,6 +267,19 @@ test('invoices: created at check-out and by hand, numbered per hotel', async () 
   assert.equal((await call('POST', '/api/invoices', { room: '103' })).status, 400); // nothing to bill
 });
 
+test('text fonts for signage slides are served from the server itself, and the TV page knows each one', async () => {
+  const css = await (await fetch(base + '/tv/fonts/fonts.css')).text();
+  const files = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
+  assert.ok(files.length >= 16, 'a file for every font');
+  assert.ok(!/https?:/.test(css), 'no font is loaded from another site (TVs without internet, old WebViews)');
+  const r = await fetch(base + '/tv/fonts/' + files[0]);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type') || '', /font\/woff2/);
+  const tv = fs.readFileSync(new URL('../tv-src/tv.js', import.meta.url), 'utf8');
+  const families = [...new Set([...css.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]))];
+  for (const f of families) assert.ok(tv.includes(`'${f}'`), `tv.js TEXT_FONTS has ${f}`);
+});
+
 test('the guest screen is built for old TV WebViews (Chrome 51) and up to date', async () => {
   const { execFileSync } = await import('node:child_process');
   const acorn = await import('acorn');

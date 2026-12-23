@@ -2797,10 +2797,52 @@
       }
       sendStatus();
     }
+    const TEXT_FONTS = [
+      "Hind Siliguri",
+      "Baloo Da 2",
+      "Tiro Bangla",
+      "Galada",
+      "Atma",
+      "Mina",
+      "Noto Serif Bengali",
+      "Anek Bangla",
+      "Poppins",
+      "Montserrat",
+      "Playfair Display",
+      "Bebas Neue",
+      "Oswald",
+      "Lobster",
+      "Pacifico",
+      "Dancing Script"
+    ];
+    const fontCss = (f) => TEXT_FONTS.indexOf(f) >= 0 ? `font-family:'${f}','Noto Sans Bengali','Hind Siliguri',sans-serif;` : "";
+    const SPEED = { slow: 90, normal: 160, fast: 280 };
+    const textPx = (v) => {
+      const n = Number(v);
+      return n >= 20 && n <= 400 ? n : { s: 60, m: 90, l: 130, xl: 180 }[v] || 90;
+    };
     function textSlideHtml(it) {
-      const size = { s: 60, m: 90, l: 130, xl: 180 }[it.size] || 90;
-      const lines = String(it.text || "").split("\n").map((l) => esc(l)).join("<br>");
-      return `<div class="sl sl-text" style="background:${hexOk(it.bg, "#0b2e66")};color:${hexOk(it.color, "#ffffff")};text-align:${["left", "right"].indexOf(it.align) >= 0 ? it.align : "center"}"><div class="slt-in" style="font-size:${size}px">${lines}</div></div>`;
+      const size = textPx(it.size), raw = String(it.text || "");
+      const al = ["left", "right"].indexOf(it.align) >= 0 ? it.align : "center";
+      const va = it.valign === "top" ? "flex-start" : it.valign === "bottom" ? "flex-end" : "center";
+      const bg = hexOk(it.bg, "#0b2e66"), bg2 = it.bg2 ? hexOk(it.bg2, "") : "";
+      const look = `${fontCss(it.font)}font-weight:${it.weight === "400" ? 400 : 700};${it.italic ? "font-style:italic;" : ""}${it.shadow ? "text-shadow:0 4px 18px rgba(0,0,0,.55);" : ""}font-size:${size}px`;
+      const sp = SPEED[it.speed] || SPEED.normal;
+      let inner;
+      if (it.scroll === "rtl" || it.scroll === "ltr") {
+        const line = raw.split("\n").filter((x) => x.trim()).join("     \xB7     ");
+        const sec = Math.max(6, Math.round((line.length * size * 0.55 + 1920) / sp));
+        inner = `<div class="slt-mq ${it.scroll === "ltr" ? "slt-ltr" : ""}" style="${look}"><span style="animation-duration:${sec}s">${esc(line)}</span></div>`;
+      } else if (it.scroll === "up") {
+        const lines = raw.split("\n").map((l) => esc(l)).join("<br>");
+        const sec = Math.max(6, Math.round((raw.split("\n").length * size * 1.3 + 1080) / sp));
+        inner = `<div class="slt-up" style="${look};text-align:${al}"><div style="animation-duration:${sec}s">${lines}</div></div>`;
+      } else {
+        const lines = raw.split("\n").map((l) => esc(l)).join("<br>");
+        const anim = ["fade", "zoom", "up"].indexOf(it.anim) >= 0 ? " slt-a-" + it.anim : "";
+        inner = `<div class="slt-in${anim}" style="${look}">${lines}</div>`;
+      }
+      return `<div class="sl sl-text" style="background:${bg2 ? `linear-gradient(135deg,${bg},${bg2})` : bg};color:${hexOk(it.color, "#ffffff")};text-align:${al};align-items:${va}">${inner}</div>`;
     }
     const SG = () => (state && state.content || {}).signage || {};
     function bdTime(v) {
@@ -3184,9 +3226,11 @@
       if (z.kind === "qr") return box("zw-qr", `<div class="zw-qrbox">${qrSvg(z.url || "")}</div>${z.text ? `<div class="zw-qrcap">${esc(z.text)}</div>` : ""}`);
       if (z.kind === "text") {
         const txt = String(z.text || "");
+        const look = `${fontCss(z.font)}${z.weight === "400" ? "font-weight:400;" : ""}${z.italic ? "font-style:italic;" : ""}${z.shadow ? "text-shadow:0 3px 12px rgba(0,0,0,.6);" : ""}`;
+        const k = { slow: 0.6, fast: 1.8 }[z.speed] || 1;
         return box(
-          "zw-text zw-" + (z.scroll ? "scroll" : "still") + " zw-al-" + (["left", "right"].indexOf(z.align) >= 0 ? z.align : "center"),
-          z.scroll ? `<span style="animation-duration:${Math.max(8, Math.round(txt.length / 4))}s">${esc(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span>${esc(txt)}</span>`
+          "zw-text zw-" + (z.scroll ? "scroll" : "still") + (z.scroll && z.dir === "ltr" ? " zw-ltr" : "") + " zw-al-" + (["left", "right"].indexOf(z.align) >= 0 ? z.align : "center"),
+          z.scroll ? `<span style="${look}animation-duration:${Math.max(5, Math.round(txt.length / 4 / k))}s">${esc(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span style="${look}">${esc(txt)}</span>`
         );
       }
       return "";
