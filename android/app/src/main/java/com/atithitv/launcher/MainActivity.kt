@@ -350,6 +350,8 @@ class MainActivity : Activity() {
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            // a web page or YouTube player inside the screen (an iframe) may go where it needs to
+            if (!request.isForMainFrame) return false
             val url = request.url.toString()
             // Only the hotel's own pages may open inside the launcher.
             val server = prefs.effectiveServer

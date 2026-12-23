@@ -3179,6 +3179,14 @@
       if (l.kind === "order" && l.en) return l.en;
       return l.desc;
     }
+    function webSrc(u) {
+      const s = String(u || "");
+      if (!/^https?:\/\//i.test(s)) return "about:blank";
+      const m = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i.exec(s);
+      if (!m) return s;
+      const id = m[1];
+      return `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
+    }
     const BLANK_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     function nextItem(p) {
       clearTimeout(p.timer);
@@ -3208,7 +3216,8 @@
         el = document.createElement("iframe");
         el.setAttribute("frameborder", "0");
         el.setAttribute("scrolling", "no");
-        el.src = it.url;
+        el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+        el.src = webSrc(it.url);
         p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 30) * 1e3);
       } else if (it.type === "slide" || it.type === "text") {
         el = document.createElement("div");
@@ -3383,7 +3392,7 @@
       return `<div id="zn-root" class="zn-root" style="background:${hexOk(lay.bg, "#000000")}">` + zs.map((z) => {
         const st = `left:${pc(z.x)}%;top:${pc(z.y)}%;width:${pc(z.w)}%;height:${pc(z.h)}%;z-index:${(Number(z.z) || 0) + 1}`;
         if (z.kind === "playlist") return `<div class="zn" style="${st}"><div class="zn-stage" id="${zid(z)}"></div><div class="zn-cap" id="${zid(z)}-cap"></div></div>`;
-        if (z.kind === "web") return `<div class="zn" style="${st}"><iframe class="zn-web" frameborder="0" scrolling="no" src="${esc(/^https?:\/\//i.test(z.url || "") ? z.url : "about:blank")}"></iframe></div>`;
+        if (z.kind === "web") return `<div class="zn" style="${st}"><iframe class="zn-web" frameborder="0" scrolling="no" allow="autoplay; encrypted-media" src="${esc(webSrc(z.url))}"></iframe></div>`;
         return `<div class="zn zn-w" id="${zid(z)}" style="${st}"></div>`;
       }).join("") + "</div>";
     }

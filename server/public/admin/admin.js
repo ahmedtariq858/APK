@@ -1612,7 +1612,7 @@ const TV_THEMES = [
   const webRow = (it) => `<div class="media-row" data-type="web" ${rowAttrs(it)}>
       <div class="media-thumb sl-thumb">🌐</div>
       <div class="media-info"><b>ওয়েব পেজ</b><input name="url" value="${esc(it.url || '')}" placeholder="https://…" style="flex:1 1 260px">
-        ${durInput(it.duration, 30)}<span class="muted">কিছু সাইট অন্য অ্যাপের ভেতরে খুলতে দেয় না — আগে একটা স্ক্রিনে দেখে নিন।</span></div>${actBtns}</div>`;
+        ${durInput(it.duration, 30)}<span class="muted">YouTube-এর যেকোনো লিংক (ভিডিও, Shorts) দিলে নিজে থেকে চলবে — শব্দ ছাড়া, বারবার, নেট লাগবে। কিছু সাইট অন্য অ্যাপের ভেতরে খুলতে দেয় না — আগে একটা স্ক্রিনে দেখে নিন।</span></div>${actBtns}</div>`;
   const pdfRow = (it) => `<div class="media-row" data-type="pdf" ${rowAttrs(it)} data-pages="${esc(JSON.stringify(it.pages || []))}">
       <div class="media-thumb">${it.pages && it.pages[0] ? `<img src="${esc(it.pages[0])}" alt="">` : ''}</div>
       <div class="media-info"><b>📄 PDF</b><span class="muted mname">${esc(it.name || '')} · ${(it.pages || []).length} পাতা</span>
@@ -1834,7 +1834,7 @@ const TV_THEMES = [
         + (z.scroll ? `<label>চলার দিক<select data-zp="dir"><option value="rtl">ডান থেকে বাঁয়ে ←</option><option value="ltr" ${z.dir === 'ltr' ? 'selected' : ''}>বাঁ থেকে ডানে →</option></select></label>`
           + `<label>চলার গতি<select data-zp="speed">${SCROLL_SPEEDS.map(([v, t]) => `<option value="${v}" ${(z.speed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '')
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
-      else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজের ঠিকানা', 'url');
+      else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজ বা YouTube লিংক', 'url') + '<p class="muted">YouTube লিংক নিজে থেকে চলবে (শব্দ ছাড়া, বারবার); নেট লাগবে, পেনড্রাইভে যায় না।</p>';
       if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
       return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}<div class="grid2">
         ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
