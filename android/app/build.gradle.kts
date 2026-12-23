@@ -70,8 +70,8 @@ android {
         create("signage") {
             dimension = "brand"
             applicationId = "com.atithitv.signage"
-            versionCode = (project.findProperty("signageVersionCode") as String?)?.toInt() ?: 10
-            versionName = (project.findProperty("signageVersionName") as String?) ?: "1.3.0"
+            versionCode = (project.findProperty("signageVersionCode") as String?)?.toInt() ?: 11
+            versionName = (project.findProperty("signageVersionName") as String?) ?: "1.3.1"
             buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("signageServer") ?: ""}\"")
             buildConfigField("String", "BRAND", "\"signage\"")
             signingConfig = signingConfigs.findByName("atithi") ?: signingConfigs.getByName("debug")

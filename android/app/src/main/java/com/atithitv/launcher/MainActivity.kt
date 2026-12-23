@@ -82,6 +82,10 @@ class MainActivity : Activity() {
             }
             addJavascriptInterface(Bridge(this@MainActivity), "Android")
             webViewClient = Client()
+            // no grey "▶" picture in place of a video that has not started yet
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun getDefaultVideoPoster(): Bitmap? = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.TRANSPARENT) }
+            }
         }
         setContentView(web)
         web.requestFocus()

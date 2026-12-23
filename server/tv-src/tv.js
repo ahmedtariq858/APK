@@ -1124,6 +1124,7 @@ import qrcode from 'qrcode-generator';
     if (l.kind === 'order' && l.en) return l.en;
     return l.desc;
   }
+  const BLANK_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   function nextItem(p) {
     clearTimeout(p.timer);
     const st = document.getElementById(p.stage);
@@ -1157,6 +1158,9 @@ import qrcode from 'qrcode-generator';
     } else if (it.type === 'video') {
       el = document.createElement('video');
       el.setAttribute('playsinline', '');
+      // a see-through poster: without it Android WebViews show their grey "▶" picture until the first frame
+      el.setAttribute('poster', BLANK_POSTER);
+      el.className = 'pl-media pl-wait'; // shown once its first frame is there (the item before stays until then)
       el.autoplay = true;
       el.muted = !p.opts.sound;
       const src = mediaSrc(it.url);
@@ -1186,7 +1190,7 @@ import qrcode from 'qrcode-generator';
       el.src = mediaSrc(it.url);
       if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1000);
     }
-    if (it.type !== 'slide' && it.type !== 'text') el.className = 'pl-media';
+    if (it.type !== 'slide' && it.type !== 'text') el.className = it.type === 'video' && el.classList.contains('pl-wait') ? 'pl-media pl-wait' : 'pl-media';
     if (p.opts.align && it.type !== 'web') el.style.objectPosition = p.opts.align; // where the picture sits when it does not fill
     // a showroom slide has its own clock: hide the corner clock meanwhile
     if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide');
@@ -1197,10 +1201,18 @@ import qrcode from 'qrcode-generator';
     const old = Array.prototype.slice.call(st.children);
     st.appendChild(el);
     if (it.type === 'slide' || it.type === 'text') fitSlide(el);
-    setTimeout(() => old.forEach((o) => {
+    const dropOld = () => old.forEach((o) => {
       Array.prototype.forEach.call(o.tagName === 'VIDEO' ? [o] : o.querySelectorAll('video'), (v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
       if (o.parentNode) o.parentNode.removeChild(o);
-    }), 900);
+    });
+    if (it.type === 'video') {
+      // keep the item before on screen until this video really shows a picture (never a grey or black gap)
+      let shown = false;
+      const show = () => { if (shown) return; shown = true; el.classList.remove('pl-wait'); setTimeout(dropOld, 250); };
+      el.addEventListener('playing', show);
+      el.addEventListener('loadeddata', () => setTimeout(show, 120));
+      setTimeout(show, 4000); // a slow or broken video: do not keep the old one for ever
+    } else setTimeout(dropOld, 900);
     const cap = document.getElementById(p.cap);
     if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : '';
     const dots = p.dots && document.getElementById(p.dots);

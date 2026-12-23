@@ -6059,3 +6059,9 @@ html[data-rot="270"] .tk-on .sp-wrap {
   padding: 2px 6px;
   pointer-events: none;
 }
+video.pl-wait {
+  opacity: 0;
+}
+video {
+  background: transparent;
+}

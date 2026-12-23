@@ -3179,6 +3179,7 @@
       if (l.kind === "order" && l.en) return l.en;
       return l.desc;
     }
+    const BLANK_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     function nextItem(p) {
       clearTimeout(p.timer);
       const st = document.getElementById(p.stage);
@@ -3227,6 +3228,8 @@
       } else if (it.type === "video") {
         el = document.createElement("video");
         el.setAttribute("playsinline", "");
+        el.setAttribute("poster", BLANK_POSTER);
+        el.className = "pl-media pl-wait";
         el.autoplay = true;
         el.muted = !p.opts.sound;
         const src = mediaSrc(it.url);
@@ -3276,7 +3279,7 @@
         el.src = mediaSrc(it.url);
         if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1e3);
       }
-      if (it.type !== "slide" && it.type !== "text") el.className = "pl-media";
+      if (it.type !== "slide" && it.type !== "text") el.className = it.type === "video" && el.classList.contains("pl-wait") ? "pl-media pl-wait" : "pl-media";
       if (p.opts.align && it.type !== "web") el.style.objectPosition = p.opts.align;
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
@@ -3284,7 +3287,7 @@
       const old = Array.prototype.slice.call(st.children);
       st.appendChild(el);
       if (it.type === "slide" || it.type === "text") fitSlide(el);
-      setTimeout(() => old.forEach((o) => {
+      const dropOld = () => old.forEach((o) => {
         Array.prototype.forEach.call(o.tagName === "VIDEO" ? [o] : o.querySelectorAll("video"), (v) => {
           try {
             v.pause();
@@ -3294,7 +3297,19 @@
           }
         });
         if (o.parentNode) o.parentNode.removeChild(o);
-      }), 900);
+      });
+      if (it.type === "video") {
+        let shown = false;
+        const show = () => {
+          if (shown) return;
+          shown = true;
+          el.classList.remove("pl-wait");
+          setTimeout(dropOld, 250);
+        };
+        el.addEventListener("playing", show);
+        el.addEventListener("loadeddata", () => setTimeout(show, 120));
+        setTimeout(show, 4e3);
+      } else setTimeout(dropOld, 900);
       const cap = document.getElementById(p.cap);
       if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : "";
       const dots = p.dots && document.getElementById(p.dots);
