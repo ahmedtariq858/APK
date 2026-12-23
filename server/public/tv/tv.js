@@ -2701,17 +2701,51 @@
       const one = (u) => {
         if (u && urls.indexOf(abs(u)) < 0) urls.push(abs(u));
       };
+      const prods = (c.signage || {}).products || [];
       const add = (list) => (list || []).forEach((x) => {
         if (!x) return;
         one(x.url);
         (x.pages || []).forEach(one);
+        if (x.type === "slide") (x.products || []).forEach((id) => {
+          const p = prods.filter((q) => q && q.id === id)[0];
+          if (p) {
+            one(p.image);
+            one(p.video);
+          }
+        });
       });
-      ((c.signage || {}).layouts || []).forEach((l) => (l && l.zones || []).forEach((z) => {
-        if (z && z.playlist === "own") add(z.items);
-      }));
-      ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
-      add((c.showroom || {}).playlist);
-      ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
+      if (KIND() !== "signage") {
+        add((c.showroom || {}).playlist);
+        prods.forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
+        return urls;
+      }
+      const sg = c.signage || {}, e = sgEff(), lists = sg.playlists || [];
+      const ids = [];
+      const want = (id) => {
+        if (id && id !== "auto" && id !== "own" && ids.indexOf(id) < 0) ids.push(id);
+      };
+      const me = String(cfg.room || ""), grp = String(state && state.floor || "");
+      (sg.rules || []).forEach((r) => {
+        const tg = String(r.target || "").trim();
+        if (!tg || tg === me || tg === grp) want(r.playlist);
+      });
+      if (e.screenPlaylist && lists.some((p) => p.id === e.screenPlaylist)) want(e.screenPlaylist);
+      else want(sg.defaultPlaylist || lists[0] && lists[0].id);
+      const lay = String(e.layout || "").indexOf("custom:") === 0 ? customLayout(e) : null;
+      if (lay) (lay.zones || []).forEach((z) => {
+        if (z && z.kind === "playlist") {
+          if (z.playlist === "own") add(z.items);
+          else want(z.playlist);
+        }
+      });
+      else if (e.layout === "split" || e.layout === "portrait") {
+        want(e.sidePlaylist);
+        if (e.layout === "portrait") want(e.thirdPlaylist);
+      }
+      ids.forEach((id) => {
+        const p = lists.filter((x) => x.id === id)[0];
+        if (p) add(p.items);
+      });
       return urls;
     }
     function mediaSync() {
