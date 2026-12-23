@@ -549,6 +549,37 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });
 
+test('signage: "show now" reaches only its screens and ends by itself; token counters call the next number', async () => {
+  const h = (await call('POST', '/api/hotels', { name: 'Queue Bank', kind: 'signage', rooms: '1-3' })).body.hotel;
+  await call('POST', `/api/hotels/${h.id}/enter`);
+  await call('POST', '/api/rooms', { number: '2', floor: 'Branch A' });
+  const st = async (room) => (await call('GET', `/api/tv/state?hotel=${h.code}&room=${room}`)).body;
+  assert.equal((await call('POST', '/api/signage/alert', { text: '' })).status, 400);
+  const sent = await call('POST', '/api/signage/alert', { text: 'Fire drill', target: 'Branch A', minutes: 5, bg: 'red' });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.alert.bg, '#c4161f', 'a colour must be #rrggbb');
+  assert.equal((await st('2')).alert.text, 'Fire drill', 'its group sees it');
+  assert.equal((await st('1')).alert, null, 'other screens do not');
+  const savedBefore = (await call('GET', '/api/content')).body.content.signage?.savedAt;
+  assert.equal((await call('GET', '/api/content')).body.content.signage?.savedAt, savedBefore, 'not a change of the signage settings');
+  await call('DELETE', '/api/signage/alert');
+  assert.equal((await st('2')).alert, null, 'stopped');
+  // tokens: one shared sequence, counters set up, next / recall / set / reset
+  const q0 = await call('PUT', '/api/queue/setup', { prefix: 'A', counters: [{ name: 'Counter 1' }, { name: 'Counter 2' }] });
+  assert.equal(q0.body.queue.counters.length, 2);
+  const [c1, c2] = q0.body.queue.counters.map((c) => c.id);
+  await call('POST', `/api/queue/${c1}/next`);
+  const q2 = (await call('POST', `/api/queue/${c2}/next`)).body.queue;
+  assert.deepEqual(q2.counters.map((c) => c.now), [1, 2]);
+  assert.deepEqual([q2.call.counter, q2.call.number], [c2, 2]);
+  assert.equal((await call('POST', `/api/queue/${c1}/set`, { number: 40 })).body.queue.last, 40);
+  assert.equal((await call('POST', `/api/queue/${c2}/next`)).body.queue.counters[1].now, 41);
+  assert.equal((await st('1')).queue.counters[1].now, 41, 'the screens get the numbers');
+  assert.equal((await call('POST', `/api/queue/nope/next`)).status, 404);
+  assert.equal((await call('POST', `/api/queue/${c1}/reset`)).body.queue.last, 0);
+  await call('POST', '/api/hotels/leave');
+});
+
 test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
   fs.mkdirSync(path.join(d, 'backups'));

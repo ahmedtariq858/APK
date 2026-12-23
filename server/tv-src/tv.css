@@ -1220,3 +1220,23 @@ html[data-rot="90"] .tk-on .sp-wrap, html[data-rot="270"] .tk-on .sp-wrap { bott
 /* a video waiting for its first frame stays invisible; the item before it is still underneath */
 video.pl-wait { opacity: 0; }
 video { background: transparent; }
+
+/* "Show now": the urgent message */
+#urgent { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9800; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 6vmin; }
+#urgent .ug-in { font-weight: 800; line-height: 1.25; -webkit-animation: ugpulse 1.6s ease-in-out infinite; animation: ugpulse 1.6s ease-in-out infinite; }
+@-webkit-keyframes ugpulse { 50% { -webkit-transform: scale(1.04); } }
+@keyframes ugpulse { 50% { transform: scale(1.04); } }
+/* prayer times */
+.zw-prayer { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; padding: 4% 6%; }
+.zw-prayer .pr-h { font-weight: 800; font-size: 1.15em; margin-bottom: .4em; text-align: center; }
+.zw-prayer .pr-r { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-pack: justify; -webkit-justify-content: space-between; justify-content: space-between; width: 100%; padding: .18em .4em; border-radius: .3em; }
+.zw-prayer .pr-r b { font-weight: 800; }
+.zw-prayer .pr-next { background: rgba(255,255,255,.22); }
+.zw-prayer .pr-left { margin-top: .45em; font-size: .8em; opacity: .9; text-align: center; }
+/* token / queue */
+.zw-queue { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; text-align: center; }
+.zw-queue .qu-h { font-weight: 700; opacity: .85; }
+.zw-queue .qu-n { font-size: 3.4em; font-weight: 800; line-height: 1.05; }
+.zw-queue .qu-c { font-size: 1.1em; font-weight: 700; }
+.zw-queue .qu-o { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; margin-top: .5em; font-size: .7em; }
+.zw-queue .qu-o span { margin: .15em .5em; } .zw-queue .qu-o i { font-style: normal; opacity: .8; margin-right: .35em; }

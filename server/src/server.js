@@ -75,7 +75,7 @@ const ROLE_PERMS = {
 };
 const PLATFORM_PERMS = ['hotels', 'apk'];
 /** Everything a hotel user can be given, one by one, when the user is created. */
-const HOTEL_PERMS = ['dashboard', 'checkin', 'orders.view', 'orders.manage', 'housekeeping', 'notices', 'menu', 'content', 'tv', 'reports', 'users'];
+const HOTEL_PERMS = ['dashboard', 'checkin', 'orders.view', 'orders.manage', 'housekeeping', 'notices', 'menu', 'content', 'tv', 'reports', 'users', 'queue'];
 /** A user's own permission list (chosen at creation) wins over the role's defaults; managers always have all. */
 const permsOf = (user) => {
   if (!user) return [];
@@ -357,8 +357,18 @@ export function createServer(opts = {}) {
       menuUrl: guestPath(hid, room),
       license: { ordersOff: licenseOf(getHotel(hid)).status === 'expired' },
       tv: tvPublicSettings(hid),
+      alert: alertFor(hid, room, number),
+      queue: getKv(db, `queue:${hid}`, null),
       serverTime: Date.now()
     };
+  }
+  /** "Show now": the urgent full-screen message, if one is running and meant for this screen (all / its group / it). */
+  function alertFor(hid, room, number) {
+    const a = getKv(db, `alert:${hid}`, null);
+    if (!a || !(a.until > Date.now())) return null;
+    const t = String(a.target || '').trim();
+    if (t && t !== String(number) && t !== String((room && room.floor) || '')) return null;
+    return { id: a.id, text: a.text, bg: a.bg, color: a.color, until: a.until };
   }
 
   // ---------- realtime hubs ----------
@@ -1115,6 +1125,70 @@ export function createServer(opts = {}) {
     res.json({ hotel: publicHotel(hotel) });
   }));
 
+  // ---- signage: "Show now" — one urgent message on every screen / a group / one screen, for a few minutes.
+  // Kept apart from the signage settings, so it does not count as a change of them (pendrive screens stay).
+  const hexc = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
+  api.post('/signage/alert', auth('content'), wrap((req, res) => {
+    const b = req.body || {};
+    const text = String(b.text || '').trim().slice(0, 300);
+    if (!text) throw bad('বার্তা লিখুন');
+    const minutes = Math.max(1, Math.min(1440, Math.round(Number(b.minutes) || 5)));
+    const a = { id: crypto.randomBytes(4).toString('hex'), text, bg: hexc(b.bg, '#c4161f'), color: hexc(b.color, '#ffffff'),
+      target: String(b.target || '').trim().slice(0, 60), until: Date.now() + minutes * 60000, by: req.user.username };
+    setKv(db, `alert:${req.hid}`, a);
+    audit(req.hid, req.user, 'signage.alert', { text: text.slice(0, 60), minutes, target: a.target });
+    pushAllRooms(req.hid);
+    res.json({ alert: a });
+  }));
+  api.get('/signage/alert', auth('content'), wrap((req, res) => {
+    const a = getKv(db, `alert:${req.hid}`, null);
+    res.json({ alert: a && a.until > Date.now() ? a : null });
+  }));
+  api.delete('/signage/alert', auth('content'), wrap((req, res) => {
+    setKv(db, `alert:${req.hid}`, null);
+    audit(req.hid, req.user, 'signage.alertOff', {});
+    pushAllRooms(req.hid);
+    res.json({ ok: true });
+  }));
+
+  // ---- signage: token / queue display. Counters call the next number of one shared sequence ("token 42 → counter 3").
+  // Sent to the screens as a small message of its own (not the whole state), so it shows at once.
+  const queueOf = (hid) => getKv(db, `queue:${hid}`, null) || { counters: [{ id: 'c1', name: 'কাউন্টার ১', now: 0 }], last: 0, call: null, prefix: '' };
+  const queuePush = (hid, q) => {
+    setKv(db, `queue:${hid}`, q);
+    for (const [k, set] of tvSockets) if (k.startsWith(hid + ':')) for (const ws of set) send(ws, { type: 'queue', queue: q });
+    notifyAdmins(hid, { type: 'queue', queue: q });
+  };
+  api.get('/queue', auth('queue'), wrap((req, res) => res.json({ queue: queueOf(req.hid) })));
+  api.put('/queue/setup', auth('content'), wrap((req, res) => {
+    const b = req.body || {}, q = queueOf(req.hid);
+    const list = Array.isArray(b.counters) ? b.counters.slice(0, 30) : [];
+    if (!list.length) throw bad('অন্তত একটা কাউন্টার দিন');
+    q.counters = list.map((c, i) => {
+      const id = /^[\w-]{1,20}$/.test(String(c.id || '')) ? String(c.id) : 'c' + (i + 1);
+      const old = (q.counters || []).find((x) => x.id === id);
+      return { id, name: String(c.name || `কাউন্টার ${i + 1}`).trim().slice(0, 40), now: old ? old.now : 0 };
+    });
+    q.prefix = String(b.prefix || '').trim().slice(0, 4);
+    queuePush(req.hid, q);
+    audit(req.hid, req.user, 'queue.setup', { counters: q.counters.length });
+    res.json({ queue: q });
+  }));
+  api.post('/queue/:counter/:action', auth('queue'), wrap((req, res) => {
+    const q = queueOf(req.hid), c = (q.counters || []).find((x) => x.id === req.params.counter);
+    const act = req.params.action;
+    if (act === 'reset') { q.last = 0; q.counters.forEach((x) => { x.now = 0; }); q.call = null; }
+    else {
+      if (!c) return res.status(404).json({ error: 'কাউন্টার নেই' });
+      if (act === 'next') { q.last = (Number(q.last) || 0) + 1; c.now = q.last; }
+      else if (act === 'set') { const n = Math.max(0, Math.min(99999, Math.round(Number((req.body || {}).number) || 0))); c.now = n; q.last = Math.max(Number(q.last) || 0, n); }
+      else if (act !== 'recall') throw bad('অজানা কাজ');
+      q.call = { counter: c.id, number: c.now, at: Date.now() };
+    }
+    queuePush(req.hid, q);
+    res.json({ queue: q });
+  }));
+
   // Delete a customer for good (super admin): the account's name must be typed to confirm, a full safety copy
   // (database + files) is made first, then every row of the account goes; uploaded files only when no other
   // account uses them. The account's screens and sign-ins are cut off at once.
@@ -1145,7 +1219,7 @@ export function createServer(opts = {}) {
       for (const u of users) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u);
       db.prepare('UPDATE sessions SET hotel_id = NULL WHERE hotel_id = ?').run(h.id); // the super admin was inside it
       db.prepare('DELETE FROM users WHERE hotel_id = ?').run(h.id);
-      db.prepare('DELETE FROM kv WHERE key IN (?, ?)').run(`content:${h.id}`, `tv:${h.id}`);
+      db.prepare('DELETE FROM kv WHERE key IN (?, ?, ?, ?)').run(`content:${h.id}`, `tv:${h.id}`, `alert:${h.id}`, `queue:${h.id}`);
       db.prepare('DELETE FROM hotels WHERE id = ?').run(h.id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }

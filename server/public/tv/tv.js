@@ -2763,6 +2763,30 @@
       mediaSync();
     }, 10 * 60 * 1e3);
     setInterval(() => sendStatus(), 2 * 60 * 1e3);
+    function urgentTick() {
+      const a = state && state.alert;
+      let el = document.getElementById("urgent");
+      const on = a && KIND() !== "hotel" && now() < Number(a.until);
+      if (!on) {
+        if (el) el.parentNode.removeChild(el);
+        return;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "urgent";
+        document.body.appendChild(el);
+      }
+      const txt = String(a.text || ""), n = txt.length;
+      const size = n < 20 ? 9 : n < 50 ? 7 : n < 100 ? 5.2 : n < 180 ? 4 : 3.2;
+      const html = `<div class="ug-in" style="font-size:${size}vmin">${esc(txt).replace(/\n/g, "<br>")}</div>`;
+      if (el.getAttribute("data-k") !== a.id + html) {
+        el.setAttribute("data-k", a.id + html);
+        el.innerHTML = html;
+        el.style.background = /^#[0-9a-f]{6}$/i.test(a.bg || "") ? a.bg : "#c4161f";
+        el.style.color = /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : "#ffffff";
+      }
+    }
+    setInterval(urgentTick, 1e3);
     let gateFrom = 0, gateMoved = 0, gateSig = "", gateGaveUp = false;
     function gateState() {
       if (gateGaveUp || usb.on || KIND() === "hotel" || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get("mediaFilled", false)) return null;
@@ -2887,10 +2911,18 @@
           out.push(x);
           return;
         }
-        x.pages.forEach((u, i) => out.push({ type: "image", url: u, duration: x.duration || 10, id: x.id, name: x.name || "PDF", page: i + 1, pdf: true }));
+        x.pages.forEach((u, i) => out.push({ type: "image", url: u, duration: x.duration || 10, id: x.id, name: x.name || "PDF", page: i + 1, pdf: true, from: x.from, to: x.to }));
       });
       return out;
     };
+    function inDates(x) {
+      const d = (v, end) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+        return m ? Date.UTC(+m[1], +m[2] - 1, +m[3] + (end ? 1 : 0)) - BD_MS : NaN;
+      };
+      const t2 = now(), f = d(x.from, false), e = d(x.to, true);
+      return !(t2 < f) && !(t2 >= e);
+    }
     function playItems(p, items, opts, emptyText) {
       const list = expandItems(items);
       const key = JSON.stringify([list, opts]);
@@ -3232,7 +3264,7 @@
         st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : "";
         return;
       }
-      const ok = (x) => x.type !== "slide" || slideOk(x);
+      const ok = (x) => inDates(x) && (x.type !== "slide" || slideOk(x));
       let tries = 0;
       do {
         p.idx = (p.idx + 1) % list.length;
@@ -3245,6 +3277,7 @@
         return;
       }
       playStart(p, it);
+      const dated = list.some((x) => x.from || x.to);
       let el;
       if (it.type === "web") {
         el = document.createElement("iframe");
@@ -3323,6 +3356,7 @@
         if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1e3);
       }
       if (it.type !== "slide" && it.type !== "text") el.className = it.type === "video" && el.classList.contains("pl-wait") ? "pl-media pl-wait" : "pl-media";
+      if (dated && !p.timer && it.type !== "video") p.timer = setTimeout(next, 6e4);
       if (p.opts.align && it.type !== "web") el.style.objectPosition = p.opts.align;
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
@@ -3446,8 +3480,77 @@
       return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - BD_MS : NaN;
     }
     const UNITS = { bn: ["\u09A6\u09BF\u09A8", "\u0998\u09A3\u09CD\u099F\u09BE", "\u09AE\u09BF\u09A8\u09BF\u099F", "\u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1"], en: ["days", "hrs", "min", "sec"] };
+    function prayerTimes(ts, lat, lon) {
+      const d = bdDate(ts), rad = Math.PI / 180;
+      const jd = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 24405875e-1 - lon / 360;
+      const n = jd - 2451545, g = (357.529 + 0.98560028 * n) * rad, q = 280.459 + 0.98564736 * n;
+      const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = (23.439 - 36e-8 * n) * rad;
+      const dec = Math.asin(Math.sin(e) * Math.sin(L));
+      const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad / 15;
+      const eqt = q / 15 - (ra % 24 + 24) % 24, eq = ((eqt + 12) % 24 + 24) % 24 - 12;
+      const noon = 12 + 6 - lon / 15 - eq, phi = lat * rad;
+      const hourAngle = (alt) => Math.acos((Math.sin(alt * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))) / rad / 15;
+      const asrAlt = Math.atan(1 / (2 + Math.tan(Math.abs(phi - dec)))) / rad;
+      const h = (x) => Math.round(x * 60);
+      return {
+        fajr: h(noon - hourAngle(-18)),
+        sunrise: h(noon - hourAngle(-0.833)),
+        dhuhr: h(noon) + 1,
+        asr: h(noon + hourAngle(asrAlt)),
+        maghrib: h(noon + hourAngle(-0.833)) + 1,
+        isha: h(noon + hourAngle(-18))
+      };
+    }
+    const PRAYERS = [["fajr", "\u09AB\u099C\u09B0", "Fajr", "af"], ["dhuhr", "\u09AF\u09CB\u09B9\u09B0", "Dhuhr", "ad"], ["asr", "\u0986\u09B8\u09B0", "Asr", "aa"], ["maghrib", "\u09AE\u09BE\u0997\u09B0\u09BF\u09AC", "Maghrib", "am"], ["isha", "\u098F\u09B6\u09BE", "Isha", "ai"]];
+    const hhmm = (m) => {
+      const h = Math.floor(m / 60) % 24, mm = m % 60;
+      return num(String((h + 11) % 12 + 1) + ":" + String(mm).padStart(2, "0"));
+    };
+    let qSeen = "";
+    function chime() {
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return;
+        const c = chime.c || (chime.c = new C());
+        if (c.resume) c.resume();
+        [[880, 0], [660, 0.32]].forEach(([f, at]) => {
+          const o = c.createOscillator(), g = c.createGain();
+          o.frequency.value = f;
+          o.connect(g);
+          g.connect(c.destination);
+          const t0 = c.currentTime + at;
+          g.gain.setValueAtTime(1e-4, t0);
+          g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.03);
+          g.gain.exponentialRampToValueAtTime(1e-4, t0 + 0.6);
+          o.start(t0);
+          o.stop(t0 + 0.65);
+        });
+      } catch (e) {
+      }
+    }
     function widgetHtml(z) {
       const box = (cls, inner) => `<div class="zw ${cls}" style="color:${hexOk(z.color, "#ffffff")};${z.bg ? "background:" + hexOk(z.bg, "#000000") + ";" : ""}">${inner}</div>`;
+      if (z.kind === "prayer") {
+        const pl = weatherPlace() || { lat: 23.8103, lon: 90.4125 };
+        const tm = prayerTimes(now(), pl.lat, pl.lon), d = bdDate(now()), cur = d.getHours() * 60 + d.getMinutes();
+        const rows = PRAYERS.map(([k, bn, en, a]) => [k, k === "dhuhr" && d.getDay() === 5 ? LG() === "bn" ? "\u099C\u09C1\u09AE\u09BE" : "Jumuah" : LG() === "bn" ? bn : en, tm[k] + (Number(z[a]) || 0)]);
+        const nx = rows.filter((r) => r[2] > cur)[0] || null;
+        let left = "";
+        if (nx) {
+          const m = nx[2] - cur;
+          left = LG() === "bn" ? `${nx[1]} ${m >= 60 ? num(Math.floor(m / 60)) + " \u0998\u09A3\u09CD\u099F\u09BE " : ""}${num(m % 60)} \u09AE\u09BF\u09A8\u09BF\u099F \u09AA\u09B0` : `${nx[1]} in ${m >= 60 ? Math.floor(m / 60) + " h " : ""}${m % 60} min`;
+        }
+        return box("zw-prayer", `<div class="pr-h">${LG() === "bn" ? "\u09A8\u09BE\u09AE\u09BE\u099C\u09C7\u09B0 \u09B8\u09AE\u09AF\u09BC" : "Prayer times"}</div>` + rows.map((r) => `<div class="pr-r ${nx && nx[0] === r[0] ? "pr-next" : ""}"><span>${esc(r[1])}</span><b>${hhmm(r[2])}</b></div>`).join("") + (left ? `<div class="pr-left">${esc(left)}</div>` : ""));
+      }
+      if (z.kind === "queue") {
+        const q = state && state.queue || { counters: [] }, cs = q.counters || [];
+        const pick = z.counter ? cs.filter((c) => c.id === z.counter) : cs;
+        const call = q.call && (!z.counter || q.call.counter === z.counter) ? q.call : null;
+        const main = call ? cs.filter((c) => c.id === call.counter)[0] : pick[0];
+        const tok = (c) => c && c.now ? (q.prefix || "") + num(c.now) : "\u2014";
+        const others = z.counter ? [] : cs.filter((c) => c !== main);
+        return box("zw-queue", `<div class="qu-h">${LG() === "bn" ? "\u099F\u09CB\u0995\u09C7\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0" : "Token"}</div><div class="qu-n">${esc(tok(main))}</div><div class="qu-c">${main ? "\u279C " + esc(main.name) : ""}</div>` + (others.length ? `<div class="qu-o">${others.map((c) => `<span><i>${esc(c.name)}</i><b>${esc(tok(c))}</b></span>`).join("")}</div>` : ""));
+      }
       if (z.kind === "clock") return box("zw-clock", `<b>${fmtTime(now())}</b>${z.date !== false ? `<span>${esc(fmtDate(now()))}</span>` : ""}`);
       if (z.kind === "weather") {
         const place = weatherPlace();
@@ -3472,13 +3575,18 @@
       }
       return "";
     }
-    const FONT = { clock: [0.42, 0.17], weather: [0.34, 0.13], countdown: [0.26, 0.075], qr: [0.12, 0.1], text: [0.34, 1] };
+    const FONT = { clock: [0.42, 0.17], weather: [0.34, 0.13], countdown: [0.26, 0.075], qr: [0.12, 0.1], text: [0.34, 1], prayer: [0.085, 0.085], queue: [0.13, 0.11] };
     function widgetTick() {
       if (!document.getElementById("zn-root")) return;
       const lay = customLayout(sgEff());
       if (!lay) return;
       (lay.zones || []).forEach((z) => {
         if (z.kind === "playlist" || z.kind === "web") return;
+        if (z.kind === "queue") {
+          const c = state && state.queue && state.queue.call, k = c ? c.counter + ":" + c.number + ":" + c.at : "";
+          if (k && qSeen && k !== qSeen) chime();
+          qSeen = k || qSeen || "-";
+        }
         const el = document.getElementById(zid(z));
         if (!el) return;
         const html = widgetHtml(z);
@@ -3914,8 +4022,8 @@
     const rqState = () => state && state.service || { on: false, items: [], requests: [] };
     const openRq = () => (rqState().requests || []).filter((q) => q.status === "new" || q.status === "taken").length;
     const WAKE_TIMES = ["05:00", "05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00"];
-    const clock12 = (hhmm) => {
-      const [h, m] = hhmm.split(":").map(Number);
+    const clock12 = (hhmm2) => {
+      const [h, m] = hhmm2.split(":").map(Number);
       return num((h + 11) % 12 + 1) + ":" + num(String(m).padStart(2, "0")) + (lang === "bn" ? h < 12 ? " am" : " pm" : h < 12 ? " am" : " pm");
     };
     let rqPick = null;
@@ -4634,7 +4742,11 @@
           return;
         }
         if (msg.type === "state") applyState(msg.state);
-        else if (msg.type === "command") runCommand(msg);
+        else if (msg.type === "queue") {
+          if (serverState) serverState.queue = msg.queue;
+          if (state) state.queue = msg.queue;
+          widgetTick();
+        } else if (msg.type === "command") runCommand(msg);
       };
       ws.onclose = () => {
         if (me !== ws) return;
@@ -4721,6 +4833,7 @@
       serverState = s;
       state = usbWrap(s);
       store.set("state", s);
+      setTimeout(urgentTick, 0);
       store.set("lastSync", Date.now());
       const prevPlace = weather ? weather.lat + "," + weather.lon : "";
       const place = weatherPlace();

@@ -166,6 +166,7 @@ const TV_THEMES = [
     { id: 'tokens', label: '🔑 টিভি টোকেন', perm: 'hotels', render: pageTokens },
     { id: 'dashboard', label: 'ড্যাশবোর্ড', perm: 'dashboard', render: pageDashboard },
     { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
+    { id: 'queue', label: '🎫 টোকেন', perm: 'queue', render: pageQueue, kinds: ['signage'] },
     { id: 'showroom', label: '🛒 শোরুম ডেমো', perm: 'content', render: pageShowroom, kinds: ['showroom'] },
     { id: 'checkin', label: 'চেক-ইন', perm: 'checkin', render: pageCheckin, kinds: ['hotel'] },
     { id: 'bookings', label: '📅 বুকিং', perm: 'checkin', render: pageBookings, kinds: ['hotel'] },
@@ -200,7 +201,7 @@ const TV_THEMES = [
     try { await page.render(box); } catch (e) { box.innerHTML = `<div class="alert">${esc(e.message)}</div>`; }
     if (seq !== goSeq) return;
     if (page.id !== 'hotels' && license) box.insertAdjacentHTML('afterbegin', licenseBanner(license, supportPhone));
-    if (!(license && license.status === 'expired' && !isSuper())) $('#page').replaceChildren(box);
+    if (!(license && license.status === 'expired' && !isSuper())) { $('#page').replaceChildren(box); if (offBar) $('#page').prepend(offBar); }
   }
   let goSeq = 0;
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
@@ -222,6 +223,7 @@ const TV_THEMES = [
     $('#login').classList.add('hidden');
     $('#app').classList.remove('hidden');
     if (standalone) startPolling(); else connectWs();
+    if (window.ADMIN_SCREEN) { offlineWatch(); setInterval(offlineWatch, 60000); }
     refreshOrderCount();
     refreshHkCount();
     go(location.hash.slice(1) || (isSuper() && !hotel ? 'hotels' : 'dashboard'));
@@ -236,6 +238,32 @@ const TV_THEMES = [
 
   // ---------------------------------------------------------------- realtime
   let adminWs = null;
+  // screens offline for more than 10 minutes: a red bar on top of every page, and (if allowed) a browser notification
+  const offTold = new Set();
+  let offBar = null; // kept across pages: go() puts it back on top of each new page
+  async function offlineWatch() {
+    if (!can('dashboard')) return;
+    let d; try { d = await api('/dashboard'); } catch (e) { return; }
+    const t = Date.now();
+    const off = d.rooms.filter((r) => r.tv === 'offline' && r.lastSeen && t - r.lastSeen > 10 * 60000);
+    let bar = offBar;
+    if (!off.length) { if (bar) bar.remove(); offBar = null; offTold.clear(); return; }
+    if (!bar) { bar = offBar = document.createElement('div'); bar.id = 'offbar'; }
+    if (!bar.isConnected) $('#page').prepend(bar);
+    const mins = (r) => Math.round((t - r.lastSeen) / 60000);
+    const age = (r) => (mins(r) >= 120 ? Math.round(mins(r) / 60) + ' ঘণ্টা' : mins(r) + ' মিনিট');
+    bar.innerHTML = `⚠ <b>${off.length}টা স্ক্রিন বন্ধ / অফলাইন:</b> ${off.slice(0, 6).map((r) => `<span>স্ক্রিন ${esc(r.number)}${r.floor ? ' (' + esc(r.floor) + ')' : ''} — ${age(r)}</span>`).join(' · ')}${off.length > 6 ? ' …' : ''}
+      <button type="button" class="btn sm" id="off-see">দেখুন</button>${'Notification' in window && Notification.permission === 'default' ? '<button type="button" class="btn sm" id="off-notif">🔔 নোটিফিকেশন চালু</button>' : ''}`;
+    $('#off-see', bar).onclick = () => go('signage');
+    const nb = $('#off-notif', bar); if (nb) nb.onclick = () => Notification.requestPermission().then(() => offlineWatch());
+    const fresh = off.filter((r) => !offTold.has(r.number));
+    fresh.forEach((r) => offTold.add(r.number));
+    for (const n of [...offTold]) if (!off.some((r) => r.number === n)) offTold.delete(n);
+    if (fresh.length && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('স্ক্রিন অফলাইন', { body: fresh.map((r) => `স্ক্রিন ${r.number}${r.floor ? ' (' + r.floor + ')' : ''} — ${age(r)}`).join(', ') }); } catch (e) { /* not on this phone */ }
+    }
+  }
+
   function connectWs() {
     const url = location.origin.replace(/^http/, 'ws') + '/ws/admin';
     adminWs = new WebSocket(url);
@@ -256,6 +284,8 @@ const TV_THEMES = [
       } else if (m.type === 'order.updated') {
         refreshOrderCount();
         if (current === 'orders') go(current);
+      } else if (m.type === 'queue') {
+        if (queueView) queueView(m.queue);
       } else if (m.type === 'rooms.changed' || m.type === 'tick') {
         if (current === 'dashboard') debounceDash();
       } else if (m.type === 'alert') {
@@ -1553,7 +1583,17 @@ const TV_THEMES = [
     return d;
   }
   const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const rowAttrs = (it) => `data-id="${esc(it.id || newId())}" data-name="${esc(it.name || '')}"`;
+  const rowAttrs = (it) => `data-id="${esc(it.id || newId())}" data-name="${esc(it.name || '')}" data-from="${esc(it.from || '')}" data-to="${esc(it.to || '')}"`;
+  // start / end dates of a playlist row (Bangladesh time, whole days); empty = always
+  const todayBd = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+  function addDates(row) {
+    if (!row || $('.it-dates', row)) return;
+    const info = $('.media-info', row); if (!info) return;
+    const f = row.dataset.from || '', t = row.dataset.to || '', d = todayBd();
+    const state = t && t < d ? '<span class="pill p-bad">শেষ হয়েছে</span>' : f && f > d ? '<span class="pill p-mute">এখনো শুরু হয়নি</span>' : '';
+    info.insertAdjacentHTML('beforeend', `<span class="it-dates"><label class="inline">শুরু <input type="date" name="from" value="${esc(f)}"></label>
+      <label class="inline">শেষ <input type="date" name="to" value="${esc(t)}"></label>${state}</span>`);
+  }
   const mediaRow = (it) => `<div class="media-row" data-url="${esc(it.url)}" data-type="${esc(it.type)}" ${rowAttrs(it)}>
       <div class="media-thumb">${it.type === 'video' ? `<video src="${esc(it.url)}#t=1" muted preload="metadata"></video>` : `<img src="${esc(it.url)}" alt="">`}</div>
       <div class="media-info"><b>${it.type === 'video' ? '🎬 ভিডিও' : '🖼 ছবি'}</b>${it.name ? `<span class="muted mname">${esc(it.name)}</span>` : ''}
@@ -1678,6 +1718,8 @@ const TV_THEMES = [
         <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}</div>
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
     const list = $('.media-list', box);
+    $$('.media-row', list).forEach(addDates);
+    new MutationObserver(() => $$('.media-row', list).forEach(addDates)).observe(list, { childList: true });
     box.addEventListener('click', (e) => {
       const row = e.target.closest('.media-row');
       if (e.target.matches('[data-mrm]')) row.remove();
@@ -1720,7 +1762,15 @@ const TV_THEMES = [
     $$('.tx-row', list).forEach(textPreview);
     box.addEventListener('input', (e) => { const r = e.target.closest('.tx-row'); if (r) textPreview(r); });
     box.addEventListener('change', (e) => { const r = e.target.closest('.tx-row'); if (r) textPreview(r); });
-    return () => $$('.media-row', list).map((row) => {
+    const withDates = (row, it) => {
+      const f = ($('[name=from]', row) || {}).value || '', t = ($('[name=to]', row) || {}).value || '';
+      if (f && t && t < f) throw new Error('শেষের তারিখ শুরুর তারিখের আগে হতে পারে না');
+      if (f) it.from = f; else delete it.from;
+      if (t) it.to = t; else delete it.to;
+      return it;
+    };
+    return () => $$('.media-row', list).map((row) => withDates(row, buildRow(row)));
+    function buildRow(row) {
       if (row.dataset.type === 'slide') {
         const layout = $('[name=layout]', row).value, n = SLIDE_LAYOUTS[layout][1];
         const ids = $$('.sl-p', row).slice(0, n).map((x) => x.value).filter(Boolean);
@@ -1749,15 +1799,16 @@ const TV_THEMES = [
       if (t === 'image') it.duration = dur(10);
       else { const v = Number($('[name=duration]', row).value) || 0; if (v > 0) it.duration = Math.max(3, v); }
       return it;
-    });
+    }
   }
 
   // ---- custom layout editor (signage): zones in percent of the screen, dragged and resized on a small picture of it
-  const ZONE_KINDS = { playlist: ['▶', 'প্লেলিস্ট'], clock: ['🕘', 'ঘড়ি'], weather: ['⛅', 'আবহাওয়া'], countdown: ['⏳', 'কাউন্টডাউন'], qr: ['▦', 'QR কোড'], text: ['T', 'লেখা'], web: ['🌐', 'ওয়েব পেজ'] };
+  const ZONE_KINDS = { playlist: ['▶', 'প্লেলিস্ট'], clock: ['🕘', 'ঘড়ি'], weather: ['⛅', 'আবহাওয়া'], countdown: ['⏳', 'কাউন্টডাউন'], qr: ['▦', 'QR কোড'], text: ['T', 'লেখা'], web: ['🌐', 'ওয়েব পেজ'], prayer: ['🕌', 'নামাজের সময়'], queue: ['🎫', 'টোকেন নম্বর'] };
   const ZONE_NEW = {
     playlist: { w: 50, h: 50, playlist: 'auto' }, clock: { w: 22, h: 16, color: '#ffffff' }, weather: { w: 22, h: 16, color: '#ffffff' },
     countdown: { w: 40, h: 22, color: '#ffffff', bg: '#c4161f', text: 'অফার শেষ হবে' }, qr: { w: 18, h: 30, color: '#ffffff', url: 'https://', text: 'স্ক্যান করুন' },
-    text: { w: 100, h: 12, color: '#1b1b1b', bg: '#ffcc00', text: 'এখানে আপনার লেখা', scroll: true }, web: { w: 40, h: 50, url: 'https://' }
+    text: { w: 100, h: 12, color: '#1b1b1b', bg: '#ffcc00', text: 'এখানে আপনার লেখা', scroll: true }, web: { w: 40, h: 50, url: 'https://' },
+    prayer: { w: 24, h: 48, color: '#ffffff', bg: '#0b3d2e' }, queue: { w: 30, h: 40, color: '#ffffff', bg: '#0b2a5b', counter: '' }
   };
   const LAYOUT_TEMPLATES = [
     { name: 'ভিডিও + পাশে ছবি + নিচে লেখা', orient: 'landscape', zones: [
@@ -1858,6 +1909,11 @@ const TV_THEMES = [
         + (z.scroll ? `<label>চলার দিক<select data-zp="dir"><option value="rtl">ডান থেকে বাঁয়ে ←</option><option value="ltr" ${z.dir === 'ltr' ? 'selected' : ''}>বাঁ থেকে ডানে →</option></select></label>`
           + `<label>চলার গতি<select data-zp="speed">${SCROLL_SPEEDS.map(([v, t]) => `<option value="${v}" ${(z.speed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '')
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
+      else if (z.kind === 'prayer') f = col('color', 'লেখার রং', '#ffffff') + bgSel
+        + `<p class="muted" style="grid-column:1/-1">জায়গা: “কনটেন্ট” → আবহাওয়ার শহর (না থাকলে ঢাকা)। হিসাব: ফজর ও এশা ১৮°, আসর হানাফি। মসজিদের সময়ের সাথে মেলাতে মিনিট যোগ/বিয়োগ করুন:</p>`
+        + [['af', 'ফজর'], ['ad', 'যোহর / জুমা'], ['aa', 'আসর'], ['am', 'মাগরিব'], ['ai', 'এশা']].map(([k, t]) => inp(k, t + ' (± মিনিট)', 'number', 'min="-60" max="60" step="1"')).join('')
+      else if (z.kind === 'queue') f = `<label>কোন কাউন্টার<select data-zp="counter"><option value="">সব কাউন্টার (শেষে ডাকা নম্বর বড় করে)</option>${(opts.counters ? opts.counters() : []).map((c) => `<option value="${esc(c.id)}" ${z.counter === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
+        + col('color', 'লেখার রং', '#ffffff') + bgSel + '<p class="muted" style="grid-column:1/-1">নম্বর ডাকা হয় “🎫 টোকেন” পাতা থেকে (ফোনেও চলে)। নতুন নম্বরে স্ক্রিনে টুং শব্দ হবে।</p>'
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজ বা YouTube লিংক', 'url') + '<p class="muted">YouTube লিংক নিজে থেকে চলবে (শব্দ ছাড়া, বারবার); নেট লাগবে, পেনড্রাইভে যায় না।</p>';
       if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
       const [SW, SH] = scrSize(lay()), pxOf = (k) => Math.round((k === 'x' || k === 'w' ? SW : SH) * (Number(z[k]) || 0) / 100);
@@ -1991,6 +2047,7 @@ const TV_THEMES = [
         if (k === 'w') v = Math.min(v, 100 - z.x); if (k === 'h') v = Math.min(v, 100 - z.y);
       }
       if (k === 'scale') v = Number(v) || 1;
+      if (['af', 'ad', 'aa', 'am', 'ai'].indexOf(k) >= 0) v = Math.max(-60, Math.min(60, Math.round(Number(v) || 0)));
       z[k] = v;
       draw();
     });
@@ -2055,12 +2112,61 @@ const TV_THEMES = [
   // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
   const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান']]
     .map(([k, t]) => `<option value="${k}" ${(v || 'cover') === k ? 'selected' : ''}>${t}</option>`).join('');
+  // ---- token / queue: call the next number at a counter (works on a phone); the screens show it with a chime
+  async function pageQueue(el) {
+    let q = (await api('/queue')).queue;
+    const draw = () => {
+      el.innerHTML = `<h2>🎫 টোকেন ডিসপ্লে</h2>
+        <p class="muted">কাউন্টারে “পরের জন” চাপলে পরের নম্বর সেই কাউন্টারে যাবে আর স্ক্রিনে বড় করে দেখাবে (টুং শব্দসহ)। স্ক্রিনে দেখাতে লেআউটে “🎫 টোকেন নম্বর” অংশ যোগ করুন।</p>
+        <div class="q-grid">${(q.counters || []).map((c) => `<div class="card q-card" data-c="${esc(c.id)}"><div class="q-name">${esc(c.name)}</div>
+          <div class="q-num">${c.now ? esc((q.prefix || '') + c.now) : '—'}</div>
+          <button type="button" class="btn primary q-big" data-q="next">▶ পরের জন</button>
+          <div class="toolbar"><button type="button" class="btn sm" data-q="recall">🔔 আবার ডাকুন</button><button type="button" class="btn sm" data-q="set">✎ নম্বর দিন</button></div></div>`).join('')}</div>
+        <p class="muted">শেষ দেওয়া নম্বর: <b>${esc((q.prefix || '') + (q.last || 0))}</b> <button type="button" class="btn sm danger" data-q="reset">↺ সব শূন্য থেকে (নতুন দিন)</button></p>
+        ${can('content') ? `<details class="card"><summary><b>কাউন্টার সাজান</b></summary>
+          <label>কাউন্টারের নাম (প্রতি লাইনে একটা)<textarea id="q-names" rows="4">${esc((q.counters || []).map((c) => c.name).join('\n'))}</textarea></label>
+          <label>নম্বরের আগে অক্ষর (ঐচ্ছিক, যেমন A)<input id="q-prefix" maxlength="4" value="${esc(q.prefix || '')}"></label>
+          <button type="button" class="btn" id="q-save">সেভ</button></details>` : ''}`;
+    };
+    draw();
+    el.addEventListener('click', guard(async (e) => {
+      const b = e.target.closest('[data-q]'); if (!b) return;
+      const act = b.dataset.q, card = b.closest('[data-c]'), cid = card ? card.dataset.c : (q.counters[0] || {}).id;
+      if (act === 'reset' && !(await confirmBox('সব কাউন্টারের নম্বর শূন্য থেকে শুরু হবে। চালিয়ে যাবেন?', 'হ্যাঁ'))) return;
+      let body;
+      if (act === 'set') { const v = await dialog('নম্বর দিন', '<label>টোকেন নম্বর<input name="n" type="number" min="0" required></label>', 'দেখান'); if (!v) return; body = { number: Number(v.n) }; }
+      q = (await api(`/queue/${encodeURIComponent(cid)}/${act}`, { method: 'POST', body: body || {} })).queue;
+      draw();
+    }));
+    el.addEventListener('click', guard(async (e) => {
+      if (!e.target.matches('#q-save')) return;
+      const names = $('#q-names', el).value.split('\n').map((x) => x.trim()).filter(Boolean);
+      const old = q.counters || [];
+      q = (await api('/queue/setup', { method: 'PUT', body: { prefix: $('#q-prefix', el).value, counters: names.map((n, i) => ({ id: (old[i] || {}).id || 'c' + (i + 1), name: n })) } })).queue;
+      toast('✔ সেভ হয়েছে'); draw();
+    }));
+    queueView = (nq) => { q = nq; if (current === 'queue') draw(); };
+  }
+  let queueView = null;
+
   async function pageSignage(el) {
     const { content: c } = await api('/content');
     const sg = Object.assign({ playlists: [], rules: [], defaultPlaylist: '', clock: true, sound: false, fit: 'cover' }, c.signage || {});
     if (!sg.playlists.length) sg.playlists.push({ id: 'p1', name: 'সারাদিন', items: [] });
     el.innerHTML = `<h2>ডিজিটাল সাইনেজ</h2>
       <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
+      <div class="card now-card"><h3>📢 এখনই দেখান — জরুরি বার্তা</h3>
+        <p class="muted">এক ক্লিকে বেছে নেওয়া স্ক্রিনে সাথে সাথে পুরো পর্দা জুড়ে একটা বার্তা দেখাবে, ঠিক করা সময় পর্যন্ত। তারপর আগের কন্টেন্ট নিজে থেকে ফিরবে।</p>
+        <div id="now-state"></div>
+        <label>বার্তা<textarea id="now-text" rows="2" maxlength="300" placeholder="যেমন: ⚡ ফ্ল্যাশ সেল! পরের ১ ঘণ্টা সব পণ্যে ৩০% ছাড়"></textarea></label>
+        <div class="grid2">
+          <label>কোথায় দেখাবে<select id="now-target"><option value="">সব স্ক্রিন</option></select></label>
+          <label>কতক্ষণ<select id="now-min">${[[5, '৫ মিনিট'], [15, '১৫ মিনিট'], [30, '৩০ মিনিট'], [60, '১ ঘণ্টা'], [120, '২ ঘণ্টা'], [240, '৪ ঘণ্টা'], [1440, '২৪ ঘণ্টা']].map(([v, t]) => `<option value="${v}" ${v === 15 ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>পটভূমি<input type="color" id="now-bg" value="#c4161f"></label>
+          <label>লেখার রং<input type="color" id="now-color" value="#ffffff"></label>
+        </div>
+        <div class="toolbar"><button type="button" class="btn primary" id="now-go">📢 এখনই দেখান</button><button type="button" class="btn danger" id="now-stop">⏹ বন্ধ করুন</button></div>
+      </div>
       <details class="card sg-extra"><summary><h3>পণ্য-স্লাইড (ঐচ্ছিক) — দাম, তুলনা ও অফার</h3></summary><div class="sg-extra-in"><h3>পণ্য</h3>
         <p class="muted">পণ্য একবার এখানে লিখুন, তারপর প্লেলিস্টে “+ পণ্য-স্লাইড” দিয়ে একক পণ্য, তুলনা বা অফার ওয়াল বানান। দাম বদলালে সব স্লাইডে নিজে থেকে বদলাবে; কিস্তি টিভি নিজে হিসাব করে। অফারের দাম শুধু অফার চলাকালীন দেখায়।</p>
         <div id="prods"></div><button type="button" class="btn sm" id="prod-add">+ পণ্য যোগ</button>
@@ -2228,14 +2334,36 @@ const TV_THEMES = [
       if (third) { const v = third.dataset.init != null ? third.dataset.init : third.value; delete third.dataset.init; third.innerHTML = '<option value="">— নেই —</option>' + plOptions(v); }
     }
     $('#sg-third', el).dataset.init = sg.thirdPlaylist || '';
+    // "Show now": the running message, the targets, send and stop
+    const nowState = async () => {
+      const r = await api('/signage/alert').catch(() => ({}));
+      const a = r.alert, box2 = $('#now-state', el);
+      if (!box2) return;
+      box2.innerHTML = a ? `<div class="now-on">🔴 <b>এখন চলছে:</b> “${esc(a.text.slice(0, 80))}” — ${esc(a.target || 'সব স্ক্রিন')} · আর ${Math.max(1, Math.round((a.until - Date.now()) / 60000))} মিনিট</div>` : '';
+    };
+    nowState();
+    api('/dashboard').then((d) => {
+      const sel = $('#now-target', el); if (!sel) return;
+      const groups = [...new Set(d.rooms.map((r) => r.floor).filter(Boolean))];
+      sel.insertAdjacentHTML('beforeend', groups.map((g) => `<option value="${esc(g)}">গ্রুপ: ${esc(g)}</option>`).join('') + d.rooms.map((r) => `<option value="${esc(r.number)}">স্ক্রিন ${esc(r.number)}${r.floor ? ' · ' + esc(r.floor) : ''}</option>`).join(''));
+    }).catch(() => {});
+    $('#now-go', el).onclick = guard(async () => {
+      const text = $('#now-text', el).value.trim();
+      if (!text) { toast('বার্তা লিখুন'); return; }
+      await api('/signage/alert', { method: 'POST', body: { text, target: $('#now-target', el).value, minutes: Number($('#now-min', el).value), bg: $('#now-bg', el).value, color: $('#now-color', el).value } });
+      toast('📢 পাঠানো হয়েছে — কয়েক সেকেন্ডে স্ক্রিনে দেখাবে'); nowState();
+    });
+    $('#now-stop', el).onclick = guard(async () => { await api('/signage/alert', { method: 'DELETE' }); toast('⏹ বন্ধ হয়েছে'); nowState(); });
     const customInit = String(sg.layout || '').indexOf('custom:') === 0 ? String(sg.layout).slice(7) : '';
     const clEd = layoutEditor($('#cl-box', el), sg.layouts || [], {
       playlists: () => $$('.pl-card', el).map((cd) => [cd.dataset.id, $('.pl-name', cd).value || 'নামহীন']),
       // screens first, then groups: [key, label]
       screens: () => scrList.map((n) => [n, 'স্ক্রিন', n]).concat(grpList.map((g) => [g, 'গ্রুপ', g])),
+      counters: () => qCounters,
       onChange: () => refreshLayoutOptions()
     });
-    let scrList = [], grpList = [];
+    let scrList = [], grpList = [], qCounters = [];
+    api('/queue').then((r) => { qCounters = (r.queue && r.queue.counters) || []; }).catch(() => {});
     // the account's custom-layout choice, and the layout column of the screens table, list the custom layouts
     function refreshLayoutOptions() {
       const cs = $('#sg-custom', el);
@@ -2970,6 +3098,7 @@ const TV_THEMES = [
 
   const PERM_NAMES = {
     dashboard: ['ড্যাশবোর্ড', 'রুম, টিভি আর অতিথির অবস্থা দেখা', 'স্ক্রিনগুলোর অবস্থা দেখা'],
+    queue: ['টোকেন ডিসপ্লে', 'কাউন্টারে পরের টোকেন ডাকা (শুধু সাইনেজ)', 'কাউন্টারে পরের টোকেন ডাকা'],
     checkin: ['চেক-ইন ও চেক-আউট', 'অতিথি তোলা, চেক-আউটের বিল ও ইনভয়েস'],
     'orders.view': ['অর্ডার দেখা', 'রুম সার্ভিস অর্ডার দেখা ও বিল প্রিন্ট'],
     'orders.manage': ['অর্ডার সামলানো', 'অর্ডারের অবস্থা বদলানো, বাতিল'],

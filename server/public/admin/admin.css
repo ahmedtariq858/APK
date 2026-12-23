@@ -500,3 +500,20 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .cl-split summary { cursor: pointer; }
 .cl-split .row { margin-top: 8px; align-items: flex-end; }
 .cl-split input { width: 110px; }
+
+/* start / end dates on playlist rows */
+.it-dates { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.it-dates input[type=date] { width: auto; padding: 3px 6px; }
+/* "Show now" */
+.now-card { border-left: 4px solid #c4161f; }
+.now-on { background: #fdecec; color: #8b1010; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+/* offline bar */
+#offbar { background: #c4161f; color: #fff; padding: 8px 14px; border-radius: 10px; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+#offbar .btn { background: #fff; color: #8b1010; border: 0; }
+/* token page */
+.q-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
+.q-card { text-align: center; }
+.q-name { font-weight: 700; font-size: 18px; }
+.q-num { font-size: 54px; font-weight: 800; line-height: 1.1; margin: 6px 0 10px; color: #0b2a5b; }
+.q-big { width: 100%; font-size: 20px; padding: 14px; margin-bottom: 8px; }
+.q-card .toolbar { justify-content: center; }
