@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Atithi Signage — একই লেআউটে প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+@page { size: A4; margin: 14mm 15mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Inter", "Noto Sans Bengali", sans-serif; color: #1c2233; font-size: 10.6pt; line-height: 1.65; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cover { min-height: 262mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+.cover .logo { width: 20mm; height: 20mm; border-radius: 5mm; margin-bottom: 7mm; }
+.cover h1 { font-size: 26pt; line-height: 1.25; margin: 0 0 4mm; }
+.cover .sub { font-size: 12.5pt; color: #475069; margin-bottom: 8mm; }
+.cover img.result { width: 100%; border-radius: 3mm; border: 1px solid #dde3ee; }
+.cover .cap { font-size: 9pt; color: #6b7487; margin-top: 2mm; }
+.toc { border-top: 1px solid #e3e7ef; padding-top: 5mm; margin-top: 7mm; columns: 2; column-gap: 10mm; font-size: 10.2pt; }
+.toc div { break-inside: avoid; margin-bottom: 1.4mm; }
+.toc b { color: #0b5cab; display: inline-block; width: 7mm; }
+h2 { font-size: 15pt; margin: 0 0 3mm; display: flex; align-items: center; gap: 3mm; break-after: avoid; }
+h2 .n { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: #0b5cab; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; }
+h3 { font-size: 11.4pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+section { margin-bottom: 7mm; }
+section.new { break-before: page; }
+p { margin: 0 0 2.5mm; }
+ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+code { font-family: Consolas, "Courier New", monospace; background: #eef2f8; border: 1px solid #dde3ee; border-radius: 1.2mm; padding: 0 1.2mm; font-size: 9.4pt; }
+b.ui { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 1.2mm; padding: 0 1.4mm; font-weight: 600; }
+figure { margin: 2mm 0 4mm; break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 118mm; border: 1px solid #dde3ee; border-radius: 2mm; }
+figure.mid img { max-height: 85mm; }
+figure.small img { max-height: 60mm; }
+figcaption { font-size: 8.8pt; color: #6b7487; margin-top: 1.2mm; }
+.row2 { display: flex; gap: 6mm; align-items: flex-start; break-inside: avoid; }
+.row2 > figure { flex: none; }
+.row2 > div { flex: 1; }
+.tip { border-left: 1.2mm solid #0891b2; background: #ecfeff; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; break-inside: avoid; }
+.warn { border-left: 1.2mm solid #d97706; background: #fffbeb; padding: 2.5mm 4mm; border-radius: 0 2.5mm 2.5mm 0; margin: 2mm 0 3.5mm; font-size: 10pt; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 9.8pt; break-inside: avoid; }
+th, td { border: 1px solid #dde3ee; padding: 1.6mm 2.4mm; text-align: left; vertical-align: top; }
+th { background: #f1f5fb; }
+.screens { display: flex; gap: 4mm; break-inside: avoid; }
+.screens figure { flex: 1; margin: 0; }
+.screens img { width: 100%; max-height: none; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img class="logo" src="../../../server/public/site/logo.webp" alt="">
+  <h1>Atithi Signage<br>একই লেআউটে প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট</h1>
+  <div class="sub">একটা লেআউট বানিয়ে সব স্ক্রিনে চালান, কিন্তু প্রতিটা স্ক্রিনে নিজের ভিডিও, ছবি, QR আর লেখা দেখান। ধাপে ধাপে, ছবিসহ।</div>
+  <img class="result" src="shots/result-3-screens.png" alt="একই খাড়া লেআউটে তিনটা স্ক্রিন: স্ক্রিন ১-এ রেস্টুরেন্টের ভিডিও, কফির ছবি আর মেনুর QR; স্ক্রিন ২-এ সেল, নতুন টিভি আর অনলাইন কেনার QR; স্ক্রিন ৩-এ সবার জন্য রাখা ব্যাংক লোনের ছবি">
+  <div class="cap">শেষে যা হবে: একই লেআউট, তিনটা স্ক্রিনে তিন রকম কন্টেন্ট। বাঁ থেকে স্ক্রিন ১, স্ক্রিন ২, স্ক্রিন ৩ (স্ক্রিন ৩-এ আলাদা কিছু দেওয়া হয়নি, তাই সবার জন্য রাখা কন্টেন্ট দেখাচ্ছে)।</div>
+  <div class="toc">
+    <div><b>১</b>কীভাবে কাজ করে</div><div><b>২</b>প্রতিটা স্ক্রিনের প্লেলিস্ট বানানো</div>
+    <div><b>৩</b>লেআউট বাছাই ও মাপ</div><div><b>৪</b>ওপরের অংশ: স্ক্রিন অনুযায়ী ভিডিও</div>
+    <div><b>৫</b>মাঝের অংশ: স্ক্রিন অনুযায়ী ছবি</div><div><b>৬</b>QR ও লেখা: স্ক্রিন অনুযায়ী</div>
+    <div><b>৭</b>সেভ করে মিলিয়ে দেখা</div><div><b>৮</b>কোনটা আগে মানা হয়</div>
+    <div><b>৯</b>সমস্যা হলে</div>
+  </div>
+</div>
+
+<section>
+  <h2><span class="n">১</span>কীভাবে কাজ করে</h2>
+  <p>লেআউট একটাই থাকে, সব স্ক্রিনে একই। লেআউটের প্রতিটা <b>অংশে</b> (ভিডিও, ছবি, QR, লেখা) একটা মূল কন্টেন্ট থাকে, যেটা সব স্ক্রিন দেখায়। যে স্ক্রিনে অন্য কিছু দেখাতে চান, শুধু সেই স্ক্রিনের জন্য আলাদা কন্টেন্ট বলে দেন।</p>
+  <p>এই নমুনায় খাড়া টিভির লেআউটে চারটা অংশ আছে। কোন অংশে কী দেখাচ্ছে:</p>
+  <table>
+    <tr><th>অংশ</th><th>স্ক্রিন ১ (রেস্টুরেন্ট)</th><th>স্ক্রিন ২ (দোকান)</th><th>স্ক্রিন ৩</th></tr>
+    <tr><td>ওপরে ভিডিও / ছবি</td><td><code>screen_1_top</code></td><td><code>screen_2_top</code></td><td>মূল প্লেলিস্ট <code>all_screens</code></td></tr>
+    <tr><td>মাঝে ছবি</td><td><code>screen_1_middle</code></td><td><code>screen_2_middle</code></td><td><code>all_screens</code></td></tr>
+    <tr><td>নিচে বাঁয়ে QR</td><td>মেনুর লিংক, "মেনু দেখুন"</td><td>দোকানের লিংক, "অনলাইনে কিনুন"</td><td>মূল লিংক, "স্ক্যান করুন"</td></tr>
+    <tr><td>নিচে ডানে লেখা</td><td>আজকের বিশেষ: কাচ্চি বিরিয়ানি</td><td>সব পণ্যে ৫০% পর্যন্ত ছাড়</td><td>সবার জন্য অফার</td></tr>
+  </table>
+  <div class="tip">আলাদা কন্টেন্ট দেওয়া যায় দুই জায়গা থেকে: <b>ওপরের বড় অংশের</b> জন্য স্ক্রিন তালিকা থেকে (অধ্যায় ৪), আর <b>বাকি সব অংশের</b> জন্য লেআউট এডিটরের “প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট” ঘর থেকে (অধ্যায় ৫–৬)।</div>
+</section>
+
+<section>
+  <h2><span class="n">২</span>প্রতিটা স্ক্রিনের প্লেলিস্ট বানানো</h2>
+  <ol>
+    <li>প্যানেলে <b class="ui">📺 সাইনেজ (প্লেলিস্ট)</b> পাতা খুলুন।</li>
+    <li><b class="ui">+ নতুন প্লেলিস্ট</b> চেপে প্রতিটা স্ক্রিন আর প্রতিটা অংশের জন্য একটা করে প্লেলিস্ট বানান।</li>
+    <li>নাম এমন দিন যাতে দেখেই বোঝা যায়, যেমন <code>screen_1_top</code>, <code>screen_1_middle</code>, <code>screen_2_top</code>, <code>screen_2_middle</code>।</li>
+    <li>প্রতিটা প্লেলিস্টে <b class="ui">+ ছবি / ভিডিও যোগ</b> দিয়ে সেই স্ক্রিনের ফাইল দিন।</li>
+    <li>সবার জন্য একটা প্লেলিস্ট রাখুন (এখানে <code>all_screens</code>) আর তার পাশে <b class="ui">মূল প্লেলিস্ট</b> বাছুন। আলাদা কিছু না দেওয়া স্ক্রিন এটাই দেখাবে।</li>
+  </ol>
+  <figure class="mid"><img src="shots/01-playlists.png" alt="প্লেলিস্টের তালিকা: screen_1_top-এ একটা ভিডিও ও একটা ছবি, screen_2_top, screen_1_middle, screen_2_middle-এ একটা করে ছবি, আর all_screens মূল প্লেলিস্ট হিসেবে বাছা"><figcaption>প্রতিটা স্ক্রিনের জন্য আলাদা প্লেলিস্ট (ছবিতে প্রথম কয়েকটা)। নিচে আরও আছে: screen_2_middle আর সবার জন্য all_screens (মূল প্লেলিস্ট)।</figcaption></figure>
+  <div class="tip">একটা প্লেলিস্টে ছবি আর ভিডিও দুটোই রাখা যায়। এক অংশে একটা ফাইল থাকলে সেটা বারবার চলবে, কয়েকটা থাকলে পালা করে চলবে।</div>
+</section>
+
+<section>
+  <h2><span class="n">৩</span>লেআউট বাছাই ও মাপ</h2>
+  <ol>
+    <li>একই পাতায় নিচে <b class="ui">কাস্টম লেআউট</b> বাছুন, আর তার নিচের তালিকা থেকে আপনার লেআউট।</li>
+    <li>নতুন হলে লেআউট এডিটরে <b class="ui">টেমপ্লেট থেকে</b> → “খাড়া: ওপরে ভিডিও, মাঝে ছবি, নিচে QR ও লেখা” বাছুন, অথবা নিজে অংশ যোগ করুন।</li>
+  </ol>
+  <figure class="small"><img src="shots/02-layout-choice.png" alt="লেআউট বাছাইয়ের চারটা ঘর: পুরো পর্দা, বিভক্ত পর্দা, খাড়া পর্দা, কাস্টম লেআউট; প্রতিটার নিচে ছবির মাপ লেখা"><figcaption>কাস্টম লেআউট বাছা। প্রতিটা লেআউটের নিচে তার অংশের মাপ লেখা থাকে।</figcaption></figure>
+  <div class="row2">
+    <figure><img src="shots/03-layout.png" alt="খাড়া লেআউট এডিটর: ওপরের অংশ 1080×806 px, মাঝের অংশ 1080×768 px, QR 367×346 px, লেখা 713×346 px, কোণে ঘড়ি" style="max-height:105mm"><figcaption>প্রতিটা অংশের ভেতরে তার মাপ লেখা।</figcaption></figure>
+    <div>
+      <h3>কোন অংশে কোন মাপের ছবি বানাবেন</h3>
+      <p>প্রতিটা অংশের ভেতরে লেখা মাপটাই সেই অংশের ছবি বা ভিডিওর সঠিক মাপ (Full HD স্ক্রিনে)। এই নমুনায়:</p>
+      <table>
+        <tr><th>অংশ</th><th>মাপ</th></tr>
+        <tr><td>ওপরে ভিডিও</td><td>1080 × 806 px</td></tr>
+        <tr><td>মাঝে ছবি</td><td>1080 × 768 px</td></tr>
+        <tr><td>QR</td><td>367 × 346 px</td></tr>
+        <tr><td>লেখা</td><td>713 × 346 px</td></tr>
+      </table>
+      <p>অংশ টেনে বড়-ছোট করলে মাপও সাথে সাথে বদলায়। মাপ না মিললেও ছবি কাটবে না: অ্যাপ পুরো ছবি দেখিয়ে পাশে ঝাপসা পটভূমি দেয়। তবে মাপ মিললে সবচেয়ে সুন্দর দেখায়।</p>
+    </div>
+  </div>
+</section>
+
+<section class="new">
+  <h2><span class="n">৪</span>ওপরের অংশ: স্ক্রিন অনুযায়ী ভিডিও</h2>
+  <p>লেআউটের যে অংশে প্লেলিস্ট <b>“— সময়সূচি অনুযায়ী (মূল) —”</b> বাছা থাকে, সেই অংশ প্রতিটা স্ক্রিনে <b>সেই স্ক্রিনের নিজের প্লেলিস্ট</b> চালায়।</p>
+  <h3>ধাপ ১: অংশটাকে “সময়সূচি অনুযায়ী” করুন</h3>
+  <ol>
+    <li>লেআউট এডিটরে ওপরের বড় অংশে ক্লিক করুন। নিচে তার সেটিং আসবে।</li>
+    <li><b class="ui">প্লেলিস্ট</b> ঘরের তালিকা খুলে একদম প্রথম লাইন <b>“— সময়সূচি অনুযায়ী (মূল) —”</b> বাছুন। (ইংরেজি প্যানেলে: “— by the schedule (main) —”)</li>
+  </ol>
+  <figure class="small"><img src="shots/03-top-zone.png" alt="ওপরের অংশের সেটিং: প্লেলিস্ট ঘরে সময়সূচি অনুযায়ী (মূল) বাছা"><figcaption>ওপরের অংশের প্লেলিস্ট: “সময়সূচি অনুযায়ী (মূল)”।</figcaption></figure>
+  <h3>ধাপ ২: প্রতিটা স্ক্রিনকে তার প্লেলিস্ট বলে দিন</h3>
+  <p>পাতার একদম নিচে <b class="ui">স্ক্রিন</b> তালিকার “প্রতিটি স্ক্রিন” টেবিলে, প্রতিটা স্ক্রিনের সারিতে <b class="ui">প্লেলিস্ট</b> কলাম থেকে সেই স্ক্রিনের প্লেলিস্ট বাছুন: স্ক্রিন 1 → <code>screen_1_top</code>, স্ক্রিন 2 → <code>screen_2_top</code>। স্ক্রিন 3 খালি রাখলে সে মূল প্লেলিস্ট দেখাবে।</p>
+  <figure class="mid"><img src="shots/07-screens-table.png" alt="স্ক্রিন তালিকা: স্ক্রিন 1-এর প্লেলিস্ট screen_1_top, স্ক্রিন 2-এর screen_2_top, স্ক্রিন 3 গ্রুপ বা মূল"><figcaption>স্ক্রিন তালিকায় প্রতিটা স্ক্রিনের প্লেলিস্ট।</figcaption></figure>
+  <h3>অন্য পথ: সময়সূচির নিয়ম দিয়ে</h3>
+  <p>একই কাজ <b class="ui">সময়সূচি</b> ঘর থেকেও করা যায়: <b class="ui">+ নিয়ম যোগ</b> চেপে বাঁয়ে প্লেলিস্ট আর “কোন স্ক্রিনে” ঘরে স্ক্রিন নম্বর দিন। দিন ও সময় খালি রাখলে সারাদিন চলবে। নিয়মে সময় দিলে (যেমন সকাল ৮টা–১১টা) শুধু সেই সময় চলবে, যেমন সকালের মেনু।</p>
+  <figure class="small"><img src="shots/09-schedule-rules.png" alt="সময়সূচির দুটো নিয়ম: screen_1_top স্ক্রিন 1-এ, screen_2_top স্ক্রিন 2-এ"><figcaption>সময়সূচির নিয়ম দিয়ে স্ক্রিন অনুযায়ী প্লেলিস্ট।</figcaption></figure>
+  <div class="warn">দুই পথের যেকোনো একটা ব্যবহার করুন। দুই জায়গায় আলাদা প্লেলিস্ট দিলে <b>সময়সূচির নিয়মটাই</b> আগে মানা হবে, তাতে বিভ্রান্তি হয়।</div>
+</section>
+
+<section>
+  <h2><span class="n">৫</span>মাঝের অংশ: স্ক্রিন অনুযায়ী ছবি</h2>
+  <ol>
+    <li>লেআউট এডিটরে মাঝের অংশে ক্লিক করুন।</li>
+    <li><b class="ui">প্লেলিস্ট</b> ঘরে সবার জন্য যেটা চান সেটা রাখুন (এখানে <code>all_screens</code>)।</li>
+    <li>তার নিচে <b class="ui">▶ প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট</b> খুলুন। প্রতিটা স্ক্রিন আর গ্রুপের একটা করে সারি আসবে।</li>
+    <li>স্ক্রিন 1-এর সারিতে <code>screen_1_middle</code>, স্ক্রিন 2-এর সারিতে <code>screen_2_middle</code> বাছুন।</li>
+    <li>যে সারি <b>“— ওপরেরটাই —”</b> থাকবে, সেই স্ক্রিন ওপরে বাছা মূল প্লেলিস্টই দেখাবে।</li>
+  </ol>
+  <figure class="mid"><img src="shots/04-middle-per-screen.png" alt="মাঝের অংশের সেটিং: মূল প্লেলিস্ট all_screens; প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট খোলা, স্ক্রিন 1-এ screen_1_middle, স্ক্রিন 2-এ screen_2_middle, বাকিগুলো ওপরেরটাই"><figcaption>মাঝের অংশ: স্ক্রিন 1 ও 2-এ আলাদা প্লেলিস্ট, বাকিরা মূলটা।</figcaption></figure>
+  <div class="tip">গ্রুপের সারিতে দিলে সেই গ্রুপের সব স্ক্রিন একসাথে পাবে। যেমন “গুলশান শাখা”-র সারিতে একটা প্লেলিস্ট দিলে গুলশানের সব স্ক্রিনে তা চলবে।</div>
+</section>
+
+<section class="new">
+  <h2><span class="n">৬</span>QR ও লেখা: স্ক্রিন অনুযায়ী</h2>
+  <h3>QR কোড</h3>
+  <p>QR অংশে ক্লিক করুন। ওপরে মূল <b class="ui">QR লিংক</b> আর <b class="ui">নিচের লেখা</b> দিন। তারপর <b class="ui">প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট</b> খুলে যে স্ক্রিনে অন্য লিংক চান, তার সারিতে লিংক আর নিচের লেখা দিন।</p>
+  <figure class="mid"><img src="shots/05-qr-per-screen.png" alt="QR অংশের সেটিং: স্ক্রিন 1-এ মেনুর লিংক ও মেনু দেখুন, স্ক্রিন 2-এ দোকানের লিংক ও অনলাইনে কিনুন"><figcaption>QR: প্রতিটা স্ক্রিনে আলাদা লিংক আর নিচের লেখা।</figcaption></figure>
+  <h3>লেখা</h3>
+  <p>লেখার অংশেও একইভাবে: ওপরে সবার জন্য লেখা, আর নিচের টেবিলে যে স্ক্রিনে অন্য লেখা চান তার সারিতে লিখুন। নতুন লাইন দিতে Enter চাপুন।</p>
+  <figure class="mid"><img src="shots/06-text-per-screen.png" alt="লেখার অংশের সেটিং: মূল লেখা সবার জন্য অফার; স্ক্রিন 1-এ আজকের বিশেষ কাচ্চি বিরিয়ানি, স্ক্রিন 2-এ সব পণ্যে ৫০% পর্যন্ত ছাড়"><figcaption>লেখা: প্রতিটা স্ক্রিনে আলাদা লেখা।</figcaption></figure>
+  <p>কাউন্টডাউনের ওপরের লেখা আর ওয়েব পেজের ঠিকানাও এভাবে স্ক্রিন অনুযায়ী আলাদা করা যায়। রং, আকার আর অবস্থান সব স্ক্রিনে একই থাকে।</p>
+</section>
+
+<section class="new">
+  <h2><span class="n">৭</span>সেভ করে মিলিয়ে দেখা</h2>
+  <ol>
+    <li>সব বাছাই শেষে পাতার মাঝের <b class="ui">সব সেভ করুন</b> চাপুন। কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যাবে।</li>
+    <li>কোন টিভি কোন নম্বর মনে না থাকলে স্ক্রিন তালিকায় <b class="ui">🔢 স্ক্রিন নম্বর দেখান</b> চাপুন। প্রতিটা টিভিতে ১৫ সেকেন্ড বড় করে নম্বর দেখাবে।</li>
+    <li>দূর থেকে দেখতে স্ক্রিনের সারিতে <b class="ui">📷</b> চাপুন। কয়েক সেকেন্ডে সেই স্ক্রিনের ছবি আসবে।</li>
+  </ol>
+  <figure class="small"><img src="shots/08-save.png" alt="সব সেভ করুন বোতাম"><figcaption>সব সেভ করুন।</figcaption></figure>
+  <div class="screens">
+    <figure><img src="shots/tv-1.png" alt="স্ক্রিন 1: ওপরে রেস্টুরেন্টের ভিডিও, মাঝে কফির ছবি, নিচে মেনুর QR আর আজকের বিশেষ লেখা"><figcaption>স্ক্রিন 1</figcaption></figure>
+    <figure><img src="shots/tv-2.png" alt="স্ক্রিন 2: ওপরে মেগা সেল, মাঝে নতুন স্মার্ট টিভি, নিচে অনলাইনে কেনার QR আর ছাড়ের লেখা"><figcaption>স্ক্রিন 2</figcaption></figure>
+    <figure><img src="shots/tv-3.png" alt="স্ক্রিন 3: সবার জন্য রাখা ব্যাংক লোনের ছবি দুই অংশে, মূল QR আর সবার জন্য অফার লেখা"><figcaption>স্ক্রিন 3 (মূল কন্টেন্ট)</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">৮</span>কোনটা আগে মানা হয়</h2>
+  <p>একই অংশে কয়েক জায়গায় কিছু দেওয়া থাকলে স্ক্রিন এই ক্রমে দেখে, ওপরেরটা আগে:</p>
+  <table>
+    <tr><th>অংশ</th><th>আগে মানা হয় → পরে</th></tr>
+    <tr><td>“সময়সূচি অনুযায়ী (মূল)” রাখা অংশ</td><td>মিলে যাওয়া সময়সূচির নিয়ম → স্ক্রিনের সারির প্লেলিস্ট → গ্রুপের সারির প্লেলিস্ট → মূল প্লেলিস্ট</td></tr>
+    <tr><td>অন্য সব অংশ (ছবি, QR, লেখা…)</td><td>“প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট”-এ সেই স্ক্রিনের সারি → সেই স্ক্রিনের গ্রুপের সারি → অংশের নিজের (ওপরের) সেটিং</td></tr>
+  </table>
+  <div class="tip">স্ক্রিনের নিজের সারি সবসময় গ্রুপের সারির আগে মানা হয়। তাই পুরো শাখায় একটা দিয়ে, শুধু একটা স্ক্রিনে আলাদা কিছু দিতে পারেন।</div>
+</section>
+
+<section class="new">
+  <h2><span class="n">৯</span>সমস্যা হলে</h2>
+  <table>
+    <tr><th>যা দেখছেন</th><th>যা করবেন</th></tr>
+    <tr><td>সব স্ক্রিনে ওপরের অংশে একই ভিডিও</td><td>ওপরের অংশের প্লেলিস্ট “— সময়সূচি অনুযায়ী (মূল) —” আছে কিনা দেখুন। নির্দিষ্ট প্লেলিস্ট বাছা থাকলে সেটা সব স্ক্রিনে চলে।</td></tr>
+    <tr><td>“সময়সূচি অনুযায়ী (মূল)” খুঁজে পাচ্ছি না</td><td>তালিকার একদম প্রথম লাইনে, শুরুতে ড্যাশ (—) থাকে। তবুও না পেলে Ctrl + F5 চেপে পাতা নতুন করে খুলুন।</td></tr>
+    <tr><td>“প্রতিটা স্ক্রিনে আলাদা কন্টেন্ট” ঘর দেখা যাচ্ছে না</td><td>অংশে একবার ক্লিক করুন। ঘড়ি আর আবহাওয়ায় এই ঘর থাকে না। স্ক্রিন একটাও না থাকলে আগে স্ক্রিন যোগ করুন।</td></tr>
+    <tr><td>একটা স্ক্রিনে বদল আসছে না</td><td>“সব সেভ করুন” চেপেছেন কিনা দেখুন। স্ক্রিনটা অনলাইন কিনা দেখুন, তারপর তার সারিতে 🔄 রিলোড চাপুন।</td></tr>
+    <tr><td>ভুল স্ক্রিনে ভুল কন্টেন্ট</td><td>🔢 স্ক্রিন নম্বর দেখান চেপে মিলিয়ে নিন কোন টিভি কোন নম্বর।</td></tr>
+    <tr><td>“এই স্ক্রিনের জন্য এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি”</td><td>সেই অংশের প্লেলিস্ট খালি, অথবা স্ক্রিনের কোনো প্লেলিস্ট ঠিক করা নেই। প্লেলিস্টে ফাইল দিন বা মূল প্লেলিস্ট বাছুন।</td></tr>
+  </table>
+  <p style="font-size:9pt;color:#6b7487">এই ম্যানুয়ালের সব দাম, হার, লিংক আর নাম নমুনা।</p>
+</section>
+
+</body>
+</html>
