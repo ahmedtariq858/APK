@@ -3598,6 +3598,18 @@
         const still = z.kind === "text" && !z.scroll ? Math.max(1, String(z.text || "").split("\n").length) : 1;
         const size = Math.max(8, Math.min(h * f[0] / (still > 1 ? still * 0.85 : 1), w * f[1])) * (Number(z.scale) || 1);
         el.style.fontSize = Math.round(size) + "px";
+        if (z.kind === "queue" || z.kind === "prayer") {
+          const inner = el.firstElementChild, tall = () => {
+            let t2 = 0;
+            for (let i = 0; inner && i < inner.children.length; i++) t2 += inner.children[i].offsetHeight;
+            return t2;
+          };
+          let fs = size;
+          for (let i = 0; i < 14 && inner && tall() > h * 0.9 && fs > 8; i++) {
+            fs *= 0.9;
+            el.style.fontSize = Math.round(fs) + "px";
+          }
+        }
         const q = el.querySelector(".zw-qrbox");
         if (q) {
           const s2 = Math.round(Math.min(h * (z.text ? 0.72 : 0.9), w * 0.9));

@@ -1825,7 +1825,28 @@ const TV_THEMES = [
     { name: 'খাড়া: ওপরে ভিডিও, মাঝে ছবি, নিচে QR ও লেখা', orient: 'portrait', zones: [
       { kind: 'playlist', x: 0, y: 0, w: 100, h: 42, playlist: 'auto' }, { kind: 'playlist', x: 0, y: 42, w: 100, h: 40, playlist: '' },
       { kind: 'qr', x: 0, y: 82, w: 34, h: 18, url: 'https://', text: 'স্ক্যান করুন', color: '#ffffff', bg: '#0b2a5b' },
-      { kind: 'text', x: 34, y: 82, w: 66, h: 18, text: 'এখানে আপনার লেখা', color: '#ffffff', bg: '#0b5cab' }] }
+      { kind: 'text', x: 34, y: 82, w: 66, h: 18, text: 'এখানে আপনার লেখা', color: '#ffffff', bg: '#0b5cab' }] },
+    // banks / offices: token number big on the left, offers on the right, notice bar below
+    { name: '🏦 ব্যাংক: টোকেন + বিজ্ঞাপন', orient: 'landscape', zones: [
+      { kind: 'text', x: 0, y: 0, w: 78, h: 11, text: 'আপনার ব্যাংকের নাম — স্বাগতম', color: '#ffffff', bg: '#0b2a5b', align: 'left' },
+      { kind: 'clock', x: 78, y: 0, w: 22, h: 11, color: '#ffcc00', bg: '#0b2a5b', date: false },
+      { kind: 'queue', x: 0, y: 11, w: 38, h: 78, color: '#ffffff', bg: '#062047', counter: '' },
+      { kind: 'playlist', x: 38, y: 11, w: 62, h: 78, playlist: 'auto' },
+      { kind: 'text', x: 0, y: 89, w: 100, h: 11, text: 'অনুগ্রহ করে আপনার টোকেন নম্বর ডাকা পর্যন্ত অপেক্ষা করুন  •  স্ক্রিনে নম্বর এলে নির্দিষ্ট কাউন্টারে যান  •  ধন্যবাদ', scroll: true, color: '#1b1b1b', bg: '#ffcc00' }] },
+    { name: '🏦 ব্যাংক: টোকেন + বিজ্ঞাপন + নামাজের সময়', orient: 'landscape', zones: [
+      { kind: 'text', x: 0, y: 0, w: 78, h: 11, text: 'আপনার ব্যাংকের নাম — স্বাগতম', color: '#ffffff', bg: '#0b2a5b', align: 'left' },
+      { kind: 'clock', x: 78, y: 0, w: 22, h: 11, color: '#ffcc00', bg: '#0b2a5b', date: false },
+      { kind: 'queue', x: 0, y: 11, w: 30, h: 46, color: '#ffffff', bg: '#062047', counter: '' },
+      { kind: 'prayer', x: 0, y: 57, w: 30, h: 32, color: '#ffffff', bg: '#0b3d2e' },
+      { kind: 'playlist', x: 30, y: 11, w: 70, h: 78, playlist: 'auto' },
+      { kind: 'text', x: 0, y: 89, w: 100, h: 11, text: 'অনুগ্রহ করে আপনার টোকেন নম্বর ডাকা পর্যন্ত অপেক্ষা করুন  •  স্ক্রিনে নম্বর এলে নির্দিষ্ট কাউন্টারে যান  •  ধন্যবাদ', scroll: true, color: '#1b1b1b', bg: '#ffcc00' }] },
+    { name: '🏦 ব্যাংক (খাড়া): টোকেন ওপরে, বিজ্ঞাপন নিচে', orient: 'portrait', zones: [
+      { kind: 'text', x: 0, y: 0, w: 100, h: 7, text: 'আপনার ব্যাংকের নাম', color: '#ffffff', bg: '#0b2a5b' },
+      { kind: 'queue', x: 0, y: 7, w: 100, h: 40, color: '#ffffff', bg: '#062047', counter: '' },
+      { kind: 'playlist', x: 0, y: 47, w: 100, h: 40, playlist: 'auto' },
+      { kind: 'clock', x: 0, y: 87, w: 40, h: 7, color: '#ffcc00', bg: '#0b2a5b', date: false },
+      { kind: 'text', x: 40, y: 87, w: 60, h: 7, text: 'টোকেন নম্বর ডাকা পর্যন্ত অপেক্ষা করুন', color: '#ffffff', bg: '#0b2a5b' },
+      { kind: 'text', x: 0, y: 94, w: 100, h: 6, text: 'নতুন সেবা ও অফার জানতে কাউন্টারে যোগাযোগ করুন  •  ধন্যবাদ', scroll: true, color: '#1b1b1b', bg: '#ffcc00' }] }
   ];
   function layoutEditor(box, layouts, opts) {
     const L = JSON.parse(JSON.stringify(layouts || []));
