@@ -15,7 +15,7 @@ class Prefs(context: Context) {
     /** Draw the page without the GPU: some AOSP boards show only black with hardware drawing. */
     var softRender: Boolean
         get() = sp.getBoolean("softRender", false)
-        set(v) = sp.edit().putBoolean("softRender", v).apply()
+        set(v) { sp.edit().putBoolean("softRender", v).commit() }
 
     var room: String
         get() = sp.getString("room", null) ?: if (standalone) "101" else ""

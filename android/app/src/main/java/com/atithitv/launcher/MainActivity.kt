@@ -47,6 +47,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemUi()
 
+        resetAfterUpdate()
         // No usable WebView (missing, switched off, broken update): say so on a plain screen with a way out,
         // instead of crashing or sitting on black.
         try {
@@ -99,7 +100,6 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- safety: black screen, way out
 
     @Volatile private var pageAlive = false
-    private var watchStage = 0
     private val backPresses = ArrayList<Long>()
     private var okLongShown = false
     private var rescueDialog: android.app.AlertDialog? = null
@@ -108,28 +108,26 @@ class MainActivity : Activity() {
     fun onPageAlive() { pageAlive = true }
 
     /**
-     * If the page has not drawn anything within 25 s, the WebView is most likely failing on this TV:
-     * first try drawing without the GPU (fixes black screens on some AOSP boards), then open the rescue menu.
+     * If the page has not drawn anything within 40 s, open the rescue menu (it shows why and offers the ways out).
+     * Drawing without the GPU is only ever chosen by hand there: done automatically (1.2.0) it could stop
+     * videos from showing on TVs where the page was merely slow to start.
      */
     private fun startWatchdog() {
         pageAlive = false
-        watchStage = 0
-        main.postDelayed(::watchdogTick, 25_000)
+        main.postDelayed(::watchdogTick, 40_000)
     }
 
     private fun watchdogTick() {
         if (pageAlive || isFinishing) return
-        if (watchStage == 0 && !prefs.softRender) {
-            watchStage = 1
-            Log.w(TAG, "page not drawn after 25 s: switching to software drawing")
-            prefs.softRender = true
-            web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            loadStartPage()
-            main.postDelayed(::watchdogTick, 25_000)
-            return
-        }
-        Log.w(TAG, "page still not drawn: opening the rescue menu")
+        Log.w(TAG, "page not drawn after 40 s: opening the rescue menu")
         showRescueMenu("পর্দা আসছে না — The screen did not load.")
+    }
+
+    /** A new app version starts with normal (GPU) drawing and a clean crash count, whatever an older one left. */
+    private fun resetAfterUpdate() {
+        val sp = getSharedPreferences("launcher", MODE_PRIVATE)
+        if (sp.getInt("ranVersion", 0) == BuildConfig.VERSION_CODE) return
+        sp.edit().putInt("ranVersion", BuildConfig.VERSION_CODE).putBoolean("softRender", false).remove("rgCount").remove("rgAt").commit()
     }
 
     /** What this TV runs, for the rescue menu: Android, WebView and how the page is drawn. */
@@ -310,7 +308,8 @@ class MainActivity : Activity() {
             val sp = getSharedPreferences("launcher", MODE_PRIVATE)
             val now = System.currentTimeMillis()
             val n = if (now - sp.getLong("rgAt", 0) < 5 * 60_000) sp.getInt("rgCount", 0) + 1 else 1
-            sp.edit().putLong("rgAt", now).putInt("rgCount", n).apply()
+            // commit(), not apply(): restartApp() ends the process at once, and a lost count meant restarting forever
+            sp.edit().putLong("rgAt", now).putInt("rgCount", n).commit()
             main.post { if (n >= 3) showRescueMenu("পর্দার অংশ বারবার বন্ধ হয়ে যাচ্ছে — The page keeps crashing.") else restartApp() }
             return true
         }
