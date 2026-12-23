@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Menu boards 384×1075</title>
+<link rel="stylesheet" href="../../../server/public/tv/fonts/fonts.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #555; font-family: 'Hind Siliguri', 'Noto Color Emoji', sans-serif; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; }
+.s { width: 384px; height: 1075px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.hd { padding: 26px 22px 18px; text-align: center; background: var(--hd); color: var(--hdink); }
+.hd .k { font: 700 13px 'Poppins', sans-serif; letter-spacing: .22em; opacity: .85; }
+.hd h1 { font: 700 38px/1.15 'Baloo Da 2', sans-serif; margin-top: 4px; }
+.hd .sub { font-size: 15px; margin-top: 4px; opacity: .9; }
+.body { flex: 1; padding: 16px 18px 12px; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; }
+.sec h2 { font: 700 17px 'Poppins', 'Hind Siliguri', sans-serif; letter-spacing: .08em; text-align: center; background: var(--acc); color: var(--accink); border-radius: 6px; padding: 5px 0; margin-bottom: 8px; }
+.it { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+.it:last-child { border-bottom: 0; }
+.ic { flex: none; width: 66px; height: 66px; border-radius: 50%; background: var(--icbg); display: flex; align-items: center; justify-content: center; font: 38px 'Noto Color Emoji'; box-shadow: 0 3px 8px rgba(0,0,0,.18); }
+.tx { flex: 1; min-width: 0; }
+.tx b { display: block; font: 700 20px/1.2 'Hind Siliguri', sans-serif; }
+.tx i { display: block; font-style: normal; font-size: 14px; opacity: .72; line-height: 1.3; }
+.pr { flex: none; font: 700 21px 'Hind Siliguri', sans-serif; color: var(--price); }
+.ft { padding: 14px 18px 18px; text-align: center; font-size: 14px; background: var(--hd); color: var(--hdink); }
+.ft b { font-size: 17px; }
+.mark { position: absolute; right: 8px; bottom: 6px; font-size: 10px; opacity: .55; color: var(--hdink); }
+/* hero boards */
+.hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; gap: 14px; }
+.hero .big { font: 150px/1 'Noto Color Emoji'; filter: drop-shadow(0 12px 18px rgba(0,0,0,.25)); }
+.hero h3 { font: 700 44px/1.1 'Baloo Da 2', sans-serif; }
+.hero p { font-size: 18px; line-height: 1.45; opacity: .9; }
+.tag { display: inline-block; font: 700 30px 'Hind Siliguri', sans-serif; background: var(--acc); color: var(--accink); border-radius: 40px; padding: 6px 26px; }
+.combo { border: 2px solid var(--acc); border-radius: 14px; padding: 18px 14px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); }
+.combo .em { font: 34px 'Noto Color Emoji'; letter-spacing: -6px; flex: none; }
+.combo .ct { flex: 1; }
+.combo .ct b { display: block; font: 700 19px 'Hind Siliguri'; }
+.combo .ct i { font-style: normal; font-size: 13px; opacity: .8; }
+.combo .cp { font: 700 24px 'Hind Siliguri'; color: var(--price); text-align: right; line-height: 1; }
+.combo .cp s { display: block; font-size: 13px; opacity: .6; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card { background: var(--icbg); border-radius: 14px; padding: 20px 8px; text-align: center; }
+.card .e { font: 56px 'Noto Color Emoji'; }
+.card b { display: block; font: 700 17px 'Hind Siliguri'; margin-top: 4px; }
+.card span { font: 700 18px 'Hind Siliguri'; color: var(--price); }
+</style>
+</head>
+<body>
+<script>
+const B = [
+  { id: '01-juice-smoothie', c: ['#fff8ec', '#1b2a1a', '#1f6f43', '#ffffff', '#f28c28', '#ffffff', '#e3d6bd', '#fde7c7', '#c0392b'], k: 'FRESH JUICES', t: 'জুস ও স্মুদি', s: 'তাজা ফল দিয়ে, চিনি কম',
+    secs: [['JUICES', [['🍊', 'কমলার জুস', 'তাজা কমলা', 120], ['🍍', 'আনারসের জুস', 'পুদিনা দিয়ে', 130], ['🍉', 'তরমুজের জুস', 'বরফ কুচি', 110], ['🥕', 'গাজর-আপেল', 'আদা দিয়ে', 140]]],
+      ['SMOOTHIES', [['🍓', 'স্ট্রবেরি স্মুদি', 'দই ও মধু', 220], ['🥭', 'ম্যাংগো স্মুদি', 'পাকা আম', 200], ['🍌', 'কলা-ওটস', 'দুধ ও খেজুর', 190]]]], ft: ['হেলদি চয়েস', 'প্রতিদিন সকাল ৮টা – রাত ১১টা'] },
+  { id: '02-breakfast', c: ['#f6f1fb', '#24123a', '#5b2a86', '#ffffff', '#5b2a86', '#ffffff', '#ddd0ea', '#efe3fa', '#b8336a'], k: 'BREAKFAST', t: 'সকালের নাস্তা', s: 'সকাল ৭টা – ১১টা',
+    secs: [['নাস্তা সেট', [['🫓', 'পরোটা ও ভাজি', '২টা পরোটা, সবজি ভাজি', 90], ['🍳', 'ডিম পরোটা', 'ডিম ভাজি ও পরোটা', 110], ['🥘', 'খিচুড়ি ও ডিম', 'ভুনা খিচুড়ি', 160], ['🥞', 'প্যানকেক', 'মধু ও ফল', 180], ['🥪', 'চিকেন স্যান্ডউইচ', 'গ্রিলড চিকেন', 170], ['☕', 'চা / কফি', 'সেটের সাথে', 40]]]], ft: ['যেকোনো নাস্তার সাথে চা ফ্রি', 'শুধু সকাল ৯টা পর্যন্ত'] },
+  { id: '03-biryani', c: ['#2a0f12', '#fdf3e1', '#5a1a20', '#f6d27a', '#c99a2e', '#2a0f12', '#5a3a2a', '#4a1c22', '#f6d27a'], k: 'ROYAL SPECIAL', t: 'বিরিয়ানি ও কাচ্চি', s: 'পুরান ঢাকার স্বাদে',
+    secs: [['বিরিয়ানি', [['🍛', 'কাচ্চি বিরিয়ানি', 'খাসি, আলু, বোরহানি', 399], ['🍗', 'চিকেন বিরিয়ানি', 'রোস্ট চিকেন সহ', 299], ['🥩', 'বিফ তেহারি', 'সরিষার তেলে', 249], ['🍚', 'মোরগ পোলাও', 'দেশি মুরগি', 279]]],
+      ['সাথে', [['🥛', 'বোরহানি', 'ঠান্ডা', 60], ['🥗', 'সালাদ', 'শসা-টমেটো', 40], ['🍮', 'ফিরনি', 'মাটির বাটিতে', 80]]]], ft: ['প্রতিদিন দুপুর ১২টা থেকে', 'শুক্রবার স্পেশাল জালি কাবাব'] },
+  { id: '04-burger', c: ['#141414', '#f5f5f5', '#141414', '#ffcc00', '#ffcc00', '#141414', '#333333', '#262626', '#ffcc00'], k: 'BURGER HOUSE', t: 'বার্গার', s: 'ফ্লেম-গ্রিলড প্যাটি',
+    secs: [['BURGERS', [['🍔', 'ক্লাসিক বিফ', 'চিজ, লেটুস, সস', 280], ['🍔', 'ডাবল চিজ', '২টা প্যাটি', 380], ['🐔', 'ক্রিস্পি চিকেন', 'স্পাইসি মেয়ো', 260], ['🌶️', 'ঝাল নাগা বার্গার', 'নাগা মরিচের সস', 300]]],
+      ['SIDES', [['🍟', 'ফ্রেঞ্চ ফ্রাই', 'রেগুলার', 120], ['🧅', 'অনিয়ন রিং', '৮ পিস', 150], ['🥤', 'কোল্ড ড্রিংক', '৫০০ মিলি', 60]]]], ft: ['বার্গার + ফ্রাই + ড্রিংক', '৳ ৪২০ কম্বো'] },
+  { id: '05-pizza', c: ['#fff4ef', '#2b1208', '#c0261c', '#ffffff', '#2e7d32', '#ffffff', '#f0cfc2', '#ffe1d6', '#c0261c'], k: 'PIZZA', t: 'পিৎজা', s: 'হাতে বানানো ক্রাস্ট',
+    secs: [['১০ ইঞ্চি', [['🍕', 'মার্গারিটা', 'টমেটো, মোজারেলা', 450], ['🍕', 'চিকেন বারবিকিউ', 'বিবিকিউ সস', 650], ['🍕', 'বিফ পেপারনি', 'দ্বিগুণ চিজ', 750], ['🫑', 'ভেজি সুপ্রিম', 'ক্যাপসিকাম, মাশরুম', 550]]],
+      ['এক্সট্রা', [['🧀', 'এক্সট্রা চিজ', '', 80], ['🥖', 'গার্লিক ব্রেড', '৪ পিস', 160], ['🍝', 'পাস্তা', 'ক্রিমি', 320]]]], ft: ['মঙ্গলবার: ১টা কিনলে ১টা ফ্রি', 'শুধু ডাইন-ইন'] },
+  { id: '06-coffee', c: ['#f3ebe3', '#2b1a10', '#4e3020', '#f3ebe3', '#a0663c', '#ffffff', '#dccbb9', '#eadbc9', '#7a3e17'], k: 'COFFEE & TEA', t: 'কফি ও চা', s: 'প্রতিটা কাপ তাজা বানানো',
+    secs: [['গরম', [['☕', 'এসপ্রেসো', 'ডাবল শট', 150], ['☕', 'ক্যাপুচিনো', 'ফোম দুধ', 220], ['☕', 'ক্যাফে লাতে', 'হালকা মিষ্টি', 230], ['🍵', 'মাসালা চা', 'আদা-এলাচ', 60]]],
+      ['ঠান্ডা', [['🧋', 'কোল্ড কফি', 'আইসক্রিম সহ', 250], ['🧊', 'আইসড আমেরিকানো', '', 200], ['🍋', 'লেবু চা', 'পুদিনা', 70]]]], ft: ['সাথে নিন কুকি', '৳ ৫০ মাত্র'] },
+  { id: '07-dessert', c: ['#fff0f5', '#3a1024', '#d6337a', '#ffffff', '#ff8fb8', '#3a1024', '#f5c6d8', '#ffe0ec', '#b0125c'], k: 'SWEETS', t: 'মিষ্টি ও ডেজার্ট', s: 'খাবারের পর একটু মিষ্টি',
+    secs: [['ডেজার্ট', [['🍰', 'চকলেট কেক', '১ স্লাইস', 180], ['🍨', 'আইসক্রিম', '৩ স্কুপ', 160], ['🍮', 'পুডিং', 'ক্যারামেল', 120], ['🧁', 'কাপকেক', 'ভ্যানিলা', 90]]],
+      ['দেশি মিষ্টি', [['🍡', 'রসগোল্লা', '২ পিস', 60], ['🥣', 'মিষ্টি দই', 'বগুড়ার', 100], ['🍯', 'ফিরনি', 'বাদাম দিয়ে', 80]]]], ft: ['জন্মদিনের কেকের অর্ডার নেওয়া হয়', '২৪ ঘণ্টা আগে জানান'] },
+  { id: '08-kids', c: ['#e8f8f6', '#0f3a36', '#16a39a', '#ffffff', '#ff9f1c', '#ffffff', '#bfe7e2', '#ffffff', '#e5383b'], k: 'KIDS MENU', t: 'বাচ্চাদের মেনু', s: 'সাথে ছোট্ট উপহার 🎁',
+    grid: [['🍗', 'চিকেন নাগেটস', 180], ['🍝', 'চিজি পাস্তা', 220], ['🍔', 'মিনি বার্গার', 160], ['🌭', 'হট ডগ', 150], ['🍟', 'স্মাইলি ফ্রাই', 120], ['🥛', 'চকলেট মিল্ক', 90], ['🍦', 'সফট আইসক্রিম', 80], ['🧃', 'ফ্রুট জুস', 70]], ft: ['১০ বছরের কম বয়সীদের জন্য', 'প্রতি মিলে খেলনা ফ্রি'] },
+  { id: '09-combo', c: ['#0d1b3e', '#ffffff', '#081330', '#ffcc00', '#ffcc00', '#0d1b3e', '#24345e', '#16264d', '#ffcc00'], k: 'COMBO DEALS', t: 'কম্বো অফার', s: 'একসাথে নিলে কম দাম',
+    combos: [['🍔🍟🥤', 'বার্গার কম্বো', 'বার্গার, ফ্রাই, ড্রিংক', 420, 520], ['🍕🥖🥤', 'পিৎজা কম্বো', '১০" পিৎজা, গার্লিক ব্রেড, ২ ড্রিংক', 790, 950], ['🍛🥛🍮', 'কাচ্চি কম্বো', 'কাচ্চি, বোরহানি, ফিরনি', 499, 540], ['🍗🍚🥤', 'ফ্যামিলি বাকেট', '৮ পিস চিকেন, রাইস, ৪ ড্রিংক', 1490, 1800], ['☕🍰', 'কফি ব্রেক', 'ক্যাপুচিনো ও কেক', 360, 400]], ft: ['অফার চলবে ৩১ ডিসেম্বর পর্যন্ত', 'অনলাইন অর্ডারেও প্রযোজ্য'] },
+  { id: '10-bangali', c: ['#f2f7ec', '#1d2b12', '#3f6b1f', '#ffffff', '#3f6b1f', '#ffffff', '#cfe0bf', '#e2efd4', '#8a3b12'], k: 'BANGALI THALI', t: 'বাঙালি খাবার', s: 'মায়ের হাতের স্বাদ',
+    secs: [['ভাত ও তরকারি', [['🍚', 'ভর্তা-ভাত সেট', '৫ রকম ভর্তা, ডাল', 180], ['🐟', 'ইলিশ ভাজা', 'সর্ষে বা ভাজা', 350], ['🍛', 'গরুর মাংস ভুনা', 'ভাত সহ', 260], ['🐔', 'দেশি মুরগি', 'ঝোল ও ভাত', 240], ['🥬', 'সবজি ও ডাল', 'নিরামিষ', 120]]],
+      ['সাথে', [['🥚', 'ডিম ভুনা', '', 50], ['🌶️', 'শুটকি ভর্তা', '', 60]]]], ft: ['দুপুর ১২টা – বিকেল ৪টা', 'ভাত আনলিমিটেড'] },
+  { id: '11-chinese', c: ['#fff6e6', '#2a0b05', '#b3121b', '#ffd34d', '#b3121b', '#ffd34d', '#f1d3a6', '#ffe8c2', '#b3121b'], k: 'CHINESE', t: 'চাইনিজ', s: 'ঢাকাই চাইনিজের স্বাদ',
+    secs: [['মেইন', [['🍜', 'চিকেন চাওমিন', 'সবজি সহ', 250], ['🍚', 'স্পেশাল ফ্রাইড রাইস', 'ডিম, চিকেন, চিংড়ি', 280], ['🍤', 'প্রন টেম্পুরা', '৬ পিস', 380], ['🥟', 'চিকেন মোমো', '৮ পিস, ঝাল সস', 200]]],
+      ['স্যুপ ও অন্যান্য', [['🥣', 'থাই স্যুপ', '২ জনের', 300], ['🍗', 'চিলি চিকেন', 'শুকনো', 320], ['🥢', 'ভেজিটেবল', 'মিক্সড', 220]]]], ft: ['৪ জনের ফ্যামিলি সেট ৳ ১,৪৯০', 'রাত ১০টা পর্যন্ত'] },
+  { id: '12-mango-lassi', c: ['#ffe9a8', '#3a2400', '#ff8f00', '#ffffff', '#e65100', '#ffffff', '#ffd27a', '#fff2c7', '#c43e00'], k: 'THE ALL NEW', t: 'ম্যাংগো লাচ্ছি', s: '',
+    hero: ['🥭', 'নতুন!', 'পাকা আম, ঘন দই আর এক চিমটি এলাচ। গরমে প্রাণ জুড়াবে।', '৳ ১৪০'], ft: ['বড় গ্লাস ৳ ১৯০', 'আজই চেখে দেখুন'] }
+];
+const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const taka = (n) => '৳ ' + bn(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')).replace(/,,/g, ',');
+for (const b of B) {
+  const [bg, ink, hd, hdink, acc, accink, line, icbg, price] = b.c;
+  const el = document.createElement('div');
+  el.className = 's'; el.id = b.id;
+  el.style.cssText = `--bg:${bg};--ink:${ink};--hd:${hd};--hdink:${hdink};--acc:${acc};--accink:${accink};--line:${line};--icbg:${icbg};--price:${price}`;
+  let body = '';
+  if (b.secs) body = b.secs.map(([n, items]) => `<div class="sec"><h2>${n}</h2>${items.map(([e, t, d, p]) => `<div class="it"><div class="ic">${e}</div><div class="tx"><b>${t}</b>${d ? `<i>${d}</i>` : ''}</div><div class="pr">${taka(p)}</div></div>`).join('')}</div>`).join('');
+  if (b.grid) body = `<div class="grid2">${b.grid.map(([e, t, p]) => `<div class="card"><div class="e">${e}</div><b>${t}</b><span>${taka(p)}</span></div>`).join('')}</div>`;
+  if (b.combos) body = b.combos.map(([e, t, d, p, o]) => `<div class="combo"><div class="em">${e}</div><div class="ct"><b>${t}</b><i>${d}</i></div><div class="cp"><s>${taka(o)}</s>${taka(p)}</div></div>`).join('');
+  if (b.hero) body = `<div class="hero"><div class="big">${b.hero[0]}</div><span class="tag">${b.hero[1]}</span><h3>${b.t}</h3><p>${b.hero[2]}</p><div class="tag" style="font-size:38px">${b.hero[3]}</div></div>`;
+  el.innerHTML = `<div class="hd"><div class="k">${b.k}</div>${b.hero ? '' : `<h1>${b.t}</h1>`}${b.s ? `<div class="sub">${b.s}</div>` : ''}</div>
+    <div class="body">${body}</div><div class="ft"><b>${b.ft[0]}</b><br>${b.ft[1]}</div><div class="mark">নমুনা</div>`;
+  document.body.appendChild(el);
+}
+</script>
+</body>
+</html>
