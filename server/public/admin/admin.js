@@ -350,7 +350,8 @@ const TV_THEMES = [
             <button class="btn sm" data-tok="${h.id}">🔑 টোকেন</button>
             <button class="btn sm" data-pay="${h.id}">💳 পেমেন্ট</button>
             <button class="btn sm" data-hist="${h.id}">হিসাব</button>
-            <button class="btn sm" data-edit="${h.id}">বদলান</button></td></tr>`).join('')}
+            <button class="btn sm" data-edit="${h.id}">বদলান</button>
+            <button class="btn sm danger" data-hdel="${h.id}" title="স্থায়ীভাবে মুছুন">🗑</button></td></tr>`).join('')}
       </table></div>
       <form class="card" id="hf"><h3>নতুন গ্রাহক খুলুন</h3>
         <div class="grid2">
@@ -485,6 +486,21 @@ const TV_THEMES = [
         await api(`/hotels/${b.dataset.enter}/enter`, { method: 'POST' });
         location.hash = 'dashboard';
         location.reload();
+      });
+    });
+    $$('[data-hdel]', el).forEach((b) => {
+      b.onclick = guard(async () => {
+        const h = hotels.find((x) => x.id === Number(b.dataset.hdel));
+        const v = await dialog(`স্থায়ীভাবে মুছবেন: ${h.name}?`, `
+          <div class="warnbox">⚠ এই কাস্টমারের অ্যাকাউন্ট, ইউজার, ${h.kind === 'hotel' ? 'রুম, অতিথি, অর্ডার, বিল, ইনভয়েস' : 'স্ক্রিন, প্লেলিস্ট, লেআউট, রিপোর্ট'} আর ভিডিও/ছবি সব মুছে যাবে, তার সব টিভি সাথে সাথে বিচ্ছিন্ন হবে। প্যানেল থেকে আর ফেরানো যাবে না।</div>
+          <p class="muted">মোছার আগে সার্ভার নিজে থেকে পুরো একটা নিরাপত্তা কপি রাখবে (সুপার অ্যাডমিন → ব্যাকআপ থেকে ফেরানো যায়)। শুধু সাময়িকভাবে বন্ধ করতে চাইলে “বদলান” → “চালু” টিক তুলে দিন।</p>
+          <label>নিশ্চিত করতে কাস্টমারের নাম হুবহু লিখুন: <b>${esc(h.name)}</b><input name="confirm" autocomplete="off" required></label>`, '🗑 স্থায়ীভাবে মুছুন');
+        if (!v) return;
+        if (String(v.confirm || '').trim() !== String(h.name).trim()) { toast('নাম মেলেনি — কিছু মোছা হয়নি'); return; }
+        toast('মোছা হচ্ছে… (আগে নিরাপত্তা কপি তৈরি হচ্ছে)', 60000);
+        const r = await api(`/hotels/${h.id}`, { method: 'DELETE', body: { confirm: v.confirm } });
+        toast(`✔ “${h.name}” মুছে ফেলা হয়েছে${r.filesRemoved ? ` · ${r.filesRemoved}টা ফাইল` : ''}`);
+        go('hotels');
       });
     });
     $$('[data-edit]', el).forEach((b) => {
@@ -2972,7 +2988,7 @@ const TV_THEMES = [
     'room.save': ['রুম যোগ / বদল', 'স্ক্রিন যোগ / বদল'], 'room.delete': ['রুম মোছা', 'স্ক্রিন মোছা'],
     'notice.create': 'নোটিশ পাঠানো', 'notice.delete': 'নোটিশ মোছা', 'user.create': 'নতুন ইউজার', 'user.update': 'ইউজার বদল',
     'password.change': 'পাসওয়ার্ড বদল', 'login.failed': 'ভুল পাসওয়ার্ডে লগইনের চেষ্টা', 'tv.settings': ['টিভি সেটিং সেভ', 'স্ক্রিন সেটিং সেভ'],
-    'tv.apk.upload': 'APK আপলোড', 'hotel.create': ['অ্যাকাউন্ট তৈরি', 'অ্যাকাউন্ট তৈরি'], 'hotel.update': 'অ্যাকাউন্ট বদল', 'hotel.payment': 'পেমেন্ট',
+    'tv.apk.upload': 'APK আপলোড', 'hotel.delete': 'কাস্টমার মোছা', 'hotel.create': ['অ্যাকাউন্ট তৈরি', 'অ্যাকাউন্ট তৈরি'], 'hotel.update': 'অ্যাকাউন্ট বদল', 'hotel.payment': 'পেমেন্ট',
     'menu.save': 'মেনু সেভ', 'menu.delete': 'মেনু মোছা', 'order.status': 'অর্ডারের অবস্থা', 'checkin': 'চেক-ইন', 'checkout': 'চেক-আউট',
     'booking.create': 'বুকিং', 'booking.update': 'বুকিং বদল', 'booking.checkin': 'বুকিং থেকে চেক-ইন', 'invoice.create': 'ইনভয়েস',
     'payment.add': 'পেমেন্ট যোগ', 'payment.delete': 'পেমেন্ট মোছা', 'room.hk': 'রুমের পরিষ্কারের অবস্থা', 'service.create': 'সেবা অনুরোধ',

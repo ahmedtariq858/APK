@@ -1091,6 +1091,47 @@ export function createServer(opts = {}) {
     res.json({ hotel: publicHotel(hotel) });
   }));
 
+  // Delete a customer for good (super admin): the account's name must be typed to confirm, a full safety copy
+  // (database + files) is made first, then every row of the account goes; uploaded files only when no other
+  // account uses them. The account's screens and sign-ins are cut off at once.
+  const HOTEL_TABLES = ['service_requests', 'tv_tokens', 'bookings', 'guest_payments', 'plays', 'hotel_payments', 'invoices', 'alerts',
+    'orders', 'menu_items', 'notices', 'offline_minutes', 'devices', 'rooms', 'audit_log'];
+  api.delete('/hotels/:id', auth('hotels', { platform: true }), awrap(async (req, res) => {
+    const h = getHotel(Number(req.params.id));
+    if (!h) return res.status(404).json({ error: 'কাস্টমার নেই' });
+    if (String((req.body || {}).confirm || '').trim() !== String(h.name).trim()) throw bad('নিশ্চিত করতে কাস্টমারের পুরো নাম হুবহু লিখুন');
+    // the files this account uses, and whether anything else still points at them
+    const mine = new Set(), others = [];
+    const own = [getKv(db, `content:${h.id}`, {}), db.prepare('SELECT * FROM menu_items WHERE hotel_id = ?').all(h.id)];
+    JSON.stringify(own).replace(/\/uploads\/([\w.-]+)/g, (m, f) => { mine.add(f); return m; });
+    for (const r of db.prepare("SELECT key, value FROM kv WHERE key LIKE 'content:%' AND key <> ?").all(`content:${h.id}`)) others.push(r.value);
+    others.push(JSON.stringify(db.prepare('SELECT image FROM menu_items WHERE hotel_id <> ?').all(h.id)));
+    const elsewhere = others.join('\n');
+    const safety = `pre-delete-${h.id}-${bdStamp()}.tar.gz`;
+    await bk.archiveToFile(db, uploadDir, backupDir, path.join(backupDir, safety));
+    const old = fs.readdirSync(backupDir).filter((f) => /^pre-delete-\d+-\d{8}-\d{4}\.tar\.gz$/.test(f)).sort();
+    for (const f of old.slice(0, -10)) fs.rmSync(path.join(backupDir, f), { force: true });
+    const users = db.prepare('SELECT id FROM users WHERE hotel_id = ?').all(h.id).map((u) => u.id);
+    db.exec('BEGIN');
+    try {
+      for (const t of HOTEL_TABLES) db.prepare(`DELETE FROM ${t} WHERE hotel_id = ?`).run(h.id);
+      for (const u of users) db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u);
+      db.prepare('UPDATE sessions SET hotel_id = NULL WHERE hotel_id = ?').run(h.id); // the super admin was inside it
+      db.prepare('DELETE FROM users WHERE hotel_id = ?').run(h.id);
+      db.prepare('DELETE FROM kv WHERE key IN (?, ?)').run(`content:${h.id}`, `tv:${h.id}`);
+      db.prepare('DELETE FROM hotels WHERE id = ?').run(h.id);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    let removed = 0;
+    for (const f of mine) {
+      if (elsewhere.includes('/uploads/' + f)) continue;
+      try { fs.rmSync(path.join(uploadDir, path.basename(f)), { force: true }); removed++; } catch { /* already gone */ }
+    }
+    for (const [k, set] of tvSockets) if (k.startsWith(h.id + ':')) for (const ws of set) { try { ws.close(4004, 'deleted'); } catch { /* ignore */ } }
+    audit(null, req.user, 'hotel.delete', { id: h.id, name: h.name, code: h.code, kind: h.kind, filesRemoved: removed, safety });
+    res.json({ ok: true, filesRemoved: removed, safety });
+  }));
+
   api.put('/hotels/:id', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
     if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
@@ -1241,11 +1282,11 @@ export function createServer(opts = {}) {
     return cloudBackup();
   };
 
-  const LOCAL_NAME = /^(hotel-\d{4}-\d{2}-\d{2}\.db|pre-restore-\d{8}-\d{4}\.tar\.gz)$/;
+  const LOCAL_NAME = /^(hotel-\d{4}-\d{2}-\d{2}\.db|pre-restore-\d{8}-\d{4}\.tar\.gz|pre-delete-\d+-\d{8}-\d{4}\.tar\.gz)$/;
   api.get('/backups', auth('hotels', { platform: true }), wrap((req, res) => {
     const list = (re) => fs.readdirSync(backupDir).filter((f) => re.test(f)).sort().reverse()
       .map((f) => { const st = fs.statSync(path.join(backupDir, f)); return { name: f, size: st.size, at: st.mtimeMs }; });
-    res.json({ files: list(/^hotel-\d{4}-\d{2}-\d{2}\.db$/), safety: list(/^pre-restore-\d{8}-\d{4}\.tar\.gz$/),
+    res.json({ files: list(/^hotel-\d{4}-\d{2}-\d{2}\.db$/), safety: list(/^pre-(restore|delete-\d+)-\d{8}-\d{4}\.tar\.gz$/),
       lastDownload: getKv(db, 'lastBackupDownload'), lastRestore: getKv(db, 'lastRestore'), cloud: cloudInfo() });
   }));
   api.get('/backups/:name', auth('hotels', { platform: true }), (req, res) => {

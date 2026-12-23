@@ -549,6 +549,33 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   assert.equal((await call('GET', `/api/tv/state?hotel=${made.body.hotel.code}&room=1`)).body.kind, 'showroom');
 });
 
+test('super admin deletes a customer for good: name to confirm, safety copy first, shared files kept', async () => {
+  const mk = async (name) => (await call('POST', '/api/hotels', { name, kind: 'signage', rooms: '1-2', managerUsername: name.toLowerCase().replace(/\W/g, ''), managerPassword: 'secret123' })).body.hotel;
+  const gone = await mk('Gone Shop'), stay = await mk('Stay Shop');
+  const up = async (bytes) => (await (await fetch(base + '/api/upload-media', { method: 'POST', headers: { cookie, 'Content-Type': 'image/png' }, body: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(300, bytes)]) })).json()).url;
+  await call('POST', `/api/hotels/${gone.id}/enter`);
+  const onlyMine = await up(1), shared = await up(2);
+  await call('PUT', '/api/content', { content: { signage: { playlists: [{ id: 'p', name: 'x', items: [{ type: 'image', url: onlyMine }, { type: 'image', url: shared }] }] } } });
+  await call('POST', `/api/hotels/${stay.id}/enter`);
+  await call('PUT', '/api/content', { content: { signage: { playlists: [{ id: 'p', name: 'y', items: [{ type: 'image', url: shared }] }] } } });
+  await call('POST', `/api/hotels/${gone.id}/enter`); // the super admin is inside the account being deleted
+  assert.equal((await call('DELETE', `/api/hotels/${gone.id}`, { confirm: 'gone shop' })).status, 400, 'the name must match exactly');
+  assert.equal((await fetch(base + onlyMine)).status, 200, 'nothing deleted yet');
+  const del = await call('DELETE', `/api/hotels/${gone.id}`, { confirm: 'Gone Shop' });
+  assert.equal(del.status, 200);
+  assert.match(del.body.safety, /^pre-delete-\d+-\d{8}-\d{4}\.tar\.gz$/);
+  assert.equal(del.body.filesRemoved, 1);
+  assert.equal((await fetch(base + onlyMine)).status, 404, 'a file only it used is removed');
+  assert.equal((await fetch(base + shared)).status, 200, 'a file another customer uses is kept');
+  assert.ok(!(await call('GET', '/api/hotels')).body.hotels.some((h) => h.id === gone.id));
+  assert.equal((await call('GET', `/api/tv/state?hotel=${gone.code}&room=1`)).status >= 400, true, 'its screens are cut off');
+  const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'goneshop', password: 'secret123' }) });
+  assert.equal(login.status, 401, 'its users are gone');
+  assert.ok((await call('GET', '/api/backups')).body.safety.some((f) => f.name === del.body.safety || f === del.body.safety || (f.file || '') === del.body.safety), 'the safety copy can be restored');
+  assert.equal((await call('GET', '/api/content')).status < 500, true, 'the super admin session still works');
+  await call('POST', '/api/hotels/leave');
+});
+
 test('website demo requests: public form, honeypot, super-admin list', async () => {
   const post = (b) => fetch(base + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json', Host: 'atithitv.com' }, body: JSON.stringify(b) });
   assert.equal((await post({ name: 'Rahim', business: 'Hotel Test', contact: '01800000000', city: 'Sylhet', message: '20 rooms' })).status, 200);
