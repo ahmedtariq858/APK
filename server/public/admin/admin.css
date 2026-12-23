@@ -493,3 +493,10 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 
 .usb-card .usb-for { display: inline-flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: #5b6478; margin-right: 6px; }
 .usb-card .usb-for select { min-width: 220px; }
+
+/* layout editor: sizes in pixels, and the equal split */
+.cl-px { border: 1px solid #e3e0d8; border-radius: 10px; padding: 8px 12px 2px; margin: 10px 0; background: #fbfaf7; }
+.cl-split { margin: 8px 0 10px; border: 1px dashed #d8d2c4; border-radius: 10px; padding: 8px 12px; }
+.cl-split summary { cursor: pointer; }
+.cl-split .row { margin-top: 8px; align-items: flex-end; }
+.cl-split input { width: 110px; }

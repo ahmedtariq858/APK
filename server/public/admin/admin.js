@@ -1797,6 +1797,12 @@ const TV_THEMES = [
           <label>পটভূমি<input type="color" data-cl="bg" value="${esc(l.bg || '#000000')}"></label>
           <button type="button" class="btn sm danger" data-cl="del">লেআউট মুছুন</button>
         </div>
+        <details class="cl-split"><summary><b>▦ পর্দা সমান ভাগ করুন</b> <span class="muted">(নিখুঁত সমান অংশ, পিক্সেল মেপে)</span></summary>
+          <div class="row"><label>কলাম (পাশাপাশি)<input id="cl-sc" type="number" min="1" max="12" value="${(l.zones || []).filter((z) => z.kind === 'playlist').length || 3}"></label>
+            <label>সারি (ওপর-নিচ)<input id="cl-sr" type="number" min="1" max="6" value="1"></label>
+            <label>নিচে লেখার ফিতা (px, ০ = নেই)<input id="cl-ss" type="number" min="0" max="${scrSize(l)[1] / 2}" value="${(() => { const t2 = (l.zones || []).filter((z) => z.kind === 'text')[0]; return t2 ? Math.round(scrSize(l)[1] * t2.h / 100) : 0; })()}"></label>
+            <button type="button" class="btn sm" data-cl="split">ভাগ করুন</button></div>
+          <p class="muted">আগের প্লেলিস্ট/ছবির অংশগুলোর কন্টেন্ট ক্রম অনুযায়ী নতুন অংশে বসে যাবে; ঘড়ি, QR ইত্যাদি যেমন আছে থাকবে।</p></details>
         <div class="cl-add"><b>যোগ করুন:</b> ${[['video', '🎬', 'ভিডিও'], ['image', '🖼', 'ছবি'], ['pdf', '📄', 'PDF']].map(([m, ic, t]) => `<button type="button" class="btn sm" data-cl="addmedia" data-m="${m}">+ ${ic} <span>${t}</span></button>`).join(' ')}
           ${Object.keys(ZONE_KINDS).filter((k) => k !== 'playlist').concat(['playlist']).map((k) => `<button type="button" class="btn sm" data-cl="add" data-k="${k}">+ ${ZONE_KINDS[k][0]} <span>${ZONE_KINDS[k][1]}</span></button>`).join(' ')}</div>
         <div class="cl-wrap ${l.orient === 'portrait' ? 'cl-port' : ''}"><div class="cl-canvas" style="background:${esc(l.bg || '#000000')}">
@@ -1807,6 +1813,8 @@ const TV_THEMES = [
         <div class="cl-props" data-pz="${esc(selZ || '')}">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
       mountOwn();
     }
+    const scrSize = (l) => (l && l.orient === 'portrait' ? [1080, 1920] : [1920, 1080]);
+    const pct4 = (v) => Math.round(v * 10000) / 10000; // exact enough for whole pixels on a Full HD screen
     // the zone's size in pixels on a Full HD screen (1920×1080, or 1080×1920 upright): the picture size to make
     const zonePx = (l, z) => { const W = l.orient === 'portrait' ? 1080 : 1920, H = l.orient === 'portrait' ? 1920 : 1080; return Math.round(W * z.w / 100) + '×' + Math.round(H * z.h / 100) + ' px'; };
     const plName = (v) => { const f = plList().filter((x) => x[0] === (v == null ? 'auto' : v))[0]; return f ? f[1] : '—'; };
@@ -1836,7 +1844,12 @@ const TV_THEMES = [
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজ বা YouTube লিংক', 'url') + '<p class="muted">YouTube লিংক নিজে থেকে চলবে (শব্দ ছাড়া, বারবার); নেট লাগবে, পেনড্রাইভে যায় না।</p>';
       if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}<div class="grid2">
+      const [SW, SH] = scrSize(lay()), pxOf = (k) => Math.round((k === 'x' || k === 'w' ? SW : SH) * (Number(z[k]) || 0) / 100);
+      const pxIn = (k, label, max) => `<label>${label}<input data-zpx="${k}" type="number" min="${k === 'w' || k === 'h' ? 10 : 0}" max="${max}" step="1" value="${pxOf(k)}"></label>`;
+      return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}
+        <div class="cl-px"><b>মাপ পিক্সেলে</b> <span class="muted">(Full HD স্ক্রিন: ${SW}×${SH})</span><div class="grid2">
+        ${pxIn('w', 'চওড়া (px)', SW)}${pxIn('h', 'উঁচু (px)', SH)}${pxIn('x', 'বাঁ থেকে (px)', SW)}${pxIn('y', 'ওপর থেকে (px)', SH)}</div></div>
+        <div class="grid2">
         ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
         ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}</div>
         <div class="toolbar"><button type="button" class="btn sm" data-cl="front">⬆ সামনে আনুন</button><button type="button" class="btn sm" data-cl="back">⬇ পেছনে পাঠান</button>
@@ -1873,6 +1886,33 @@ const TV_THEMES = [
       if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
       const l = lay(), a = b.dataset.cl;
       if (a === 'new') addLayout(b.dataset.o);
+      else if (a === 'split' && l) {
+        const [SW, SH] = scrSize(l);
+        const cols = Math.max(1, Math.min(12, Math.round(Number($('#cl-sc', box).value) || 1)));
+        const rows = Math.max(1, Math.min(6, Math.round(Number($('#cl-sr', box).value) || 1)));
+        const strip = Math.max(0, Math.min(SH / 2, Math.round(Number($('#cl-ss', box).value) || 0)));
+        harvest();
+        // the old media zones, left to right then top to bottom: their content goes into the new zones in that order
+        const old = (l.zones || []).filter((z) => z.kind === 'playlist').sort((p, q) => (p.y - q.y) || (p.x - q.x));
+        const others = (l.zones || []).filter((z) => z.kind !== 'playlist');
+        const hUse = SH - strip, made = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const x0 = Math.round(c * SW / cols), x1 = Math.round((c + 1) * SW / cols), y0 = Math.round(r * hUse / rows), y1 = Math.round((r + 1) * hUse / rows);
+          const src = old[made.length] || {};
+          const z = { id: src.id || newId(), kind: 'playlist', playlist: src.playlist == null ? 'own' : src.playlist, z: 0,
+            x: pct4(x0 * 100 / SW), y: pct4(y0 * 100 / SH), w: pct4((x1 - x0) * 100 / SW), h: pct4((y1 - y0) * 100 / SH) };
+          ['items', 'per', 'fit', 'sound', 'align'].forEach((k) => { if (src[k] != null) z[k] = src[k]; });
+          if (z.playlist === 'own' && !z.items) z.items = [];
+          made.push(z);
+        }
+        let txt = others.filter((z) => z.kind === 'text')[0];
+        if (strip) {
+          if (!txt) { txt = Object.assign({ id: newId(), kind: 'text', z: 1 }, JSON.parse(JSON.stringify(ZONE_NEW.text))); others.push(txt); }
+          Object.assign(txt, { x: 0, y: pct4((SH - strip) * 100 / SH), w: 100, h: pct4(strip * 100 / SH) });
+        }
+        l.zones = made.concat(others); selZ = null; draw(); changed();
+        toast(`✔ ${made.length}টা সমান অংশ: প্রতিটা ${Math.round(SW / cols)}×${Math.round(hUse / rows)} px` + (old.length > made.length ? ` — আগের ${old.length - made.length}টা অংশ বাদ গেল` : ''));
+      }
       else if (a === 'del' && l) { if (!confirm(`লেআউট “${l.name}” মুছবেন?`)) return; L.splice(cur, 1); cur = L.length ? 0 : -1; selZ = null; draw(); changed(); }
       else if (a === 'addmedia' && l) {
         const top = Math.max(0, ...(l.zones || []).map((z) => z.z || 0)) + 1;
@@ -1911,6 +1951,18 @@ const TV_THEMES = [
         if (v) o[pk] = v; else delete o[pk];
         if (!Object.keys(o).length) delete per[s];
         if (!Object.keys(per).length) delete z.per;
+        return;
+      }
+      if (t.dataset.zpx) {
+        const h2 = t.closest('[data-pz]'), z = l && h2 && zoneOf(h2.dataset.pz), k = t.dataset.zpx;
+        if (!z) return;
+        const [SW, SH] = scrSize(l), D = k === 'x' || k === 'w' ? SW : SH;
+        let px = Math.round(Number(t.value) || 0);
+        px = Math.max(k === 'w' || k === 'h' ? 10 : 0, Math.min(D, px));
+        z[k] = pct4(px * 100 / D);
+        if (k === 'x') z.x = Math.min(z.x, pct4(100 - z.w)); if (k === 'y') z.y = Math.min(z.y, pct4(100 - z.h));
+        if (k === 'w') z.w = Math.min(z.w, pct4(100 - z.x)); if (k === 'h') z.h = Math.min(z.h, pct4(100 - z.y));
+        draw();
         return;
       }
       const host = t.closest('[data-pz]'), k = t.dataset.zp, z = l && host && zoneOf(host.dataset.pz);
