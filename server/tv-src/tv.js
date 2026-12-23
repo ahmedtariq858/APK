@@ -96,6 +96,8 @@ import qrcode from 'qrcode-generator';
       rqBy: '{n} নিয়েছেন', rqAt: '{t}-এ', dndSet: '🚫 বিরক্ত করবেন না — চালু', dndUnset: 'বিরক্ত করবেন না — বন্ধ',
       anyKey: 'যেকোনো বোতাম চাপুন', inputOn: 'চালু আছে', rHelpT: 'রিমোট দিয়ে চালান', rHelp: '▲ ▼ দিয়ে বাম পাশের মেনু থেকে বাছুন, তারপর OK চাপুন। যেকোনো সময় Home চাপলে এই পাতায় ফিরবেন।', rCall: 'রিসেপশন', rowWatch: 'বিনোদন', rowStay: 'আপনার থাকা', offers: 'অফার',
       noMedia: 'এই স্ক্রিনের জন্য এখনো কোনো ছবি বা ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → সাইনেজ',
+      gateT: 'কন্টেন্ট লোড হচ্ছে…', gateS: 'প্রথমবার ছবি ও ভিডিও এই স্ক্রিনে রাখা হচ্ছে। শেষ হলে নিজে থেকেই চালু হবে, আর পরে নেট না থাকলেও চলবে।',
+      gateF: 'ফাইল', gateMb: 'নামানো হয়েছে',
       noDemo: 'ডেমো ভিডিও যোগ করা হয়নি — অ্যাডমিন প্যানেল → শোরুম',
       mediaFail: 'ছবিটা এই টিভিতে দেখানো যায়নি (খুব বড় বা নেট নেই) — এডমিন প্যানেল থেকে আবার আপলোড করুন, ১৯২০×১০৮০ মাপে',
       srHint: 'রিমোটের যেকোনো বোতাম চাপুন — টিভিটি নিজে চালিয়ে দেখুন', srExplore: 'টিভির ফিচার ঘুরে দেখুন',
@@ -132,6 +134,8 @@ import qrcode from 'qrcode-generator';
       rqBy: '{n} is on it', rqAt: 'at {t}', dndSet: '🚫 Do not disturb — on', dndUnset: 'Do not disturb — off',
       anyKey: 'Press any button', inputOn: 'on', rHelpT: 'Using the remote', rHelp: 'Pick from the menu on the left with ▲ ▼, then press OK. Press Home at any time to come back here.', rCall: 'Reception', rowWatch: 'Watch', rowStay: 'Your stay', offers: 'Offers',
       noMedia: 'No pictures or videos for this screen yet — admin panel → Signage',
+      gateT: 'Loading content…', gateS: 'Pictures and videos are being stored on this screen for the first time. It starts by itself when done, and then plays even without internet.',
+      gateF: 'files', gateMb: 'downloaded',
       noDemo: 'No demo video yet — admin panel → Showroom',
       mediaFail: 'This picture could not be shown on this TV (too large or no internet) — upload it again at 1920×1080',
       srHint: 'Press any button on the remote to try this TV yourself', srExplore: 'Explore this TV',
@@ -602,14 +606,17 @@ import qrcode from 'qrcode-generator';
   };
   const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
   let mediaSyncKey = '';
-  function mediaSync() {
-    if (!A || !A.mediaSync || !state) return;
-    const c = state.content || {}, urls = [];
+  function mediaUrls() {
+    const c = (state && state.content) || {}, urls = [];
     const add = (list) => (list || []).forEach((x) => { if (x && x.url && urls.indexOf(abs(x.url)) < 0) urls.push(abs(x.url)); });
     ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
     add((c.showroom || {}).playlist);
     ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
-    const k = JSON.stringify(urls);
+    return urls;
+  }
+  function mediaSync() {
+    if (!A || !A.mediaSync || !state) return;
+    const k = JSON.stringify(mediaUrls());
     if (k === mediaSyncKey) return;
     mediaSyncKey = k;
     try { A.mediaSync(k); } catch (e) { /* older app */ }
@@ -618,11 +625,52 @@ import qrcode from 'qrcode-generator';
   // not only when the playlists change
   setInterval(() => { mediaSyncKey = ''; mediaSync(); }, 10 * 60 * 1000);
   setInterval(() => sendStatus(), 2 * 60 * 1000); // the storing progress also moves while one video loops
+  // ---- first fill: until every playlist file is stored on the TV once, show "Loading content… 40%"
+  // instead of streaming (streaming and downloading the same files at once made both stall and blink).
+  // Only the first time on this TV (a later new video streams while it downloads), and never stuck:
+  // after 20 minutes, or 3 minutes without progress (no internet, no space), it plays as before.
+  let gateFrom = 0, gateMoved = 0, gateSig = '', gateGaveUp = false;
+  function gateState() {
+    if (gateGaveUp || KIND() === 'hotel' || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get('mediaFilled', false)) return null;
+    const urls = mediaUrls();
+    if (!urls.length) return null;
+    let done = 0;
+    urls.forEach((u) => { try { if (A.mediaLocal(u)) done++; } catch (e) { /* older app */ } });
+    // done, or a TV that already had files stored before (not a first fill): never show it
+    if (done >= urls.length || (!gateFrom && done > 0)) { store.set('mediaFilled', true); return null; }
+    const st = cacheStatus() || {};
+    const mb = (st.mb || 0) + (st.partMb || 0), t0 = Date.now(), sig = done + ':' + mb;
+    if (!gateFrom) gateFrom = t0;
+    if (sig !== gateSig) { gateSig = sig; gateMoved = t0; }
+    if (t0 - gateFrom > 20 * 60000 || t0 - gateMoved > 3 * 60000) { gateGaveUp = true; return null; }
+    return { done, total: urls.length, mb };
+  }
+  function gateHtml(g) {
+    const pct = Math.round(100 * g.done / g.total);
+    return `<div class="gate-in"><div class="gate-spin"></div><div class="gate-t">${esc(t('gateT'))}</div>
+      <div class="gate-bar"><i style="width:${Math.max(3, pct)}%"></i></div>
+      <div class="gate-n">${num(pct)}% · ${num(g.done)}/${num(g.total)} ${esc(t('gateF'))}${g.mb ? ` · ${num(g.mb)} MB ${esc(t('gateMb'))}` : ''}</div>
+      <div class="gate-s">${esc(t('gateS'))}</div></div>`;
+  }
+  /** true while the loading screen is up (the players stay stopped meanwhile) */
+  function gateTick() {
+    const g = gateState();
+    let el = document.getElementById('gate');
+    if (!g) {
+      if (el) { el.parentNode.removeChild(el); renderPlayerHome(); }
+      return false;
+    }
+    if (!el) { el = document.createElement('div'); el.id = 'gate'; document.body.appendChild(el); }
+    const html = gateHtml(g);
+    if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); }
+    return true;
+  }
+  setInterval(() => { if (document.getElementById('gate')) gateTick(); }, 3000);
   // how many of the playlists' files are on the TV already (app 1.2.1+): shown in the admin's screen list
   function cacheStatus() {
     try {
       const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || 'null') : null;
-      return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0 } : null;
+      return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0, partMb: j.partMb | 0 } : null;
     } catch (e) { return null; }
   }
   let homeKind = ''; // what #home currently shows ('' = hotel home)
@@ -1195,6 +1243,7 @@ import qrcode from 'qrcode-generator';
     screenLabel();
     mediaSync();
     if (!powerOn) { stopPlayback(); return; }
+    if (gateTick()) { stopPlayback(); return; } // first fill: "Loading content…", nothing streams meanwhile
     const c = (state && state.content) || {};
     const sg = kind === 'signage' ? sgEff() : (c.signage || {});
     const lay = kind === 'signage' && String(sg.layout || '').indexOf('custom:') === 0 ? customLayout(sg) : null;

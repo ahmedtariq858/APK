@@ -1936,6 +1936,10 @@
         rowStay: "\u0986\u09AA\u09A8\u09BE\u09B0 \u09A5\u09BE\u0995\u09BE",
         offers: "\u0985\u09AB\u09BE\u09B0",
         noMedia: "\u098F\u0987 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u098F\u0996\u09A8\u09CB \u0995\u09CB\u09A8\u09CB \u099B\u09AC\u09BF \u09AC\u09BE \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B8\u09BE\u0987\u09A8\u09C7\u099C",
+        gateT: "\u0995\u09A8\u09CD\u099F\u09C7\u09A8\u09CD\u099F \u09B2\u09CB\u09A1 \u09B9\u099A\u09CD\u099B\u09C7\u2026",
+        gateS: "\u09AA\u09CD\u09B0\u09A5\u09AE\u09AC\u09BE\u09B0 \u099B\u09AC\u09BF \u0993 \u09AD\u09BF\u09A1\u09BF\u0993 \u098F\u0987 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8\u09C7 \u09B0\u09BE\u0996\u09BE \u09B9\u099A\u09CD\u099B\u09C7\u0964 \u09B6\u09C7\u09B7 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u09A5\u09C7\u0995\u09C7\u0987 \u099A\u09BE\u09B2\u09C1 \u09B9\u09AC\u09C7, \u0986\u09B0 \u09AA\u09B0\u09C7 \u09A8\u09C7\u099F \u09A8\u09BE \u09A5\u09BE\u0995\u09B2\u09C7\u0993 \u099A\u09B2\u09AC\u09C7\u0964",
+        gateF: "\u09AB\u09BE\u0987\u09B2",
+        gateMb: "\u09A8\u09BE\u09AE\u09BE\u09A8\u09CB \u09B9\u09AF\u09BC\u09C7\u099B\u09C7",
         noDemo: "\u09A1\u09C7\u09AE\u09CB \u09AD\u09BF\u09A1\u09BF\u0993 \u09AF\u09CB\u0997 \u0995\u09B0\u09BE \u09B9\u09AF\u09BC\u09A8\u09BF \u2014 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2192 \u09B6\u09CB\u09B0\u09C1\u09AE",
         mediaFail: "\u099B\u09AC\u09BF\u099F\u09BE \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u09A6\u09C7\u0996\u09BE\u09A8\u09CB \u09AF\u09BE\u09AF\u09BC\u09A8\u09BF (\u0996\u09C1\u09AC \u09AC\u09A1\u09BC \u09AC\u09BE \u09A8\u09C7\u099F \u09A8\u09C7\u0987) \u2014 \u098F\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u09A5\u09C7\u0995\u09C7 \u0986\u09AC\u09BE\u09B0 \u0986\u09AA\u09B2\u09CB\u09A1 \u0995\u09B0\u09C1\u09A8, \u09E7\u09EF\u09E8\u09E6\xD7\u09E7\u09E6\u09EE\u09E6 \u09AE\u09BE\u09AA\u09C7",
         srHint: "\u09B0\u09BF\u09AE\u09CB\u099F\u09C7\u09B0 \u09AF\u09C7\u0995\u09CB\u09A8\u09CB \u09AC\u09CB\u09A4\u09BE\u09AE \u099A\u09BE\u09AA\u09C1\u09A8 \u2014 \u099F\u09BF\u09AD\u09BF\u099F\u09BF \u09A8\u09BF\u099C\u09C7 \u099A\u09BE\u09B2\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8",
@@ -2048,6 +2052,10 @@
         rowStay: "Your stay",
         offers: "Offers",
         noMedia: "No pictures or videos for this screen yet \u2014 admin panel \u2192 Signage",
+        gateT: "Loading content\u2026",
+        gateS: "Pictures and videos are being stored on this screen for the first time. It starts by itself when done, and then plays even without internet.",
+        gateF: "files",
+        gateMb: "downloaded",
         noDemo: "No demo video yet \u2014 admin panel \u2192 Showroom",
         mediaFail: "This picture could not be shown on this TV (too large or no internet) \u2014 upload it again at 1920\xD71080",
         srHint: "Press any button on the remote to try this TV yourself",
@@ -2517,16 +2525,19 @@
     };
     const isLocal = (src) => /^http:\/\/127\.0\.0\.1:\d+\/m\//.test(src);
     let mediaSyncKey = "";
-    function mediaSync() {
-      if (!A || !A.mediaSync || !state) return;
-      const c = state.content || {}, urls = [];
+    function mediaUrls() {
+      const c = state && state.content || {}, urls = [];
       const add = (list) => (list || []).forEach((x) => {
         if (x && x.url && urls.indexOf(abs(x.url)) < 0) urls.push(abs(x.url));
       });
       ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
       add((c.showroom || {}).playlist);
       ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
-      const k = JSON.stringify(urls);
+      return urls;
+    }
+    function mediaSync() {
+      if (!A || !A.mediaSync || !state) return;
+      const k = JSON.stringify(mediaUrls());
       if (k === mediaSyncKey) return;
       mediaSyncKey = k;
       try {
@@ -2539,10 +2550,71 @@
       mediaSync();
     }, 10 * 60 * 1e3);
     setInterval(() => sendStatus(), 2 * 60 * 1e3);
+    let gateFrom = 0, gateMoved = 0, gateSig = "", gateGaveUp = false;
+    function gateState() {
+      if (gateGaveUp || KIND() === "hotel" || !A || !A.mediaLocal || !A.mediaStatus || !state || store.get("mediaFilled", false)) return null;
+      const urls = mediaUrls();
+      if (!urls.length) return null;
+      let done = 0;
+      urls.forEach((u) => {
+        try {
+          if (A.mediaLocal(u)) done++;
+        } catch (e) {
+        }
+      });
+      if (done >= urls.length || !gateFrom && done > 0) {
+        store.set("mediaFilled", true);
+        return null;
+      }
+      const st = cacheStatus() || {};
+      const mb = (st.mb || 0) + (st.partMb || 0), t0 = Date.now(), sig = done + ":" + mb;
+      if (!gateFrom) gateFrom = t0;
+      if (sig !== gateSig) {
+        gateSig = sig;
+        gateMoved = t0;
+      }
+      if (t0 - gateFrom > 20 * 6e4 || t0 - gateMoved > 3 * 6e4) {
+        gateGaveUp = true;
+        return null;
+      }
+      return { done, total: urls.length, mb };
+    }
+    function gateHtml(g) {
+      const pct = Math.round(100 * g.done / g.total);
+      return `<div class="gate-in"><div class="gate-spin"></div><div class="gate-t">${esc(t("gateT"))}</div>
+      <div class="gate-bar"><i style="width:${Math.max(3, pct)}%"></i></div>
+      <div class="gate-n">${num(pct)}% \xB7 ${num(g.done)}/${num(g.total)} ${esc(t("gateF"))}${g.mb ? ` \xB7 ${num(g.mb)} MB ${esc(t("gateMb"))}` : ""}</div>
+      <div class="gate-s">${esc(t("gateS"))}</div></div>`;
+    }
+    function gateTick() {
+      const g = gateState();
+      let el = document.getElementById("gate");
+      if (!g) {
+        if (el) {
+          el.parentNode.removeChild(el);
+          renderPlayerHome();
+        }
+        return false;
+      }
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "gate";
+        document.body.appendChild(el);
+      }
+      const html = gateHtml(g);
+      if (el.getAttribute("data-h") !== html) {
+        el.innerHTML = html;
+        el.setAttribute("data-h", html);
+      }
+      return true;
+    }
+    setInterval(() => {
+      if (document.getElementById("gate")) gateTick();
+    }, 3e3);
     function cacheStatus() {
       try {
         const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || "null") : null;
-        return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0 } : null;
+        return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0, partMb: j.partMb | 0 } : null;
       } catch (e) {
         return null;
       }
@@ -3186,6 +3258,10 @@
       screenLabel();
       mediaSync();
       if (!powerOn) {
+        stopPlayback();
+        return;
+      }
+      if (gateTick()) {
         stopPlayback();
         return;
       }
