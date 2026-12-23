@@ -2816,7 +2816,7 @@
       "Dancing Script"
     ];
     const fontCss = (f) => TEXT_FONTS.indexOf(f) >= 0 ? `font-family:'${f}','Noto Sans Bengali','Hind Siliguri',sans-serif;` : "";
-    const SPEED = { slow: 90, normal: 160, fast: 280 };
+    const SPEED = { vslow: 55, slow: 95, normal: 160, fast: 260, vfast: 400 };
     const textPx = (v) => {
       const n = Number(v);
       return n >= 20 && n <= 400 ? n : { s: 60, m: 90, l: 130, xl: 180 }[v] || 90;
@@ -3227,7 +3227,7 @@
       if (z.kind === "text") {
         const txt = String(z.text || "");
         const look = `${fontCss(z.font)}${z.weight === "400" ? "font-weight:400;" : ""}${z.italic ? "font-style:italic;" : ""}${z.shadow ? "text-shadow:0 3px 12px rgba(0,0,0,.6);" : ""}`;
-        const k = { slow: 0.6, fast: 1.8 }[z.speed] || 1;
+        const k = (SPEED[z.speed] || SPEED.normal) / SPEED.normal;
         return box(
           "zw-text zw-" + (z.scroll ? "scroll" : "still") + (z.scroll && z.dir === "ltr" ? " zw-ltr" : "") + " zw-al-" + (["left", "right"].indexOf(z.align) >= 0 ? z.align : "center"),
           z.scroll ? `<span style="${look}animation-duration:${Math.max(5, Math.round(txt.length / 4 / k))}s">${esc(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span style="${look}">${esc(txt)}</span>`
@@ -3268,6 +3268,31 @@
       const lines = noticeLines();
       box.classList.toggle("hidden", !lines.length);
       if (!lines.length) return;
+      const sg = SG(), mode = sg.noticeMode === "rtl" || sg.noticeMode === "ltr" ? sg.noticeMode : "";
+      const tEl0 = $("#sp-notice-t");
+      if (mode) {
+        const text = lines.join("      \xB7      ");
+        const fs = parseFloat(getComputedStyle(tEl0).fontSize) || 30, w = box.clientWidth || window.innerWidth;
+        const pxs = (SPEED[sg.noticeSpeed] || SPEED.normal) * (window.innerWidth / 1920);
+        const sec = Math.max(4, Math.round((text.length * fs * 0.55 + w) / pxs));
+        const key = mode + "|" + sec + "|" + text;
+        if (tEl0.getAttribute("data-k") === key) return;
+        tEl0.setAttribute("data-k", key);
+        box.classList.add("sp-mq");
+        tEl0.textContent = text;
+        tEl0.className = "mq" + (mode === "ltr" ? " ltr" : "");
+        tEl0.style.animationDuration = sec + "s";
+        tEl0.style.webkitAnimationDuration = sec + "s";
+        noticeIdx = -1;
+        return;
+      }
+      if (tEl0.getAttribute("data-k")) {
+        tEl0.removeAttribute("data-k");
+        tEl0.style.animationDuration = "";
+        tEl0.style.webkitAnimationDuration = "";
+        box.classList.remove("sp-mq");
+        tEl0.textContent = "";
+      }
       const i = Math.floor(Date.now() / 8e3) % lines.length;
       if (i === noticeIdx && !force) return;
       noticeIdx = i;

@@ -467,6 +467,10 @@ body { background: transparent; }
 .sp-notice { flex: none; height: 7.8vh; display: flex; align-items: center; justify-content: center; padding: 0 2vw; background: var(--sp-notice, #ffcc00); color: var(--sp-notice-ink, #1b1b1b); font-weight: 700; font-size: 3.4vh; overflow: hidden; }
 .sp-notice span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-notice span.in { animation: fadein 0.6s ease; }
+/* the Scroll bar moving: right to left, or left to right (.ltr) */
+.sp-notice.sp-mq { justify-content: flex-start; padding: 0; }
+.sp-notice span.mq { display: inline-block; overflow: visible; text-overflow: clip; padding-left: 100%; -webkit-animation: marquee 20s linear infinite; animation: marquee 20s linear infinite; }
+.sp-notice span.mq.ltr { -webkit-animation-direction: reverse; animation-direction: reverse; }
 .sp-on .ticker-label { background: var(--sp-head, #0b5cab); color: var(--sp-head-ink, #fff); }
 
 /* ---------- Atithi "royal heritage" design (default; content.tvTheme = 'classic' for the earlier one) ---------- */

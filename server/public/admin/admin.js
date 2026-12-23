@@ -1581,7 +1581,7 @@ const TV_THEMES = [
           ${lab('পাশাপাশি অবস্থান', `<select name="align">${opt([['center', 'মাঝে'], ['left', 'বামে'], ['right', 'ডানে']], it.align || 'center')}</select>`)}
           ${lab('ওপর-নিচ অবস্থান', `<select name="valign">${opt([['middle', 'মাঝে'], ['top', 'ওপরে'], ['bottom', 'নিচে']], it.valign || 'middle')}</select>`)}
           ${lab('চলমান লেখা', `<select name="scroll">${opt([['', 'না — স্থির'], ['rtl', 'ডান থেকে বাঁয়ে ←'], ['ltr', 'বাঁ থেকে ডানে →'], ['up', 'নিচ থেকে ওপরে ↑']], it.scroll || '')}</select>`)}
-          ${lab('চলার গতি', `<select name="speed">${opt([['slow', 'ধীরে'], ['normal', 'মাঝারি'], ['fast', 'দ্রুত']], it.speed || 'normal')}</select>`)}
+          ${lab('চলার গতি', `<select name="speed">${opt(SCROLL_SPEEDS, it.speed || 'normal')}</select>`)}
           ${lab('আসার ধরন (স্থির লেখায়)', `<select name="anim">${opt([['', 'সাধারণ'], ['fade', 'আস্তে ফুটে ওঠা'], ['zoom', 'বড় হয়ে আসা'], ['up', 'নিচ থেকে ওঠা']], it.anim || '')}</select>`)}
           ${durInput(it.duration, 10)}
         </div></div>${actBtns}</div>`;
@@ -1594,6 +1594,7 @@ const TV_THEMES = [
     ['Poppins', 'Poppins — English'], ['Montserrat', 'Montserrat — English'], ['Playfair Display', 'Playfair Display — English'],
     ['Bebas Neue', 'Bebas Neue — English'], ['Oswald', 'Oswald — English'], ['Lobster', 'Lobster — English'],
     ['Pacifico', 'Pacifico — English'], ['Dancing Script', 'Dancing Script — English']];
+  const SCROLL_SPEEDS = [['vslow', 'খুব ধীরে'], ['slow', 'ধীরে'], ['normal', 'মাঝারি'], ['fast', 'দ্রুত'], ['vfast', 'খুব দ্রুত']];
   const textPx = (v) => { const n = Number(v); return n >= 20 && n <= 400 ? n : { s: 60, m: 90, l: 130, xl: 180 }[v] || 90; };
   /** the small preview of a text slide: its first line in its font, colours and style */
   function textPreview(row) {
@@ -1811,7 +1812,7 @@ const TV_THEMES = [
         + chk('italic', 'বাঁকা (Italic)', z.italic) + chk('shadow', 'ছায়া', z.shadow)
         + chk('scroll', 'চলমান লেখা', z.scroll)
         + (z.scroll ? `<label>চলার দিক<select data-zp="dir"><option value="rtl">ডান থেকে বাঁয়ে ←</option><option value="ltr" ${z.dir === 'ltr' ? 'selected' : ''}>বাঁ থেকে ডানে →</option></select></label>`
-          + `<label>চলার গতি<select data-zp="speed">${[['slow', 'ধীরে'], ['normal', 'মাঝারি'], ['fast', 'দ্রুত']].map(([v, t]) => `<option value="${v}" ${(z.speed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '')
+          + `<label>চলার গতি<select data-zp="speed">${SCROLL_SPEEDS.map(([v, t]) => `<option value="${v}" ${(z.speed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : '')
         + `<label>অবস্থান<select data-zp="align"><option value="center">মাঝে</option><option value="left" ${z.align === 'left' ? 'selected' : ''}>বামে</option><option value="right" ${z.align === 'right' ? 'selected' : ''}>ডানে</option></select></label>` + col('color', 'লেখার রং', '#ffffff') + bgSel;
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজের ঠিকানা', 'url');
       if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -1997,7 +1998,11 @@ const TV_THEMES = [
             <label>হেডারের রং<input type="color" id="sg-headc" value="${esc(sg.headColor || '#0b5cab')}"></label>
             <label>Scroll বারের রং<input type="color" id="sg-notec" value="${esc(sg.noticeColor || '#ffcc00')}"></label>
           </div>
-          <label>Scroll — নিচের লেখার বার (প্রতি লাইনে একটা; একাধিক হলে ৮ সেকেন্ড পর পর বদলাবে, খালি = বার দেখাবে না)<textarea id="sg-notice" rows="3" maxlength="600" placeholder="যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত">${esc(sg.notice || '')}</textarea></label>
+          <div class="grid2">
+            <label>Scroll-এর লেখা কীভাবে দেখাবে<select id="sg-nmode">${[['', 'স্থির — একাধিক লাইন হলে ৮ সেকেন্ড পর পর বদলাবে'], ['rtl', 'চলমান: ডান থেকে বাঁয়ে ←'], ['ltr', 'চলমান: বাঁ থেকে ডানে →']].map(([v, t]) => `<option value="${v}" ${(sg.noticeMode || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label>চলার গতি<select id="sg-nspeed">${SCROLL_SPEEDS.map(([v, t]) => `<option value="${v}" ${(sg.noticeSpeed || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          </div>
+          <label>Scroll — নিচের লেখার বার (প্রতি লাইনে একটা; চলমান হলে সব লাইন একটানা চলবে; খালি = বার দেখাবে না)<textarea id="sg-notice" rows="3" maxlength="600" placeholder="যেমন: নতুন অ্যাকাউন্টে কোনো ফি নেই — ৩১ ডিসেম্বর পর্যন্ত">${esc(sg.notice || '')}</textarea></label>
           <label><span><input type="checkbox" id="sg-header" style="width:auto" ${sg.header !== false ? 'checked' : ''}> ওপরে হেডার দেখান</span></label>
           <p class="muted">লোগো আর নাম আসে “কনটেন্ট” পাতা থেকে। Section-1 (বড় অংশ)-এ বাছাই করা প্লেলিস্ট চলে (সময়সূচি মেনে)। Section-2 (পাশের অংশ)-এর ছবি প্রায় বর্গাকার হলে ভালো দেখায় (যেমন 900×1000); Section-2-এর প্লেলিস্ট না বাছলে Section-1 পুরো চওড়া হবে। Scroll-এর লেখা এখানে বা “বার্তা ও নোটিশ” → টিকার থেকে দিন।</p>
         </div>
@@ -2155,7 +2160,7 @@ const TV_THEMES = [
         layout: (() => { const v = $('[name=sg-layout]:checked', el).value; if (v !== 'custom') return v; const c2 = $('#sg-custom', el).value; if (!c2) throw new Error('কাস্টম লেআউট বাছা হয়নি — আগে নিচে একটা লেআউট বানান'); return 'custom:' + c2; })(),
         layouts: clEd.get(), sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
-        headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(),
+        headColor: $('#sg-headc', el).value, noticeColor: $('#sg-notec', el).value, notice: $('#sg-notice', el).value.trim(), noticeMode: $('#sg-nmode', el).value, noticeSpeed: $('#sg-nspeed', el).value,
         products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() },
         power: { enabled: $('#pw-on', el).checked, off: $('#pw-off-t', el).value, on: $('#pw-on-t', el).value },
         ...screenSettings() } } } });
