@@ -2080,7 +2080,7 @@
     };
     const LG = () => lang === "bn" ? "bn" : "en";
     const dayMonth = (ts, short) => {
-      const d = new Date(ts);
+      const d = bdDate(ts);
       return num(d.getDate()) + " " + (short ? MONTHS_S : MONTHS)[LG()][d.getMonth()];
     };
     const taka = (n) => "\u09F3 " + num(Number(n).toLocaleString("en-IN"));
@@ -2089,6 +2089,11 @@
     let state = store.get("state", null);
     let serverOffset = 0;
     const now = () => Date.now() + serverOffset;
+    const BD_MS = 6 * 36e5;
+    const bdDate = (ts) => {
+      const t2 = Number(ts);
+      return new Date(t2 + BD_MS + new Date(t2).getTimezoneOffset() * 6e4);
+    };
     let cart = {};
     let outbox = store.get("outbox", []);
     let dismissed = store.get("dismissed", []);
@@ -2283,12 +2288,12 @@
       }
     }
     function fmtTime(ts) {
-      const d = new Date(ts);
+      const d = bdDate(ts);
       const h = d.getHours();
       return num(String((h + 11) % 12 + 1).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + (h < 12 ? " AM" : " PM"));
     }
     function fmtDate(ts, withTime) {
-      const d = new Date(ts);
+      const d = bdDate(ts);
       const s = WDAYS[LG()][d.getDay()] + (LG() === "bn" ? ", " : " ") + dayMonth(ts);
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
@@ -2307,7 +2312,7 @@
       }
     }
     function dayPart(ts) {
-      const h = new Date(ts).getHours();
+      const h = bdDate(ts).getHours();
       if (LG() === "bn") return h < 4 ? "\u09B0\u09BE\u09A4" : h < 6 ? "\u09AD\u09CB\u09B0" : h < 12 ? "\u09B8\u0995\u09BE\u09B2" : h < 15 ? "\u09A6\u09C1\u09AA\u09C1\u09B0" : h < 18 ? "\u09AC\u09BF\u0995\u09C7\u09B2" : h < 20 ? "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE" : "\u09B0\u09BE\u09A4";
       return h < 5 ? "Night" : h < 12 ? "Morning" : h < 17 ? "Afternoon" : h < 20 ? "Evening" : "Night";
     }
@@ -2555,7 +2560,7 @@
       const sg = (state && state.content || {}).signage || {};
       const lists = sg.playlists || [];
       const byId = (id) => lists.filter((p) => p.id === id)[0];
-      const d = new Date(now());
+      const d = bdDate(now());
       const mins = d.getHours() * 60 + d.getMinutes(), day = d.getDay();
       for (const rule of sg.rules || []) {
         const tgt = String(rule.target || "").trim();
@@ -3087,7 +3092,7 @@
     }
     function localTime(v) {
       const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(v || ""));
-      return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : NaN;
+      return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) - BD_MS : NaN;
     }
     const UNITS = { bn: ["\u09A6\u09BF\u09A8", "\u0998\u09A3\u09CD\u099F\u09BE", "\u09AE\u09BF\u09A8\u09BF\u099F", "\u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1"], en: ["days", "hrs", "min", "sec"] };
     function widgetHtml(z) {
@@ -3305,8 +3310,7 @@
       const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc(v)}</div></div></div>`;
       const wifi = c.wifi && c.wifi.ssid;
       if (g && g.checkoutAt) {
-        const d = new Date(g.checkoutAt);
-        checkout = dayMonth(d, true) + ", " + fmtTime(g.checkoutAt);
+        checkout = dayMonth(new Date(g.checkoutAt).getTime(), true) + ", " + fmtTime(g.checkoutAt);
       }
       return `
       <div class="r-top">
