@@ -1783,6 +1783,45 @@ export function createServer(opts = {}) {
   const mediaPublic = String(opts.mediaPublicUrl !== undefined ? opts.mediaPublicUrl : process.env.MEDIA_PUBLIC_URL || '').trim().replace(/\/+$/, '');
   const mediaCloud = mediaCfg && /^https?:\/\//i.test(mediaPublic) ? mediaCfg : null;
   if (mediaCfg && !mediaCloud) console.warn('[media] MEDIA_S3_* is set but MEDIA_PUBLIC_URL is missing — uploads stay on this server');
+  /**
+   * The part of the signage settings that the given screens can show: the playlists of their schedule rules,
+   * their own / group / main playlist, side and third sections, their custom layout with its zones (and the
+   * per-screen choices for them), and the products of the slides in those. Same choice as the TV's mediaUrls().
+   */
+  function signageForScreens(sg, screens) {
+    const lists = sg.playlists || [], ids = new Set(), layoutIds = new Set(), rooms = new Set(), groups = new Set();
+    const has = (id) => lists.some((p) => p.id === id);
+    const want = (id) => { if (id && id !== 'auto' && id !== 'own' && has(id)) ids.add(id); };
+    const KEYS = ['layout', 'fit', 'sideFit', 'sidePlaylist', 'thirdPlaylist', 'align', 'rotate'];
+    for (const { room, group } of screens) {
+      rooms.add(room); if (group) groups.add(group);
+      const g = (sg.groups || {})[group] || {}, sc = (sg.screens || {})[room] || {}, e = {};
+      for (const k of KEYS) e[k] = sg[k];
+      for (const x of [g, sc]) for (const k of KEYS) if (x[k] != null && x[k] !== '') e[k] = x[k];
+      for (const r of sg.rules || []) { const t = String(r.target || '').trim(); if (!t || t === room || t === group) want(r.playlist); }
+      const own = sc.playlist || g.playlist;
+      if (own && has(own)) want(own); else want(sg.defaultPlaylist || (lists[0] && lists[0].id));
+      const lay = String(e.layout || '').startsWith('custom:') ? (sg.layouts || []).find((l) => l && l.id === String(e.layout).slice(7)) : null;
+      if (lay) {
+        layoutIds.add(lay.id);
+        for (const z of lay.zones || []) {
+          if (!z || z.kind !== 'playlist') continue;
+          const o = (z.per || {})[room] || (group && (z.per || {})[group]);
+          want(o && o.playlist ? o.playlist : z.playlist);
+        }
+      } else if (e.layout === 'split' || e.layout === 'portrait') { want(e.sidePlaylist); if (e.layout === 'portrait') want(e.thirdPlaylist); }
+    }
+    const keepPer = (per) => { if (!per) return per; const o = {}; for (const k of Object.keys(per)) if (rooms.has(k) || groups.has(k)) o[k] = per[k]; return o; };
+    const playlists = lists.filter((p) => ids.has(p.id));
+    const prodIds = new Set(playlists.flatMap((p) => (p.items || []).filter((x) => x && x.type === 'slide').flatMap((x) => x.products || [])));
+    const pickMap = (m, keys) => { const o = {}; for (const k of keys) if (m && m[k]) o[k] = m[k]; return o; };
+    return { ...sg, playlists,
+      layouts: (sg.layouts || []).filter((l) => l && layoutIds.has(l.id)).map((l) => ({ ...l, zones: (l.zones || []).map((z) => (z && z.per ? { ...z, per: keepPer(z.per) } : z)) })),
+      rules: (sg.rules || []).filter((r) => { const t = String(r.target || '').trim(); return ids.has(r.playlist) && (!t || rooms.has(t) || groups.has(t)); }),
+      screens: pickMap(sg.screens, [...rooms]), groups: pickMap(sg.groups, [...groups]),
+      products: (sg.products || []).filter((p) => p && prodIds.has(p.id)) };
+  }
+
   // ---- pendrive: one ZIP with the account's signage settings and every file they use (ATITHI/atithi-usb.json + ATITHI/media/…).
   // Put the ZIP (or its ATITHI folder) on a pendrive; the screen copies it and plays it without internet.
   api.get('/signage/usb-export', auth('content'), awrap(async (req, res) => {
@@ -1798,7 +1837,16 @@ export function createServer(opts = {}) {
       }
       return v;
     };
-    const signage = rewrite(c.signage || {});
+    // ?screen=7 or ?group=Gulshan: only what those screens can show (as the screen itself downloads it); else everything
+    const pick = String(req.query.screen || '').trim(), grpPick = String(req.query.group || '').trim();
+    let sg0 = c.signage || {};
+    if (pick || grpPick) {
+      const rows = db.prepare('SELECT number, floor FROM rooms WHERE hotel_id = ?').all(req.hid)
+        .filter((r) => (pick ? String(r.number) === pick : String(r.floor || '') === grpPick));
+      if (!rows.length) throw bad('এই নামে কোনো স্ক্রিন বা গ্রুপ নেই');
+      sg0 = signageForScreens(sg0, rows.map((r) => ({ room: String(r.number), group: String(r.floor || '') })));
+    }
+    const signage = rewrite(sg0);
     const logo = rewrite(c.logo || '');
     let total = 0;
     for (const u of files.keys()) if (u.startsWith('/uploads/')) { try { total += fs.statSync(path.join(uploadDir, path.basename(u))).size; } catch { /* missing file: skipped below */ } }
@@ -1806,7 +1854,8 @@ export function createServer(opts = {}) {
     const manifest = { v: 1, app: 'atithi-signage', exportedAt: Date.now(), name: getHotel(req.hid)?.name || '',
       content: { hotelName: c.hotelName || {}, logo, weather: c.weather || null, signage } };
     const day = new Date().toISOString().slice(0, 10);
-    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="atithi-usb-${day}.zip"`, 'Cache-Control': 'no-store, no-transform' });
+    const tag = (pick ? '-screen-' + pick : grpPick ? '-group' : '').replace(/[^\w-]/g, '');
+    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="atithi-usb-${day}${tag}.zip"`, 'Cache-Control': 'no-store, no-transform' });
     const zip = zipWriter(res);
     await zip.add('ATITHI/atithi-usb.json', Buffer.from(JSON.stringify(manifest)));
     await zip.add('ATITHI/README.txt', Buffer.from('Atithi Signage — pendrive content\r\nCopy this ZIP file (or the ATITHI folder) to the pendrive and plug it into the screen.\r\n' +
@@ -1822,7 +1871,7 @@ export function createServer(opts = {}) {
     }
     await zip.finish();
     res.end();
-    audit(req.hid, req.user, 'signage.usbExport', { files: files.size, size: total });
+    audit(req.hid, req.user, 'signage.usbExport', { files: files.size, size: total, screen: pick || undefined, group: grpPick || undefined });
   }));
 
   api.get('/media/cloud', auth('content'), (req, res) => res.json({ configured: !!mediaCloud, maxMb: mediaCloud ? 2048 : 200 }));

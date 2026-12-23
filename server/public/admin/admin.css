@@ -490,3 +490,6 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .usb-card ul { margin: 8px 0 0 18px; padding: 0; }
 .usb-card li { margin-bottom: 6px; }
 .scr-usb { font-size: 12px; margin-top: 4px; color: #6b3fa0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.usb-card .usb-for { display: inline-flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: #5b6478; margin-right: 6px; }
+.usb-card .usb-for select { min-width: 220px; }

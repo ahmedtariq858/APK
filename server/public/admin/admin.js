@@ -2051,8 +2051,9 @@ const TV_THEMES = [
       <div class="card usb-card"><h3>💾 পেনড্রাইভ — নেট ছাড়া চালানো</h3>
         <p>এই পাতার সব প্লেলিস্ট, লেআউট, লেখা আর ফাইল একটা ZIP ফাইলে নামবে। ZIP ফাইলটা পেনড্রাইভে রেখে স্ক্রিনে লাগান — খুলতে হবে না।
           স্ক্রিন ১০ সেকেন্ড পর কপি করে নিয়ে নেট ছাড়াই হুবহু এভাবে চালাবে।</p>
-        <div class="toolbar"><a class="btn" id="usb-dl" href="/api/signage/usb-export" download>⬇ পেনড্রাইভের জন্য নামান</a>
-          <span class="muted">আগে “সব সেভ করুন” চাপুন — সেভ করা সেটিংই নামবে।</span></div>
+        <div class="toolbar"><label class="usb-for">কোন স্ক্রিনের জন্য<select id="usb-for"><option value="">সব স্ক্রিন (পুরো অ্যাকাউন্ট)</option></select></label>
+          <a class="btn" id="usb-dl" href="/api/signage/usb-export" download>⬇ পেনড্রাইভের জন্য নামান</a>
+          <span class="muted">একটা স্ক্রিন বা গ্রুপ বাছলে শুধু সেখানে যা চলে তা-ই নামবে — ফাইল ছোট হবে। আগে “সব সেভ করুন” চাপুন — সেভ করা সেটিংই নামবে।</span></div>
         <details><summary>নিয়ম ও সহজ ফোল্ডার</summary>
           <ul>
             <li><b>শেষে যেটা দেওয়া হয়েছে, সেটাই চলবে:</b> পেনড্রাইভ লাগালে তার কন্টেন্ট চলবে; পরে এখানে কিছু বদলে সেভ করলে স্ক্রিন আবার সার্ভারের কন্টেন্টে ফিরবে (নেট থাকলে)। স্ক্রিন তালিকা থেকেও “↩ সার্ভারে” চাপে ফেরানো যায়।</li>
@@ -2253,6 +2254,16 @@ const TV_THEMES = [
       const groups = [...new Set(rooms.map((r) => r.floor).filter(Boolean))];
       const hadNone = !scrList.length;
       scrList = rooms.map((r) => String(r.number)); grpList = groups;
+      const uf = $('#usb-for', el);
+      if (uf) {
+        const v = uf.value;
+        uf.innerHTML = '<option value="">সব স্ক্রিন (পুরো অ্যাকাউন্ট)</option>'
+          + rooms.map((r) => `<option value="screen=${encodeURIComponent(r.number)}">স্ক্রিন ${esc(r.number)}${r.floor ? ' · ' + esc(r.floor) : ''}</option>`).join('')
+          + groups.map((g) => `<option value="group=${encodeURIComponent(g)}">গ্রুপ: ${esc(g)}</option>`).join('');
+        uf.value = v; if (uf.value !== v) uf.value = '';
+        uf.onchange = () => { $('#usb-dl', el).href = '/api/signage/usb-export' + (uf.value ? '?' + uf.value : ''); };
+        uf.onchange();
+      }
       if (hadNone && scrList.length) clEd.redraw();
       const online = rooms.filter((r) => r.screen).length, off = rooms.filter((r) => r.screen && r.screen.power === 'off').length;
       box.innerHTML = `<h3>স্ক্রিন (${rooms.length}টি · অনলাইন ${online}${off ? ` · পর্দা বন্ধ ${off}` : ''})</h3>

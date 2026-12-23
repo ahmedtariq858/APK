@@ -472,6 +472,21 @@ test('signage media: R2 is off unless configured; a presigned upload is refused 
   assert.equal((await call('POST', '/api/media/presign', { type: 'video/mp4', size: 1000 })).status, 400);
 });
 
+// the entries of a stored (uncompressed) ZIP: name → bytes
+function unzipEntries(zbuf) {
+  const eocd = zbuf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const count = zbuf.readUInt16LE(eocd + 10);
+  const entries = {};
+  for (let i = 0, p = zbuf.readUInt32LE(eocd + 16); i < count; i++) {
+    const size = zbuf.readUInt32LE(p + 24), nlen = zbuf.readUInt16LE(p + 28), elen = zbuf.readUInt16LE(p + 30), clen = zbuf.readUInt16LE(p + 32), at = zbuf.readUInt32LE(p + 42);
+    const name = zbuf.slice(p + 46, p + 46 + nlen).toString();
+    const ln = zbuf.readUInt16LE(at + 26), le = zbuf.readUInt16LE(at + 28);
+    entries[name] = zbuf.slice(at + 30 + ln + le, at + 30 + ln + le + size);
+    p += 46 + nlen + elen + clen;
+  }
+  return entries;
+}
+
 test('signage and showroom accounts: type on the TV state, media upload, hotel-only pages blocked by nothing', async () => {
   const made = await call('POST', '/api/hotels', { name: 'Cafe Screens', kind: 'signage', rooms: '1-3' });
   assert.equal(made.status, 200);
@@ -502,17 +517,7 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   const zr = await fetch(base + '/api/signage/usb-export', { headers: { cookie } });
   assert.equal(zr.status, 200);
   assert.match(zr.headers.get('content-disposition') || '', /atithi-usb-.*\.zip/);
-  const zbuf = Buffer.from(await zr.arrayBuffer());
-  const eocd = zbuf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  const count = zbuf.readUInt16LE(eocd + 10);
-  const entries = {};
-  for (let i = 0, p = zbuf.readUInt32LE(eocd + 16); i < count; i++) {
-    const size = zbuf.readUInt32LE(p + 24), nlen = zbuf.readUInt16LE(p + 28), elen = zbuf.readUInt16LE(p + 30), clen = zbuf.readUInt16LE(p + 32), at = zbuf.readUInt32LE(p + 42);
-    const name = zbuf.slice(p + 46, p + 46 + nlen).toString();
-    const ln = zbuf.readUInt16LE(at + 26), le = zbuf.readUInt16LE(at + 28);
-    entries[name] = zbuf.slice(at + 30 + ln + le, at + 30 + ln + le + size);
-    p += 46 + nlen + elen + clen;
-  }
+  const entries = unzipEntries(Buffer.from(await zr.arrayBuffer()));
   const man = JSON.parse(entries['ATITHI/atithi-usb.json'].toString());
   assert.equal(man.app, 'atithi-signage');
   const zoneItem = man.content.signage.layouts[0].zones[0];
@@ -520,6 +525,18 @@ test('signage and showroom accounts: type on the TV state, media upload, hotel-o
   const usbUrl = man.content.signage.playlists[0].items[0].url;
   assert.match(usbUrl, /^media\/1-[\w.]+$/);
   assert.deepEqual(entries['ATITHI/' + usbUrl], png, 'the uploaded file is inside the ZIP, byte for byte');
+  // a ZIP for one screen holds only what that screen can show
+  const up2 = await (await fetch(base + '/api/upload-media', { method: 'POST', headers: { cookie, 'Content-Type': 'image/png' }, body: Buffer.concat([png, Buffer.from('second')]) })).json();
+  const cur = (await call('GET', '/api/content')).body.content.signage;
+  await call('PUT', '/api/content', { content: { signage: { ...cur, layout: 'full', defaultPlaylist: 'p1',
+    playlists: [{ id: 'p1', name: 'a', items: [{ type: 'video', url: body.url }] }, { id: 'p2', name: 'b', items: [{ type: 'image', url: up2.url }] }],
+    screens: { 1: { playlist: 'p1' }, 2: { playlist: 'p2' } } } } });
+  const one = unzipEntries(Buffer.from(await (await fetch(base + '/api/signage/usb-export?screen=2', { headers: { cookie } })).arrayBuffer()));
+  const m2 = JSON.parse(one['ATITHI/atithi-usb.json'].toString()).content.signage;
+  assert.deepEqual(m2.playlists.map((p) => p.id), ['p2'], 'only screen 2 playlist');
+  assert.deepEqual(Object.keys(m2.screens), ['2']);
+  assert.equal(Object.keys(one).filter((k) => k.startsWith('ATITHI/media/')).length, 1, 'only screen 2 file');
+  assert.equal((await fetch(base + '/api/signage/usb-export?group=nope', { headers: { cookie } })).status, 400);
   // "the latest wins": the settings remember when they last changed; saving the same again does not move it
   const s1 = (await call('GET', '/api/content')).body.content.signage;
   assert.ok(s1.savedAt > 0);
