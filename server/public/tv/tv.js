@@ -2527,9 +2527,17 @@
     let mediaSyncKey = "";
     function mediaUrls() {
       const c = state && state.content || {}, urls = [];
+      const one = (u) => {
+        if (u && urls.indexOf(abs(u)) < 0) urls.push(abs(u));
+      };
       const add = (list) => (list || []).forEach((x) => {
-        if (x && x.url && urls.indexOf(abs(x.url)) < 0) urls.push(abs(x.url));
+        if (!x) return;
+        one(x.url);
+        (x.pages || []).forEach(one);
       });
+      ((c.signage || {}).layouts || []).forEach((l) => (l && l.zones || []).forEach((z) => {
+        if (z && z.playlist === "own") add(z.items);
+      }));
       ((c.signage || {}).playlists || []).forEach((p) => add(p.items));
       add((c.showroom || {}).playlist);
       ((c.signage || {}).products || []).forEach((p) => add([{ url: p && p.image }, { url: p && p.video }]));
@@ -3199,7 +3207,7 @@
         if (z.kind !== "playlist") return;
         const id = zid(z);
         const p = zonePlayers[id] || (zonePlayers[id] = mkPlayer(id, id + "-cap", ""));
-        const list = !z.playlist || z.playlist === "auto" ? pl : lists.filter((x) => x.id === z.playlist)[0];
+        const list = z.playlist === "own" ? { items: z.items || [] } : !z.playlist || z.playlist === "auto" ? pl : lists.filter((x) => x.id === z.playlist)[0];
         playItems(p, list ? list.items : [], { sound: !!z.sound, fit: z.fit || sg.fit, align: z.align || "" }, "");
       });
       widgetTick();

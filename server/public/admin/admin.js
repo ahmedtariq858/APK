@@ -1657,7 +1657,7 @@ const TV_THEMES = [
     box.innerHTML = `<div class="media-list">${(items || []).map(rowOf).join('')}</div>
       <div class="media-adds"><label class="btn sm media-add">+ 🎬 ভিডিও<input type="file" accept="video/mp4,video/webm" multiple hidden data-media></label>
       <label class="btn sm media-add">+ 🖼 ছবি<input type="file" accept="image/*" multiple hidden data-media></label>
-      ${opts.products ? `<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>
+      ${opts.products || opts.more ? `${opts.products ? '<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>' : ''}
         <button type="button" class="btn sm" data-txadd>+ লেখা (Text)</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
         <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}</div>
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
@@ -1766,8 +1766,25 @@ const TV_THEMES = [
     const lay = () => L[cur];
     const r1 = (v) => Math.round(v * 2) / 2; // half-percent steps
     const changed = () => { if (opts.onChange) opts.onChange(); };
-    const plList = () => [['auto', '— সময়সূচি অনুযায়ী (মূল) —'], ['', '— কিছু না —']].concat(opts.playlists());
+    const plList = () => [['own', '— এই অংশের নিজের ফাইল (ভিডিও / ছবি / PDF) —'], ['auto', '— সময়সূচি অনুযায়ী (মূল) —'], ['', '— কিছু না —']].concat(opts.playlists());
+    // a zone with its own files: their editor lives in the zone's settings; harvest() keeps its rows in z.items
+    let ownEd = null, ownZid = null;
+    const harvest = () => {
+      if (!ownEd || !ownZid) return;
+      const z = (lay() && (lay().zones || []).filter((x) => x.id === ownZid)[0]);
+      if (z) { try { z.items = ownEd(); } catch (e) { /* a half-filled row: keep the last good list */ } }
+    };
+    const mountOwn = () => {
+      ownEd = null; ownZid = null;
+      const holder = $('.cl-own', box), z = selZ && zoneOf(selZ);
+      if (!holder || !z) return;
+      ownEd = mediaEditor(holder, z.items || [], { more: true });
+      ownZid = z.id;
+      holder.addEventListener('change', () => { harvest(); const s2 = $(`.cl-zone[data-z="${CSS.escape(z.id)}"] small`, box); if (s2) s2.textContent = ownLabel(z); });
+    };
+    const ownLabel = (z) => { const n = (z.items || []).length; return n ? n + ' টি নিজের ফাইল' : 'ফাইল যোগ করুন'; };
     function draw() {
+      harvest();
       const l = lay();
       box.innerHTML = `<div class="row cl-top">
           <label>লেআউট<select data-cl="pick">${L.length ? L.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${esc(x.name || 'নামহীন')} (${x.orient === 'portrait' ? 'খাড়া' : 'আড়াআড়ি'})</option>`).join('') : '<option value="">— এখনো নেই —</option>'}</select></label>
@@ -1780,13 +1797,15 @@ const TV_THEMES = [
           <label>পটভূমি<input type="color" data-cl="bg" value="${esc(l.bg || '#000000')}"></label>
           <button type="button" class="btn sm danger" data-cl="del">লেআউট মুছুন</button>
         </div>
-        <div class="cl-add"><b>যোগ করুন:</b> ${Object.keys(ZONE_KINDS).map((k) => `<button type="button" class="btn sm" data-cl="add" data-k="${k}">+ ${ZONE_KINDS[k][0]} <span>${ZONE_KINDS[k][1]}</span></button>`).join(' ')}</div>
+        <div class="cl-add"><b>যোগ করুন:</b> ${[['video', '🎬', 'ভিডিও'], ['image', '🖼', 'ছবি'], ['pdf', '📄', 'PDF']].map(([m, ic, t]) => `<button type="button" class="btn sm" data-cl="addmedia" data-m="${m}">+ ${ic} <span>${t}</span></button>`).join(' ')}
+          ${Object.keys(ZONE_KINDS).filter((k) => k !== 'playlist').concat(['playlist']).map((k) => `<button type="button" class="btn sm" data-cl="add" data-k="${k}">+ ${ZONE_KINDS[k][0]} <span>${ZONE_KINDS[k][1]}</span></button>`).join(' ')}</div>
         <div class="cl-wrap ${l.orient === 'portrait' ? 'cl-port' : ''}"><div class="cl-canvas" style="background:${esc(l.bg || '#000000')}">
           ${(l.zones || []).slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map((z) => `<div class="cl-zone cl-${esc(z.kind)} ${z.id === selZ ? 'sel' : ''}" data-z="${esc(z.id)}"
-            style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(plName(z.playlist))}</small>` : ''}<em class="cl-res" data-notr>${zonePx(l, z)}</em></span><i class="cl-h"></i></div>`).join('')}
+            style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(z.playlist === 'own' ? ownLabel(z) : plName(z.playlist))}</small>` : ''}<em class="cl-res" data-notr>${zonePx(l, z)}</em></span><i class="cl-h"></i></div>`).join('')}
         </div></div>
         <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে। প্রতিটা অংশে লেখা মাপ (যেমন 1080×768 px) হলো Full HD স্ক্রিনে সেই অংশের ছবি/ভিডিওর সঠিক মাপ।</p>
         <div class="cl-props" data-pz="${esc(selZ || '')}">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
+      mountOwn();
     }
     // the zone's size in pixels on a Full HD screen (1920×1080, or 1080×1920 upright): the picture size to make
     const zonePx = (l, z) => { const W = l.orient === 'portrait' ? 1080 : 1920, H = l.orient === 'portrait' ? 1920 : 1080; return Math.round(W * z.w / 100) + '×' + Math.round(H * z.h / 100) + ' px'; };
@@ -1801,7 +1820,8 @@ const TV_THEMES = [
       const bgSel = `<label>পটভূমি<select data-zp="bgOn"><option value="">স্বচ্ছ (নিচের জিনিস দেখা যাবে)</option><option value="1" ${z.bg ? 'selected' : ''}>রং</option></select></label>${z.bg ? col('bg', 'পটভূমির রং', '#000000') : ''}`;
       let f = '';
       if (z.kind === 'playlist') f = `<label>প্লেলিস্ট<select data-zp="playlist">${plList().map(([v, t]) => `<option value="${esc(v)}" ${String(z.playlist == null ? 'auto' : z.playlist) === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <label>ছবি বসানো<select data-zp="fit">${fitOptions(z.fit)}</select></label>${chk('sound', 'ভিডিওর শব্দ (একটা অংশেই রাখুন)', z.sound)}`;
+        <label>ছবি বসানো<select data-zp="fit">${fitOptions(z.fit)}</select></label>${chk('sound', 'ভিডিওর শব্দ (একটা অংশেই রাখুন)', z.sound)}`
+        + (z.playlist === 'own' ? `<div class="cl-own-wrap"><b>এই অংশের ফাইল</b> <span class="muted">(ওপর থেকে নিচে পালা করে চলবে)</span><div class="cl-own"></div></div>` : '');
       else if (z.kind === 'clock') f = col('color', 'লেখার রং', '#ffffff') + bgSel + chk('date', 'তারিখও দেখান', z.date !== false);
       else if (z.kind === 'weather') f = col('color', 'লেখার রং', '#ffffff') + bgSel + '<p class="muted">শহর বদলাতে: “কনটেন্ট” পাতা → আবহাওয়া।</p>';
       else if (z.kind === 'countdown') f = inp('until', 'শেষ হবে', 'datetime-local') + inp('text', 'ওপরের লেখা') + inp('done', 'শেষ হলে যা দেখাবে') + col('color', 'লেখার রং', '#ffffff') + bgSel;
@@ -1854,7 +1874,14 @@ const TV_THEMES = [
       const l = lay(), a = b.dataset.cl;
       if (a === 'new') addLayout(b.dataset.o);
       else if (a === 'del' && l) { if (!confirm(`লেআউট “${l.name}” মুছবেন?`)) return; L.splice(cur, 1); cur = L.length ? 0 : -1; selZ = null; draw(); changed(); }
-      else if (a === 'add' && l) {
+      else if (a === 'addmedia' && l) {
+        const top = Math.max(0, ...(l.zones || []).map((z) => z.z || 0)) + 1;
+        const z = { id: newId(), kind: 'playlist', x: 5, y: 5, z: top, w: 50, h: 50, playlist: 'own', items: [] };
+        (l.zones = l.zones || []).push(z); selZ = z.id; draw();
+        // open the file picker right away (still inside the click)
+        const pick = b.dataset.m === 'pdf' ? $('.cl-own input[data-pdf]', box) : $(`.cl-own input[data-media][accept^="${b.dataset.m === 'video' ? 'video' : 'image'}"]`, box);
+        if (pick) pick.click();
+      } else if (a === 'add' && l) {
         const k = b.dataset.k, top = Math.max(0, ...(l.zones || []).map((z) => z.z || 0)) + 1;
         const z = Object.assign({ id: newId(), kind: k, x: 5, y: 5, z: top }, JSON.parse(JSON.stringify(ZONE_NEW[k])));
         (l.zones = l.zones || []).push(z); selZ = z.id; draw();
@@ -1922,11 +1949,11 @@ const TV_THEMES = [
         const rs = el2.querySelector('.cl-res'); if (rs) rs.textContent = zonePx(lay(), z);
       }
     });
-    window.addEventListener('pointerup', () => { if (drag && drag.moved && box.isConnected) { const p2 = $('.cl-props', box); if (p2) p2.innerHTML = propsHtml(); } drag = null; });
+    window.addEventListener('pointerup', () => { if (drag && drag.moved && box.isConnected) { const p2 = $('.cl-props', box); if (p2) { harvest(); p2.innerHTML = propsHtml(); mountOwn(); } } drag = null; });
     draw();
     return {
-      get: () => L.map((l) => ({ id: l.id, name: l.name || 'নামহীন', orient: l.orient === 'portrait' ? 'portrait' : 'landscape', bg: l.bg || '#000000',
-        zones: (l.zones || []).filter((z) => ZONE_KINDS[z.kind]).map((z) => { const o = {}; Object.keys(z).forEach((k) => { if (z[k] !== '' && z[k] != null) o[k] = z[k]; }); return o; }) })),
+      get: () => { harvest(); return L.map((l) => ({ id: l.id, name: l.name || 'নামহীন', orient: l.orient === 'portrait' ? 'portrait' : 'landscape', bg: l.bg || '#000000',
+        zones: (l.zones || []).filter((z) => ZONE_KINDS[z.kind]).map((z) => { const o = {}; Object.keys(z).forEach((k) => { if (z[k] !== '' && z[k] != null) o[k] = z[k]; }); if (o.playlist !== 'own') delete o.items; return o; }) })); },
       list: () => L.map((l) => [l.id, l.name || 'নামহীন', l.orient]),
       redraw: draw
     };
