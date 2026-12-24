@@ -30,7 +30,7 @@ import java.util.zip.ZipFile
  */
 object UsbContent {
     private const val TAG = "UsbContent"
-    private const val KEEP_FREE = 400L * 1024 * 1024
+    private const val KEEP_FREE = 150L * 1024 * 1024
     private val worker = Executors.newSingleThreadExecutor()
 
     @Volatile var status = "none"      // none | noperm | found | copying | ready | error

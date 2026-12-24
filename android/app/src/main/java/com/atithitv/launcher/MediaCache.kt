@@ -24,7 +24,8 @@ object MediaCache {
     private const val TAG = "MediaCache"
     const val PORT = 8091
     /** Leave this much free space on the TV for the system and other apps. */
-    private const val KEEP_FREE = 400L * 1024 * 1024
+    // room always left free for the TV itself (cheap TVs often have only a few hundred MB free in all)
+    private const val KEEP_FREE = 150L * 1024 * 1024
 
     private lateinit var dir: File
     /** the pendrive copy (UsbContent), served under /u/ */

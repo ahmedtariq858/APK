@@ -789,6 +789,8 @@ import qrcode from 'qrcode-generator';
     if (!gateFrom) gateFrom = t0;
     if (sig !== gateSig) { gateSig = sig; gateMoved = t0; }
     if (t0 - gateFrom > 20 * 60000 || t0 - gateMoved > 3 * 60000) { gateGaveUp = true; return null; }
+    // no room left on the TV for the files: nothing will be stored, so do not wait — play from the internet now
+    if (st.freeMb != null && st.freeMb < 20 && !(st.partMb > 0)) { gateGaveUp = true; return null; }
     return { done, total: urls.length, mb };
   }
   function gateHtml(g) {
@@ -816,7 +818,7 @@ import qrcode from 'qrcode-generator';
   function cacheStatus() {
     try {
       const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || 'null') : null;
-      return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0, partMb: j.partMb | 0 } : null;
+      return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb == null ? undefined : j.freeMb | 0, partMb: j.partMb | 0 } : null;
     } catch (e) { return null; }
   }
   let homeKind = ''; // what #home currently shows ('' = hotel home)

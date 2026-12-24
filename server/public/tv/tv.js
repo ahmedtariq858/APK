@@ -2814,6 +2814,10 @@
         gateGaveUp = true;
         return null;
       }
+      if (st.freeMb != null && st.freeMb < 20 && !(st.partMb > 0)) {
+        gateGaveUp = true;
+        return null;
+      }
       return { done, total: urls.length, mb };
     }
     function gateHtml(g) {
@@ -2851,7 +2855,7 @@
     function cacheStatus() {
       try {
         const j = A && A.mediaStatus ? JSON.parse(A.mediaStatus() || "null") : null;
-        return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb | 0, partMb: j.partMb | 0 } : null;
+        return j && j.total >= 0 ? { total: j.total | 0, done: j.done | 0, mb: j.mb | 0, freeMb: j.freeMb == null ? void 0 : j.freeMb | 0, partMb: j.partMb | 0 } : null;
       } catch (e) {
         return null;
       }

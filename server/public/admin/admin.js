@@ -2460,7 +2460,7 @@ const TV_THEMES = [
     const cacheLine = (c) => {
       if (!c || !c.total) return '';
       const full = c.done >= c.total;
-      return `<div class="scr-cache ${full ? 'ok' : 'wait'}" title="স্ক্রিনে জমা ${c.mb} MB · খালি জায়গা ${c.freeMb} MB">💾 <span>${full ? 'সব জমা' : 'জমা হচ্ছে'}</span> ${c.done}/${c.total}${!full && c.freeMb < 200 ? ' <b>⚠ <span>জায়গা কম</span></b>' : ''}</div>`;
+      return `<div class="scr-cache ${full ? 'ok' : 'wait'}" title="স্ক্রিনে জমা ${c.mb} MB · খালি জায়গা ${c.freeMb} MB">💾 <span>${full ? 'সব জমা' : 'জমা হচ্ছে'}</span> ${c.done}/${c.total}${!full && c.freeMb != null && c.freeMb < 200 ? ` <b>⚠ <span>জায়গা কম</span> · <span>খালি</span> ${c.freeMb} MB</b>` : ''}</div>`;
     };
     const stateCell = (r) => {
       if (r.tv === 'none') return '<span class="muted">যুক্ত হয়নি</span>';
