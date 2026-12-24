@@ -1936,7 +1936,8 @@ const TV_THEMES = [
       else if (z.kind === 'queue') f = `<label>কোন কাউন্টার<select data-zp="counter"><option value="">সব কাউন্টার (শেষে ডাকা নম্বর বড় করে)</option>${(opts.counters ? opts.counters() : []).map((c) => `<option value="${esc(c.id)}" ${z.counter === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
         + col('color', 'লেখার রং', '#ffffff') + bgSel + '<p class="muted" style="grid-column:1/-1">নম্বর ডাকা হয় “🎫 টোকেন” পাতা থেকে (ফোনেও চলে)। নতুন নম্বরে স্ক্রিনে টুং শব্দ হবে।</p>'
       else if (z.kind === 'web') f = inp('url', 'ওয়েব পেজ বা YouTube লিংক', 'url') + '<p class="muted">YouTube লিংক নিজে থেকে চলবে (শব্দ ছাড়া, বারবার); নেট লাগবে, পেনড্রাইভে যায় না।</p>';
-      if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার আকার<select data-zp="scale">${[['0.5', 'খুব ছোট'], ['0.7', 'ছোট'], ['0.85', 'একটু ছোট'], ['1', 'স্বাভাবিক'], ['1.15', 'একটু বড়'], ['1.3', 'বড়'], ['1.6', 'খুব বড়']].map(([v, t]) => `<option value="${v}" ${String(z.scale || 1) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      // text size as a number: pixels on a Full HD screen (1–1000; empty = fits the zone by itself)
+      if (z.kind !== 'playlist' && z.kind !== 'web') f += `<label>লেখার মাপ (px, ১–১০০০)<input data-zp="px" type="number" min="1" max="1000" step="1" value="${esc(z.px || '')}" placeholder="খালি = অংশ অনুযায়ী নিজে থেকে"></label>`;
       const [SW, SH] = scrSize(lay()), pxOf = (k) => Math.round((k === 'x' || k === 'w' ? SW : SH) * (Number(z[k]) || 0) / 100);
       const pxIn = (k, label, max) => `<label>${label}<input data-zpx="${k}" type="number" min="${k === 'w' || k === 'h' ? 10 : 0}" max="${max}" step="1" value="${pxOf(k)}"></label>`;
       return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}
@@ -2068,6 +2069,7 @@ const TV_THEMES = [
         if (k === 'w') v = Math.min(v, 100 - z.x); if (k === 'h') v = Math.min(v, 100 - z.y);
       }
       if (k === 'scale') v = Number(v) || 1;
+      if (k === 'px') v = v === '' ? '' : Math.max(1, Math.min(1000, Math.round(Number(v) || 0))) || '';
       if (['af', 'ad', 'aa', 'am', 'ai'].indexOf(k) >= 0) v = Math.max(-60, Math.min(60, Math.round(Number(v) || 0)));
       z[k] = v;
       draw();

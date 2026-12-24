@@ -3676,7 +3676,8 @@
         }
         const h = el.clientHeight, w = el.clientWidth, f = FONT[z.kind] || [0.3, 0.12];
         const still = z.kind === "text" && !z.scroll ? Math.max(1, String(z.text || "").split("\n").length) : 1;
-        const size = Math.max(8, Math.min(h * f[0] / (still > 1 ? still * 0.85 : 1), w * f[1])) * (Number(z.scale) || 1);
+        const root = document.getElementById("zn-root"), design = lay.orient === "portrait" ? 1920 : 1080;
+        const size = Number(z.px) > 0 ? Math.max(1, Number(z.px) * (root && root.clientHeight || design) / design) : Math.max(8, Math.min(h * f[0] / (still > 1 ? still * 0.85 : 1), w * f[1])) * (Number(z.scale) || 1);
         el.style.fontSize = Math.round(size) + "px";
         if (z.kind === "queue" || z.kind === "prayer") {
           const inner = el.firstElementChild, tall = () => {
