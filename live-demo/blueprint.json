@@ -1,0 +1,14 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/",
+  "preferredVersions": { "php": "8.3", "wp": "latest" },
+  "features": { "networking": true },
+  "login": true,
+  "steps": [
+    { "step": "setSiteOptions", "options": { "blogname": "রঙতাঁত", "blogdescription": "দেশি কাপড়ের ডেমো দোকান", "permalink_structure": "/%postname%/", "timezone_string": "Asia/Dhaka", "woocommerce_coming_soon": "no", "woocommerce_onboarding_profile": { "skipped": true } } },
+    { "step": "installPlugin", "pluginData": { "resource": "wordpress.org/plugins", "slug": "woocommerce" } },
+    { "step": "installPlugin", "pluginData": { "resource": "url", "url": "https://raw.githubusercontent.com/ahmedtariq858/APK/claude/clever-albattani-fdsxom/plugin/rongtant-pay.zip" } },
+    { "step": "installTheme", "themeData": { "resource": "url", "url": "https://raw.githubusercontent.com/ahmedtariq858/APK/claude/clever-albattani-fdsxom/theme/rongtant.zip" } },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; wp_set_current_user(1); if (!function_exists('rt_setup_run')) { require get_template_directory() . '/inc/setup.php'; } if (class_exists('WC_Install')) { WC_Install::install(); } rt_setup_run(array('base'=>1,'pages'=>1,'ship'=>1,'demo'=>1,'in'=>70,'out'=>130)); set_theme_mod('rt_note', 'এটি ডেমো দোকান, এখানে আসল কেনাবেচা হয় না। কোনো নম্বরে টাকা পাঠাবেন না।'); update_option('woocommerce_rtpay_settings', array('enabled'=>'yes','title'=>'বিকাশ / নগদ (ডেমো)','description'=>'ডেমো নম্বর, টাকা পাঠাবেন না। TrxID-তে DEMO123456 লিখুন।','mode'=>'delivery','fixed'=>'200','bkash'=>'01700000000','bkash_type'=>'send','nagad'=>'01800000000','nagad_type'=>'send','rocket'=>'','rocket_type'=>'send')); update_option('woocommerce_coming_soon','no'); flush_rewrite_rules();" }
+  ]
+}
