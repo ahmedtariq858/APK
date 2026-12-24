@@ -2174,14 +2174,13 @@ const TV_THEMES = [
     const draw = () => {
       const online = d.rooms.filter((r) => r.screen).length;
       el.innerHTML = `<h2>📱 রিমোট</h2>
-        <div class="card rm-all"><div class="rm-sum"><b>${num(d.rooms.length)}টি স্ক্রিন</b> · <span class="ok-t">${num(online)}টি অনলাইন</span></div>
+        <div class="card rm-all"><div class="rm-sum" data-notr>${window.ADMIN_LANG === 'en' ? `<b>${d.rooms.length} screens</b> · <span class="ok-t">${online} online</span>` : `<b>${d.rooms.length}টি স্ক্রিন</b> · <span class="ok-t">${online}টি অনলাইন</span>`}</div>
           <div class="rm-btns"><button type="button" class="btn" data-ra="screenOn">${PW} সব চালু</button><button type="button" class="btn danger" data-ra="screenOff">${PW} সব বন্ধ</button>
           <button type="button" class="btn" data-ra="reload">🔄 সব রিলোড</button></div>
           <div class="rm-btns">${can('content') ? '<button type="button" class="btn primary" data-rgo="signage">📢 এখনই দেখান</button>' : ''}${can('queue') ? '<button type="button" class="btn" data-rgo="queue">🎫 টোকেন</button>' : ''}</div>
           <p class="muted rm-tip">ফোনের হোম স্ক্রিনে অ্যাপের মতো বসাতে: ব্রাউজারের মেনু (⋮ বা শেয়ার) → “Add to Home screen / হোম স্ক্রিনে যোগ করুন”।</p></div>
         ${d.rooms.map(card).join('') || '<p class="muted">এখনো কোনো স্ক্রিন নেই</p>'}`;
     };
-    const num = (n) => String(n);
     draw();
     el.addEventListener('click', guard(async (e) => {
       const b = e.target.closest('button'); if (!b) return;
