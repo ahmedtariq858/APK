@@ -1272,8 +1272,9 @@ import qrcode from 'qrcode-generator';
     if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide');
     // 'cover' (the default) is smart: a picture/video whose shape is far from the area's (16:9 picture in the
     // nearly square side area) is shown whole, over a blurred copy of itself; 'fill' always crops.
-    el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : 'cover';
-    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'web' && p.opts.fit !== 'fill') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
+    // 'stretch': any size is pulled to exactly the area's size (nothing cut, no empty sides; the shape may change)
+    el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : p.opts.fit === 'stretch' ? 'fill' : 'cover';
+    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'web' && p.opts.fit !== 'fill' && p.opts.fit !== 'stretch') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
     // Many TVs open only ONE video at a time: before a new video starts, the one on screen is turned into a still
     // picture of its last frame and closed, so the new one can start at once (no frozen gap, no grey picture).
     if (it.type === 'video') Array.prototype.slice.call(st.children).forEach((o) => { if (o.tagName === 'VIDEO') freezeVideo(o); });

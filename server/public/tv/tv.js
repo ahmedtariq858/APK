@@ -3388,8 +3388,8 @@
       if (dated && !p.timer && it.type !== "video") p.timer = setTimeout(next, 6e4);
       if (p.opts.align && it.type !== "web") el.style.objectPosition = p.opts.align;
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
-      el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
-      if (it.type !== "slide" && it.type !== "text" && it.type !== "web" && p.opts.fit !== "fill") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
+      el.style.objectFit = p.opts.fit === "contain" ? "contain" : p.opts.fit === "stretch" ? "fill" : "cover";
+      if (it.type !== "slide" && it.type !== "text" && it.type !== "web" && p.opts.fit !== "fill" && p.opts.fit !== "stretch") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
       if (it.type === "video") Array.prototype.slice.call(st.children).forEach((o) => {
         if (o.tagName === "VIDEO") freezeVideo(o);
       });

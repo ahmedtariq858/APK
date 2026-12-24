@@ -2133,7 +2133,7 @@ const TV_THEMES = [
   const PWR = '<svg class="ic-pw" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
   const DAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
   // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
-  const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান']]
+  const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান'], ['stretch', 'টেনে অংশের মাপে বসান (কাটবে না, ফাঁকা থাকবে না — আকৃতি একটু বদলাতে পারে)']]
     .map(([k, t]) => `<option value="${k}" ${(v || 'cover') === k ? 'selected' : ''}>${t}</option>`).join('');
   // ---- token / queue: call the next number at a counter (works on a phone); the screens show it with a chime
   async function pageQueue(el) {
@@ -2434,7 +2434,7 @@ const TV_THEMES = [
     let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
     const OPT = {
       layout: [['', '— আগের মতো —'], ['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা'], ['portrait', 'খাড়া পর্দা']],  // + custom layouts: layoutOpts()
-      fit: [['', '— আগের মতো —'], ['cover', 'স্বয়ংক্রিয়'], ['fill', 'পুরো ভরাট'], ['contain', 'পুরো ছবি']],
+      fit: [['', '— আগের মতো —'], ['cover', 'স্বয়ংক্রিয়'], ['fill', 'পুরো ভরাট'], ['contain', 'পুরো ছবি'], ['stretch', 'টেনে মাপে বসান']],
       align: [['', '— মাঝে —'], ['center top', 'ওপরে'], ['center bottom', 'নিচে'], ['left center', 'বামে'], ['right center', 'ডানে']],
       rotate: [['', '— সোজা —'], ['90', '↻ ৯০° (খাড়া)'], ['270', '↺ ২৭০° (খাড়া)']]
     };
