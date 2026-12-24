@@ -2244,7 +2244,7 @@ const TV_THEMES = [
         <div class="grid2"><label>বন্ধ হবে<input type="time" id="pw-off-t" value="${esc((sg.power || {}).off || '22:00')}"></label>
           <label>চালু হবে<input type="time" id="pw-on-t" value="${esc((sg.power || {}).on || '08:00')}"></label></div>
         <p class="muted">বন্ধ মানে পর্দা কালো, কিছু চলবে না, আলো সবচেয়ে কম (Atithi Signage ১.১ থেকে) — টিভি নেটে যুক্ত থাকে, তাই যেকোনো সময় নিচের স্ক্রিন তালিকা থেকে চালু করা যায়। হাতে চালু/বন্ধ করলে সেটা পরের নির্ধারিত সময় পর্যন্ত থাকে।</p></div>
-      <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে পৌঁছে যায়।</span></div>
+      <div class="toolbar"><button class="btn primary" id="sg-save">সব সেভ করুন</button><span class="muted">সেভ করলে সব স্ক্রিন নিজে থেকে রিলোড হয়ে কয়েক সেকেন্ডে নতুনটা দেখায়।</span></div>
       <div class="card usb-card"><h3>💾 পেনড্রাইভ — নেট ছাড়া চালানো</h3>
         <p>এই পাতার সব প্লেলিস্ট, লেআউট, লেখা আর ফাইল একটা ZIP ফাইলে নামবে। ZIP ফাইলটা পেনড্রাইভে রেখে স্ক্রিনে লাগান — খুলতে হবে না।
           স্ক্রিন ১০ সেকেন্ড পর কপি করে নিয়ে নেট ছাড়াই হুবহু এভাবে চালাবে।</p>
@@ -2425,7 +2425,10 @@ const TV_THEMES = [
         products, offer: { title: $('#of-title', el).value.trim(), until: $('#of-until', el).value, note: $('#of-note', el).value.trim() },
         power: { enabled: $('#pw-on', el).checked, off: $('#pw-off-t', el).value, on: $('#pw-on-t', el).value },
         ...screenSettings() } } } });
-      toast('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে');
+      // and every screen reloads at once, so the change shows without pressing reload (offline ones get it when back)
+      const rooms = ((await api('/dashboard').catch(() => ({ rooms: [] }))).rooms || []).map((r) => r.number);
+      const r = rooms.length ? await api('/tv/command', { method: 'POST', body: { rooms, command: 'reload' } }).catch(() => null) : null;
+      toast(r ? `✔ সেভ হয়েছে — ${r.delivered}টি স্ক্রিন রিলোড হচ্ছে${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}` : '✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে', 5000);
     });
     // ---- screens & groups: own playlist / layout / fit / position / rotation, status, power, screenshot
     let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
