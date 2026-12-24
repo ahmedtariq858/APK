@@ -3219,6 +3219,31 @@
       });
     }
     if (window.addEventListener) window.addEventListener("resize", () => Array.prototype.forEach.call(document.querySelectorAll(".pl-slide"), fitSlide));
+    function freezeVideo(v) {
+      const hidden = v.classList.contains("pl-wait");
+      try {
+        const w = v.videoWidth, h = v.videoHeight;
+        if (hidden || !w || !h || !v.parentNode) throw new Error("no frame");
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        c.getContext("2d").drawImage(v, 0, 0, w, h);
+        c.className = "pl-media";
+        c.style.cssText = v.style.cssText;
+        c.style.animation = "none";
+        v.parentNode.replaceChild(c, v);
+      } catch (e) {
+        if (v.parentNode) v.parentNode.removeChild(v);
+      }
+      try {
+        v.onended = null;
+        v.onerror = null;
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+      } catch (e) {
+      }
+    }
     function smartFit(el, st, isVideo, always) {
       const apply = () => {
         const w = isVideo ? el.videoWidth : el.naturalWidth, h = isVideo ? el.videoHeight : el.naturalHeight;
@@ -3361,6 +3386,9 @@
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : "cover";
       if (it.type !== "slide" && it.type !== "text" && it.type !== "web" && p.opts.fit !== "fill") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
+      if (it.type === "video") Array.prototype.slice.call(st.children).forEach((o) => {
+        if (o.tagName === "VIDEO") freezeVideo(o);
+      });
       const old = Array.prototype.slice.call(st.children);
       st.appendChild(el);
       if (it.type === "slide" || it.type === "text") fitSlide(el);
