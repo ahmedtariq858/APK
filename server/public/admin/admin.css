@@ -517,3 +517,8 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .q-num { font-size: 54px; font-weight: 800; line-height: 1.1; margin: 6px 0 10px; color: #0b2a5b; }
 .q-big { width: 100%; font-size: 20px; padding: 14px; margin-bottom: 8px; }
 .q-card .toolbar { justify-content: center; }
+
+/* layout editor: the percent fields are folded away (pixels first) */
+.cl-pct { margin: 8px 0 4px; }
+.cl-pct > summary { cursor: pointer; color: var(--muted, #6b7280); font-size: 13px; }
+.cl-pct[open] > summary { margin-bottom: 6px; }

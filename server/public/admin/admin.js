@@ -1942,9 +1942,9 @@ const TV_THEMES = [
       return `<h4>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][1] : z.kind}</h4><div class="grid2">${f}</div>${perHtml(z)}
         <div class="cl-px"><b>মাপ পিক্সেলে</b> <span class="muted">(Full HD স্ক্রিন: ${SW}×${SH})</span><div class="grid2">
         ${pxIn('w', 'চওড়া (px)', SW)}${pxIn('h', 'উঁচু (px)', SH)}${pxIn('x', 'বাঁ থেকে (px)', SW)}${pxIn('y', 'ওপর থেকে (px)', SH)}</div></div>
-        <div class="grid2">
-        ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}
-        ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}</div>
+        <details class="cl-pct"><summary>উন্নত: শতাংশে মাপ (যেকোনো মাপের স্ক্রিনে একই অনুপাত)</summary><div class="grid2">
+        ${inp('w', 'চওড়া (%)', 'number', 'min="2" max="100" step="0.5"')}${inp('h', 'উঁচু (%)', 'number', 'min="2" max="100" step="0.5"')}
+        ${inp('x', 'বাঁ থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}${inp('y', 'ওপর থেকে (%)', 'number', 'min="0" max="100" step="0.5"')}</div></details>
         <div class="toolbar"><button type="button" class="btn sm" data-cl="front">⬆ সামনে আনুন</button><button type="button" class="btn sm" data-cl="back">⬇ পেছনে পাঠান</button>
         <button type="button" class="btn sm" data-cl="dup">⧉ কপি</button><button type="button" class="btn sm danger" data-cl="zdel">✕ অংশ মুছুন</button></div>`;
     }
