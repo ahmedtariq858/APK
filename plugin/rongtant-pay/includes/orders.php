@@ -69,7 +69,7 @@ add_action( 'wp_footer', function () {
 		return;
 	}
 	?>
-<style>.rtpay-one{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 0 8px}.rtpay-one label{flex:1 1 190px;margin:0}.rtpay-list{margin:10px 0 14px}</style>
+<style>.rtpay-one{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin:0 0 8px}.rtpay-one label{flex:1 1 190px;margin:0}.rtpay-list{margin:10px 0 14px}.rtpay-one small{display:block;padding-left:28px}</style>
 <script>document.addEventListener('click',function(e){var b=e.target.closest('[data-rtpay]');if(!b||!navigator.clipboard)return;navigator.clipboard.writeText(b.dataset.rtpay).then(function(){b.textContent='কপি হয়েছে';setTimeout(function(){b.textContent='কপি'},1500)}).catch(function(){})})</script>
 	<?php
 } );
