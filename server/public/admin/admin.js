@@ -2236,6 +2236,7 @@ const TV_THEMES = [
         <div id="cl-box"></div></div>
       <div class="card"><h3>সেটিংস</h3>
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
+        <label>স্ক্রিনের ভাষা (সময়, তারিখ, তাপমাত্রা, জায়গার নাম)<select id="sg-lang"><option value="bn" ${sg.lang !== 'en' ? 'selected' : ''}>বাংলা — ০১:৪৬ PM, বৃহস্পতিবার</option><option value="en" ${sg.lang === 'en' ? 'selected' : ''}>English — 01:46 PM, Thursday</option></select></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
         <label><span><input type="checkbox" id="sg-num" style="width:auto" ${sg.showNumber ? 'checked' : ''}> প্রতিটা স্ক্রিনের কোণে স্ক্রিন নম্বর সবসময় দেখান (বসানোর সময় কাজে লাগে)</span></label>
         <label>ছবি বসানো<select id="sg-fit">${fitOptions(sg.fit)}</select></label></div>
@@ -2417,7 +2418,7 @@ const TV_THEMES = [
       for (const x of rules) if (!!x.from !== !!x.to) throw new Error('সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)');
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
-        clock: $('#sg-clock', el).checked, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
+        clock: $('#sg-clock', el).checked, lang: $('#sg-lang', el).value, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
         layout: (() => { const v = $('[name=sg-layout]:checked', el).value; if (v !== 'custom') return v; const c2 = $('#sg-custom', el).value; if (!c2) throw new Error('কাস্টম লেআউট বাছা হয়নি — আগে নিচে একটা লেআউট বানান'); return 'custom:' + c2; })(),
         layouts: clEd.get(), sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,

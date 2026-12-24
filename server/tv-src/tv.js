@@ -2584,6 +2584,8 @@ import qrcode from 'qrcode-generator';
       store.set('lang', lang);
     }
     store.set('defLang', defLang);
+    // signage / showroom screens: the language chosen for them in the panel (time, date, weather, widgets)
+    if ((s.kind || 'hotel') !== 'hotel') { const sl = (((s.content || {}).signage || {}).lang === 'en') ? 'en' : 'bn'; if (lang !== sl) { lang = sl; store.set('lang', lang); } }
     if (A && A.setMode) {
       try { A.setMode(s.kind || 'hotel', Number(((s.content || {}).showroom || {}).idleMinutes) || 3); } catch (e) { /* older APK */ }
     }
