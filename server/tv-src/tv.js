@@ -2483,7 +2483,7 @@ import qrcode from 'qrcode-generator';
   let ws = null, wsOk = false, lastPollOk = false, reconnectTimer = null;
 
   function wsUrl() {
-    const q = qs({ hotel: cfg.hotelCode || '', room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ''), model: String(cfg.model || '') });
+    const q = qs({ hotel: cfg.hotelCode || '', room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ''), model: String(cfg.model || ''), lan: String(cfg.ip || '') });
     return apiBase().replace(/^http/, 'ws') + '/ws/tv?' + q;
   }
   function connect() {
@@ -2514,7 +2514,7 @@ import qrcode from 'qrcode-generator';
   async function poll() {
     if (!apiBase() || !cfg.room) return;
     try {
-      const q = qs({ hotel: cfg.hotelCode || '', room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ''), model: String(cfg.model || '') });
+      const q = qs({ hotel: cfg.hotelCode || '', room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ''), model: String(cfg.model || ''), lan: String(cfg.ip || '') });
       const r = await fetch(apiBase() + '/api/tv/state?' + q, { cache: 'no-store' });
       if (r.status === 403 || r.status === 404 || r.status === 429) {
         const j = await r.json().catch(() => ({}));

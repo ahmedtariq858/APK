@@ -2631,7 +2631,7 @@ const TV_THEMES = [
         <div class="row"><label>APK ফাইল (Atithi, Rangs বা Signage — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
         <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
       <div class="card table-wrap"><h3>টিভির তালিকা</h3><table><tr><th>রুম</th><th>আইপি</th><th>মডেল</th><th>ভার্সন</th><th>শেষ সংকেত</th></tr>
-        ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${esc(x.ip)}</td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;
+        ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${x.lan ? `<b>${esc(x.lan)}</b> <span class="muted">(দোকানের নেটওয়ার্ক)</span><br>` : ''}<span class="muted">${esc(x.ip)} (ইন্টারনেট)</span></td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;
     const boxes = () => $$('.checks input', el);
     $('#selall', el).onclick = () => boxes().forEach((b) => { b.checked = true; });
     $('#selnone', el).onclick = () => boxes().forEach((b) => { b.checked = false; });

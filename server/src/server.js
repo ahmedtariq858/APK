@@ -415,13 +415,27 @@ export function createServer(opts = {}) {
     return { delivered, queued: rooms.length - delivered };
   }
 
-  function touchDevice(hid, { id, room, ip, version, model }) {
+  function touchDevice(hid, { id, room, ip, version, model, lan }) {
     if (!id) return;
-    db.prepare(`INSERT INTO devices (id, hotel_id, room, ip, version, model, last_seen) VALUES (?,?,?,?,?,?,?)
+    const lanIp = /^(10|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}(\.\d{1,3})?$/.test(String(lan || '')) ? String(lan) : null;
+    db.prepare(`INSERT INTO devices (id, hotel_id, room, ip, version, model, last_seen, lan_ip) VALUES (?,?,?,?,?,?,?,?)
       ON CONFLICT(id) DO UPDATE SET hotel_id=excluded.hotel_id, room=excluded.room, ip=excluded.ip,
         version=COALESCE(excluded.version, devices.version), model=COALESCE(excluded.model, devices.model),
-        last_seen=excluded.last_seen`)
-      .run(String(id), hid, room == null ? null : String(room), normalizeIp(ip), version ?? null, model ?? null, Date.now());
+        last_seen=excluded.last_seen, lan_ip=COALESCE(excluded.lan_ip, devices.lan_ip)`)
+      .run(String(id), hid, room == null ? null : String(room), normalizeIp(ip), version ?? null, model ?? null, Date.now(), lanIp);
+  }
+  /**
+   * The address shown in the panel. Behind Cloudflare and Render the socket only sees their internal 10.x
+   * addresses; Cloudflare puts the visitor's in CF-Connecting-IP, and Render adds it last to X-Forwarded-For.
+   * For showing only — the network allow-lists keep using the socket address (headers can be faked).
+   */
+  const IP_RE = /^(\d{1,3}(\.\d{1,3}){3}|[0-9a-f:]{2,39})$/i;
+  function shownIp(req) {
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (IP_RE.test(cf)) return cf;
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const last = xff[xff.length - 1];
+    return last && IP_RE.test(last) ? last : req.socket.remoteAddress;
   }
 
   function addAlert(hid, room, kind, message) {
@@ -800,15 +814,15 @@ export function createServer(opts = {}) {
     if (!room) throw bad('room দরকার');
     const auth_ = tvAuth(req.query.hotel, req.query.device, room, req.socket.remoteAddress);
     const hid = auth_.hid;
-    touchDevice(hid, { id: req.query.device, room, ip: req.socket.remoteAddress, version: req.query.version, model: req.query.model });
+    touchDevice(hid, { id: req.query.device, room, ip: shownIp(req), version: req.query.version, model: req.query.model, lan: req.query.lan });
     const commands = pendingCommands.get(key(hid, room)) || [];
     pendingCommands.delete(key(hid, room));
     res.json({ ...roomState(hid, room), hotelName: getHotel(hid).name, commands, ...(auth_.assign ? { tvToken: auth_.assign } : {}) });
   }));
 
   tv.post('/heartbeat', wrap((req, res) => {
-    const { device, room, version, model, hotel } = req.body || {};
-    touchDevice(tvAuth(hotel, device, room, req.socket.remoteAddress).hid, { id: device, room, ip: req.socket.remoteAddress, version, model });
+    const { device, room, version, model, hotel, lan } = req.body || {};
+    touchDevice(tvAuth(hotel, device, room, req.socket.remoteAddress).hid, { id: device, room, ip: shownIp(req), version, model, lan });
     res.json({ ok: true });
   }));
 
@@ -1595,7 +1609,7 @@ export function createServer(opts = {}) {
         checkinAt: r.checkin_at, checkoutAt: r.checkout_at,
         tv: devs.length === 0 ? 'none' : (now - lastSeen < OFFLINE_AFTER ? 'online' : 'offline'),
         lastSeen: lastSeen || null,
-        devices: devs.map((d) => ({ id: d.id, ip: d.ip, version: d.version, model: d.model, lastSeen: d.last_seen })),
+        devices: devs.map((d) => ({ id: d.id, ip: d.ip, lan: d.lan_ip || '', version: d.version, model: d.model, lastSeen: d.last_seen })),
         activeOrders: nMap[r.number] || 0,
         screen: tvSockets.get(key(hid, r.number))?.size ? (screenStatus.get(key(hid, r.number)) || null) : null,
         shotAt: screenShots.get(key(hid, r.number))?.at || null
@@ -2613,7 +2627,7 @@ export function createServer(opts = {}) {
     const k = key(hid, room);
     const dev = {
       id: url.searchParams.get('device') || `anon-${normalizeIp(req.socket.remoteAddress)}`,
-      room, ip: req.socket.remoteAddress,
+      room, ip: shownIp(req), lan: url.searchParams.get('lan'),
       version: url.searchParams.get('version'), model: url.searchParams.get('model')
     };
     ws.isAlive = true;

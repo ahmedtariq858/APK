@@ -4805,7 +4805,7 @@
     });
     let ws = null, wsOk = false, lastPollOk = false, reconnectTimer = null;
     function wsUrl() {
-      const q = qs({ hotel: cfg.hotelCode || "", room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ""), model: String(cfg.model || "") });
+      const q = qs({ hotel: cfg.hotelCode || "", room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ""), model: String(cfg.model || ""), lan: String(cfg.ip || "") });
       return apiBase().replace(/^http/, "ws") + "/ws/tv?" + q;
     }
     function connect() {
@@ -4866,7 +4866,7 @@
       return __async(this, null, function* () {
         if (!apiBase() || !cfg.room) return;
         try {
-          const q = qs({ hotel: cfg.hotelCode || "", room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ""), model: String(cfg.model || "") });
+          const q = qs({ hotel: cfg.hotelCode || "", room: cfg.room, device: cfg.deviceId, version: String(cfg.versionName || ""), model: String(cfg.model || ""), lan: String(cfg.ip || "") });
           const r = yield fetch(apiBase() + "/api/tv/state?" + q, { cache: "no-store" });
           if (r.status === 403 || r.status === 404 || r.status === 429) {
             const j = yield r.json().catch(() => ({}));

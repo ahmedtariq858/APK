@@ -190,6 +190,8 @@ function addColumns(db) {
     cid TEXT, name TEXT, type TEXT, started_at INTEGER NOT NULL, seconds INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_plays_hotel ON plays(hotel_id, started_at);`);
   if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
+  // the TV's own address in the shop's network (192.168.x.x), reported by the app — for ADB / finding the TV
+  if (!cols('devices').includes('lan_ip')) db.exec('ALTER TABLE devices ADD COLUMN lan_ip TEXT');
   // Per-user access: a JSON list of permissions chosen when the user is created (null = the role's defaults).
   if (!cols('users').includes('perms')) db.exec('ALTER TABLE users ADD COLUMN perms TEXT');
   // Check-out bill: discount reason, service charge and VAT, how the guest paid.

@@ -580,6 +580,22 @@ test('signage: "show now" reaches only its screens and ends by itself; token cou
   await call('POST', '/api/hotels/leave');
 });
 
+test('screens list shows the TV\'s real internet address and its address in the shop network', async () => {
+  const h = (await call('POST', '/api/hotels', { name: 'IP Shop', kind: 'signage', rooms: '1' })).body.hotel;
+  await call('POST', '/api/hotels/' + h.id + '/enter');
+  const st = await fetch(`${base}/api/tv/state?hotel=${h.code}&room=1&device=ipdev1&lan=192.168.1.57&version=1.3.3`, { headers: { 'cf-connecting-ip': '103.4.5.6' } });
+  assert.equal(st.status, 200);
+  let dev = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '1').devices.find((d) => d.id === 'ipdev1');
+  assert.equal(dev.ip, '103.4.5.6');
+  assert.equal(dev.lan, '192.168.1.57');
+  // only addresses of a local network are kept; a later visit without one keeps the old
+  await fetch(`${base}/api/tv/state?hotel=${h.code}&room=1&device=ipdev1&lan=8.8.8.8`, { headers: { 'x-forwarded-for': '1.1.1.1, 103.9.9.9' } });
+  dev = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '1').devices.find((d) => d.id === 'ipdev1');
+  assert.equal(dev.lan, '192.168.1.57');
+  assert.equal(dev.ip, '103.9.9.9', 'the last X-Forwarded-For entry is the one the proxy added');
+  await call('POST', '/api/hotels/leave');
+});
+
 test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
   fs.mkdirSync(path.join(d, 'backups'));
