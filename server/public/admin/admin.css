@@ -522,3 +522,17 @@ details.sg-extra[open] > summary::before { content: "▾ "; }
 .cl-pct { margin: 8px 0 4px; }
 .cl-pct > summary { cursor: pointer; color: var(--muted, #6b7280); font-size: 13px; }
 .cl-pct[open] > summary { margin-bottom: 6px; }
+
+/* phone remote */
+.rm-all .rm-sum { font-size: 17px; margin-bottom: 10px; }
+.rm-all .ok-t { color: #1a7f37; font-weight: 700; }
+.rm-card { padding: 14px; }
+.rm-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rm-num { font-size: 20px; }
+.rm-st { margin-left: auto; }
+.rm-now, .rm-ip { margin-top: 4px; font-size: 13px; }
+.rm-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+.rm-btns .btn { padding: 12px 8px; font-size: 16px; justify-content: center; }
+.rm-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.rm-tip { font-size: 12.5px; margin: 10px 0 0; }
+@media (max-width: 520px) { .rm-sel { grid-template-columns: 1fr; } .rm-btns { grid-template-columns: 1fr 1fr; } }

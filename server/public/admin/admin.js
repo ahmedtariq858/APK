@@ -166,6 +166,7 @@ const TV_THEMES = [
     { id: 'tokens', label: '🔑 টিভি টোকেন', perm: 'hotels', render: pageTokens },
     { id: 'dashboard', label: 'ড্যাশবোর্ড', perm: 'dashboard', render: pageDashboard },
     { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
+    { id: 'remote', label: '📱 রিমোট', perm: 'tv', render: pageRemote, kinds: ['signage', 'showroom'] },
     { id: 'queue', label: '🎫 টোকেন', perm: 'queue', render: pageQueue, kinds: ['signage'] },
     { id: 'showroom', label: '🛒 শোরুম ডেমো', perm: 'content', render: pageShowroom, kinds: ['showroom'] },
     { id: 'checkin', label: 'চেক-ইন', perm: 'checkin', render: pageCheckin, kinds: ['hotel'] },
@@ -226,7 +227,9 @@ const TV_THEMES = [
     if (window.ADMIN_SCREEN) { offlineWatch(); setInterval(offlineWatch, 60000); }
     refreshOrderCount();
     refreshHkCount();
-    go(location.hash.slice(1) || (isSuper() && !hotel ? 'hotels' : 'dashboard'));
+    const phoneStart = hotel && kind() !== 'hotel' && can('tv') && (window.innerWidth < 760 || /[?&]app=1/.test(location.search));
+    go(location.hash.slice(1) || (isSuper() && !hotel ? 'hotels' : phoneStart ? 'remote' : 'dashboard'));
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   const ROLES = { manager: 'ম্যানেজার / মালিক', reception: 'রিসেপশন', kitchen: 'কিচেন / রুম সার্ভিস', technician: 'টেকনিশিয়ান', housekeeping: 'হাউসকিপিং' };
   const roleName = (r) => (r === 'superadmin' ? 'সুপার অ্যাডমিন' : ROLES[r] || r);
@@ -2135,6 +2138,88 @@ const TV_THEMES = [
   // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
   const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান'], ['stretch', 'টেনে অংশের মাপে বসান (কাটবে না, ফাঁকা থাকবে না — আকৃতি একটু বদলাতে পারে)']]
     .map(([k, t]) => `<option value="${k}" ${(v || 'cover') === k ? 'selected' : ''}>${t}</option>`).join('');
+  // ---- phone remote: every screen as a card with big buttons; content changes go to that one screen
+  async function pageRemote(el) {
+    const PW = '⏻';
+    let d = await api('/dashboard'), c = null, pls = [], lays = [];
+    if (can('content')) {
+      c = (await api('/content')).content;
+      pls = ((c.signage || {}).playlists || []).map((p) => [p.id, p.name || p.id]);
+      lays = [['full', 'পুরো পর্দা'], ['split', 'বিভক্ত পর্দা'], ['portrait', 'খাড়া পর্দা']].concat(((c.signage || {}).layouts || []).map((l) => ['custom:' + l.id, 'কাস্টম: ' + (l.name || l.id)]));
+    }
+    const send = async (rooms, command, label) => {
+      if (!rooms.length) return;
+      const r = await api('/tv/command', { method: 'POST', body: { rooms, command } });
+      toast(`${label}: ${r.delivered}টি স্ক্রিনে পাঠানো হলো${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}`);
+    };
+    const pill = (r) => (r.tv === 'none' ? '<span class="pill p-mute">যুক্ত হয়নি</span>'
+      : !r.screen ? `<span class="pill p-bad">অফলাইন${r.lastSeen ? ' · ' + ago(r.lastSeen) : ''}</span>`
+        : `<span class="pill p-ok">অনলাইন</span>${r.screen.power === 'off' ? ' <span class="pill p-bad">পর্দা বন্ধ</span>' : ''}`);
+    const opt = (list, v, empty) => `<option value="">${empty}</option>` + list.map(([k, t]) => `<option value="${esc(k)}" ${String(v || '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
+    const card = (r) => {
+      const sc = ((c && c.signage && c.signage.screens) || {})[r.number] || {};
+      const dev = (r.devices || [])[0];
+      return `<div class="card rm-card" data-n="${esc(r.number)}">
+        <div class="rm-top"><b class="rm-num">স্ক্রিন ${esc(r.number)}</b>${r.floor ? `<span class="muted">${esc(r.floor)}</span>` : ''}<span class="rm-st">${pill(r)}</span></div>
+        ${r.screen && r.screen.now ? `<div class="muted rm-now">▶ ${esc(r.screen.now)}</div>` : ''}
+        ${dev && dev.lan ? `<div class="muted rm-ip">${esc(dev.lan)}${dev.version ? ' · v' + esc(dev.version) : ''}</div>` : ''}
+        <div class="rm-btns">
+          <button type="button" class="btn" data-rc="screenOn">${PW} চালু</button><button type="button" class="btn danger" data-rc="screenOff">${PW} বন্ধ</button>
+          <button type="button" class="btn" data-rc="reload">🔄 রিলোড</button><button type="button" class="btn" data-rc="identify">🔢 নম্বর</button>
+          <button type="button" class="btn" data-rshot>📷 স্ক্রিনশট</button></div>
+        ${c ? `<div class="rm-sel"><label>প্লেলিস্ট<select data-rs="playlist">${opt(pls, sc.playlist, '— গ্রুপ / মূল —')}</select></label>
+          <label>লেআউট<select data-rs="layout">${opt(lays, sc.layout, '— আগের মতো —')}</select></label></div>` : ''}
+      </div>`;
+    };
+    const draw = () => {
+      const online = d.rooms.filter((r) => r.screen).length;
+      el.innerHTML = `<h2>📱 রিমোট</h2>
+        <div class="card rm-all"><div class="rm-sum"><b>${num(d.rooms.length)}টি স্ক্রিন</b> · <span class="ok-t">${num(online)}টি অনলাইন</span></div>
+          <div class="rm-btns"><button type="button" class="btn" data-ra="screenOn">${PW} সব চালু</button><button type="button" class="btn danger" data-ra="screenOff">${PW} সব বন্ধ</button>
+          <button type="button" class="btn" data-ra="reload">🔄 সব রিলোড</button></div>
+          <div class="rm-btns">${can('content') ? '<button type="button" class="btn primary" data-rgo="signage">📢 এখনই দেখান</button>' : ''}${can('queue') ? '<button type="button" class="btn" data-rgo="queue">🎫 টোকেন</button>' : ''}</div>
+          <p class="muted rm-tip">ফোনের হোম স্ক্রিনে অ্যাপের মতো বসাতে: ব্রাউজারের মেনু (⋮ বা শেয়ার) → “Add to Home screen / হোম স্ক্রিনে যোগ করুন”।</p></div>
+        ${d.rooms.map(card).join('') || '<p class="muted">এখনো কোনো স্ক্রিন নেই</p>'}`;
+    };
+    const num = (n) => String(n);
+    draw();
+    el.addEventListener('click', guard(async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const cd = b.closest('[data-n]'), n = cd && cd.dataset.n;
+      if (b.dataset.ra) await send(d.rooms.map((r) => r.number), b.dataset.ra, b.textContent.trim());
+      else if (b.dataset.rgo) go(b.dataset.rgo);
+      else if (b.dataset.rc) await send([n], b.dataset.rc, `স্ক্রিন ${n}`);
+      else if (b.hasAttribute('data-rshot')) {
+        const before = (d.rooms.find((r) => r.number === n) || {}).shotAt || 0;
+        await send([n], 'screenshot', 'স্ক্রিনশট চাওয়া হলো');
+        for (let i = 0; i < 12; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          const x = (await api('/dashboard')).rooms.find((r) => r.number === n);
+          if (x && x.shotAt && x.shotAt > before) { await dialog(`স্ক্রিন ${n} — এখন যা দেখাচ্ছে`, `<img src="/api/signage/shot/${encodeURIComponent(n)}?t=${x.shotAt}" style="width:100%;border-radius:8px" alt="">`, 'ঠিক আছে'); return; }
+        }
+        toast('স্ক্রিনশট আসেনি — স্ক্রিন অফলাইন?');
+      }
+    }));
+    // a playlist / layout chosen here is saved for that screen only, and the screen reloads to show it
+    el.addEventListener('change', guard(async (e) => {
+      const s = e.target.closest('[data-rs]'); if (!s || !c) return;
+      const n = s.closest('[data-n]').dataset.n;
+      c = (await api('/content')).content;
+      const sg = c.signage || {};
+      sg.screens = sg.screens || {};
+      const sc = Object.assign({}, sg.screens[n] || {});
+      if (s.value) sc[s.dataset.rs] = s.value; else delete sc[s.dataset.rs];
+      sg.screens[n] = sc;
+      await api('/content', { method: 'PUT', body: { content: { signage: sg } } });
+      await send([n], 'reload', `স্ক্রিন ${n}: সেভ হয়েছে`);
+    }));
+    // live status every 15 s while this page is open
+    const t = setInterval(async () => {
+      if (current !== 'remote' || !el.isConnected) { clearInterval(t); return; }
+      try { d = await api('/dashboard'); d.rooms.forEach((r) => { const x = $(`[data-n="${CSS.escape(r.number)}"] .rm-st`, el); if (x) x.innerHTML = pill(r); }); } catch (e2) { /* next time */ }
+    }, 15000);
+  }
+
   // ---- token / queue: call the next number at a counter (works on a phone); the screens show it with a chime
   async function pageQueue(el) {
     let q = (await api('/queue')).queue;

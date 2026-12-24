@@ -596,6 +596,19 @@ test('screens list shows the TV\'s real internet address and its address in the 
   await call('POST', '/api/hotels/leave');
 });
 
+test('the panel installs on a phone: manifest, icons and the small worker are served', async () => {
+  const m = await fetch(`${base}/admin/manifest.webmanifest`);
+  assert.equal(m.status, 200);
+  const j = JSON.parse(await m.text());
+  assert.equal(j.display, 'standalone');
+  assert.ok(j.start_url.includes('#remote'));
+  for (const ic of j.icons) assert.equal((await fetch(`${base}/admin/${ic.src}`)).status, 200);
+  const sw = await fetch(`${base}/admin/sw.js`);
+  assert.equal(sw.status, 200);
+  assert.match(sw.headers.get('content-type'), /javascript/);
+  assert.equal(sw.headers.get('x-frame-options'), 'DENY', 'panel security headers stay');
+});
+
 test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
   fs.mkdirSync(path.join(d, 'backups'));
