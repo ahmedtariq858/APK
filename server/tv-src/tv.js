@@ -1266,12 +1266,29 @@ import qrcode from 'qrcode-generator';
     });
     if (it.type === 'video') {
       // keep the item before on screen until this video really shows a picture (never a grey or black gap)
-      let shown = false;
-      const show = () => { if (shown) return; shown = true; el.classList.remove('pl-wait'); setTimeout(dropOld, 250); };
-      el.addEventListener('playing', show);
-      el.addEventListener('loadeddata', () => setTimeout(show, 120));
-      setTimeout(show, 4000); // a slow or broken video: do not keep the old one for ever
+      // A TV can decode only a few videos at once: one that does not really play stays hidden (no grey "▶"
+      // picture), the item before stays, and it is tried again; a playlist of more items moves on.
+      let shown = false, tries = 0;
+      const playingNow = () => !el.paused && el.readyState >= 2 && el.currentTime > 0;
+      const show = () => { if (shown || !el.parentNode) return; shown = true; el.classList.remove('pl-wait'); setTimeout(dropOld, 250); };
+      el.addEventListener('playing', () => setTimeout(() => { if (playingNow()) show(); }, 150));
+      el.addEventListener('timeupdate', () => { if (!shown && playingNow()) show(); });
+      const check = () => {
+        if (shown || !el.parentNode || p.el !== el) return;
+        if (playingNow()) { show(); return; }
+        tries++;
+        if (list.length > 1 && tries >= 2) { clearTimeout(p.timer); dropOldHidden(); next(); return; }
+        try { el.load(); const pp = el.play && el.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) { /* ignore */ }
+        setTimeout(check, Math.min(60000, 8000 * tries));
+      };
+      const dropOldHidden = () => { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (e) { /* ignore */ } if (el.parentNode) el.parentNode.removeChild(el); };
+      setTimeout(check, 6000);
+      // a video that stops for a long time in the middle (decoder taken by another zone) is hidden, not left grey
+      let stuck = 0;
+      el.addEventListener('waiting', () => { clearTimeout(stuck); stuck = setTimeout(() => { if (el.parentNode && !playingNow()) { el.classList.add('pl-wait'); shown = false; check(); } }, 5000); });
+      el.addEventListener('playing', () => { clearTimeout(stuck); el.classList.remove('pl-wait'); });
     } else setTimeout(dropOld, 900);
+    p.el = el;
     const cap = document.getElementById(p.cap);
     if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : '';
     const dots = p.dots && document.getElementById(p.dots);

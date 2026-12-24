@@ -3376,17 +3376,69 @@
         if (o.parentNode) o.parentNode.removeChild(o);
       });
       if (it.type === "video") {
-        let shown = false;
+        let shown = false, tries2 = 0;
+        const playingNow = () => !el.paused && el.readyState >= 2 && el.currentTime > 0;
         const show = () => {
-          if (shown) return;
+          if (shown || !el.parentNode) return;
           shown = true;
           el.classList.remove("pl-wait");
           setTimeout(dropOld, 250);
         };
-        el.addEventListener("playing", show);
-        el.addEventListener("loadeddata", () => setTimeout(show, 120));
-        setTimeout(show, 4e3);
+        el.addEventListener("playing", () => setTimeout(() => {
+          if (playingNow()) show();
+        }, 150));
+        el.addEventListener("timeupdate", () => {
+          if (!shown && playingNow()) show();
+        });
+        const check = () => {
+          if (shown || !el.parentNode || p.el !== el) return;
+          if (playingNow()) {
+            show();
+            return;
+          }
+          tries2++;
+          if (list.length > 1 && tries2 >= 2) {
+            clearTimeout(p.timer);
+            dropOldHidden();
+            next();
+            return;
+          }
+          try {
+            el.load();
+            const pp = el.play && el.play();
+            if (pp && pp.catch) pp.catch(() => {
+            });
+          } catch (e) {
+          }
+          setTimeout(check, Math.min(6e4, 8e3 * tries2));
+        };
+        const dropOldHidden = () => {
+          try {
+            el.pause();
+            el.removeAttribute("src");
+            el.load();
+          } catch (e) {
+          }
+          if (el.parentNode) el.parentNode.removeChild(el);
+        };
+        setTimeout(check, 6e3);
+        let stuck = 0;
+        el.addEventListener("waiting", () => {
+          clearTimeout(stuck);
+          stuck = setTimeout(() => {
+            if (el.parentNode && !playingNow()) {
+              el.classList.add("pl-wait");
+              shown = false;
+              check();
+            }
+          }, 5e3);
+        });
+        el.addEventListener("playing", () => {
+          clearTimeout(stuck);
+          el.classList.remove("pl-wait");
+        });
       } else setTimeout(dropOld, 900);
+      p.el = el;
       const cap = document.getElementById(p.cap);
       if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : "";
       const dots = p.dots && document.getElementById(p.dots);
