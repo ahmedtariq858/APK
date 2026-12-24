@@ -1603,6 +1603,84 @@ const TV_THEMES = [
         ${it.type === 'video' ? `<label class="inline">সর্বোচ্চ সেকেন্ড <input type="number" name="duration" min="0" max="7200" value="${esc(it.duration || '')}" placeholder="পুরো"></label>` : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
         <input name="title" value="${esc(it.title || '')}" placeholder="ছবির ওপর লেখা (ঐচ্ছিক)"></div>
       <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
+  // ---- ready-made designs (item type 'tpl'): drawn by the same code as on the TV (templates.js)
+  const TPLS = window.AtithiTpl || null;
+  const tplName = (t) => (window.ADMIN_LANG === 'en' ? t.en : t.bn);
+  const tplNeeds = (id, f) => { const t = TPLS && TPLS.TEMPLATE_BY_ID[id]; return !!t && t.uses.indexOf(f) >= 0; };
+  /** a 1920×1080 (or upright 1080×1920) design drawn into a box of the given width */
+  function tplDraw(box, it, port) {
+    if (!TPLS || !box) return;
+    TPLS.ensureTplCss(document);
+    const W = box.clientWidth || 320, bw = port ? 1080 : 1920, bh = port ? 1920 : 1080, k = W / bw;
+    box.style.height = Math.round(bh * k) + 'px';
+    box.innerHTML = TPLS.tplHtml(it);
+    const d = box.firstElementChild;
+    if (d) { if (port) d.classList.add('sl-port'); d.style.transform = `scale(${k})`; }
+  }
+  const tplItemRow = (x, id) => `<div class="tpe-item"><input name="i_name" value="${esc(x.name || '')}" placeholder="${id === 'rates' ? 'নাম (যেমন US Dollar)' : id === 'hours' ? 'দিন (যেমন Friday)' : 'নাম'}">
+      <input name="i_price" value="${esc(x.price || '')}" placeholder="${id === 'rates' ? 'মান ১' : id === 'hours' ? 'সময়' : 'দাম'}" style="max-width:150px">
+      ${id === 'hours' ? '' : `<input name="i_old" value="${esc(x.old || '')}" placeholder="${id === 'rates' ? 'মান ২' : 'আগের দাম'}" style="max-width:150px">`}
+      ${id === 'rates' || id === 'hours' ? '' : `<input name="i_desc" value="${esc(x.desc || '')}" placeholder="ছোট বর্ণনা (ঐচ্ছিক)">`}
+      <button type="button" class="btn sm danger" data-tirm title="সরান">✕</button></div>`;
+  function tplForm(it) {
+    const id = it.tpl, f = (n) => tplNeeds(id, n), items = it.items || [];
+    const one = items[0] || {};
+    return `<div class="tpe-f">
+      ${f('badge') ? `<label>${id === 'happy' ? 'সময় (যেমন 4 PM – 7 PM)' : id === 'notice' ? 'চিহ্ন (ইমোজি)' : 'ছোট লেবেল'}<input name="badge" value="${esc(it.badge || '')}"></label>` : ''}
+      <label>শিরোনাম<input name="title" value="${esc(it.title || '')}"></label>
+      ${f('sub') ? `<label>${id === 'notice' ? 'বার্তা' : 'নিচের লেখা'}<textarea name="sub" rows="${id === 'notice' ? 4 : 2}">${esc(it.sub || '')}</textarea></label>` : ''}
+      ${f('price') ? `<label>দাম<input name="p_price" value="${esc(one.price || '')}"></label><label>আগের দাম (কাটা দাগ, ঐচ্ছিক)<input name="p_old" value="${esc(one.old || '')}"></label>` : ''}
+      ${f('cols') ? `<label>কলাম ১-এর নাম<input name="col1" value="${esc(it.col1 || '')}"></label><label>কলাম ২-এর নাম<input name="col2" value="${esc(it.col2 || '')}"></label>` : ''}
+      ${f('items') || f('price') ? `<label>টাকার চিহ্ন<input name="cur" value="${esc(it.cur == null ? '৳' : it.cur)}" style="max-width:110px"></label>` : ''}
+      ${f('footer') ? `<label>নিচের ছোট লেখা<input name="footer" value="${esc(it.footer || '')}"></label>` : ''}
+      ${durInput(it.duration, 12)}
+      ${f('image') ? `<div class="tpe-img"><span>${id === 'welcome' ? 'লোগো' : 'ছবি'}:</span>${it.image ? `<img src="${esc(it.image)}" alt="">` : '<span class="muted">নেই</span>'}
+        <label class="btn sm media-add">${it.image ? 'বদলান' : '+ ছবি দিন'}<input type="file" accept="image/*" hidden data-tpimg></label>${it.image ? '<button type="button" class="btn sm" data-tpimgrm>সরান</button>' : ''}</div>` : ''}
+    </div>
+    ${f('items') ? `<div class="tpe-items"><b>${id === 'rates' ? 'সারি' : id === 'hours' ? 'দিন ও সময়' : 'আইটেম'}</b>${items.map((x) => tplItemRow(x, id)).join('')}
+      <button type="button" class="btn sm" data-tiadd>+ আরেকটা</button></div>` : ''}`;
+  }
+  const tplOpts = (v) => (TPLS ? TPLS.TEMPLATES.map((t) => `<option value="${t.id}" ${t.id === v ? 'selected' : ''}>${t.icon} ${esc(tplName(t))}</option>`).join('') : '');
+  const themeOpts = (v) => (TPLS ? Object.keys(TPLS.THEMES).map((k) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(window.ADMIN_LANG === 'en' ? TPLS.THEMES[k].en : TPLS.THEMES[k].bn)}</option>`).join('') : '');
+  const tplRow = (it) => `<div class="media-row tpe-row" data-type="tpl" ${rowAttrs(it)} data-image="${esc(it.image || '')}">
+      <div class="media-thumb tpe-mini" data-notr></div>
+      <div class="media-info tpe-info"><b>🎨 ডিজাইন</b>
+        <label class="inline">ডিজাইন <select name="tpl">${tplOpts(it.tpl)}</select></label>
+        <label class="inline">রং <select name="theme">${themeOpts(it.theme)}</select></label>
+        <label class="inline"><input type="checkbox" name="tpport" style="width:auto"> খাড়া স্ক্রিনে দেখুন</label>
+        <div class="tpe-body">${tplForm(it)}</div>
+        <div class="tpe-prev" data-notr></div></div>${actBtns}</div>`;
+  /** the design as typed in the row (what is saved) */
+  function tplRead(row) {
+    const g = (n) => { const x = $(`.tpe-body [name=${n}]`, row); return x ? x.value.trim() : ''; };
+    const id = $('[name=tpl]', row).value, it = { tpl: id, theme: $('[name=theme]', row).value };
+    ['badge', 'title', 'sub', 'footer', 'col1', 'col2'].forEach((k) => { if (tplNeeds(id, k === 'col1' || k === 'col2' ? 'cols' : k) || k === 'title') { const v = k === 'sub' ? (($('.tpe-body [name=sub]', row) || {}).value || '').trim() : g(k); if (v) it[k] = v; } });
+    const cur = $('.tpe-body [name=cur]', row); if (cur) it.cur = cur.value.trim();
+    if (tplNeeds(id, 'image') && row.dataset.image) it.image = row.dataset.image;
+    if (tplNeeds(id, 'items')) it.items = $$('.tpe-item', row).map((r) => ({ name: ($('[name=i_name]', r) || {}).value || '', price: ($('[name=i_price]', r) || {}).value || '', old: ($('[name=i_old]', r) || {}).value || '', desc: ($('[name=i_desc]', r) || {}).value || '' })).map((x) => ({ name: x.name.trim(), price: x.price.trim(), old: x.old.trim(), desc: x.desc.trim() })).filter((x) => x.name || x.price || x.desc);
+    else if (tplNeeds(id, 'price')) it.items = [{ name: '', price: g('p_price'), old: g('p_old'), desc: '' }];
+    return it;
+  }
+  function tplPreview(row) {
+    const it = tplRead(row), port = $('[name=tpport]', row).checked;
+    tplDraw($('.tpe-prev', row), it, port);
+    tplDraw($('.tpe-mini', row), it, false);
+  }
+  /** the gallery: every design in the chosen colours, click one to add it */
+  async function tplGallery() {
+    if (!TPLS) { toast('ডিজাইন লোড হয়নি — পাতা রিফ্রেশ করুন'); return null; }
+    const cards = TPLS.TEMPLATES.map((t, i) => `<label class="tpg-card"><input type="radio" name="tpl" value="${t.id}" ${i ? '' : 'checked'} hidden><div class="tpg-prev" data-notr data-tg="${t.id}"></div><b>${t.icon} ${esc(tplName(t))}</b></label>`).join('');
+    const p = dialog('🎨 তৈরি ডিজাইন বাছুন', `<p class="muted">একটা ডিজাইন বাছুন — তারপর নিজের নাম, দাম আর ছবি বসিয়ে দিন। পরে রং ও ডিজাইন বদলানো যাবে।</p>
+      <label class="inline">রং <select name="theme" id="tpg-theme"><option value="">ডিজাইনের নিজের রং</option>${themeOpts('')}</select></label>
+      <div class="tpg-grid">${cards}</div>`, 'যোগ করুন');
+    const dlg = $('#dlg'); dlg.classList.add('dlg-wide');
+    const draw = () => $$('.tpg-prev', dlg).forEach((b) => { const t = TPLS.TEMPLATE_BY_ID[b.dataset.tg]; tplDraw(b, Object.assign({ tpl: t.id, theme: $('#tpg-theme').value || t.theme }, t.sample), false); });
+    requestAnimationFrame(draw);
+    $('#tpg-theme').onchange = draw;
+    const r = await p; dlg.classList.remove('dlg-wide');
+    return r;
+  }
+
   // Showroom slides in a signage playlist: the TV draws them from the product list and the running offer.
   const SLIDE_LAYOUTS = { product: ['একক পণ্য', 1, '🛍'], compare: ['তুলনা (২টি পণ্য)', 2, '⚖️'], offers: ['অফার ওয়াল (১–৩টি পণ্য)', 3, '🔥'] };
   const productOptions = (products, sel) => '<option value="">— পণ্য বাছুন —</option>' +
@@ -1712,11 +1790,11 @@ const TV_THEMES = [
   /** A list of pictures/videos with upload, reorder and remove (+ showroom slides when opts.products is given). */
   function mediaEditor(box, items, opts = {}) {
     const products = () => (opts.products ? opts.products() : []);
-    const rowOf = (it) => (it.type === 'slide' ? slideRow(it, products()) : it.type === 'text' ? textRow(it) : it.type === 'web' ? webRow(it) : it.type === 'pdf' ? pdfRow(it) : mediaRow(it));
+    const rowOf = (it) => (it.type === 'tpl' ? tplRow(it) : it.type === 'slide' ? slideRow(it, products()) : it.type === 'text' ? textRow(it) : it.type === 'web' ? webRow(it) : it.type === 'pdf' ? pdfRow(it) : mediaRow(it));
     box.innerHTML = `<div class="media-list">${(items || []).map(rowOf).join('')}</div>
       <div class="media-adds"><label class="btn sm media-add">+ 🎬 ভিডিও<input type="file" accept="video/mp4,video/webm" multiple hidden data-media></label>
       <label class="btn sm media-add">+ 🖼 ছবি<input type="file" accept="image/*" multiple hidden data-media></label>
-      ${opts.products || opts.more ? `${opts.products ? '<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>' : ''}
+      ${opts.products || opts.more ? `<button type="button" class="btn sm tpe-addbtn" data-tpadd>+ 🎨 তৈরি ডিজাইন</button>${opts.products ? '<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>' : ''}
         <button type="button" class="btn sm" data-txadd>+ লেখা (Text)</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
         <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}</div>
       <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
@@ -1729,6 +1807,17 @@ const TV_THEMES = [
       else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
       else if (e.target.matches('[data-txadd]')) { list.insertAdjacentHTML('beforeend', textRow({})); textPreview(list.lastElementChild); }
       else if (e.target.matches('[data-webadd]')) list.insertAdjacentHTML('beforeend', webRow({}));
+      else if (e.target.matches('[data-tpadd]')) guard(async () => {
+        const r = await tplGallery(); if (!r || !r.tpl) return;
+        const t = TPLS.TEMPLATE_BY_ID[r.tpl];
+        list.insertAdjacentHTML('beforeend', tplRow(Object.assign({ tpl: t.id, theme: r.theme || t.theme, duration: 12 }, JSON.parse(JSON.stringify(t.sample)))));
+        tplPreview(list.lastElementChild);
+        list.lastElementChild.scrollIntoView({ block: 'center' });
+        toast('✔ ডিজাইন যোগ হলো — নিজের লেখা ও দাম বসিয়ে সেভ করুন');
+      })();
+      else if (e.target.matches('[data-tiadd]')) { const r2 = e.target.closest('.tpe-row'); e.target.insertAdjacentHTML('beforebegin', tplItemRow({}, $('[name=tpl]', r2).value)); tplPreview(r2); }
+      else if (e.target.matches('[data-tirm]')) { const r2 = e.target.closest('.tpe-row'); e.target.closest('.tpe-item').remove(); tplPreview(r2); }
+      else if (e.target.matches('[data-tpimgrm]')) { const r2 = e.target.closest('.tpe-row'); r2.dataset.image = ''; const it = tplRead(r2); $('.tpe-body', r2).innerHTML = tplForm(it); tplPreview(r2); }
       else if (e.target.matches('[data-sladd]')) {
         if (!products().length) { toast('আগে ওপরে “পণ্য-স্লাইড” অংশে অন্তত একটা পণ্য যোগ করুন'); return; }
         list.insertAdjacentHTML('beforeend', slideRow({ layout: 'product', products: [products()[0].id] }, products()));
@@ -1761,6 +1850,21 @@ const TV_THEMES = [
       }
       toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
     }); });
+    // designs: the form follows the chosen design, the preview follows every change, pictures upload here
+    $$('.tpe-row', list).forEach((r) => requestAnimationFrame(() => tplPreview(r)));
+    box.addEventListener('input', (e) => { const r = e.target.closest('.tpe-row'); if (r) tplPreview(r); });
+    box.addEventListener('change', guard(async (e) => {
+      const r = e.target.closest('.tpe-row'); if (!r) return;
+      if (e.target.matches('[name=tpl]')) { const it = tplRead(r); const t = TPLS.TEMPLATE_BY_ID[it.tpl]; if (!(it.items || []).length && t.sample.items) it.items = JSON.parse(JSON.stringify(t.sample.items)); $('.tpe-body', r).innerHTML = tplForm(Object.assign({}, it, { duration: Number(($('[name=duration]', r) || {}).value) || 12 })); }
+      if (e.target.matches('[data-tpimg]')) {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        const d = await uploadMedia(f, 'ছবি আপলোড হচ্ছে: ' + f.name);
+        r.dataset.image = d.url; const it = tplRead(r);
+        $('.tpe-body', r).innerHTML = tplForm(Object.assign({}, it, { duration: Number(($('[name=duration]', r) || {}).value) || 12 }));
+        toast('✔ ছবি যোগ হলো');
+      }
+      tplPreview(r);
+    }));
     // text slides: the preview follows every change
     $$('.tx-row', list).forEach(textPreview);
     box.addEventListener('input', (e) => { const r = e.target.closest('.tx-row'); if (r) textPreview(r); });
@@ -1782,6 +1886,7 @@ const TV_THEMES = [
       }
       const base = { id: row.dataset.id || newId(), name: row.dataset.name || '' };
       const t = row.dataset.type, dur = (d, min = 3) => Math.max(min, Number($('[name=duration]', row).value) || d);
+      if (t === 'tpl') { const it = tplRead(row); if (!it.title && !(it.items || []).length) throw new Error('ডিজাইনে অন্তত একটা শিরোনাম দিন'); return Object.assign({}, base, { type: 'tpl' }, it, { duration: dur(12, 5) }); }
       if (t === 'text') {
         const text = $('[name=text]', row).value.trim();
         if (!text) throw new Error('লেখার স্লাইডে কিছু লিখুন');

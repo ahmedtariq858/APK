@@ -1752,6 +1752,280 @@
 
   // tv-src/tv.js
   var import_qrcode_generator = __toESM(require_qrcode(), 1);
+
+  // tv-src/templates.js
+  var THEMES = {
+    dark: { bn: "\u0997\u09BE\u09A2\u09BC \u0995\u09CD\u09AF\u09BE\u09AB\u09C7", en: "Dark caf\xE9", bg: "#14100e", bg2: "#2c201a", ink: "#f6efe9", muted: "#c9b7ab", accent: "#d9a35a", card: "rgba(255,255,255,.06)", line: "rgba(217,163,90,.35)", disp: "'Playfair Display','Noto Serif Bengali',serif" },
+    cream: { bn: "\u0995\u09CD\u09B0\u09BF\u09AE \u09AC\u09C7\u0995\u09BE\u09B0\u09BF", en: "Cream bakery", bg: "#f7efe3", bg2: "#ead8bf", ink: "#2b1d14", muted: "#7b6556", accent: "#b4532a", card: "#ffffff", line: "rgba(180,83,42,.3)", disp: "'Playfair Display','Noto Serif Bengali',serif" },
+    red: { bn: "\u09B2\u09BE\u09B2 \u0985\u09AB\u09BE\u09B0", en: "Hot red", bg: "#b0121c", bg2: "#e0352b", ink: "#ffffff", muted: "#ffd9cf", accent: "#ffd23f", card: "rgba(0,0,0,.2)", line: "rgba(255,210,63,.45)", disp: "'Bebas Neue','Anek Bangla',sans-serif" },
+    green: { bn: "\u09B8\u09AC\u09C1\u099C \u09A4\u09BE\u099C\u09BE", en: "Fresh green", bg: "#0e3b2c", bg2: "#1e6a4e", ink: "#ffffff", muted: "#cde8da", accent: "#f2c14e", card: "rgba(255,255,255,.08)", line: "rgba(242,193,78,.4)", disp: "'Poppins','Hind Siliguri',sans-serif" },
+    navy: { bn: "\u09A8\u09C0\u09B2 \u09AC\u09CD\u09AF\u09BE\u0982\u0995", en: "Corporate navy", bg: "#0b1f44", bg2: "#1c3f7a", ink: "#ffffff", muted: "#c8d5ee", accent: "#f5b301", card: "rgba(255,255,255,.08)", line: "rgba(245,179,1,.4)", disp: "'Montserrat','Hind Siliguri',sans-serif" },
+    white: { bn: "\u09B8\u09BE\u09A6\u09BE \u09AA\u09B0\u09BF\u09B7\u09CD\u0995\u09BE\u09B0", en: "Clean white", bg: "#ffffff", bg2: "#eef1f5", ink: "#151a22", muted: "#5e6776", accent: "#e4572e", card: "#f3f5f8", line: "rgba(228,87,46,.3)", disp: "'Oswald','Anek Bangla',sans-serif" }
+  };
+  var I = (name, price, old, desc) => ({ name, price, old: old || "", desc: desc || "" });
+  var TEMPLATES = [
+    {
+      id: "menu",
+      icon: "\u{1F4CB}",
+      bn: "\u09AE\u09C7\u09A8\u09C1 \u09A4\u09BE\u09B2\u09BF\u0995\u09BE",
+      en: "Menu list",
+      theme: "dark",
+      uses: ["title", "sub", "items", "footer"],
+      sample: { title: "Coffee & Tea", sub: "Freshly brewed, every cup", footer: "All prices include VAT", items: [I("Espresso", "150", "", "Double shot"), I("Cappuccino", "220", "", "Foamed milk"), I("Caf\xE9 Latte", "230"), I("Masala Tea", "60", "", "Ginger & cardamom"), I("Cold Coffee", "250"), I("Iced Americano", "200"), I("Hot Chocolate", "240"), I("Lemon Tea", "70")] }
+    },
+    {
+      id: "menuPhoto",
+      icon: "\u{1F37D}\uFE0F",
+      bn: "\u099B\u09AC\u09BF\u09B8\u09B9 \u09AE\u09C7\u09A8\u09C1",
+      en: "Menu with photo",
+      theme: "cream",
+      uses: ["title", "sub", "image", "items", "footer"],
+      sample: { title: "Bakery", sub: "Baked fresh every morning", footer: "Order at the counter", items: [I("Butter Croissant", "180"), I("Chocolate Croissant", "220"), I("Danish Pastry", "200"), I("Red Velvet Cake", "320", "", "per slice"), I("Blueberry Cheesecake", "380")] }
+    },
+    {
+      id: "offer",
+      icon: "\u{1F3F7}\uFE0F",
+      bn: "\u0985\u09AB\u09BE\u09B0 / \u099B\u09BE\u09A1\u09BC",
+      en: "Offer / sale",
+      theme: "red",
+      uses: ["badge", "title", "sub", "image", "price", "footer"],
+      sample: { badge: "30% OFF", title: "Weekend Feast", sub: "Family platter for four", footer: "Friday & Saturday only", items: [I("", "1,490", "2,100")] }
+    },
+    {
+      id: "combo",
+      icon: "\u{1F371}",
+      bn: "\u0995\u09AE\u09CD\u09AC\u09CB \u0985\u09AB\u09BE\u09B0",
+      en: "Combo deals",
+      theme: "navy",
+      uses: ["title", "sub", "items", "footer"],
+      sample: { title: "Combo Deals", sub: "Better together, better price", footer: "Offer valid till 31 December", items: [I("Burger Combo", "420", "520", "Burger, fries, drink"), I("Pizza Combo", "790", "950", '10" pizza, garlic bread, 2 drinks'), I("Coffee Break", "360", "450", "Cappuccino & cake")] }
+    },
+    {
+      id: "special",
+      icon: "\u2B50",
+      bn: "\u0986\u099C\u0995\u09C7\u09B0 \u09B8\u09CD\u09AA\u09C7\u09B6\u09BE\u09B2",
+      en: "Today's special",
+      theme: "dark",
+      uses: ["badge", "title", "sub", "image", "price", "footer"],
+      sample: { badge: "TODAY'S SPECIAL", title: "Kacchi Biryani", sub: "Slow-cooked mutton, aromatic rice, borhani", footer: "Served 12 PM \u2013 4 PM", items: [I("", "399", "")] }
+    },
+    {
+      id: "rates",
+      icon: "\u{1F4B1}",
+      bn: "\u09B0\u09C7\u099F \u09AC\u09CB\u09B0\u09CD\u09A1 (\u09AC\u09CD\u09AF\u09BE\u0982\u0995 / \u09AE\u09C1\u09A6\u09CD\u09B0\u09BE / \u09B8\u09CB\u09A8\u09BE)",
+      en: "Rate board (bank / currency / gold)",
+      theme: "navy",
+      uses: ["title", "sub", "cols", "items", "footer"],
+      sample: { title: "Exchange Rates", sub: "Updated today, 10:00 AM", col1: "Buy", col2: "Sell", footer: "Rates may change without notice", items: [I("US Dollar (USD)", "121.50", "122.50"), I("Euro (EUR)", "131.20", "133.00"), I("British Pound (GBP)", "153.40", "155.80"), I("Saudi Riyal (SAR)", "32.10", "32.70"), I("Indian Rupee (INR)", "1.42", "1.48")] }
+    },
+    {
+      id: "notice",
+      icon: "\u{1F4E2}",
+      bn: "\u09A8\u09CB\u099F\u09BF\u09B6 / \u0998\u09CB\u09B7\u09A3\u09BE",
+      en: "Notice / announcement",
+      theme: "white",
+      uses: ["badge", "title", "sub", "footer"],
+      sample: { badge: "\u{1F4E2}", title: "Notice", sub: "The branch will remain closed on 16 December\nfor Victory Day.\n\nOnline service is open as usual.", footer: "Thank you for your understanding" }
+    },
+    {
+      id: "hours",
+      icon: "\u{1F558}",
+      bn: "\u0996\u09CB\u09B2\u09BE\u09B0 \u09B8\u09AE\u09AF\u09BC",
+      en: "Opening hours",
+      theme: "green",
+      uses: ["title", "sub", "items", "footer"],
+      sample: { title: "Opening Hours", sub: "We are open every day", footer: "Kitchen closes 30 minutes earlier", items: [I("Saturday \u2013 Thursday", "8:00 AM \u2013 11:00 PM"), I("Friday", "2:00 PM \u2013 11:00 PM"), I("Public holidays", "10:00 AM \u2013 10:00 PM")] }
+    },
+    {
+      id: "welcome",
+      icon: "\u{1F44B}",
+      bn: "\u09B8\u09CD\u09AC\u09BE\u0997\u09A4\u09AE",
+      en: "Welcome",
+      theme: "cream",
+      uses: ["badge", "title", "sub", "image", "footer"],
+      sample: { badge: "WELCOME TO", title: "Indulge", sub: "Food & Beverage", footer: "Free Wi-Fi \xB7 Ask our staff for the password" }
+    },
+    {
+      id: "happy",
+      icon: "\u{1F389}",
+      bn: "\u09B9\u09CD\u09AF\u09BE\u09AA\u09BF \u0986\u0993\u09AF\u09BC\u09BE\u09B0 / \u09B8\u09AE\u09AF\u09BC\u09B8\u09C0\u09AE\u09BF\u09A4",
+      en: "Happy hour / limited time",
+      theme: "green",
+      uses: ["badge", "title", "sub", "image", "footer"],
+      sample: { badge: "4 PM \u2013 7 PM", title: "Happy Hour", sub: "Buy 1 coffee, get 1 free", footer: "Every day this week" }
+    }
+  ];
+  var TEMPLATE_BY_ID = {};
+  TEMPLATES.forEach((t) => {
+    TEMPLATE_BY_ID[t.id] = t;
+  });
+  var esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var br = (s) => esc(s).replace(/\n/g, "<br>");
+  var fitK = (n, few, many) => n <= few ? 1 : Math.max(0.55, 1 - (n - few) / (many - few) * 0.45);
+  function tplHtml(it, src, remote) {
+    const t = TEMPLATE_BY_ID[it.tpl] || TEMPLATES[0];
+    const th = THEMES[it.theme] || THEMES[t.theme] || THEMES.dark;
+    const v = `--bg:${th.bg};--bg2:${th.bg2};--ink:${th.ink};--muted:${th.muted};--ac:${th.accent};--card:${th.card};--line:${th.line};--disp:${th.disp}`;
+    const items = (it.items || []).filter((x) => x && (x.name || x.price || x.desc)).slice(0, 16);
+    const cur = it.cur == null ? "\u09F3" : String(it.cur);
+    const money = (p) => p === "" || p == null ? "" : /^[\d.,\s]+$/.test(String(p)) ? `${esc(cur)}${cur && !/\s$/.test(cur) ? " " : ""}${esc(p)}` : esc(p);
+    const img = (u, cls) => {
+      if (!u) return "";
+      const s = src ? src(u) : u, r = remote ? remote(u) : "";
+      return `<img class="${cls}" src="${esc(s)}"${r && r !== s ? ` data-remote="${esc(r)}"` : ""} alt="">`;
+    };
+    const head = `<div class="tp-head">${it.badge && t.uses.indexOf("badge") >= 0 ? `<div class="tp-badge">${esc(it.badge)}</div>` : ""}<div class="tp-title">${esc(it.title)}</div>${it.sub ? `<div class="tp-sub">${br(it.sub)}</div>` : ""}<div class="tp-rule"></div></div>`;
+    const foot = it.footer ? `<div class="tp-foot">${esc(it.footer)}</div>` : "";
+    const row = (x) => `<div class="tp-row"><div class="tp-rl"><span class="tp-name">${esc(x.name)}</span><span class="tp-dots"></span><span class="tp-price">${money(x.price)}</span></div>${x.desc ? `<div class="tp-desc">${esc(x.desc)}</div>` : ""}</div>`;
+    const first = items[0] || {};
+    let body = "";
+    switch (t.id) {
+      case "menu": {
+        const k = fitK(items.length, 8, 16), half = Math.ceil(items.length / 2);
+        body = `<div class="tp-pad">${head}<div class="tp-cols" style="font-size:${Math.round(60 * k)}px"><div class="tp-col">${items.slice(0, half).map(row).join("")}</div><div class="tp-col">${items.slice(half).map(row).join("")}</div></div><div class="tp-col1" style="font-size:${Math.round(58 * fitK(items.length, 9, 16))}px">${items.map(row).join("")}</div>${foot}</div>`;
+        break;
+      }
+      case "menuPhoto": {
+        const k = fitK(items.length, 5, 12);
+        body = `<div class="tp-split"><div class="tp-ph">${img(it.image, "tp-cover") || '<div class="tp-noimg">\u{1F37D}\uFE0F</div>'}</div><div class="tp-side">${head}<div class="tp-col1 tp-show" style="font-size:${Math.round(54 * k)}px">${items.map(row).join("")}</div>${foot}</div></div>`;
+        break;
+      }
+      case "offer":
+        body = `${img(it.image, "tp-bgimg")}<div class="tp-shade"></div><div class="tp-offer">${it.badge ? `<div class="tp-burst">${esc(it.badge)}</div>` : ""}<div class="tp-title">${esc(it.title)}</div>${it.sub ? `<div class="tp-sub">${br(it.sub)}</div>` : ""}
+        <div class="tp-prices">${first.price ? `<span class="tp-now">${money(first.price)}</span>` : ""}${first.old ? `<span class="tp-was">${money(first.old)}</span>` : ""}</div>${foot}</div>`;
+        break;
+      case "combo":
+        body = `<div class="tp-pad">${head}<div class="tp-cards">${items.slice(0, 3).map((x, i) => `<div class="tp-card"><div class="tp-cn">${i + 1}</div><div class="tp-name">${esc(x.name)}</div>${x.desc ? `<div class="tp-desc">${esc(x.desc)}</div>` : ""}<div class="tp-cp">${x.old ? `<span class="tp-was">${money(x.old)}</span>` : ""}<span class="tp-now">${money(x.price)}</span></div></div>`).join("")}</div>${foot}</div>`;
+        break;
+      case "special":
+        body = `<div class="tp-spec"><div class="tp-st">${it.badge ? `<div class="tp-badge">${esc(it.badge)}</div>` : ""}<div class="tp-title">${esc(it.title)}</div>${it.sub ? `<div class="tp-sub">${br(it.sub)}</div>` : ""}
+        ${first.price ? `<div class="tp-tag"><span>${money(first.price)}</span></div>` : ""}${foot}</div><div class="tp-sp">${img(it.image, "tp-round") || '<div class="tp-round tp-noimg">\u2B50</div>'}</div></div>`;
+        break;
+      case "rates": {
+        const k = fitK(items.length, 6, 14);
+        body = `<div class="tp-pad">${head}<div class="tp-table" style="font-size:${Math.round(56 * k)}px"><div class="tp-tr tp-th"><span></span><b>${esc(it.col1 || "")}</b><b>${esc(it.col2 || "")}</b></div>
+        ${items.map((x) => `<div class="tp-tr"><span>${esc(x.name)}</span><b>${esc(x.price)}</b><b>${esc(x.old)}</b></div>`).join("")}</div>${foot}</div>`;
+        break;
+      }
+      case "notice":
+        body = `<div class="tp-band"></div><div class="tp-pad tp-note">${it.badge ? `<div class="tp-icon">${esc(it.badge)}</div>` : ""}<div class="tp-title">${esc(it.title)}</div><div class="tp-rule"></div>${it.sub ? `<div class="tp-body">${br(it.sub)}</div>` : ""}${foot}</div>`;
+        break;
+      case "hours":
+        body = `<div class="tp-pad">${head}<div class="tp-hours">${items.map((x) => `<div class="tp-hr"><span>${esc(x.name)}</span><b>${esc(x.price)}</b></div>`).join("")}</div>${foot}</div>`;
+        break;
+      case "welcome":
+        body = `<div class="tp-wel">${img(it.image, "tp-logo")}${it.badge ? `<div class="tp-badge">${esc(it.badge)}</div>` : ""}<div class="tp-title">${esc(it.title)}</div>${it.sub ? `<div class="tp-sub">${br(it.sub)}</div>` : ""}<div class="tp-rule"></div>${foot}</div>`;
+        break;
+      case "happy":
+        body = `${img(it.image, "tp-bgimg")}<div class="tp-shade"></div><div class="tp-happy"><div class="tp-title">${esc(it.title)}</div>${it.badge ? `<div class="tp-time">${esc(it.badge)}</div>` : ""}${it.sub ? `<div class="tp-sub">${br(it.sub)}</div>` : ""}${foot}</div>`;
+        break;
+      default:
+    }
+    return `<div class="tp tpl-${t.id}${it.image ? " tp-hasimg" : ""}" style="${v}">${body}</div>`;
+  }
+  var TPL_CSS = `
+.tp{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);background-image:radial-gradient(1400px 900px at 30% 20%,var(--bg2),var(--bg) 70%);color:var(--ink);font-family:'Poppins','Hind Siliguri',sans-serif;transform-origin:0 0;line-height:1.2}
+.tp.sl-port{width:1080px;height:1920px}
+.tp *{box-sizing:border-box}
+.tp-pad{position:absolute;top:0;left:0;right:0;bottom:0;padding:80px 110px 70px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column}
+.sl-port .tp-pad{padding:110px 80px 90px}
+.tp-head{text-align:center;margin-bottom:46px}
+.tp-badge{display:inline-block;font-family:'Montserrat','Hind Siliguri',sans-serif;font-weight:700;letter-spacing:.22em;font-size:30px;color:var(--ac);border:2px solid var(--line);border-radius:60px;padding:10px 30px;margin-bottom:22px}
+.tp-title{font-family:var(--disp);font-weight:700;font-size:120px;line-height:1.02;color:var(--ink)}
+.sl-port .tp-title{font-size:110px}
+.tp-sub{font-size:40px;color:var(--muted);margin-top:16px}
+.tp-rule{width:200px;height:4px;margin:32px auto 0;background:var(--ac);border-radius:4px}
+.tp-foot{margin-top:auto;text-align:center;font-size:32px;color:var(--muted);padding-top:30px}
+.tp-cols{margin:auto 0;-webkit-box-align:start;-webkit-align-items:flex-start;align-items:flex-start;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between}
+.tp-col{width:47%}
+.tp-col1{display:none}
+.sl-port .tp-cols{display:none}
+.sl-port .tp-col1,.tp-col1.tp-show{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;-webkit-box-flex:1;-webkit-flex:1;flex:1}
+.tp-row{margin-bottom:.62em}
+.tp-rl{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:end;-webkit-align-items:flex-end;align-items:flex-end}
+.tp-name{font-weight:600;color:var(--ink)}
+.tp-dots{-webkit-box-flex:1;-webkit-flex:1;flex:1;border-bottom:3px dotted var(--line);margin:0 .4em .28em}
+.tp-price{font-weight:700;color:var(--ac);white-space:nowrap}
+.tp-desc{font-size:.62em;color:var(--muted);margin-top:.15em}
+.tp-split{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex}
+.tp-ph{width:44%;height:100%;position:relative;overflow:hidden;background:var(--bg2)}
+.tp-side{-webkit-box-flex:1;-webkit-flex:1;flex:1;padding:80px 90px 70px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column}
+.sl-port .tp-split{-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column}
+.sl-port .tp-ph{width:100%;height:38%}
+.sl-port .tp-side{padding:70px 80px 80px}
+.tp-cover,.tp-bgimg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.tp-noimg{position:absolute;top:0;left:0;width:100%;height:100%;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;font-size:220px;opacity:.5}
+.tp-shade{position:absolute;top:0;left:0;right:0;bottom:0;background:-webkit-linear-gradient(left,var(--bg) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,0) 100%);background:linear-gradient(90deg,var(--bg) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,0) 100%)}
+.tp:not(.tp-hasimg) .tp-shade{display:none}
+.sl-port .tp-shade{background:-webkit-linear-gradient(bottom,var(--bg) 0%,rgba(0,0,0,.5) 55%,rgba(0,0,0,0) 100%);background:linear-gradient(0deg,var(--bg) 0%,rgba(0,0,0,.5) 55%,rgba(0,0,0,0) 100%)}
+.tp-offer,.tp-happy{position:absolute;left:120px;top:0;bottom:0;width:980px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center}
+.sl-port .tp-offer,.sl-port .tp-happy{left:80px;right:80px;width:auto;top:auto;bottom:110px;-webkit-box-pack:end;-webkit-justify-content:flex-end;justify-content:flex-end}
+.tp-offer .tp-title{font-size:170px}
+.tp-burst{-webkit-align-self:flex-start;align-self:flex-start;background:var(--ac);color:#1b1205;font-family:'Montserrat','Hind Siliguri',sans-serif;font-weight:800;font-size:54px;padding:18px 40px;border-radius:20px;margin-bottom:30px;-webkit-transform:rotate(-3deg);transform:rotate(-3deg)}
+.tp-prices{margin-top:36px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:baseline;-webkit-align-items:baseline;align-items:baseline}
+.tp-now{font-family:'Montserrat','Hind Siliguri',sans-serif;font-weight:800;font-size:140px;color:var(--ac);line-height:1}
+.tp-was{font-size:60px;color:var(--muted);text-decoration:line-through;margin-left:30px}
+.tp-offer .tp-foot,.tp-happy .tp-foot{margin-top:40px;text-align:left;padding-top:0}
+.tp-cards{-webkit-box-flex:1;-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between}
+.tp-card{width:31.5%;background:var(--card);border:2px solid var(--line);border-radius:40px;padding:46px 40px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;position:relative}
+.sl-port .tp-cards{-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column}
+.sl-port .tp-card{width:100%;margin-bottom:34px;-webkit-box-flex:1;-webkit-flex:1;flex:1}
+.tp-cn{position:absolute;top:-28px;left:40px;width:62px;height:62px;border-radius:50%;background:var(--ac);color:#1b1205;font-weight:800;font-size:34px;text-align:center;line-height:62px}
+.tp-card .tp-name{font-size:56px;line-height:1.1}
+.tp-card .tp-desc{font-size:32px;margin-top:14px}
+.tp-cp{margin-top:auto;padding-top:24px}
+.tp-card .tp-now{font-size:96px}
+.tp-card .tp-was{font-size:44px;margin:0 0 0 0;display:block}
+.tp-spec{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;padding:0 110px}
+.tp-st{width:50%}
+.tp-sp{width:50%;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center}
+.tp-round{width:780px;height:780px;border-radius:50%;object-fit:cover;border:14px solid var(--line);box-shadow:0 40px 90px rgba(0,0,0,.45);position:relative}
+.sl-port .tp-spec{-webkit-box-orient:vertical;-webkit-flex-direction:column-reverse;flex-direction:column-reverse;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;padding:80px;text-align:center}
+.sl-port .tp-st,.sl-port .tp-sp{width:100%}
+.sl-port .tp-round{width:760px;height:760px;margin-bottom:70px}
+.tp-spec .tp-title{font-size:130px}
+.tp-tag{display:inline-block;margin-top:46px;background:var(--ac);color:#1b1205;border-radius:30px;padding:16px 46px}
+.tp-tag span{font-family:'Montserrat','Hind Siliguri',sans-serif;font-weight:800;font-size:100px}
+.tp-spec .tp-foot{text-align:left;margin-top:40px}
+.sl-port .tp-spec .tp-foot{text-align:center}
+.tp-table{-webkit-box-flex:1;-webkit-flex:1;flex:1}
+.tp-tr{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;padding:.42em .7em;border-radius:.3em}
+.tp-tr:nth-child(even){background:var(--card)}
+.tp-tr span{-webkit-box-flex:1;-webkit-flex:1;flex:1;font-weight:600}
+.tp-tr b{width:22%;text-align:right;color:var(--ac);font-family:'Montserrat','Hind Siliguri',sans-serif}
+.sl-port .tp-tr b{width:26%}
+.tp-th{background:none!important;font-size:.7em}
+.tp-th b{color:var(--muted)}
+.tp-band{position:absolute;left:0;top:0;bottom:0;width:36px;background:var(--ac)}
+.sl-port .tp-band{width:auto;right:0;bottom:auto;height:30px}
+.tp-note{text-align:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center}
+.tp-icon{font-size:140px;margin-bottom:10px}
+.tp-body{font-size:58px;line-height:1.45;margin-top:46px;color:var(--ink)}
+.tp-note .tp-foot{margin-top:60px}
+.tp-hours{-webkit-box-flex:1;-webkit-flex:1;flex:1;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;max-width:1300px;width:100%;margin:0 auto}
+.tp-hr{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;font-size:58px;padding:28px 0;border-bottom:3px solid var(--line)}
+.sl-port .tp-hr{display:block;text-align:center;font-size:56px}
+.sl-port .tp-hr b{display:block;margin-top:10px}
+.tp-hr b{color:var(--ac)}
+.tp-wel{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;text-align:center;padding:80px}
+.tp-logo{max-width:640px;max-height:300px;object-fit:contain;margin-bottom:50px}
+.tp-wel .tp-title{font-size:200px}
+.tp-wel .tp-sub{font-size:58px}
+.tp-wel .tp-foot{margin-top:60px}
+.tp-happy .tp-title{font-size:190px}
+.tp-time{-webkit-align-self:flex-start;align-self:flex-start;font-family:'Montserrat','Hind Siliguri',sans-serif;font-weight:800;font-size:76px;color:#1b1205;background:var(--ac);border-radius:24px;padding:14px 40px;margin:26px 0 10px}
+.tp-happy .tp-sub{font-size:60px;color:var(--ink)}
+`;
+  function ensureTplCss(doc) {
+    const d = doc || document;
+    if (d.getElementById("tp-css")) return;
+    const s = d.createElement("style");
+    s.id = "tp-css";
+    s.textContent = TPL_CSS;
+    (d.head || d.documentElement).appendChild(s);
+  }
+
+  // tv-src/tv.js
   (function() {
     "use strict";
     if (!Object.entries) Object.entries = (o) => Object.keys(o).map((k) => [k, o[k]]);
@@ -2110,7 +2384,7 @@
       return num(d.getDate()) + " " + (short ? MONTHS_S : MONTHS)[LG()][d.getMonth()];
     };
     const taka = (n) => "\u09F3 " + num(Number(n).toLocaleString("en-IN"));
-    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const esc2 = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const abs = (u) => !u ? "" : /^(https?:|data:)/.test(u) ? u : apiBase() + u;
     let state = store.get("state", null);
     let serverState = state;
@@ -2252,7 +2526,7 @@
       const q = c.qr || {};
       const out = [];
       if (q.wifi !== false && c.wifi && c.wifi.ssid) {
-        out.push(`<div class="qrcard">${qrSvg(wifiText(c.wifi))}<div><div class="k">${t("scanWifi")}</div><div class="v">${esc(c.wifi.ssid)}</div></div></div>`);
+        out.push(`<div class="qrcard">${qrSvg(wifiText(c.wifi))}<div><div class="k">${t("scanWifi")}</div><div class="v">${esc2(c.wifi.ssid)}</div></div></div>`);
       }
       if (q.menu !== false && state && state.menuUrl) {
         out.push(`<div class="qrcard">${qrSvg(abs(state.menuUrl))}<div><div class="k">${t("scanMenu")}</div><div class="v">${t("scanMenuSub")}</div></div></div>`);
@@ -2263,8 +2537,8 @@
     const promoCfg = () => Object.assign({ interval: 8, screensaver: 5, home: true }, state && state.content && state.content.promo || {});
     let promoIdx = 0, promoAt = Date.now();
     function slideHtml(p) {
-      return `<div class="slide">${p.image ? `<img src="${esc(abs(p.image))}" alt="">` : ""}
-      ${tr(p.title) || tr(p.text) ? `<div class="cap"><div class="pt">${esc(tr(p.title))}</div><div class="ps">${esc(tr(p.text))}</div></div>` : ""}</div>`;
+      return `<div class="slide">${p.image ? `<img src="${esc2(abs(p.image))}" alt="">` : ""}
+      ${tr(p.title) || tr(p.text) ? `<div class="cap"><div class="pt">${esc2(tr(p.title))}</div><div class="ps">${esc2(tr(p.text))}</div></div>` : ""}</div>`;
     }
     function showPromo() {
       const el = $("#promo");
@@ -2274,8 +2548,8 @@
       if (el.classList.contains("ry-promo")) {
         const p = list[promoIdx];
         const words = [tr(p.title), tr(p.text)].filter(Boolean).join(" \xB7 ");
-        el.innerHTML = `<div class="ry-pill">${p.image ? `<span class="ry-pimg" style="background-image:url('${esc(abs(p.image))}')"></span>` : `<span class="ry-pimg ry-pic">${RICON.roomservice}</span>`}
-        <span class="ry-ptag">${esc(t("offerToday"))}</span><span class="ry-ptext">${esc(words)}</span></div>`;
+        el.innerHTML = `<div class="ry-pill">${p.image ? `<span class="ry-pimg" style="background-image:url('${esc2(abs(p.image))}')"></span>` : `<span class="ry-pimg ry-pic">${RICON.roomservice}</span>`}
+        <span class="ry-ptag">${esc2(t("offerToday"))}</span><span class="ry-ptext">${esc2(words)}</span></div>`;
         return;
       }
       el.innerHTML = slideHtml(list[promoIdx]) + (list.length > 1 ? `<div class="pdots">${list.map((_, i) => `<span class="${i === promoIdx ? "on" : ""}"></span>`).join("")}</div>` : "");
@@ -2288,7 +2562,7 @@
       if (!list.length) return hideSaver();
       promoIdx %= list.length;
       const c = state && state.content || {};
-      saverEl().innerHTML = slideHtml(list[promoIdx]) + `<div class="corner"><div class="tm">${fmtTime(now())}</div><div>${esc(tr(c.hotelName))}</div></div>
+      saverEl().innerHTML = slideHtml(list[promoIdx]) + `<div class="corner"><div class="tm">${fmtTime(now())}</div><div>${esc2(tr(c.hotelName))}</div></div>
       <div class="hint">${t("anyKey")}</div>`;
     }
     function hideSaver() {
@@ -2325,16 +2599,16 @@
       return withTime ? s + ", " + fmtTime(ts) : s;
     }
     const NEW_THEMES = ["navy", "resort", "night", "maroon", "golden", "aurora", "ocean", "sand", "neon", "cinema", "garden", "business"];
-    const THEMES = ["royal", "classic"].concat(NEW_THEMES);
+    const THEMES2 = ["royal", "classic"].concat(NEW_THEMES);
     const THEME = () => {
       const v = (state && state.content || {}).tvTheme || "royal";
-      return THEMES.indexOf(v) >= 0 ? v : "royal";
+      return THEMES2.indexOf(v) >= 0 ? v : "royal";
     };
     const ROYAL = () => BRAND !== "rangs" && THEME() === "royal";
     function applyTheme() {
       try {
         const th = BRAND === "rangs" ? "" : THEME();
-        THEMES.forEach((x) => document.documentElement.classList.toggle("theme-" + x, x === th));
+        THEMES2.forEach((x) => document.documentElement.classList.toggle("theme-" + x, x === th));
       } catch (e) {
       }
     }
@@ -2347,7 +2621,7 @@
     const CORNER = '<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 58V14C2 7 7 2 14 2h44"/><path d="M10 58V22c0-7 5-12 12-12h36"/><path d="M2 30c10 0 18-8 18-18"/><circle cx="20" cy="20" r="2.4" fill="currentColor"/></svg>';
     function royalHome(c, g, active, checkout) {
       const q = c.qr || {};
-      const qrBox = (data, cap, side) => `<div class="ry-qr ry-qr-${side}"><div class="ry-qrbox">${qrSvg(data)}</div><div class="ry-qrcap">${esc(cap)}</div></div>`;
+      const qrBox = (data, cap, side) => `<div class="ry-qr ry-qr-${side}"><div class="ry-qrbox">${qrSvg(data)}</div><div class="ry-qrcap">${esc2(cap)}</div></div>`;
       const wifiQr = q.wifi !== false && c.wifi && c.wifi.ssid ? qrBox(wifiText(c.wifi), t("joinWifi"), "l") : "";
       const menuQr = q.menu !== false && state && state.menuUrl ? qrBox(abs(state.menuUrl), t("scanMenu"), "r") : "";
       const facts = [[t("room"), num(cfg.room || "\u2014")]];
@@ -2360,29 +2634,29 @@
       const sub = (tag && tag !== "[object Object]" ? tag : "") || c.address || "";
       return `<div class="ry-frame"><span class="ry-c tl">${CORNER}</span><span class="ry-c tr">${CORNER}</span><span class="ry-c bl">${CORNER}</span><span class="ry-c br">${CORNER}</span></div>
       <div class="ry-top">
-        <div class="ry-brand">${c.logo ? `<span class="ry-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ""}
-          <div><div class="ry-name">${esc(tr(c.hotelName) || "Hotel")}</div>${sub ? `<div class="ry-sub">${esc(sub)}</div>` : ""}</div></div>
+        <div class="ry-brand">${c.logo ? `<span class="ry-logo"><img src="${esc2(abs(c.logo))}" alt=""></span>` : ""}
+          <div><div class="ry-name">${esc2(tr(c.hotelName) || "Hotel")}</div>${sub ? `<div class="ry-sub">${esc2(sub)}</div>` : ""}</div></div>
         <div class="ry-clock"><span class="ry-time" id="clk-t"></span><span class="ry-cmeta"><span><span id="clk-p"></span><span class="wx" id="wx"></span></span><span id="clk-d"></span></span></div>
       </div>
       ${wifiQr}${menuQr}
       <div class="ry-mid">
         <div class="ry-orn">${ORN}</div>
-        <div class="ry-hello">${esc(t("welcome"))}${g ? ", " + esc(t("guestDefault")) : ""}</div>
-        <h1 class="ry-guest">${esc(g ? g.name : t("guestDefault"))}</h1>
-        ${tr(c.welcome) ? `<div class="ry-wish">${esc(tr(c.welcome))}</div>` : ""}
-        <div class="ry-facts">${facts.map((f) => `<div><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div>`).join("")}</div>
+        <div class="ry-hello">${esc2(t("welcome"))}${g ? ", " + esc2(t("guestDefault")) : ""}</div>
+        <h1 class="ry-guest">${esc2(g ? g.name : t("guestDefault"))}</h1>
+        ${tr(c.welcome) ? `<div class="ry-wish">${esc2(tr(c.welcome))}</div>` : ""}
+        <div class="ry-facts">${facts.map((f) => `<div><span>${esc2(f[0])}</span><b>${esc2(f[1])}</b></div>`).join("")}</div>
         ${promoList().length && promoCfg().home !== false ? '<div class="ry-promo" id="promo"></div>' : ""}
       </div>
-      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc2(cfg.adminUrl)}</b></div>` : ""}
       <div class="ry-tiles">
         ${homeTiles().map((x) => `<button class="ry-tile f" data-tile="${x.id}"><i class="ry-dot"></i>
           ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}${x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : ""}
-          <span class="ry-ic">${RICON[x.id] || x.ic}</span><span class="ry-lb">${esc(x.label || t(x.k))}</span></button>`).join("")}
+          <span class="ry-ic">${RICON[x.id] || x.ic}</span><span class="ry-lb">${esc2(x.label || t(x.k))}</span></button>`).join("")}
       </div>`;
     }
     function themeHome(th, c, g, active, checkout) {
       const q = c.qr || {};
-      const qrBox = (data, cap) => `<div class="th-qr"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qrcap">${esc(cap)}</div></div>`;
+      const qrBox = (data, cap) => `<div class="th-qr"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qrcap">${esc2(cap)}</div></div>`;
       const qrs = (q.wifi !== false && c.wifi && c.wifi.ssid ? qrBox(wifiText(c.wifi), t("joinWifi")) : "") + (q.menu !== false && state && state.menuUrl ? qrBox(abs(state.menuUrl), t("scanMenu")) : "");
       const facts = [[t("room"), num(cfg.room || "\u2014")]];
       if (c.wifi && c.wifi.ssid) {
@@ -2391,23 +2665,23 @@
       }
       facts.push([t("checkout"), checkout]);
       const fIcons = [RICON.room].concat(c.wifi && c.wifi.ssid ? [RICON.wifi, RICON.lock] : [], [RICON.checkout]);
-      const factsHtml = `<div class="th-facts">${facts.map((f, i) => `<div class="th-fact"><i class="th-fi">${fIcons[i] || ""}</i><div class="th-fv"><span>${esc(f[0])}</span><b>${esc(f[1])}</b></div></div>`).join("")}</div>`;
-      const qcard = (data, k, v) => `<div class="th-qc"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qt"><span>${esc(k)}</span><b>${esc(v)}</b></div></div>`;
+      const factsHtml = `<div class="th-facts">${facts.map((f, i) => `<div class="th-fact"><i class="th-fi">${fIcons[i] || ""}</i><div class="th-fv"><span>${esc2(f[0])}</span><b>${esc2(f[1])}</b></div></div>`).join("")}</div>`;
+      const qcard = (data, k, v) => `<div class="th-qc"><div class="th-qrbox">${qrSvg(data)}</div><div class="th-qt"><span>${esc2(k)}</span><b>${esc2(v)}</b></div></div>`;
       const qcards = (q.wifi !== false && c.wifi && c.wifi.ssid ? qcard(wifiText(c.wifi), t("scanWifi"), c.wifi.ssid) : "") + (q.menu !== false && state && state.menuUrl ? qcard(abs(state.menuUrl), t("scanMenu"), t("scanMenuSub")) : "");
       const qcardsHtml = qcards ? `<div class="th-qcs">${qcards}</div>` : "";
       const tag = tr(c.tagline);
       const sub = (tag && tag !== "[object Object]" ? tag : "") || c.address || "";
-      const brand = `<div class="th-brand">${c.logo ? `<span class="th-logo"><img src="${esc(abs(c.logo))}" alt=""></span>` : ""}
-      <div class="th-bt"><div class="th-name">${esc(tr(c.hotelName) || "Hotel")}</div>${sub ? `<div class="th-sub">${esc(sub)}</div>` : ""}</div></div>`;
+      const brand = `<div class="th-brand">${c.logo ? `<span class="th-logo"><img src="${esc2(abs(c.logo))}" alt=""></span>` : ""}
+      <div class="th-bt"><div class="th-name">${esc2(tr(c.hotelName) || "Hotel")}</div>${sub ? `<div class="th-sub">${esc2(sub)}</div>` : ""}</div></div>`;
       const clock = `<div class="th-clock"><span class="th-time" id="clk-t"></span><span class="th-date"><span id="clk-d"></span><span class="wx" id="wx"></span></span></div>`;
-      const hello = `<div class="th-hello">${esc(t("welcome"))}</div><h1 class="th-guest">${esc(g ? g.name : t("guestDefault"))}</h1>
-      ${tr(c.welcome) ? `<div class="th-wish">${esc(tr(c.welcome))}</div>` : ""}`;
+      const hello = `<div class="th-hello">${esc2(t("welcome"))}</div><h1 class="th-guest">${esc2(g ? g.name : t("guestDefault"))}</h1>
+      ${tr(c.welcome) ? `<div class="th-wish">${esc2(tr(c.welcome))}</div>` : ""}`;
       const tiles = `<div class="th-tiles">${homeTiles().map((x) => `<button class="th-tile f" data-tile="${x.id}">
       ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}${x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : ""}
-      <span class="th-ic">${RICON[x.id] || x.ic}</span><span class="th-lb">${esc(x.label || t(x.k))}</span></button>`).join("")}</div>`;
+      <span class="th-ic">${RICON[x.id] || x.ic}</span><span class="th-lb">${esc2(x.label || t(x.k))}</span></button>`).join("")}</div>`;
       const promo = promoList().length && promoCfg().home !== false ? '<div class="promo th-promo" id="promo"></div>' : "";
-      const photo = `<div class="th-photo${c.background ? " has-image" : ""}"${c.background ? ` style="background-image:url('${esc(abs(c.background))}')"` : ""}></div>`;
-      const admin = cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : "";
+      const photo = `<div class="th-photo${c.background ? " has-image" : ""}"${c.background ? ` style="background-image:url('${esc2(abs(c.background))}')"` : ""}></div>`;
+      const admin = cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc2(cfg.adminUrl)}</b></div>` : "";
       if (th === "navy") {
         return `<div class="th-hero">${photo}<div class="th-shade"></div>
           <div class="th-top">${brand}${clock}</div>
@@ -2426,7 +2700,7 @@
       }
       if (th === "night") {
         return `${photo}<div class="th-shade"></div>
-        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}</span></div></div>
+        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc2(t("room"))} ${esc2(num(cfg.room || "\u2014"))}</span></div></div>
         <div class="th-body">
           <div class="th-welcome">${clock}${hello}${factsHtml}</div>
           ${qrs || promo ? `<div class="th-glass">${qrs ? `<div class="th-qrs">${qrs}</div>` : ""}${promo}</div>` : ""}
@@ -2442,7 +2716,7 @@
       }
       if (th === "aurora") {
         return `<div class="th-fx"></div>
-        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}</span></div></div>
+        <div class="th-top">${brand}<div class="th-chips"><span class="th-chip">${esc2(t("room"))} ${esc2(num(cfg.room || "\u2014"))}</span></div></div>
         <div class="th-left">${clock}${hello}${tiles}</div>
         <div class="th-aside">${promo}<div class="th-card">${factsHtml}</div>${qcardsHtml}</div>${admin}`;
       }
@@ -2453,16 +2727,16 @@
         ${tiles}${admin}`;
       }
       if (th === "cinema") {
-        const hero = promo ? promo.replace('class="promo th-promo"', 'class="promo th-promo th-hero"') : `<div class="th-hero">${photo}<div class="th-shade"></div><h1 class="th-big">${esc(g ? g.name : t("guestDefault"))}</h1></div>`;
+        const hero = promo ? promo.replace('class="promo th-promo"', 'class="promo th-promo th-hero"') : `<div class="th-hero">${photo}<div class="th-shade"></div><h1 class="th-big">${esc2(g ? g.name : t("guestDefault"))}</h1></div>`;
         return `${hero}<div class="th-shade th-cshade"></div>
-        <div class="th-head"><div class="th-hi"><b>${esc(t("welcome"))}${g ? ", " + esc(g.name) : ""}</b>
-          <span>${esc(tr(c.hotelName) || "Hotel")} \xB7 ${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}${c.wifi && c.wifi.ssid ? " \xB7 Wi-Fi: " + esc(c.wifi.ssid) + (c.wifi.password ? " / " + esc(c.wifi.password) : "") : ""} \xB7 <span id="clk-t"></span><span class="wx" id="wx"></span></span></div>
+        <div class="th-head"><div class="th-hi"><b>${esc2(t("welcome"))}${g ? ", " + esc2(g.name) : ""}</b>
+          <span>${esc2(tr(c.hotelName) || "Hotel")} \xB7 ${esc2(t("room"))} ${esc2(num(cfg.room || "\u2014"))}${c.wifi && c.wifi.ssid ? " \xB7 Wi-Fi: " + esc2(c.wifi.ssid) + (c.wifi.password ? " / " + esc2(c.wifi.password) : "") : ""} \xB7 <span id="clk-t"></span><span class="wx" id="wx"></span></span></div>
           ${qrs ? `<div class="th-qrs">${qrs}</div>` : ""}</div>
         ${tiles}${admin}`;
       }
       if (th === "business") {
         return `<div class="th-fx"></div>
-        <div class="th-top">${brand}<div class="th-chips">${clock}<span class="th-chip">${esc(t("room"))} ${esc(num(cfg.room || "\u2014"))}</span></div></div>
+        <div class="th-top">${brand}<div class="th-chips">${clock}<span class="th-chip">${esc2(t("room"))} ${esc2(num(cfg.room || "\u2014"))}</span></div></div>
         <div class="th-left"><div class="th-card">${hello}${factsHtml}${qrs ? `<div class="th-qrs">${qrs}</div>` : ""}</div></div>
         <div class="th-mid">${tiles}</div>
         ${promo ? `<div class="th-aside">${promo}</div>` : ""}${admin}`;
@@ -2492,26 +2766,26 @@
       homeEl.className = ROYAL() ? "royal-home" : fresh ? "th-home th-" + th + (["golden", "aurora", "cinema"].indexOf(th) >= 0 ? " th-colorful" : "") : "";
       homeEl.innerHTML = BRAND === "rangs" ? rangsHome(c, g, active, checkout) : ROYAL() ? royalHome(c, g, active, checkout) : fresh ? themeHome(th, c, g, active, checkout) : `
       <div class="top">
-        <div class="brand">${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<div class="name">${esc(tr(c.hotelName) || "Hotel")}</div></div>
+        <div class="brand">${c.logo ? `<img src="${esc2(abs(c.logo))}" alt="">` : ""}<div class="name">${esc2(tr(c.hotelName) || "Hotel")}</div></div>
         <div class="clock"><div class="clock-row"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span></div><div class="date" id="clk-d"></div></div>
       </div>
       <div class="mid"><div class="welcome">
-        <div class="hello">${esc(t("welcome"))}</div>
-        <h1>${esc(g ? g.name : t("guestDefault"))}</h1>
-        <p>${esc(tr(c.welcome))}</p>
+        <div class="hello">${esc2(t("welcome"))}</div>
+        <h1>${esc2(g ? g.name : t("guestDefault"))}</h1>
+        <p>${esc2(tr(c.welcome))}</p>
         <div class="chips">
-          <div class="chip"><div class="k">${t("room")}</div><div class="v">${esc(num(cfg.room || "\u2014"))}</div></div>
-          ${c.wifi && c.wifi.ssid ? `<div class="chip"><div class="k">${t("wifi")}</div><div class="v">${esc(c.wifi.ssid)}</div></div>
-          <div class="chip"><div class="k">${t("password")}</div><div class="v">${esc(c.wifi.password || "\u2014")}</div></div>` : ""}
-          <div class="chip"><div class="k">${t("checkout")}</div><div class="v">${esc(checkout)}</div></div>
+          <div class="chip"><div class="k">${t("room")}</div><div class="v">${esc2(num(cfg.room || "\u2014"))}</div></div>
+          ${c.wifi && c.wifi.ssid ? `<div class="chip"><div class="k">${t("wifi")}</div><div class="v">${esc2(c.wifi.ssid)}</div></div>
+          <div class="chip"><div class="k">${t("password")}</div><div class="v">${esc2(c.wifi.password || "\u2014")}</div></div>` : ""}
+          <div class="chip"><div class="k">${t("checkout")}</div><div class="v">${esc2(checkout)}</div></div>
         </div>
         ${qrCards()}
       </div>${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : ""}</div>
-      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc2(cfg.adminUrl)}</b></div>` : ""}
       <div class="tiles" style="grid-template-columns:repeat(${homeTiles().length},1fr)">
         ${homeTiles().map((x) => `<button class="tile f" data-tile="${x.id}">
           ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : ""}${x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : ""}
-          <span class="ic">${x.ic}</span><span class="lb">${esc(x.label || t(x.k))}</span></button>`).join("")}
+          <span class="ic">${x.ic}</span><span class="lb">${esc2(x.label || t(x.k))}</span></button>`).join("")}
       </div>`;
       const bg = $("#bg");
       if (c.background) {
@@ -2654,17 +2928,17 @@
             A.usbAccept();
           } catch (e) {
           }
-        } else usbBox(`<div class="ua-in"><div class="ua-ic">\u{1F4BE}</div><div class="ua-t">${esc(t("usbFound"))}</div><div class="ua-n">${esc(t("usbWill", { n: num(left) }))}</div><div class="ua-s">${esc(t("usbCancel"))}</div></div>`);
+        } else usbBox(`<div class="ua-in"><div class="ua-ic">\u{1F4BE}</div><div class="ua-t">${esc2(t("usbFound"))}</div><div class="ua-n">${esc2(t("usbWill", { n: num(left) }))}</div><div class="ua-s">${esc2(t("usbCancel"))}</div></div>`);
       } else if (st.status === "copying") {
         usbAskUntil = 0;
         const p = Number(st.pct) || 0;
-        usbBox(`<div class="ua-in"><div class="gate-spin"></div><div class="ua-t">${esc(t("usbCopy"))}</div><div class="gate-bar"><i style="width:${Math.max(3, p)}%"></i></div><div class="ua-n">${num(p)}%</div><div class="ua-s">${esc(t("usbCopyS"))}</div></div>`);
+        usbBox(`<div class="ua-in"><div class="gate-spin"></div><div class="ua-t">${esc2(t("usbCopy"))}</div><div class="gate-bar"><i style="width:${Math.max(3, p)}%"></i></div><div class="ua-n">${num(p)}%</div><div class="ua-s">${esc2(t("usbCopyS"))}</div></div>`);
       } else if (st.status === "error" || st.status === "noperm") {
         usbAskUntil = 0;
         if (!usbErrUntil) usbErrUntil = now2 + 2e4;
         if (now2 < usbErrUntil) {
           const perm = st.status === "noperm";
-          usbBox(`<div class="ua-in"><div class="ua-ic">\u26A0</div><div class="ua-t">${esc(t(perm ? "usbPerm" : /^space/.test(st.error) ? "usbSpace" : "usbErr"))}</div><div class="ua-s">${esc(perm ? t("usbPermS") : String(st.error || ""))}</div></div>`);
+          usbBox(`<div class="ua-in"><div class="ua-ic">\u26A0</div><div class="ua-t">${esc2(t(perm ? "usbPerm" : /^space/.test(st.error) ? "usbSpace" : "usbErr"))}</div><div class="ua-s">${esc2(perm ? t("usbPermS") : String(st.error || ""))}</div></div>`);
         } else usbBox("");
       } else {
         usbAskUntil = 0;
@@ -2705,6 +2979,7 @@
       const add = (list) => (list || []).forEach((x) => {
         if (!x) return;
         one(x.url);
+        one(x.image);
         (x.pages || []).forEach(one);
         if (x.type === "slide") (x.products || []).forEach((id) => {
           const p = prods.filter((q) => q && q.id === id)[0];
@@ -2778,7 +3053,7 @@
       }
       const txt = String(a.text || ""), n = txt.length;
       const size = n < 20 ? 9 : n < 50 ? 7 : n < 100 ? 5.2 : n < 180 ? 4 : 3.2;
-      const html = `<div class="ug-in" style="font-size:${size}vmin">${esc(txt).replace(/\n/g, "<br>")}</div>`;
+      const html = `<div class="ug-in" style="font-size:${size}vmin">${esc2(txt).replace(/\n/g, "<br>")}</div>`;
       if (el.getAttribute("data-k") !== a.id + html) {
         el.setAttribute("data-k", a.id + html);
         el.innerHTML = html;
@@ -2822,10 +3097,10 @@
     }
     function gateHtml(g) {
       const pct = Math.round(100 * g.done / g.total);
-      return `<div class="gate-in"><div class="gate-spin"></div><div class="gate-t">${esc(t("gateT"))}</div>
+      return `<div class="gate-in"><div class="gate-spin"></div><div class="gate-t">${esc2(t("gateT"))}</div>
       <div class="gate-bar"><i style="width:${Math.max(3, pct)}%"></i></div>
-      <div class="gate-n">${num(pct)}% \xB7 ${num(g.done)}/${num(g.total)} ${esc(t("gateF"))}${g.mb ? ` \xB7 ${num(g.mb)} MB ${esc(t("gateMb"))}` : ""}</div>
-      <div class="gate-s">${esc(t("gateS"))}</div></div>`;
+      <div class="gate-n">${num(pct)}% \xB7 ${num(g.done)}/${num(g.total)} ${esc2(t("gateF"))}${g.mb ? ` \xB7 ${num(g.mb)} MB ${esc2(t("gateMb"))}` : ""}</div>
+      <div class="gate-s">${esc2(t("gateS"))}</div></div>`;
     }
     function gateTick() {
       const g = gateState();
@@ -2907,7 +3182,7 @@
       if (st) st.innerHTML = "";
       Object.assign(p, { key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
     }
-    const playable = (x) => !!x && (x.type === "slide" || x.type === "text" || (x.type === "pdf" ? !!(x.pages && x.pages.length) : !!x.url));
+    const playable = (x) => !!x && (x.type === "slide" || x.type === "text" || x.type === "tpl" || (x.type === "pdf" ? !!(x.pages && x.pages.length) : !!x.url));
     const expandItems = (items) => {
       const out = [];
       (items || []).filter(playable).forEach((x) => {
@@ -2951,6 +3226,7 @@
       if (it.pdf) return `${it.name} \u2014 \u09AA\u09BE\u09A4\u09BE ${it.page}`;
       if (it.name || it.title) return it.name || it.title;
       if (it.type === "text") return String(it.text || "").split("\n")[0].slice(0, 60) || "\u09B2\u09C7\u0996\u09BE";
+      if (it.type === "tpl") return String(it.title || it.tpl || "Template").slice(0, 60);
       if (it.type === "slide") return "\u09AA\u09A3\u09CD\u09AF-\u09B8\u09CD\u09B2\u09BE\u0987\u09A1: " + slideProducts(it).map((x) => x.model).join(", ");
       if (it.type === "web") return "\u0993\u09AF\u09BC\u09C7\u09AC: " + String(it.url || "").replace(/^https?:\/\//, "").replace(/\/$/, "").slice(0, 80);
       return String(it.url || "").split("?")[0].split("/").pop() || it.type;
@@ -3081,13 +3357,13 @@
       if (it.scroll === "rtl" || it.scroll === "ltr") {
         const line = raw.split("\n").filter((x) => x.trim()).join("     \xB7     ");
         const sec = Math.max(6, Math.round((line.length * size * 0.55 + 1920) / sp));
-        inner = `<div class="slt-mq ${it.scroll === "ltr" ? "slt-ltr" : ""}" style="${look}"><span style="animation-duration:${sec}s">${esc(line)}</span></div>`;
+        inner = `<div class="slt-mq ${it.scroll === "ltr" ? "slt-ltr" : ""}" style="${look}"><span style="animation-duration:${sec}s">${esc2(line)}</span></div>`;
       } else if (it.scroll === "up") {
-        const lines = raw.split("\n").map((l) => esc(l)).join("<br>");
+        const lines = raw.split("\n").map((l) => esc2(l)).join("<br>");
         const sec = Math.max(6, Math.round((raw.split("\n").length * size * 1.3 + 1080) / sp));
         inner = `<div class="slt-up" style="${look};text-align:${al}"><div style="animation-duration:${sec}s">${lines}</div></div>`;
       } else {
-        const lines = raw.split("\n").map((l) => esc(l)).join("<br>");
+        const lines = raw.split("\n").map((l) => esc2(l)).join("<br>");
         const anim = ["fade", "zoom", "up"].indexOf(it.anim) >= 0 ? " slt-a-" + it.anim : "";
         inner = `<div class="slt-in${anim}" style="${look}">${lines}</div>`;
       }
@@ -3137,18 +3413,18 @@
     const CD_UNITS = ["\u09A6\u09BF\u09A8", "\u0998\u09A3\u09CD\u099F\u09BE", "\u09AE\u09BF\u09A8\u09BF\u099F", "\u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1"];
     const cdUnits = (end) => countdownParts(end).map((v, i) => `<div class="u"><b>${i ? pad2(v) : num(v)}</b><i>${CD_UNITS[i]}</i></div>`).join("");
     function slideMedia(p, cls) {
-      if (p.video) return `<video class="${cls}" muted autoplay loop playsinline data-remote="${esc(abs(p.video))}" src="${esc(mediaSrc(p.video))}"></video>`;
-      return p.image ? `<img class="${cls}" data-remote="${esc(abs(p.image))}" src="${esc(mediaSrc(p.image))}" alt="">` : `<div class="${cls} sl-noimg"></div>`;
+      if (p.video) return `<video class="${cls}" muted autoplay loop playsinline data-remote="${esc2(abs(p.video))}" src="${esc2(mediaSrc(p.video))}"></video>`;
+      return p.image ? `<img class="${cls}" data-remote="${esc2(abs(p.image))}" src="${esc2(mediaSrc(p.image))}" alt="">` : `<div class="${cls} sl-noimg"></div>`;
     }
     const slideQr = (p, size) => p.link ? `<div class="sl-qr" style="width:${size}px;height:${size}px">${qrSvg(p.link)}</div>` : "";
     function slideHead() {
       const c = state && state.content || {}, sg = SG();
       const name = (tr(sg.title) || tr(c.hotelName) || "") + (sg.showGroup && state && state.floor ? " \xB7 " + state.floor : "");
-      return `<div class="sl-head">${c.logo ? `<img class="sl-logo" src="${esc(abs(c.logo))}" alt="">` : ""}<div class="sl-store">${esc(name)}</div><div class="sl-clk"><b class="sl-clk-t">${esc(fmtTime(now()))}</b><span class="sl-clk-d">${esc(fmtDate(now()))}</span></div></div>`;
+      return `<div class="sl-head">${c.logo ? `<img class="sl-logo" src="${esc2(abs(c.logo))}" alt="">` : ""}<div class="sl-store">${esc2(name)}</div><div class="sl-clk"><b class="sl-clk-t">${esc2(fmtTime(now()))}</b><span class="sl-clk-d">${esc2(fmtDate(now()))}</span></div></div>`;
     }
     function slideBand(ticker) {
       const o = SG().offer || {}, end = offerEnd();
-      const cd = end && offerOn() ? `<div class="sl-cd"><div class="lbl">${esc(o.title || "\u0985\u09AB\u09BE\u09B0")} \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF${o.note ? `<small>${esc(o.note)}</small>` : ""}</div>
+      const cd = end && offerOn() ? `<div class="sl-cd"><div class="lbl">${esc2(o.title || "\u0985\u09AB\u09BE\u09B0")} \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF${o.note ? `<small>${esc2(o.note)}</small>` : ""}</div>
       <div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : "";
       return cd ? `<div class="sl-band">${cd}</div>` : "";
     }
@@ -3159,12 +3435,12 @@
       return `<div class="sl sl-product${band ? "" : " sl-noband"}">${slideHead()}
       <div class="slp-media">${slideMedia(p, "slp-m")}</div>
       <div class="slp-side">
-        ${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ""}
-        <div class="slp-model">${esc(p.model || "")}</div>
-        ${p.size ? `<div class="slp-size">${esc(p.size)}</div>` : ""}
-        ${feats.length ? `<div class="slp-feats">${feats.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+        ${p.badge ? `<span class="sl-badge">${esc2(p.badge)}</span>` : ""}
+        <div class="slp-model">${esc2(p.model || "")}</div>
+        ${p.size ? `<div class="slp-size">${esc2(p.size)}</div>` : ""}
+        ${feats.length ? `<div class="slp-feats">${feats.map((f) => `<span>${esc2(f)}</span>`).join("")}</div>` : ""}
         ${pr.sale ? `<div class="slp-price">${pr.pct ? `<s>${tk(pr.price)}</s>` : ""}<b>${tk(pr.sale)}</b>${pr.pct ? `<span class="save">\u09B8\u09BE\u09B6\u09CD\u09B0\u09AF\u09BC ${tk(pr.price - pr.sale)} \xB7 ${num(pr.pct)}% \u099B\u09BE\u09A1\u09BC</span>` : ""}</div>` : ""}
-        ${pr.emi ? `<div class="slp-emi"><span>\u0995\u09BF\u09B8\u09CD\u09A4\u09BF\u09A4\u09C7 \u09A8\u09BF\u09A8</span><b>\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0 ${tk(pr.emi)} <small>\xD7 ${num(pr.months)} \u09AE\u09BE\u09B8</small></b>${p.emiNote ? `<i>${esc(p.emiNote)}</i>` : ""}</div>` : ""}
+        ${pr.emi ? `<div class="slp-emi"><span>\u0995\u09BF\u09B8\u09CD\u09A4\u09BF\u09A4\u09C7 \u09A8\u09BF\u09A8</span><b>\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0 ${tk(pr.emi)} <small>\xD7 ${num(pr.months)} \u09AE\u09BE\u09B8</small></b>${p.emiNote ? `<i>${esc2(p.emiNote)}</i>` : ""}</div>` : ""}
         ${p.link ? `<div class="slp-qr">${slideQr(p, 170)}<div><b>\u09AC\u09BF\u09B8\u09CD\u09A4\u09BE\u09B0\u09BF\u09A4 \u09A6\u09C7\u0996\u09C1\u09A8</b>\u09AB\u09CB\u09A8\u09C7\u09B0 \u0995\u09CD\u09AF\u09BE\u09AE\u09C7\u09B0\u09BE \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8</div></div>` : ""}
       </div>${band}</div>`;
     }
@@ -3173,14 +3449,14 @@
       const rowsOf = (p) => String(p.specs || "").split("\n").map((l) => l.split(":")).filter((x) => x[0] && x[0].trim() && x.length > 1).slice(0, 5).map((x) => [x[0].trim(), x.slice(1).join(":").trim()]);
       const col = (p, i) => {
         const pr = priceOf(p);
-        return `<div class="slc-col slc-${i ? "r" : "l"}${p.badge ? " hot" : ""}">${p.badge ? `<span class="sl-badge">${esc(p.badge)}</span>` : ""}
+        return `<div class="slc-col slc-${i ? "r" : "l"}${p.badge ? " hot" : ""}">${p.badge ? `<span class="sl-badge">${esc2(p.badge)}</span>` : ""}
         <div class="slc-im">${slideMedia(p, "slc-m")}</div>
-        <div class="slc-model">${esc(p.model || "")}${p.size ? `<em>${esc(p.size)}</em>` : ""}</div>
-        <div class="slc-rows">${rowsOf(p).map((r) => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join("")}
+        <div class="slc-model">${esc2(p.model || "")}${p.size ? `<em>${esc2(p.size)}</em>` : ""}</div>
+        <div class="slc-rows">${rowsOf(p).map((r) => `<div><span>${esc2(r[0])}</span><b>${esc2(r[1])}</b></div>`).join("")}
           ${pr.sale ? `<div class="slc-price"><span>\u09A6\u09BE\u09AE</span><b>${pr.pct ? `<s>${tk(pr.price)}</s> ` : ""}${tk(pr.sale)}</b></div>` : ""}</div>
         <div class="slc-foot">${pr.emi ? `<div class="emi">\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0<b>${tk(pr.emi)} \xD7 ${num(pr.months)}</b></div>` : "<div></div>"}${slideQr(p, 130)}</div></div>`;
       };
-      return `<div class="sl sl-compare">${slideHead()}<div class="slc-title">${esc(it.title || "\u0995\u09CB\u09A8\u099F\u09BE \u0986\u09AA\u09A8\u09BE\u09B0 \u0998\u09B0\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF?")}<small>\u09AA\u09BE\u09B6\u09BE\u09AA\u09BE\u09B6\u09BF \u09A4\u09C1\u09B2\u09A8\u09BE \u0995\u09B0\u09C1\u09A8</small></div>
+      return `<div class="sl sl-compare">${slideHead()}<div class="slc-title">${esc2(it.title || "\u0995\u09CB\u09A8\u099F\u09BE \u0986\u09AA\u09A8\u09BE\u09B0 \u0998\u09B0\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF?")}<small>\u09AA\u09BE\u09B6\u09BE\u09AA\u09BE\u09B6\u09BF \u09A4\u09C1\u09B2\u09A8\u09BE \u0995\u09B0\u09C1\u09A8</small></div>
       ${col(ps[0], 0)}<div class="slc-vs">VS</div>${col(ps[1], 1)}</div>`;
     }
     function offersSlide(it) {
@@ -3189,15 +3465,15 @@
       const card = (p) => {
         const pr = priceOf(p);
         return `<div class="slo-card"><div class="slo-im">${slideMedia(p, "slo-m")}</div>${pr.pct ? `<span class="slo-off">-${num(pr.pct)}%</span>` : ""}
-        <div class="slo-b"><div class="slo-model">${esc(p.model || "")}</div>${p.size ? `<div class="slo-size">${esc(p.size)}</div>` : ""}
+        <div class="slo-b"><div class="slo-model">${esc2(p.model || "")}</div>${p.size ? `<div class="slo-size">${esc2(p.size)}</div>` : ""}
         ${pr.pct ? `<s>${tk(pr.price)}</s>` : ""}${pr.sale ? `<div class="slo-p">${tk(pr.sale)}</div>` : ""}
         ${pr.emi ? `<div class="slo-e">\u09AE\u09BE\u09B8\u09C7 \u09AE\u09BE\u09A4\u09CD\u09B0 <b>${tk(pr.emi)}</b> \xD7 ${num(pr.months)}</div>` : ""}
         ${p.link ? `<div class="slo-q">${slideQr(p, 110)}<span>\u09B8\u09CD\u0995\u09CD\u09AF\u09BE\u09A8 \u0995\u09B0\u09C1\u09A8<br>\u09AC\u09BF\u09B8\u09CD\u09A4\u09BE\u09B0\u09BF\u09A4</span></div>` : ""}</div></div>`;
       };
       return `<div class="sl sl-offers n${ps.length}">${slideHead()}<div class="slo-hero">
-        <div class="slo-title">${esc(it.title || o.title || "\u0986\u099C\u0995\u09C7\u09B0 \u0985\u09AB\u09BE\u09B0")}</div>
+        <div class="slo-title">${esc2(it.title || o.title || "\u0986\u099C\u0995\u09C7\u09B0 \u0985\u09AB\u09BE\u09B0")}</div>
         ${best ? `<div class="slo-big">${num(best)}%<small>\u09AA\u09B0\u09CD\u09AF\u09A8\u09CD\u09A4 \u099B\u09BE\u09A1\u09BC</small></div>` : ""}
-        ${o.note ? `<div class="slo-note">${esc(o.note)}</div>` : ""}
+        ${o.note ? `<div class="slo-note">${esc2(o.note)}</div>` : ""}
         ${end ? `<div class="slo-cd"><div class="t">\u0985\u09AB\u09BE\u09B0 \u09B6\u09C7\u09B7 \u09B9\u09A4\u09C7 \u09AC\u09BE\u0995\u09BF</div><div class="units" data-end="${end}">${cdUnits(end)}</div></div>` : ""}
       </div><div class="slo-grid">${ps.map(card).join("")}</div></div>`;
     }
@@ -3290,7 +3566,7 @@
       const list = p.items;
       const next = () => nextItem(p);
       if (!list.length) {
-        st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : "";
+        st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc2(p.emptyText)}</div>` : "";
         return;
       }
       const ok = (x) => inDates(x) && (x.type !== "slide" || slideOk(x));
@@ -3301,7 +3577,7 @@
       } while (tries < list.length && !ok(list[p.idx]));
       const it = list[p.idx];
       if (!ok(it)) {
-        st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc(p.emptyText)}</div>` : "";
+        st.innerHTML = p.emptyText ? `<div class="pl-empty">${esc2(p.emptyText)}</div>` : "";
         p.timer = setTimeout(next, 3e4);
         return;
       }
@@ -3315,9 +3591,10 @@
         el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
         el.src = webSrc(it.url);
         p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 30) * 1e3);
-      } else if (it.type === "slide" || it.type === "text") {
+      } else if (it.type === "slide" || it.type === "text" || it.type === "tpl") {
         el = document.createElement("div");
-        el.innerHTML = it.type === "text" ? textSlideHtml(it) : showroomSlideHtml(it);
+        if (it.type === "tpl") ensureTplCss(document);
+        el.innerHTML = it.type === "text" ? textSlideHtml(it) : it.type === "tpl" ? tplHtml(it, mediaSrc, abs) : showroomSlideHtml(it);
         el.className = "pl-slide";
         Array.prototype.forEach.call(el.querySelectorAll("[data-remote]"), (m) => {
           m.onerror = () => {
@@ -3371,7 +3648,7 @@
             return;
           }
           const st2 = document.getElementById(p.stage);
-          if (st2) st2.insertAdjacentHTML("beforeend", `<div class="pl-empty">${esc(t("mediaFail"))}</div>`);
+          if (st2) st2.insertAdjacentHTML("beforeend", `<div class="pl-empty">${esc2(t("mediaFail"))}</div>`);
           clearTimeout(p.timer);
           p.timer = setTimeout(() => {
             if (list.length > 1) next();
@@ -3384,18 +3661,18 @@
         el.src = mediaSrc(it.url);
         if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1e3);
       }
-      if (it.type !== "slide" && it.type !== "text") el.className = it.type === "video" && el.classList.contains("pl-wait") ? "pl-media pl-wait" : "pl-media";
+      if (it.type !== "slide" && it.type !== "text" && it.type !== "tpl") el.className = it.type === "video" && el.classList.contains("pl-wait") ? "pl-media pl-wait" : "pl-media";
       if (dated && !p.timer && it.type !== "video") p.timer = setTimeout(next, 6e4);
       if (p.opts.align && it.type !== "web") el.style.objectPosition = p.opts.align;
-      if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide");
+      if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide" || it.type === "tpl");
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : p.opts.fit === "stretch" ? "fill" : "cover";
-      if (it.type !== "slide" && it.type !== "text" && it.type !== "web" && p.opts.fit !== "fill" && p.opts.fit !== "stretch") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
+      if (it.type !== "slide" && it.type !== "text" && it.type !== "tpl" && it.type !== "web" && p.opts.fit !== "fill" && p.opts.fit !== "stretch") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
       if (it.type === "video") Array.prototype.slice.call(st.children).forEach((o) => {
         if (o.tagName === "VIDEO") freezeVideo(o);
       });
       const old = Array.prototype.slice.call(st.children);
       st.appendChild(el);
-      if (it.type === "slide" || it.type === "text") fitSlide(el);
+      if (it.type === "slide" || it.type === "text" || it.type === "tpl") fitSlide(el);
       const dropOld = () => old.forEach((o) => {
         Array.prototype.forEach.call(o.tagName === "VIDEO" ? [o] : o.querySelectorAll("video"), (v) => {
           try {
@@ -3472,7 +3749,7 @@
       } else setTimeout(dropOld, 900);
       p.el = el;
       const cap = document.getElementById(p.cap);
-      if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : "";
+      if (cap) cap.innerHTML = it.title && it.type !== "tpl" ? `<span>${esc2(it.title)}</span>` : "";
       const dots = p.dots && document.getElementById(p.dots);
       if (dots) dots.innerHTML = list.length > 1 ? list.map((_, i) => `<i class="${i === p.idx ? "on" : ""}"></i>`).join("") : "";
     }
@@ -3492,7 +3769,7 @@
       root.setProperty("--sp-notice", note);
       root.setProperty("--sp-notice-ink", inkFor(note));
       const name = (tr(sg.title) || tr(c.hotelName) || "") + (sg.showGroup && state.floor ? " \xB7 " + state.floor : "");
-      const hh = `${c.logo ? `<img class="sp-logo" src="${esc(abs(c.logo))}" alt="">` : ""}<div class="sp-name">${esc(name)}</div>${sg.clock !== false ? '<span class="wx" id="wx"></span><div class="sp-clk"><div id="clk-t"></div><div id="clk-d"></div></div>' : ""}`;
+      const hh = `${c.logo ? `<img class="sp-logo" src="${esc2(abs(c.logo))}" alt="">` : ""}<div class="sp-name">${esc2(name)}</div>${sg.clock !== false ? '<span class="wx" id="wx"></span><div class="sp-clk"><div id="clk-t"></div><div id="clk-d"></div></div>' : ""}`;
       const hEl = $("#sp-head");
       if (hEl.getAttribute("data-h") !== hh) {
         hEl.innerHTML = hh;
@@ -3544,7 +3821,7 @@
       return `<div id="zn-root" class="zn-root" style="background:${hexOk(lay.bg, "#000000")}">` + zs.map((z) => {
         const st = `left:${pc(z.x)}%;top:${pc(z.y)}%;width:${pc(z.w)}%;height:${pc(z.h)}%;z-index:${(Number(z.z) || 0) + 1}`;
         if (z.kind === "playlist") return `<div class="zn" style="${st}"><div class="zn-stage" id="${zid(z)}"></div><div class="zn-cap" id="${zid(z)}-cap"></div></div>`;
-        if (z.kind === "web") return `<div class="zn" style="${st}"><iframe class="zn-web" frameborder="0" scrolling="no" allow="autoplay; encrypted-media" src="${esc(webSrc(z.url))}"></iframe></div>`;
+        if (z.kind === "web") return `<div class="zn" style="${st}"><iframe class="zn-web" frameborder="0" scrolling="no" allow="autoplay; encrypted-media" src="${esc2(webSrc(z.url))}"></iframe></div>`;
         return `<div class="zn zn-w" id="${zid(z)}" style="${st}"></div>`;
       }).join("") + "</div>";
     }
@@ -3624,7 +3901,7 @@
           const m = nx[2] - cur;
           left = LG() === "bn" ? `${nx[1]} ${m >= 60 ? num(Math.floor(m / 60)) + " \u0998\u09A3\u09CD\u099F\u09BE " : ""}${num(m % 60)} \u09AE\u09BF\u09A8\u09BF\u099F \u09AA\u09B0` : `${nx[1]} in ${m >= 60 ? Math.floor(m / 60) + " h " : ""}${m % 60} min`;
         }
-        return box("zw-prayer", `<div class="pr-h">${LG() === "bn" ? "\u09A8\u09BE\u09AE\u09BE\u099C\u09C7\u09B0 \u09B8\u09AE\u09AF\u09BC" : "Prayer times"}</div>` + rows.map((r) => `<div class="pr-r ${nx && nx[0] === r[0] ? "pr-next" : ""}"><span>${esc(r[1])}</span><b>${hhmm(r[2])}</b></div>`).join("") + (left ? `<div class="pr-left">${esc(left)}</div>` : ""));
+        return box("zw-prayer", `<div class="pr-h">${LG() === "bn" ? "\u09A8\u09BE\u09AE\u09BE\u099C\u09C7\u09B0 \u09B8\u09AE\u09AF\u09BC" : "Prayer times"}</div>` + rows.map((r) => `<div class="pr-r ${nx && nx[0] === r[0] ? "pr-next" : ""}"><span>${esc2(r[1])}</span><b>${hhmm(r[2])}</b></div>`).join("") + (left ? `<div class="pr-left">${esc2(left)}</div>` : ""));
       }
       if (z.kind === "queue") {
         const q = state && state.queue || { counters: [] }, cs = q.counters || [];
@@ -3633,28 +3910,28 @@
         const main = call ? cs.filter((c) => c.id === call.counter)[0] : pick[0];
         const tok = (c) => c && c.now ? (q.prefix || "") + num(c.now) : "\u2014";
         const others = z.counter ? [] : cs.filter((c) => c !== main);
-        return box("zw-queue", `<div class="qu-h">${LG() === "bn" ? "\u099F\u09CB\u0995\u09C7\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0" : "Token"}</div><div class="qu-n">${esc(tok(main))}</div><div class="qu-c">${main ? "\u279C " + esc(main.name) : ""}</div>` + (others.length ? `<div class="qu-o">${others.map((c) => `<span><i>${esc(c.name)}</i><b>${esc(tok(c))}</b></span>`).join("")}</div>` : ""));
+        return box("zw-queue", `<div class="qu-h">${LG() === "bn" ? "\u099F\u09CB\u0995\u09C7\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0" : "Token"}</div><div class="qu-n">${esc2(tok(main))}</div><div class="qu-c">${main ? "\u279C " + esc2(main.name) : ""}</div>` + (others.length ? `<div class="qu-o">${others.map((c) => `<span><i>${esc2(c.name)}</i><b>${esc2(tok(c))}</b></span>`).join("")}</div>` : ""));
       }
-      if (z.kind === "clock") return box("zw-clock", `<b>${fmtTime(now())}</b>${z.date !== false ? `<span>${esc(fmtDate(now()))}</span>` : ""}`);
+      if (z.kind === "clock") return box("zw-clock", `<b>${fmtTime(now())}</b>${z.date !== false ? `<span>${esc2(fmtDate(now()))}</span>` : ""}`);
       if (z.kind === "weather") {
         const place = weatherPlace();
         const fresh = weather && place && Math.abs(weather.lat - place.lat) < 0.01 && Math.abs(weather.lon - place.lon) < 0.01 && Date.now() - weather.at < 3 * 3600 * 1e3;
-        return box("zw-weather", fresh ? `<b>${weatherIcon(weather.code)} ${num(Math.round(weather.temp))}\xB0C</b><span>${esc(tr(place.city))}</span>` : "<b>\u2014</b>");
+        return box("zw-weather", fresh ? `<b>${weatherIcon(weather.code)} ${num(Math.round(weather.temp))}\xB0C</b><span>${esc2(tr(place.city))}</span>` : "<b>\u2014</b>");
       }
       if (z.kind === "countdown") {
         const left = Math.floor((localTime(z.until) - now()) / 1e3);
-        if (!(left > 0)) return box("zw-cd", `<div class="t">${esc(z.done || z.text || "")}</div>`);
+        if (!(left > 0)) return box("zw-cd", `<div class="t">${esc2(z.done || z.text || "")}</div>`);
         const u = UNITS[LG()] || UNITS.en, v = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
-        return box("zw-cd", `${z.text ? `<div class="t">${esc(z.text)}</div>` : ""}<div class="us">${v.map((n, i) => `<div class="u"><b>${num(String(n).padStart(2, "0"))}</b><i>${u[i]}</i></div>`).join("")}</div>`);
+        return box("zw-cd", `${z.text ? `<div class="t">${esc2(z.text)}</div>` : ""}<div class="us">${v.map((n, i) => `<div class="u"><b>${num(String(n).padStart(2, "0"))}</b><i>${u[i]}</i></div>`).join("")}</div>`);
       }
-      if (z.kind === "qr") return box("zw-qr", `<div class="zw-qrbox">${qrSvg(z.url || "")}</div>${z.text ? `<div class="zw-qrcap">${esc(z.text)}</div>` : ""}`);
+      if (z.kind === "qr") return box("zw-qr", `<div class="zw-qrbox">${qrSvg(z.url || "")}</div>${z.text ? `<div class="zw-qrcap">${esc2(z.text)}</div>` : ""}`);
       if (z.kind === "text") {
         const txt = String(z.text || "");
         const look = `${fontCss(z.font)}${z.weight === "400" ? "font-weight:400;" : ""}${z.italic ? "font-style:italic;" : ""}${z.shadow ? "text-shadow:0 3px 12px rgba(0,0,0,.6);" : ""}`;
         const k = (SPEED[z.speed] || SPEED.normal) / SPEED.normal;
         return box(
           "zw-text zw-" + (z.scroll ? "scroll" : "still") + (z.scroll && z.dir === "ltr" ? " zw-ltr" : "") + " zw-al-" + (["left", "right"].indexOf(z.align) >= 0 ? z.align : "center"),
-          z.scroll ? `<span style="${look}animation-duration:${Math.max(5, Math.round(txt.length / 4 / k))}s">${esc(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span style="${look}">${esc(txt)}</span>`
+          z.scroll ? `<span style="${look}animation-duration:${Math.max(5, Math.round(txt.length / 4 / k))}s">${esc2(txt.replace(/\n/g, "   \xB7   "))}</span>` : `<span style="${look}">${esc2(txt)}</span>`
         );
       }
       return "";
@@ -3756,10 +4033,10 @@
         document.body.appendChild(el);
       }
       const word = KIND() === "hotel" ? "ROOM" : "SCREEN";
-      const room = esc(String(cfg.room || "\u2014"));
+      const room = esc2(String(cfg.room || "\u2014"));
       const big = Date.now() < identifyUntil;
       const small = !big && KIND() !== "hotel" && !!SG().showNumber;
-      const html = big ? `<b>${word} ${room}</b>${state && state.floor ? `<span>${esc(String(state.floor))}</span>` : ""}` : small ? `${word} ${room}` : "";
+      const html = big ? `<b>${word} ${room}</b>${state && state.floor ? `<span>${esc2(String(state.floor))}</span>` : ""}` : small ? `${word} ${room}` : "";
       const cls = big ? "big" : small ? "small" : "";
       if (el.className !== cls) el.className = cls;
       if (el.innerHTML !== html) el.innerHTML = html;
@@ -3826,17 +4103,17 @@
       const price = Number(m.price) || 0, offer = Number(m.offerPrice) || 0;
       const pct = price && offer && offer < price ? Math.round((1 - offer / price) * 100) : 0;
       const panel = m.model || price ? `<div class="sr-panel">
-        <div class="sr-store">${esc(tr(c.hotelName) || "")}</div>
-        ${m.model ? `<div class="sr-model">${esc(m.model)}</div>` : ""}
-        ${m.size ? `<div class="sr-size">${esc(m.size)}</div>` : ""}
-        ${feats.length ? `<div class="sr-feats">${feats.map((f) => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+        <div class="sr-store">${esc2(tr(c.hotelName) || "")}</div>
+        ${m.model ? `<div class="sr-model">${esc2(m.model)}</div>` : ""}
+        ${m.size ? `<div class="sr-size">${esc2(m.size)}</div>` : ""}
+        ${feats.length ? `<div class="sr-feats">${feats.map((f) => `<span>${esc2(f)}</span>`).join("")}</div>` : ""}
         ${price || offer ? `<div class="sr-prices">${pct ? `<div class="sr-old">${taka(price)}</div>` : ""}
           <div class="sr-price">${taka(offer && offer < price ? offer : price || offer)}</div>
           ${pct ? `<div class="sr-pct">${num(pct)}% ${t("srOff")}</div>` : ""}</div>` : ""}
-        ${m.emi ? `<div class="sr-emi">${t("srEmi")}: ${esc(m.emi)}</div>` : ""}
-        ${m.offer ? `<div class="sr-offer">${esc(m.offer)}</div>` : ""}
+        ${m.emi ? `<div class="sr-emi">${t("srEmi")}: ${esc2(m.emi)}</div>` : ""}
+        ${m.offer ? `<div class="sr-offer">${esc2(m.offer)}</div>` : ""}
       </div>` : "";
-      return panel + (sr.ticker ? `<div class="sr-ticker"><span>${esc(sr.ticker)}</span></div>` : "") + `<div class="sr-hint">\u{1F3AE} ${t("srHint")}</div>`;
+      return panel + (sr.ticker ? `<div class="sr-ticker"><span>${esc2(sr.ticker)}</span></div>` : "") + `<div class="sr-hint">\u{1F3AE} ${t("srHint")}</div>`;
     }
     function srMenuHtml(open) {
       const canHome = !!(A && A.openTvHome && A.hasTvHome && A.hasTvHome());
@@ -3892,9 +4169,9 @@
     function rangsHome(c, g, active, checkout) {
       const on = homeTiles().map((x) => x.id);
       const item = (x) => `<button class="r-item f" data-tile="${x.id}">
-      <span class="r-ic">${RICON[x.id] || ""}</span><span class="r-lb">${esc(x.label || t(x.k))}</span>
+      <span class="r-ic">${RICON[x.id] || ""}</span><span class="r-lb">${esc2(x.label || t(x.k))}</span>
       ${x.id === "roomservice" && active ? `<span class="badge">${num(active)}</span>` : x.id === "requests" && openRq() ? `<span class="badge">${num(openRq())}</span>` : '<span class="r-go">\u203A</span>'}</button>`;
-      const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc(v)}</div></div></div>`;
+      const fact = (ic, k, v) => `<div class="r-fact"><span class="r-fic">${RICON[ic]}</span><div><div class="k">${k}</div><div class="v">${esc2(v)}</div></div></div>`;
       const wifi = c.wifi && c.wifi.ssid;
       if (g && g.checkoutAt) {
         checkout = dayMonth(new Date(g.checkoutAt).getTime(), true) + ", " + fmtTime(g.checkoutAt);
@@ -3902,7 +4179,7 @@
       return `
       <div class="r-top">
         <div class="r-brand"><img class="r-logo" src="rangs-logo.png" alt="RANGS"><span class="r-sub">HOTEL MODE TV</span>
-          ${c.logo ? `<img src="${esc(abs(c.logo))}" alt="">` : ""}<span class="r-hotel">${esc(tr(c.hotelName) || "Hotel")}</span></div>
+          ${c.logo ? `<img src="${esc2(abs(c.logo))}" alt="">` : ""}<span class="r-hotel">${esc2(tr(c.hotelName) || "Hotel")}</span></div>
         <div class="r-clock"><span class="wx" id="wx"></span><span class="time" id="clk-t"></span><span class="date" id="clk-d"></span></div>
       </div>
       <div class="r-body">
@@ -3914,9 +4191,9 @@
         </nav>
         <section class="r-main">
           <div class="r-hero">
-            <div class="hello">${esc(t("welcome"))}</div>
-            <h1>${esc(g ? g.name : t("guestDefault"))}</h1>
-            <p>${esc(tr(c.welcome))}</p>
+            <div class="hello">${esc2(t("welcome"))}</div>
+            <h1>${esc2(g ? g.name : t("guestDefault"))}</h1>
+            <p>${esc2(tr(c.welcome))}</p>
           </div>
           <div class="r-facts">
             ${fact("room", t("room"), num(cfg.room || "\u2014")).replace('class="r-fact"', 'class="r-fact r-room"')}
@@ -3928,11 +4205,11 @@
             ${promoList().length && promoCfg().home !== false ? '<div class="promo" id="promo"></div>' : `<div class="r-help">
               <div class="r-help-ic">${RICON.settings}</div>
               <div><div class="t">${t("rHelpT")}</div><p>${t("rHelp")}</p>
-              ${c.receptionPhone && c.receptionPhone !== "0" ? `<div class="r-call">${t("rCall")}: <b>${esc(num(c.receptionPhone))}</b></div>` : ""}</div></div>`}
+              ${c.receptionPhone && c.receptionPhone !== "0" ? `<div class="r-call">${t("rCall")}: <b>${esc2(num(c.receptionPhone))}</b></div>` : ""}</div></div>`}
           </div>
         </section>
       </div>
-      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc(cfg.adminUrl)}</b></div>` : ""}`;
+      ${cfg.standalone && cfg.adminUrl ? `<div class="adminlink">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \xB7 Admin: <b>${esc2(cfg.adminUrl)}</b></div>` : ""}`;
     }
     function tickClock() {
       const tEl = $("#clk-t"), dEl = $("#clk-d");
@@ -4014,7 +4291,7 @@
       focused = null;
       ensureFocus('[data-tile="livetv"]');
     }
-    const head = (title) => `<div class="view-head"><h2>${esc(title)}</h2><div class="hint">${esc(t("back"))}</div></div>`;
+    const head = (title) => `<div class="view-head"><h2>${esc2(title)}</h2><div class="hint">${esc2(t("back"))}</div></div>`;
     function launch(pkg) {
       if (A && A.launchApp(pkg)) return;
       toast(t("noApp"));
@@ -4026,7 +4303,7 @@
           const ch = lt.channels || [];
           viewEl.innerHTML = head(t("liveTv")) + `<div class="view-body"><div class="scroll"><div class="cards">
           ${ch.length ? ch.map((c, i) => `<button class="card f in-card" data-key="ch${i}" data-act="play" data-i="${i}">
-            ${inputIc("iptv", "\u{1F4E1}")}<span><div class="t">${num(i + 1)}. ${esc(c.name)}</div></span></button>`).join("") : `<div class="empty">${t("noChannels")}</div>`}</div></div></div>`;
+            ${inputIc("iptv", "\u{1F4E1}")}<span><div class="t">${num(i + 1)}. ${esc2(c.name)}</div></span></button>`).join("") : `<div class="empty">${t("noChannels")}</div>`}</div></div></div>`;
         });
         return;
       }
@@ -4065,9 +4342,9 @@
         const cards = [];
         if (!hasTuner) cards.push(`<button class="card f in-card" data-key="in-tuner" data-act="tuner">
         ${inputIc("tuner", "\u{1F4E1}")}<span><div class="t">${t("tvChannels")}</div><div class="s">TV / ATV / DTV</div></span></button>`);
-        list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc(inp.id)}">
-        ${inputIc(INPUT_ICON[inp.type] ? inp.type : "other", INPUT_ICON[inp.type] || "\u{1F4FA}")}<span><div class="t">${esc(inp.label)}</div>
-        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc(inp.type.toUpperCase())}${inp.type === "hdmi" && inp.state === 0 ? ` \xB7 <span class="in-on">\u25CF ${t("inputOn")}</span>` : ""}</div></span></button>`));
+        list.forEach((inp, i) => cards.push(`<button class="card f in-card" data-key="in${i}" data-act="input" data-id="${esc2(inp.id)}">
+        ${inputIc(INPUT_ICON[inp.type] ? inp.type : "other", INPUT_ICON[inp.type] || "\u{1F4FA}")}<span><div class="t">${esc2(inp.label)}</div>
+        <div class="s">${inp.type === "hdmi" ? "HDMI" : inp.type === "tuner" ? "TV" : esc2(inp.type.toUpperCase())}${inp.type === "hdmi" && inp.state === 0 ? ` \xB7 <span class="in-on">\u25CF ${t("inputOn")}</span>` : ""}</div></span></button>`));
         cards.push(`<button class="card f in-card" data-key="in-menu" data-act="inputmenu">
         ${inputIc("menu", "\u2630")}<span><div class="t">${t(list.length ? "sourceMenu" : "moreInputs")}</div><div class="s">${t("sourceMenu")}</div></span></button>`);
         viewEl.innerHTML = head(t("chooseInput")) + `<div class="view-body"><div class="scroll">
@@ -4097,11 +4374,11 @@
         const c = state && state.content || {};
         viewEl.innerHTML = head(t("services")) + `<div class="view-body"><div class="scroll"><div class="cards">
         ${(c.services || []).map((s, i) => `<div class="card f" data-key="s${i}" tabindex="-1">
-          <span class="ic">${esc(s.icon || "\u2022")}</span>
-          <span><div class="t">${esc(tr(s.name))}</div><div class="s">${esc(tr(s.note))}</div></span>
-          <span class="big">${esc(num(s.hours || ""))}</span></div>`).join("")}
+          <span class="ic">${esc2(s.icon || "\u2022")}</span>
+          <span><div class="t">${esc2(tr(s.name))}</div><div class="s">${esc2(tr(s.note))}</div></span>
+          <span class="big">${esc2(num(s.hours || ""))}</span></div>`).join("")}
         <div class="card f" data-key="rec" tabindex="-1"><span class="ic">\u260E</span><span><div class="t">${t("reception")}</div></span>
-          <span class="big">${esc(num(c.receptionPhone || ""))}</span></div>
+          <span class="big">${esc2(num(c.receptionPhone || ""))}</span></div>
       </div></div></div>`;
       });
     }
@@ -4131,31 +4408,31 @@
         const sv = rqState();
         const pick = rqPick;
         const f = pick ? "" : " f";
-        const tile = (it) => `<button class="rq${f}${it.dnd && sv.dnd ? " on" : ""}" data-act="rq" data-id="${esc(it.id)}" data-key="rq-${esc(it.id)}">
-          <span class="rq-ic">${RQIC[it.icon] || RQIC.bell}</span><span class="rq-lb">${esc(tr(it.label))}</span>
-          ${it.dnd ? `<span class="rq-s">${sv.dnd ? t("dndOn") : ""}</span>` : it.options && it.options.length && it.id === "repair" ? `<span class="rq-s">${esc(it.options.slice(0, 4).map(tr).join(" \xB7 "))}</span>` : ""}</button>`;
+        const tile = (it) => `<button class="rq${f}${it.dnd && sv.dnd ? " on" : ""}" data-act="rq" data-id="${esc2(it.id)}" data-key="rq-${esc2(it.id)}">
+          <span class="rq-ic">${RQIC[it.icon] || RQIC.bell}</span><span class="rq-lb">${esc2(tr(it.label))}</span>
+          ${it.dnd ? `<span class="rq-s">${sv.dnd ? t("dndOn") : ""}</span>` : it.options && it.options.length && it.id === "repair" ? `<span class="rq-s">${esc2(it.options.slice(0, 4).map(tr).join(" \xB7 "))}</span>` : ""}</button>`;
         const reqLine = (q) => {
           const by = q.status === "taken" && q.by ? " \xB7 " + t("rqBy", { n: q.by }) : "";
           const what = (q.detail && q.type !== "wakeup" ? tr(q.detail) + (q.qty > 1 ? " \xD7 " + num(q.qty) : "") : tr(q.label) + (q.qty > 1 ? " \xD7 " + num(q.qty) : "")) + (q.type === "wakeup" && q.detail ? " \xB7 " + clock12(tr(q.detail)) : "");
           return `<div class="rq-line${q.status === "new" && !pick ? " f" : ""}" ${q.status === "new" ? `data-act="rqx" data-id="${q.id}" data-key="rqx-${q.id}"` : ""} tabindex="-1">
           <span class="rq-lic">${RQIC[q.icon] || RQIC.bell}</span>
-          <div><b>${esc(what)}</b><div class="s"><span class="status st-${q.status === "taken" ? "preparing" : q.status === "done" ? "delivered" : q.status}">${t("rq_" + q.status)}</span>
-          ${esc(by)} \xB7 ${esc(fmtTime(q.status === "done" && q.doneAt ? q.doneAt : q.at))}</div></div></div>`;
+          <div><b>${esc2(what)}</b><div class="s"><span class="status st-${q.status === "taken" ? "preparing" : q.status === "done" ? "delivered" : q.status}">${t("rq_" + q.status)}</span>
+          ${esc2(by)} \xB7 ${esc2(fmtTime(q.status === "done" && q.doneAt ? q.doneAt : q.at))}</div></div></div>`;
         };
         let ask = "";
         if (pick) {
           const it = pick.item;
-          const btn = (val, label, key) => `<button class="btn f" data-act="rqp" data-v="${esc(val)}" data-key="rqp-${esc(key)}">${esc(label)}</button>`;
+          const btn = (val, label, key) => `<button class="btn f" data-act="rqp" data-v="${esc2(val)}" data-key="rqp-${esc2(key)}">${esc2(label)}</button>`;
           const body = pick.step === "opt" ? it.options.map((o, i) => btn(o.bn, tr(o), "o" + i)).join("") : pick.step === "qty" ? Array.from({ length: it.qty }, (_, i) => btn(String(i + 1), num(i + 1), "q" + i)).join("") : pick.step === "time" ? WAKE_TIMES.map((tm) => btn(tm, clock12(tm), tm)).join("") : btn("yes", t("rqYesCancel"), "yes") + btn("no", t("rqNo"), "no");
           ask = `<div class="rq-ask"><div class="rq-ask-in"><div class="rq-ask-ic">${RQIC[pick.step === "cancel" ? "bell" : it.icon] || RQIC.bell}</div>
-          <h3>${esc(pick.step === "cancel" ? t("rqCancelQ") : tr(it.label))}</h3>
-          <p>${esc(pick.step === "opt" ? t("whichOne") : pick.step === "qty" ? (pick.detail ? pick.detailLabel + " \u2014 " : "") + t("howMany") : pick.step === "time" ? t("wakeTime") : "")}</p>
+          <h3>${esc2(pick.step === "cancel" ? t("rqCancelQ") : tr(it.label))}</h3>
+          <p>${esc2(pick.step === "opt" ? t("whichOne") : pick.step === "qty" ? (pick.detail ? pick.detailLabel + " \u2014 " : "") + t("howMany") : pick.step === "time" ? t("wakeTime") : "")}</p>
           <div class="rq-ans">${body}</div></div></div>`;
         }
         viewEl.innerHTML = head(t("rqTitle")) + `<div class="view-body rq-body">
-        <div class="scroll"><p class="rq-sub">${esc(t("rqSub"))} \xB7 ${esc(t("room"))} ${esc(num(cfg.room || ""))}</p>
+        <div class="scroll"><p class="rq-sub">${esc2(t("rqSub"))} \xB7 ${esc2(t("room"))} ${esc2(num(cfg.room || ""))}</p>
           <div class="rq-grid">${(sv.items || []).map(tile).join("")}</div>
-          <p class="rq-hint">${esc(t("rqHint"))}</p></div>
+          <p class="rq-hint">${esc2(t("rqHint"))}</p></div>
         <div class="side"><div class="box scroll" style="flex:1"><h3>${t("myRequests")}</h3>
           ${(sv.requests || []).length ? sv.requests.map(reqLine).join("") : `<div class="empty">${t("noRequests")}</div>`}</div></div>
       </div>${ask}`;
@@ -4243,9 +4520,9 @@
         const c = state && state.content || {};
         viewEl.innerHTML = head(t("nearby")) + `<div class="view-body"><div class="scroll"><div class="cards">
         ${(c.nearby || []).map((s, i) => `<div class="card f" data-key="n${i}" tabindex="-1">
-          <span class="ic">${esc(s.icon || "\u{1F4CD}")}</span>
-          <span><div class="t">${esc(tr(s.name))}</div><div class="s">${esc(tr(s.note))}</div></span>
-          <span class="big">${esc(num(s.distance || ""))}</span></div>`).join("")}
+          <span class="ic">${esc2(s.icon || "\u{1F4CD}")}</span>
+          <span><div class="t">${esc2(tr(s.name))}</div><div class="s">${esc2(tr(s.note))}</div></span>
+          <span class="big">${esc2(num(s.distance || ""))}</span></div>`).join("")}
       </div></div></div>`;
       });
     }
@@ -4256,8 +4533,8 @@
         viewEl.innerHTML = head(t("myBill")) + `<div class="view-body"><div class="scroll"><div class="box bill">
         ${b && b.lines.length ? b.lines.map((l, i) => {
           const prev = b.lines[i - 1];
-          const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc(l.billNo || "")}</b> \xB7 ${esc(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : "";
-          return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc(num(billDesc(l)))}</b>
+          const head2 = l.kind === "order" && (!prev || prev.orderId !== l.orderId) ? `<div class="bill-grp">${t(String(l.billNo || "").startsWith("#") ? "orderL" : "billNoL")} <b>${esc2(l.billNo || "")}</b> \xB7 ${esc2(dayMonth(l.at, true))}, ${fmtTime(l.at)}</div>` : "";
+          return head2 + `<div class="line f${l.kind === "order" ? " it" : ""}" data-key="b${i}" tabindex="-1"><b>${esc2(num(billDesc(l)))}</b>
           <span>${num(l.qty)} \xD7 ${taka(l.price)} = <b>${taka(l.amount)}</b></span></div>`;
         }).join("") : `<div class="empty">${t(state && state.guest ? "emptyBill" : "noBill")}</div>`}
         <div class="total"><span>${t("total2")}</span><span>${taka(b ? b.total : 0)}</span></div>
@@ -4273,12 +4550,12 @@
         const apps = info.apps || [];
         const steps = info.googleCast === false && apps.length ? t("mirrorSteps") : t("castSteps");
         viewEl.innerHTML = head(t("castTitle")) + `<div class="view-body"><div class="scroll">
-        ${info.name ? `<div class="box"><div class="s" style="color:var(--muted)">${t("castName")}</div><div class="castname">${esc(info.name)}</div></div>` : ""}
-        <ol class="steps">${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
-        ${apps.length ? `<div class="cat">${t("castApps")}</div><div class="cards">${apps.map((p, i) => `<button class="card f" data-key="ca${i}" data-act="castapp" data-pkg="${esc(p.pkg)}">
-          <span class="ic">\u{1F4F2}</span><span><div class="t">${esc(p.label)}</div></span></button>`).join("")}</div>` : ""}
+        ${info.name ? `<div class="box"><div class="s" style="color:var(--muted)">${t("castName")}</div><div class="castname">${esc2(info.name)}</div></div>` : ""}
+        <ol class="steps">${steps.map((x) => `<li>${esc2(x)}</li>`).join("")}</ol>
+        ${apps.length ? `<div class="cat">${t("castApps")}</div><div class="cards">${apps.map((p, i) => `<button class="card f" data-key="ca${i}" data-act="castapp" data-pkg="${esc2(p.pkg)}">
+          <span class="ic">\u{1F4F2}</span><span><div class="t">${esc2(p.label)}</div></span></button>`).join("")}</div>` : ""}
         <div class="empty">${t("castPrivacy")}</div></div>
-        ${w.ssid ? `<div class="side"><div class="box qrbox">${qrSvg(wifiText(w))}<div>${t("scanWifi")}</div><div style="color:var(--gold);margin-top:.6vh">${esc(w.ssid)}</div></div></div>` : ""}</div>`;
+        ${w.ssid ? `<div class="side"><div class="box qrbox">${qrSvg(wifiText(w))}<div>${t("scanWifi")}</div><div style="color:var(--gold);margin-top:.6vh">${esc2(w.ssid)}</div></div></div>` : ""}</div>`;
       });
     }
     const menuById = (id) => (state && state.menu || []).find((m) => m.id === Number(id));
@@ -4312,11 +4589,11 @@
         const phoneQr = state && state.menuUrl && ((state.content || {}).qr || {}).menu !== false ? qrSvg(abs(state.menuUrl)) : "";
         viewEl.innerHTML = head(t("roomService")) + `<div class="view-body">
         <div class="scroll">
-          ${cats.map((cat) => `<div class="cat">${esc(cat)}</div>` + menu.filter((m) => m.category === cat).map((m) => `
+          ${cats.map((cat) => `<div class="cat">${esc2(cat)}</div>` + menu.filter((m) => m.category === cat).map((m) => `
             <div class="item ${m.available ? "" : "na"}">
-              ${m.image ? `<img src="${esc(abs(m.image))}" alt="">` : ""}
-              <div class="nm"><div class="t">${esc(lang === "en" && m.name_en ? m.name_en : m.name_bn)}</div>
-                <div class="s">${esc(m.available ? (lang === "en" ? m.description_en : m.description_bn) || "" : t("unavailable"))}</div></div>
+              ${m.image ? `<img src="${esc2(abs(m.image))}" alt="">` : ""}
+              <div class="nm"><div class="t">${esc2(lang === "en" && m.name_en ? m.name_en : m.name_bn)}</div>
+                <div class="s">${esc2(m.available ? (lang === "en" ? m.description_en : m.description_bn) || "" : t("unavailable"))}</div></div>
               <div class="price">${taka(m.price)}</div>
               <div class="qty">
                 <button class="btn sq f" data-key="m${m.id}-" data-act="dec" data-id="${m.id}" ${m.available && cart[m.id] ? "" : "disabled"}>\u2212</button>
@@ -4327,14 +4604,14 @@
         </div>
         <div class="side">
           <div class="box"><h3>${t("cart")}</h3>
-            ${lines.length ? lines.map((l) => `<div class="line"><b>${num(l.qty)} \xD7 ${esc(lang === "en" && l.item.name_en ? l.item.name_en : l.item.name_bn)}</b><span>${taka(l.item.price * l.qty)}</span></div>`).join("") : `<div class="empty">${t("emptyCart")}</div>`}
+            ${lines.length ? lines.map((l) => `<div class="line"><b>${num(l.qty)} \xD7 ${esc2(lang === "en" && l.item.name_en ? l.item.name_en : l.item.name_bn)}</b><span>${taka(l.item.price * l.qty)}</span></div>`).join("") : `<div class="empty">${t("emptyCart")}</div>`}
             <div class="total"><span>${t("total")}</span><span>${taka(total)}</span></div>
             ${off ? `<div class="empty" style="color:var(--warn)">${t("ordersOff")}</div>` : ""}
             <div style="margin-top:2vh"><button class="btn primary f" data-key="send" data-act="send" ${lines.length && state && state.guest && !off ? "" : "disabled"}>${t("send")}</button></div>
           </div>
           ${phoneQr && !off ? `<div class="box qrrow">${phoneQr}<div>${t("orderOnPhone")}</div></div>` : ""}
           <div class="box scroll" style="flex:1"><h3>${t("myOrders")}</h3>
-            ${orders.length ? orders.slice(0, 8).map((o) => `<div class="line"><b>${o.items.map((i) => num(i.qty) + "\xD7 " + esc(lang === "en" && i.name_en ? i.name_en : i.name_bn)).join(", ")}</b>
+            ${orders.length ? orders.slice(0, 8).map((o) => `<div class="line"><b>${o.items.map((i) => num(i.qty) + "\xD7 " + esc2(lang === "en" && i.name_en ? i.name_en : i.name_bn)).join(", ")}</b>
               <span class="status st-${o.status}">${t("st_" + o.status)}</span></div>`).join("") : `<div class="empty">${t("noOrders")}</div>`}
           </div>
         </div></div>`;
@@ -4410,7 +4687,7 @@
       const locked = lock.until > Date.now();
       viewEl.innerHTML = `<div class="pin">
       <h2>${t("pinTitle")}</h2>
-      <div class="s ${err || locked ? "err" : ""}">${esc(locked ? t("pinLocked", { m: num(Math.ceil((lock.until - Date.now()) / 6e4)) }) : msg || t("pinHint"))}</div>
+      <div class="s ${err || locked ? "err" : ""}">${esc2(locked ? t("pinLocked", { m: num(Math.ceil((lock.until - Date.now()) / 6e4)) }) : msg || t("pinHint"))}</div>
       <div class="dots">${[0, 1, 2, 3].map((i) => `<span class="${i < pinEntry.length ? "on" : ""}"></span>`).join("")}</div>
       <div class="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "\u232B", "0", "OK"].map((k) => `<button class="btn f" data-key="p${k}" data-act="pin" data-k="${k}" ${locked ? "disabled" : ""}>${k}</button>`).join("")}</div>
     </div>`;
@@ -4460,13 +4737,13 @@
       const lastSync = store.get("lastSync", 0);
       viewEl.innerHTML = `${head("\u099F\u09BF\u09AD\u09BF-\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \xB7 TV admin")}
       <div class="form">
-        <div class="field"><label>\u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \xB7 TV token <span style="color:var(--gold)">(\u09EC \u0985\u0999\u09CD\u0995 \u2014 \u09B8\u09C1\u09AA\u09BE\u09B0 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09A6\u09C7\u09AC\u09C7\u09A8)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc(cfg.hotelCode || "")}" placeholder="\u09AF\u09C7\u09AE\u09A8 482913" inputmode="numeric" style="text-transform:uppercase"></div>
-        <div class="field"><label>\u09B0\u09C1\u09AE / \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 \xB7 Room / screen</label><input class="f" data-key="room" id="in-room" value="${esc(cfg.room || "")}" inputmode="numeric"></div>
-        ${cfg.serverLocked ? "" : `<div class="field"><label>\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0\u09C7\u09B0 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE \xB7 Server <span style="color:var(--gold)">(\u0996\u09BE\u09B2\u09BF = \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7\u0987 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc(cfg.standalone ? "" : cfg.serverUrl || "")}" placeholder="\u0996\u09BE\u09B2\u09BF \u09B0\u09BE\u0996\u09C1\u09A8 \xB7 or http://192.168.1.10:8080"></div>`}
+        <div class="field"><label>\u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \xB7 TV token <span style="color:var(--gold)">(\u09EC \u0985\u0999\u09CD\u0995 \u2014 \u09B8\u09C1\u09AA\u09BE\u09B0 \u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09A6\u09C7\u09AC\u09C7\u09A8)</span></label><input class="f" data-key="hcode" id="in-hotel" value="${esc2(cfg.hotelCode || "")}" placeholder="\u09AF\u09C7\u09AE\u09A8 482913" inputmode="numeric" style="text-transform:uppercase"></div>
+        <div class="field"><label>\u09B0\u09C1\u09AE / \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 \u09A8\u09AE\u09CD\u09AC\u09B0 \xB7 Room / screen</label><input class="f" data-key="room" id="in-room" value="${esc2(cfg.room || "")}" inputmode="numeric"></div>
+        ${cfg.serverLocked ? "" : `<div class="field"><label>\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0\u09C7\u09B0 \u09A0\u09BF\u0995\u09BE\u09A8\u09BE \xB7 Server <span style="color:var(--gold)">(\u0996\u09BE\u09B2\u09BF = \u098F\u0987 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7\u0987 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0)</span></label><input class="f" data-key="srv" id="in-srv" value="${esc2(cfg.standalone ? "" : cfg.serverUrl || "")}" placeholder="\u0996\u09BE\u09B2\u09BF \u09B0\u09BE\u0996\u09C1\u09A8 \xB7 or http://192.168.1.10:8080"></div>`}
       </div>
-      ${cfg.serverLocked ? `<div style="color:var(--muted);margin-top:1.5vh">\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0: ${esc(cfg.serverUrl)} (\u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u09AC\u09B8\u09BE\u09A8\u09CB) \u2014 \u09B6\u09C1\u09A7\u09C1 \u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \u0986\u09B0 \u09B0\u09C1\u09AE \u09A8\u09AE\u09CD\u09AC\u09B0 \u09A6\u09BF\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 \u201C\u09B8\u09C7\u09AD \u0993 \u09B8\u0982\u09AF\u09CB\u0997 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE\u201D\u0964</div>` : ""}
+      ${cfg.serverLocked ? `<div style="color:var(--muted);margin-top:1.5vh">\u09B8\u09BE\u09B0\u09CD\u09AD\u09BE\u09B0: ${esc2(cfg.serverUrl)} (\u0985\u09CD\u09AF\u09BE\u09AA\u09C7 \u09AC\u09B8\u09BE\u09A8\u09CB) \u2014 \u09B6\u09C1\u09A7\u09C1 \u09B9\u09CB\u099F\u09C7\u09B2 \u0995\u09CB\u09A1 \u0986\u09B0 \u09B0\u09C1\u09AE \u09A8\u09AE\u09CD\u09AC\u09B0 \u09A6\u09BF\u09A8, \u09A4\u09BE\u09B0\u09AA\u09B0 \u201C\u09B8\u09C7\u09AD \u0993 \u09B8\u0982\u09AF\u09CB\u0997 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE\u201D\u0964</div>` : ""}
       ${cfg.standalone ? `<div class="box" style="margin-top:2.5vh;max-width:70vw"><div style="color:var(--muted)">\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u09AA\u09CD\u09AF\u09BE\u09A8\u09C7\u09B2 \u2014 \u098F\u0995\u0987 Wi-Fi-\u09A4\u09C7 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AC\u09CD\u09B0\u09BE\u0989\u099C\u09BE\u09B0\u09C7 \u0996\u09C1\u09B2\u09C1\u09A8 \xB7 Admin panel (same Wi-Fi):</div>
-        <div style="font-size:2rem;font-weight:700;color:var(--gold);margin-top:1vh">${esc(cfg.adminUrl || "")}</div>
+        <div style="font-size:2rem;font-weight:700;color:var(--gold);margin-top:1vh">${esc2(cfg.adminUrl || "")}</div>
         <div style="color:var(--muted);margin-top:0.6vh">\u09B2\u0997\u0987\u09A8: admin / admin123 (\u09AA\u09CD\u09B0\u09A5\u09AE\u09AC\u09BE\u09B0) \u2014 \u09AA\u09B0\u09C7 \u09AA\u09BE\u09B8\u0993\u09AF\u09BC\u09BE\u09B0\u09CD\u09A1 \u09AC\u09A6\u09B2\u09BE\u09A8</div></div>` : ""}
       <div class="actions">
         <button class="btn primary f" data-key="save" data-act="save">\u09B8\u09C7\u09AD \u0993 \u09B8\u0982\u09AF\u09CB\u0997 \u09AA\u09B0\u09C0\u0995\u09CD\u09B7\u09BE</button>
@@ -4477,10 +4754,10 @@
         ${info.homeEnabled === false ? '<button class="btn f" data-key="enable" data-act="enable">\u09B2\u099E\u09CD\u099A\u09BE\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09BE\u09B2\u09C1</button>' : ""}
       </div>
       ${setupBox()}
-      <div class="info">${msg ? `<div style="color:var(--gold)">${esc(msg)}</div>` : ""}
-        \u09AD\u09BE\u09B0\u09CD\u09B8\u09A8: ${esc(cfg.versionName)} (${esc(cfg.versionCode)}) \xB7 \u0986\u0987\u09AA\u09BF: ${esc(info.ip || cfg.ip || "\u2014")} \xB7 \u09A1\u09BF\u09AD\u09BE\u0987\u09B8: ${esc(cfg.deviceId)}<br>
-        \u09B6\u09C7\u09B7 \u09B8\u09BF\u0999\u09CD\u0995: ${lastSync ? esc(new Date(lastSync).toLocaleString("en-GB")) : "\u2014"} \xB7 \u09B8\u0982\u09AF\u09CB\u0997: ${wsOk ? "WebSocket" : lastPollOk ? "polling" : "\u09A8\u09C7\u0987"}
-        \xB7 Device Owner: ${info.isDeviceOwner ? "\u09B9\u09CD\u09AF\u09BE\u0981" : "\u09A8\u09BE"} \xB7 ${esc(info.model || "")} \xB7 Android ${esc(info.sdk || "")}
+      <div class="info">${msg ? `<div style="color:var(--gold)">${esc2(msg)}</div>` : ""}
+        \u09AD\u09BE\u09B0\u09CD\u09B8\u09A8: ${esc2(cfg.versionName)} (${esc2(cfg.versionCode)}) \xB7 \u0986\u0987\u09AA\u09BF: ${esc2(info.ip || cfg.ip || "\u2014")} \xB7 \u09A1\u09BF\u09AD\u09BE\u0987\u09B8: ${esc2(cfg.deviceId)}<br>
+        \u09B6\u09C7\u09B7 \u09B8\u09BF\u0999\u09CD\u0995: ${lastSync ? esc2(new Date(lastSync).toLocaleString("en-GB")) : "\u2014"} \xB7 \u09B8\u0982\u09AF\u09CB\u0997: ${wsOk ? "WebSocket" : lastPollOk ? "polling" : "\u09A8\u09C7\u0987"}
+        \xB7 Device Owner: ${info.isDeviceOwner ? "\u09B9\u09CD\u09AF\u09BE\u0981" : "\u09A8\u09BE"} \xB7 ${esc2(info.model || "")} \xB7 Android ${esc2(info.sdk || "")}
       </div>`;
     }
     function setupStatus() {
@@ -4499,7 +4776,7 @@
       ${row(st.homeGuard, "Home \u09AC\u09CB\u09A4\u09BE\u09AE \u2192 \u09B9\u09CB\u099F\u09C7\u09B2 \u09B8\u09CD\u0995\u09CD\u09B0\u09BF\u09A8 (Accessibility \u2192 ${esc(APP_NAME)} \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "setguard", "Accessibility \u0996\u09C1\u09B2\u09C1\u09A8")}
       ${row(st.canAutoStart, "\u099F\u09BF\u09AD\u09BF \u099A\u09BE\u09B2\u09C1 \u09B9\u09B2\u09C7 \u09A8\u09BF\u099C\u09C7 \u0996\u09C1\u09B2\u09AC\u09C7", "setauto", "\u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BF\u09A8")}
       ${st.homeGuard ? "" : row(st.isDefaultHome, "Home \u0985\u09CD\u09AF\u09BE\u09AA (\u0995\u09BF\u099B\u09C1 \u099F\u09BF\u09AD\u09BF\u09A4\u09C7 \u098F\u099F\u09BE \u0995\u09BE\u099C \u0995\u09B0\u09C7 \u09A8\u09BE, \u09A4\u0996\u09A8 \u0989\u09AA\u09B0\u09C7\u09B0\u099F\u09BE \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09C1\u09A8)", "sethome", "Home \u0985\u09CD\u09AF\u09BE\u09AA \u09AC\u09BE\u09A8\u09BE\u09A8")}
-      ${all ? "" : `<div style="color:var(--muted);margin-top:1vh;line-height:1.6">Accessibility-\u09A4\u09C7 ${esc(APP_NAME)} \u09A7\u09C2\u09B8\u09B0 (\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09BE) \u09A6\u09C7\u0996\u09BE\u09B2\u09C7: Settings \u2192 Apps \u2192 ${esc(APP_NAME)} \u2192 \u22EE \u2192 <b>Allow restricted settings</b>, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964<br>
+      ${all ? "" : `<div style="color:var(--muted);margin-top:1vh;line-height:1.6">Accessibility-\u09A4\u09C7 ${esc2(APP_NAME)} \u09A7\u09C2\u09B8\u09B0 (\u09AC\u09A8\u09CD\u09A7 \u0995\u09B0\u09BE) \u09A6\u09C7\u0996\u09BE\u09B2\u09C7: Settings \u2192 Apps \u2192 ${esc2(APP_NAME)} \u2192 \u22EE \u2192 <b>Allow restricted settings</b>, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u099A\u09C7\u09B7\u09CD\u099F\u09BE \u0995\u09B0\u09C1\u09A8\u0964<br>
         \u09B8\u09AC\u099A\u09C7\u09AF\u09BC\u09C7 \u09B8\u09B9\u099C: \u09B2\u09CD\u09AF\u09BE\u09AA\u099F\u09AA \u09A5\u09C7\u0995\u09C7 <b>tools/tv-setup/setup-tv.bat</b> \u099A\u09BE\u09B2\u09BE\u09A8 \u2014 \u09B8\u09AC \u09A8\u09BF\u099C\u09C7 \u0995\u09B0\u09C7 \u09A6\u09C7\u09AC\u09C7\u0964 \u0985\u09A5\u09AC\u09BE \u09B9\u09BE\u09A4\u09C7:<br>
         <code>adb shell settings put secure enabled_accessibility_services ${PKG}/com.atithitv.launcher.HomeGuardService</code><br>
         <code>adb shell settings put secure accessibility_enabled 1</code></div>`}
@@ -4575,7 +4852,7 @@
       if (!popupEl.classList.contains("hidden")) return;
       const n = (state && state.notices || []).find((x) => x.style === "popup" && !dismissed.includes(x.id));
       if (!n) return;
-      popupEl.innerHTML = `<div class="notice-card"><div class="tag">${t("notice")}</div><p>${esc(tr(n.text))}</p>
+      popupEl.innerHTML = `<div class="notice-card"><div class="tag">${t("notice")}</div><p>${esc2(tr(n.text))}</p>
       <button class="btn primary f" data-act="dismiss" data-id="${n.id}">${t("ok")}</button></div>`;
       popupEl.classList.remove("hidden");
       focused = null;
@@ -4906,7 +5183,7 @@
         el.id = "tokenerr";
         document.body.appendChild(el);
       }
-      el.innerHTML = `<div class="te-in"><div class="te-t">\u26A0 ${esc(msg)}</div>
+      el.innerHTML = `<div class="te-in"><div class="te-t">\u26A0 ${esc2(msg)}</div>
       <div class="te-s">\u099F\u09BF\u09AD\u09BF-\u0985\u09CD\u09AF\u09BE\u09A1\u09AE\u09BF\u09A8 \u0996\u09C1\u09B2\u09C7 (\u09B0\u09BF\u09AE\u09CB\u099F\u09C7 \u2191 \u2191 \u2193 \u2193 \u2190 \u2192 OK) \u09B8\u09A0\u09BF\u0995 \u099F\u09BF\u09AD\u09BF \u099F\u09CB\u0995\u09C7\u09A8 \u09A6\u09BF\u09A8 \xB7 Open TV admin and enter this TV's token</div></div>`;
     }
     function applyState(s) {

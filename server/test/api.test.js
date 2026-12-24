@@ -609,6 +609,27 @@ test('the panel installs on a phone: manifest, icons and the small worker are se
   assert.equal(sw.headers.get('x-frame-options'), 'DENY', 'panel security headers stay');
 });
 
+test('ready-made designs: saved as they are, their photo goes into the pendrive ZIP, the TV and panel files are served', async () => {
+  const h = (await call('POST', '/api/hotels', { name: 'Design Cafe', kind: 'signage', rooms: '1' })).body.hotel;
+  await call('POST', `/api/hotels/${h.id}/enter`);
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(400, 3)]);
+  const photo = (await (await fetch(base + '/api/upload-media', { method: 'POST', headers: { cookie, 'Content-Type': 'image/jpeg' }, body: jpg })).json()).url;
+  const tpl = { id: 't1', type: 'tpl', tpl: 'special', theme: 'dark', title: 'Kacchi Biryani', badge: "TODAY'S SPECIAL", image: photo, cur: '৳', items: [{ name: '', price: '399', old: '', desc: '' }], duration: 12 };
+  const c = (await call('GET', '/api/content')).body.content;
+  c.signage = { playlists: [{ id: 'p1', name: 'Specials', items: [tpl] }], defaultPlaylist: 'p1', layout: 'full' };
+  assert.equal((await call('PUT', '/api/content', { content: c })).status, 200);
+  const st = (await call('GET', `/api/tv/state?hotel=${h.code}&room=1`)).body;
+  assert.deepEqual(st.content.signage.playlists[0].items[0], tpl, 'the screen gets the design as saved');
+  const z = unzipEntries(Buffer.from(await (await fetch(base + '/api/signage/usb-export', { headers: { cookie } })).arrayBuffer()));
+  const j = JSON.parse(z['ATITHI/atithi-usb.json'].toString());
+  const img = JSON.stringify(j).match(/"image":"([^"]+)"/)[1];
+  assert.match(img, /^media\//, 'the photo link points into the ZIP');
+  assert.ok(z['ATITHI/' + img], 'and the photo itself is in it');
+  assert.equal((await fetch(base + '/admin/templates.js')).status, 200);
+  assert.match(await (await fetch(base + '/tv/tv.js')).text(), /tp-burst/, 'the TV page can draw designs');
+  await call('POST', '/api/hotels/leave');
+});
+
 test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
   fs.mkdirSync(path.join(d, 'backups'));

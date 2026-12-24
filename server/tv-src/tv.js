@@ -3,6 +3,7 @@
  *   http://<server>:8080/tv/?room=101
  */
 import qrcode from 'qrcode-generator';
+import { tplHtml, ensureTplCss } from './templates.js';
 
 (function () {
   'use strict';
@@ -721,7 +722,7 @@ import qrcode from 'qrcode-generator';
     const prods = (c.signage || {}).products || [];
     const add = (list) => (list || []).forEach((x) => {
       if (!x) return;
-      one(x.url); (x.pages || []).forEach(one);
+      one(x.url); one(x.image); (x.pages || []).forEach(one);
       if (x.type === 'slide') (x.products || []).forEach((id) => { const p = prods.filter((q) => q && q.id === id)[0]; if (p) { one(p.image); one(p.video); } });
     });
     if (KIND() !== 'signage') { // showroom demo TVs: their own list and the products
@@ -860,7 +861,7 @@ import qrcode from 'qrcode-generator';
     Object.assign(p, { key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
   }
   /** Start a list unless the same list is already playing (state updates must not restart a video). */
-  const playable = (x) => !!x && (x.type === 'slide' || x.type === 'text' || (x.type === 'pdf' ? !!(x.pages && x.pages.length) : !!x.url));
+  const playable = (x) => !!x && (x.type === 'slide' || x.type === 'text' || x.type === 'tpl' || (x.type === 'pdf' ? !!(x.pages && x.pages.length) : !!x.url));
   /** A PDF plays as its pages, one after another, each for the PDF's time. */
   const expandItems = (items) => {
     const out = [];
@@ -902,6 +903,7 @@ import qrcode from 'qrcode-generator';
     if (it.pdf) return `${it.name} — পাতা ${it.page}`;
     if (it.name || it.title) return it.name || it.title;
     if (it.type === 'text') return String(it.text || '').split('\n')[0].slice(0, 60) || 'লেখা';
+    if (it.type === 'tpl') return String(it.title || it.tpl || 'Template').slice(0, 60);
     if (it.type === 'slide') return 'পণ্য-স্লাইড: ' + slideProducts(it).map((x) => x.model).join(', ');
     if (it.type === 'web') return 'ওয়েব: ' + String(it.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 80);
     return String(it.url || '').split('?')[0].split('/').pop() || it.type;
@@ -1221,9 +1223,10 @@ import qrcode from 'qrcode-generator';
       el.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
       el.src = webSrc(it.url);
       p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 30) * 1000);
-    } else if (it.type === 'slide' || it.type === 'text') {
+    } else if (it.type === 'slide' || it.type === 'text' || it.type === 'tpl') {
       el = document.createElement('div');
-      el.innerHTML = it.type === 'text' ? textSlideHtml(it) : showroomSlideHtml(it);
+      if (it.type === 'tpl') ensureTplCss(document);
+      el.innerHTML = it.type === 'text' ? textSlideHtml(it) : it.type === 'tpl' ? tplHtml(it, mediaSrc, abs) : showroomSlideHtml(it);
       el.className = 'pl-slide';
       Array.prototype.forEach.call(el.querySelectorAll('[data-remote]'), (m) => {
         m.onerror = () => { const r = m.getAttribute('data-remote'); if (isLocal(m.src) && r) { localBroken = true; localBrokenAt = Date.now(); m.src = r; } };
@@ -1265,22 +1268,22 @@ import qrcode from 'qrcode-generator';
       el.src = mediaSrc(it.url);
       if (list.length > 1) p.timer = setTimeout(next, Math.max(3, Number(it.duration) || 10) * 1000);
     }
-    if (it.type !== 'slide' && it.type !== 'text') el.className = it.type === 'video' && el.classList.contains('pl-wait') ? 'pl-media pl-wait' : 'pl-media';
+    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'tpl') el.className = it.type === 'video' && el.classList.contains('pl-wait') ? 'pl-media pl-wait' : 'pl-media';
     if (dated && !p.timer && it.type !== 'video') p.timer = setTimeout(next, 60000);
     if (p.opts.align && it.type !== 'web') el.style.objectPosition = p.opts.align; // where the picture sits when it does not fill
     // a showroom slide has its own clock: hide the corner clock meanwhile
-    if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide');
+    if (p === players.main) homeEl.classList.toggle('pl-has-slide', it.type === 'slide' || it.type === 'tpl');
     // 'cover' (the default) is smart: a picture/video whose shape is far from the area's (16:9 picture in the
     // nearly square side area) is shown whole, over a blurred copy of itself; 'fill' always crops.
     // 'stretch': any size is pulled to exactly the area's size (nothing cut, no empty sides; the shape may change)
     el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : p.opts.fit === 'stretch' ? 'fill' : 'cover';
-    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'web' && p.opts.fit !== 'fill' && p.opts.fit !== 'stretch') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
+    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'tpl' && it.type !== 'web' && p.opts.fit !== 'fill' && p.opts.fit !== 'stretch') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
     // Many TVs open only ONE video at a time: before a new video starts, the one on screen is turned into a still
     // picture of its last frame and closed, so the new one can start at once (no frozen gap, no grey picture).
     if (it.type === 'video') Array.prototype.slice.call(st.children).forEach((o) => { if (o.tagName === 'VIDEO') freezeVideo(o); });
     const old = Array.prototype.slice.call(st.children);
     st.appendChild(el);
-    if (it.type === 'slide' || it.type === 'text') fitSlide(el);
+    if (it.type === 'slide' || it.type === 'text' || it.type === 'tpl') fitSlide(el);
     const dropOld = () => old.forEach((o) => {
       Array.prototype.forEach.call(o.tagName === 'VIDEO' ? [o] : o.querySelectorAll('video'), (v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
       if (o.parentNode) o.parentNode.removeChild(o);
@@ -1311,7 +1314,7 @@ import qrcode from 'qrcode-generator';
     } else setTimeout(dropOld, 900);
     p.el = el;
     const cap = document.getElementById(p.cap);
-    if (cap) cap.innerHTML = it.title ? `<span>${esc(it.title)}</span>` : '';
+    if (cap) cap.innerHTML = it.title && it.type !== 'tpl' ? `<span>${esc(it.title)}</span>` : '';
     const dots = p.dots && document.getElementById(p.dots);
     if (dots) dots.innerHTML = list.length > 1 ? list.map((_, i) => `<i class="${i === p.idx ? 'on' : ''}"></i>`).join('') : '';
   }
