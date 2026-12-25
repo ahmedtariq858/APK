@@ -3180,6 +3180,16 @@
         }
       });
       if (st) st.innerHTML = "";
+      if (NV.active[p.stage]) {
+        try {
+          A.nvStop(p.stage);
+        } catch (e) {
+        }
+        delete NV.active[p.stage];
+        delete NV.rects[p.stage];
+        NV.playing[p.stage] = false;
+        delete NV.handlers[p.stage];
+      }
       Object.assign(p, { key: "", items: [], idx: -1, timer: null, opts: {}, emptyText: "" });
     }
     const playable = (x) => !!x && (x.type === "slide" || x.type === "text" || x.type === "tpl" || (x.type === "pdf" ? !!(x.pages && x.pages.length) : !!x.url));
@@ -3201,6 +3211,118 @@
       };
       const t2 = now(), f = d(x.from, false), e = d(x.to, true);
       return !(t2 < f) && !(t2 >= e);
+    }
+    const NV = { active: {}, playing: {}, rects: {}, handlers: {}, bad: {}, bg: "", saved: [] };
+    const nvApp = (() => {
+      try {
+        return !!(A && A.nvAvailable && A.nvAvailable());
+      } catch (e) {
+        return false;
+      }
+    })();
+    const nvUse = (it) => nvApp && KIND() !== "hotel" && !store.get("nvOff", false) && !(Number(sgEff().rotate) > 0) && !NV.bad[it.url];
+    const nvRect = (e) => {
+      const r = e.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+      return [Math.round(r.left * k), Math.round(r.top * k), Math.round(r.width * k), Math.round(r.height * k)];
+    };
+    window.__nvEvent = (id, ev, code) => {
+      const h = NV.handlers[id];
+      if (ev === "playing") NV.playing[id] = true;
+      if (ev !== "playing") NV.playing[id] = false;
+      if (h && h[ev]) h[ev](code);
+    };
+    function nvBgOff(el) {
+      for (let e = el.parentNode; e && e.nodeType === 1; e = e.parentNode) {
+        if (e.getAttribute("data-nvbg") != null) continue;
+        const cs = getComputedStyle(e), col = cs.backgroundColor;
+        const paints = col && col !== "transparent" && !/rgba\(.*,\s*0\)$/.test(col) || cs.backgroundImage && cs.backgroundImage !== "none";
+        if (!paints) continue;
+        if (!NV.bg && col && col !== "transparent" && !/rgba\(.*,\s*0\)$/.test(col)) NV.bg = col;
+        NV.saved.push([e, e.style.getPropertyValue("background"), e.style.getPropertyPriority("background")]);
+        e.setAttribute("data-nvbg", "");
+        e.style.setProperty("background", "transparent", "important");
+      }
+    }
+    function nvBgBack() {
+      NV.saved.forEach(([e, v, pr]) => {
+        e.style.removeProperty("background");
+        if (v) e.style.setProperty("background", v, pr);
+        e.removeAttribute("data-nvbg");
+      });
+      NV.saved = [];
+      NV.bg = "";
+    }
+    function nvSync() {
+      const holes = Array.prototype.slice.call(document.querySelectorAll("[data-nv]"));
+      const live = {};
+      holes.forEach((e) => {
+        const id = e.getAttribute("data-nv"), r = nvRect(e);
+        live[id] = e;
+        const k = r.join(",");
+        if (NV.active[id] && NV.rects[id] !== k) {
+          NV.rects[id] = k;
+          try {
+            A.nvRect(id, r[0], r[1], r[2], r[3]);
+          } catch (x) {
+          }
+        }
+      });
+      Object.keys(NV.active).forEach((id) => {
+        if (!live[id]) {
+          try {
+            A.nvStop(id);
+          } catch (x) {
+          }
+          delete NV.active[id];
+          delete NV.rects[id];
+          NV.playing[id] = false;
+        }
+      });
+      let cv = document.getElementById("nvbg");
+      if (!holes.length) {
+        if (cv) {
+          cv.parentNode.removeChild(cv);
+          nvBgBack();
+        }
+        document.documentElement.classList.remove("nv-on");
+        return;
+      }
+      document.documentElement.classList.add("nv-on");
+      holes.forEach(nvBgOff);
+      if (!cv) {
+        cv = document.createElement("canvas");
+        cv.id = "nvbg";
+        cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none";
+        document.body.insertBefore(cv, document.body.firstChild);
+      }
+      const W = window.innerWidth, H = window.innerHeight;
+      if (cv.width !== W || cv.height !== H) {
+        cv.width = W;
+        cv.height = H;
+      }
+      const g = cv.getContext("2d");
+      g.fillStyle = NV.bg || "#000";
+      g.fillRect(0, 0, W, H);
+      holes.forEach((e) => {
+        const r = e.getBoundingClientRect();
+        g.clearRect(Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width) + 1, Math.ceil(r.height) + 1);
+      });
+    }
+    setInterval(() => {
+      if (nvApp && (Object.keys(NV.active).length || document.getElementById("nvbg"))) nvSync();
+    }, 700);
+    function nvStart(id, el, url, loop, muted, fit) {
+      NV.active[id] = true;
+      NV.playing[id] = false;
+      nvSync();
+      const r = nvRect(el);
+      NV.rects[id] = r.join(",");
+      try {
+        A.nvPlay(id, url, r[0], r[1], r[2], r[3], !!loop, !!muted, fit);
+      } catch (x) {
+        return false;
+      }
+      return true;
     }
     function playItems(p, items, opts, emptyText) {
       const list = expandItems(items);
@@ -3260,7 +3382,7 @@
       store.set("plays", plays);
     }
     let vidLimit = store.get("vidLimit", null);
-    const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll("video"), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length;
+    const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll("video"), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length + (typeof NV === "object" ? Object.keys(NV.playing).filter((k) => NV.playing[k]).length : 0);
     function noteVideoStuck(v) {
       const others = playingVideos();
       if (!isLocal(v.src || "") || others < 1) return;
@@ -3636,6 +3758,13 @@
           };
         });
         p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 12) * 1e3);
+      } else if (it.type === "video" && nvUse(it)) {
+        el = document.createElement("div");
+        el.className = "pl-media pl-wait pl-native";
+        el.setAttribute("data-nv", p.stage);
+        el.style.setProperty("background", "transparent", "important");
+        if (Number(it.duration) > 0) p.timer = setTimeout(next, Number(it.duration) * 1e3);
+        else if (list.length > 1) p.timer = setTimeout(next, 20 * 6e4);
       } else if (it.type === "video") {
         el = document.createElement("video");
         el.setAttribute("playsinline", "");
@@ -3694,8 +3823,9 @@
       if (dated && !p.timer && it.type !== "video") p.timer = setTimeout(next, 6e4);
       if (p.opts.align && it.type !== "web") el.style.objectPosition = p.opts.align;
       if (p === players.main) homeEl.classList.toggle("pl-has-slide", it.type === "slide" || it.type === "tpl");
+      const native = !!(el.getAttribute && el.getAttribute("data-nv"));
       el.style.objectFit = p.opts.fit === "contain" ? "contain" : p.opts.fit === "stretch" ? "fill" : "cover";
-      if (it.type !== "slide" && it.type !== "text" && it.type !== "tpl" && it.type !== "web" && p.opts.fit !== "fill" && p.opts.fit !== "stretch") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
+      if (!native && it.type !== "slide" && it.type !== "text" && it.type !== "tpl" && it.type !== "web" && p.opts.fit !== "fill" && p.opts.fit !== "stretch") smartFit(el, st, it.type === "video", p.opts.fit === "contain");
       if (it.type === "video") Array.prototype.slice.call(st.children).forEach((o) => {
         if (o.tagName === "VIDEO") freezeVideo(o);
       });
@@ -3713,7 +3843,61 @@
         });
         if (o.parentNode) o.parentNode.removeChild(o);
       });
-      if (it.type === "video") {
+      if (native) {
+        const id = p.stage, src = mediaSrc(it.url);
+        const fit = p.opts.fit === "contain" ? "contain" : p.opts.fit === "stretch" ? "stretch" : p.opts.fit === "fill" ? "cover" : "smart";
+        const loop = list.length === 1 && src !== abs(it.url);
+        let shown = false, url = src;
+        const show = () => {
+          if (shown || !el.parentNode) return;
+          shown = true;
+          el.classList.remove("pl-wait");
+          nvSync();
+          setTimeout(dropOld, 250);
+        };
+        const fallback = () => {
+          NV.bad[it.url] = true;
+          clearTimeout(p.timer);
+          next();
+        };
+        NV.handlers[id] = {
+          playing: () => {
+            if (p.el === el) show();
+          },
+          ended: () => {
+            if (p.el === el) {
+              clearTimeout(p.timer);
+              next();
+            }
+          },
+          error: (code) => {
+            if (p.el !== el) return;
+            if (code >= 2e3 && code < 3e3 && isLocal(url)) {
+              localBroken = true;
+              localBrokenAt = Date.now();
+              url = abs(it.url);
+              nvStart(id, el, url, false, !p.opts.sound, fit);
+              return;
+            }
+            if (code === 4001 || code === 4004) {
+              const others = Object.keys(NV.playing).filter((k) => NV.playing[k] && k !== id).length + playingVideos();
+              if (others >= 1 && (vidLimit == null || others < vidLimit)) {
+                vidLimit = others;
+                store.set("vidLimit", vidLimit);
+                setTimeout(sendStatus, 500);
+              }
+              clearTimeout(p.timer);
+              p.timer = setTimeout(next, list.length > 1 ? 3e3 : 15e3);
+              return;
+            }
+            fallback();
+          }
+        };
+        if (!nvStart(id, el, url, loop, !p.opts.sound, fit)) fallback();
+        setTimeout(() => {
+          if (!shown && p.el === el && el.parentNode) fallback();
+        }, 15e3);
+      } else if (it.type === "video") {
         let shown = false, tries2 = 0;
         const playingNow = () => !el.paused && el.readyState >= 2 && el.currentTime > 0;
         const show = () => {

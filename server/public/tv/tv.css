@@ -6180,3 +6180,11 @@ video {
   opacity: .8;
   margin-right: .35em;
 }
+.nv-on #bg {
+  display: none !important;
+}
+.pl-native {
+  background: transparent !important;
+  -webkit-animation: none !important;
+  animation: none !important;
+}

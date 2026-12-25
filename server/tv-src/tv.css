@@ -1240,3 +1240,7 @@ video { background: transparent; }
 .zw-queue .qu-c { font-size: 1.1em; font-weight: 700; }
 .zw-queue .qu-o { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; margin-top: .5em; font-size: .7em; }
 .zw-queue .qu-o span { margin: .15em .5em; } .zw-queue .qu-o i { font-style: normal; opacity: .8; margin-right: .35em; }
+
+/* videos played by the app under the page (app 1.4.0+): nothing may paint over their holes */
+.nv-on #bg { display: none !important; }
+.pl-native { background: transparent !important; -webkit-animation: none !important; animation: none !important; }

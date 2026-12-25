@@ -858,6 +858,7 @@ import { tplHtml, ensureTplCss } from './templates.js';
     const st = document.getElementById(p.stage);
     if (st) Array.prototype.slice.call(st.querySelectorAll('video')).forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
     if (st) st.innerHTML = '';
+    if (NV.active[p.stage]) { try { A.nvStop(p.stage); } catch (e) { /* ignore */ } delete NV.active[p.stage]; delete NV.rects[p.stage]; NV.playing[p.stage] = false; delete NV.handlers[p.stage]; }
     Object.assign(p, { key: '', items: [], idx: -1, timer: null, opts: {}, emptyText: '' });
   }
   /** Start a list unless the same list is already playing (state updates must not restart a video). */
@@ -877,6 +878,66 @@ import { tplHtml, ensureTplCss } from './templates.js';
     const t = now(), f = d(x.from, false), e = d(x.to, true);
     return !(t < f) && !(t >= e);
   }
+  // ---- videos played by Android's own player (app 1.4.0+), under the page: the page keeps a see-through
+  // hole where the video is (a placeholder element), paints its background on a canvas everywhere else,
+  // and tells the app where each video area is. One player per area (its stage id), reused video to video.
+  const NV = { active: {}, playing: {}, rects: {}, handlers: {}, bad: {}, bg: '', saved: [] };
+  const nvApp = (() => { try { return !!(A && A.nvAvailable && A.nvAvailable()); } catch (e) { return false; } })();
+  /** this video goes to the app's player: signage only, not on a turned screen, and not after it failed there */
+  const nvUse = (it) => nvApp && KIND() !== 'hotel' && !store.get('nvOff', false) && !(Number(sgEff().rotate) > 0) && !NV.bad[it.url];
+  const nvRect = (e) => { const r = e.getBoundingClientRect(), k = window.devicePixelRatio || 1; return [Math.round(r.left * k), Math.round(r.top * k), Math.round(r.width * k), Math.round(r.height * k)]; };
+  window.__nvEvent = (id, ev, code) => { const h = NV.handlers[id]; if (ev === 'playing') NV.playing[id] = true; if (ev !== 'playing') NV.playing[id] = false; if (h && h[ev]) h[ev](code); };
+  function nvBgOff(el) {
+    // every element above the hole that paints a background is made see-through; its colour goes on the canvas
+    for (let e = el.parentNode; e && e.nodeType === 1; e = e.parentNode) {
+      if (e.getAttribute('data-nvbg') != null) continue;
+      const cs = getComputedStyle(e), col = cs.backgroundColor;
+      const paints = (col && col !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(col)) || (cs.backgroundImage && cs.backgroundImage !== 'none');
+      if (!paints) continue;
+      if (!NV.bg && col && col !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(col)) NV.bg = col;
+      NV.saved.push([e, e.style.getPropertyValue('background'), e.style.getPropertyPriority('background')]);
+      e.setAttribute('data-nvbg', '');
+      e.style.setProperty('background', 'transparent', 'important');
+    }
+  }
+  function nvBgBack() {
+    NV.saved.forEach(([e, v, pr]) => { e.style.removeProperty('background'); if (v) e.style.setProperty('background', v, pr); e.removeAttribute('data-nvbg'); });
+    NV.saved = []; NV.bg = '';
+  }
+  function nvSync() {
+    const holes = Array.prototype.slice.call(document.querySelectorAll('[data-nv]'));
+    const live = {};
+    holes.forEach((e) => {
+      const id = e.getAttribute('data-nv'), r = nvRect(e);
+      live[id] = e;
+      const k = r.join(',');
+      if (NV.active[id] && NV.rects[id] !== k) { NV.rects[id] = k; try { A.nvRect(id, r[0], r[1], r[2], r[3]); } catch (x) { /* old app */ } }
+    });
+    Object.keys(NV.active).forEach((id) => { if (!live[id]) { try { A.nvStop(id); } catch (x) { /* ignore */ } delete NV.active[id]; delete NV.rects[id]; NV.playing[id] = false; } });
+    let cv = document.getElementById('nvbg');
+    if (!holes.length) { if (cv) { cv.parentNode.removeChild(cv); nvBgBack(); } document.documentElement.classList.remove('nv-on'); return; }
+    document.documentElement.classList.add('nv-on'); // the theme's own background layer would cover the holes
+    holes.forEach(nvBgOff);
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.id = 'nvbg';
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+      document.body.insertBefore(cv, document.body.firstChild);
+    }
+    const W = window.innerWidth, H = window.innerHeight;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.fillStyle = NV.bg || '#000'; g.fillRect(0, 0, W, H);
+    holes.forEach((e) => { const r = e.getBoundingClientRect(); g.clearRect(Math.floor(r.left), Math.floor(r.top), Math.ceil(r.width) + 1, Math.ceil(r.height) + 1); });
+  }
+  setInterval(() => { if (nvApp && (Object.keys(NV.active).length || document.getElementById('nvbg'))) nvSync(); }, 700);
+  function nvStart(id, el, url, loop, muted, fit) {
+    NV.active[id] = true; NV.playing[id] = false;
+    nvSync();
+    const r = nvRect(el); NV.rects[id] = r.join(',');
+    try { A.nvPlay(id, url, r[0], r[1], r[2], r[3], !!loop, !!muted, fit); } catch (x) { return false; }
+    return true;
+  }
+
   function playItems(p, items, opts, emptyText) {
     const list = expandItems(items);
     const key = JSON.stringify([list, opts]);
@@ -934,7 +995,8 @@ import { tplHtml, ensureTplCss } from './templates.js';
   // ---- how many videos this TV really plays at once: when a video stored on the TV cannot start while N others
   // play, the limit is N (a TV's decoders are few; cheap boxes often 2). Kept, and sent to the panel.
   let vidLimit = store.get('vidLimit', null);
-  const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll('video'), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length;
+  const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll('video'), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length
+    + (typeof NV === 'object' ? Object.keys(NV.playing).filter((k) => NV.playing[k]).length : 0);
   function noteVideoStuck(v) {
     const others = playingVideos();
     if (!isLocal(v.src || '') || others < 1) return; // over the internet it may be the network, not the TV
@@ -1254,6 +1316,14 @@ import { tplHtml, ensureTplCss } from './templates.js';
       });
       // a slide is drawn again every round, so new prices and the offer's end show up even when it is alone
       p.timer = setTimeout(next, Math.max(5, Number(it.duration) || 12) * 1000);
+    } else if (it.type === 'video' && nvUse(it)) {
+      // Android plays it under the page; this element only keeps the hole (and the item before stays until it plays)
+      el = document.createElement('div');
+      el.className = 'pl-media pl-wait pl-native';
+      el.setAttribute('data-nv', p.stage);
+      el.style.setProperty('background', 'transparent', 'important');
+      if (Number(it.duration) > 0) p.timer = setTimeout(next, Number(it.duration) * 1000);
+      else if (list.length > 1) p.timer = setTimeout(next, 20 * 60000);
     } else if (it.type === 'video') {
       el = document.createElement('video');
       el.setAttribute('playsinline', '');
@@ -1297,8 +1367,9 @@ import { tplHtml, ensureTplCss } from './templates.js';
     // 'cover' (the default) is smart: a picture/video whose shape is far from the area's (16:9 picture in the
     // nearly square side area) is shown whole, over a blurred copy of itself; 'fill' always crops.
     // 'stretch': any size is pulled to exactly the area's size (nothing cut, no empty sides; the shape may change)
+    const native = !!(el.getAttribute && el.getAttribute('data-nv'));
     el.style.objectFit = p.opts.fit === 'contain' ? 'contain' : p.opts.fit === 'stretch' ? 'fill' : 'cover';
-    if (it.type !== 'slide' && it.type !== 'text' && it.type !== 'tpl' && it.type !== 'web' && p.opts.fit !== 'fill' && p.opts.fit !== 'stretch') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
+    if (!native && it.type !== 'slide' && it.type !== 'text' && it.type !== 'tpl' && it.type !== 'web' && p.opts.fit !== 'fill' && p.opts.fit !== 'stretch') smartFit(el, st, it.type === 'video', p.opts.fit === 'contain');
     // Many TVs open only ONE video at a time: before a new video starts, the one on screen is turned into a still
     // picture of its last frame and closed, so the new one can start at once (no frozen gap, no grey picture).
     if (it.type === 'video') Array.prototype.slice.call(st.children).forEach((o) => { if (o.tagName === 'VIDEO') freezeVideo(o); });
@@ -1309,7 +1380,29 @@ import { tplHtml, ensureTplCss } from './templates.js';
       Array.prototype.forEach.call(o.tagName === 'VIDEO' ? [o] : o.querySelectorAll('video'), (v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ } });
       if (o.parentNode) o.parentNode.removeChild(o);
     });
-    if (it.type === 'video') {
+    if (native) {
+      const id = p.stage, src = mediaSrc(it.url);
+      const fit = p.opts.fit === 'contain' ? 'contain' : p.opts.fit === 'stretch' ? 'stretch' : p.opts.fit === 'fill' ? 'cover' : 'smart';
+      // a single video loops — once it plays from the TV's own copy (as with the page's own player)
+      const loop = list.length === 1 && src !== abs(it.url);
+      let shown = false, url = src;
+      const show = () => { if (shown || !el.parentNode) return; shown = true; el.classList.remove('pl-wait'); nvSync(); setTimeout(dropOld, 250); };
+      const fallback = () => { NV.bad[it.url] = true; clearTimeout(p.timer); next(); }; // the page's own player next time
+      NV.handlers[id] = {
+        playing: () => { if (p.el === el) show(); },
+        ended: () => { if (p.el === el) { clearTimeout(p.timer); next(); } },
+        error: (code) => {
+          if (p.el !== el) return;
+          // the TV's own copy is broken: play it over the internet; the TV is out of video decoders: note the limit
+          if (code >= 2000 && code < 3000 && isLocal(url)) { localBroken = true; localBrokenAt = Date.now(); url = abs(it.url); nvStart(id, el, url, false, !p.opts.sound, fit); return; }
+          if (code === 4001 || code === 4004) { const others = Object.keys(NV.playing).filter((k) => NV.playing[k] && k !== id).length + playingVideos(); if (others >= 1 && (vidLimit == null || others < vidLimit)) { vidLimit = others; store.set('vidLimit', vidLimit); setTimeout(sendStatus, 500); } clearTimeout(p.timer); p.timer = setTimeout(next, list.length > 1 ? 3000 : 15000); return; }
+          fallback();
+        }
+      };
+      if (!nvStart(id, el, url, loop, !p.opts.sound, fit)) fallback();
+      // nothing on screen after 15 s: the page's own player gets it
+      setTimeout(() => { if (!shown && p.el === el && el.parentNode) fallback(); }, 15000);
+    } else if (it.type === 'video') {
       // keep the item before on screen until this video really shows a picture (never a grey or black gap)
       // A TV can decode only a few videos at once: one that does not really play stays hidden (no grey "▶"
       // picture), the item before stays, and it is tried again; a playlist of more items moves on.

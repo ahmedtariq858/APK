@@ -70,8 +70,8 @@ android {
         create("signage") {
             dimension = "brand"
             applicationId = "com.atithitv.signage"
-            versionCode = (project.findProperty("signageVersionCode") as String?)?.toInt() ?: 15
-            versionName = (project.findProperty("signageVersionName") as String?) ?: "1.3.5"
+            versionCode = (project.findProperty("signageVersionCode") as String?)?.toInt() ?: 16
+            versionName = (project.findProperty("signageVersionName") as String?) ?: "1.4.0"
             buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("signageServer") ?: ""}\"")
             buildConfigField("String", "BRAND", "\"signage\"")
             signingConfig = signingConfigs.findByName("atithi") ?: signingConfigs.getByName("debug")
@@ -107,6 +107,8 @@ android {
 }
 
 dependencies {
+    // Android's own video player for signage videos (NativeVideo): far lighter than the WebView's on TV boxes
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
     testImplementation("junit:junit:4.13.2")
 }
 

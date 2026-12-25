@@ -33,6 +33,8 @@ class MainActivity : Activity() {
     lateinit var prefs: Prefs
         private set
     lateinit var web: WebView
+    /** signage videos played by Android itself, under the page (see NativeVideo) */
+    var nativeVideo: NativeVideo? = null
         private set
     private val main = Handler(Looper.getMainLooper())
     private var pageFinished = false
@@ -59,8 +61,11 @@ class MainActivity : Activity() {
             return
         }
         if (prefs.softRender) web.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        // the page is see-through where a video plays natively: the videos live on a layer under it
+        val screenBg = Color.parseColor(if (BuildConfig.BRAND == "rangs") "#EEF0F4" else "#0D1420")
+        val videoLayer = android.widget.FrameLayout(this) // see-through: the screen colour behind shows as before
         web.apply {
-            setBackgroundColor(Color.parseColor(if (BuildConfig.BRAND == "rangs") "#EEF0F4" else "#0D1420"))
+            setBackgroundColor(Color.TRANSPARENT)
             isFocusable = true
             isFocusableInTouchMode = true
             settings.apply {
@@ -87,7 +92,11 @@ class MainActivity : Activity() {
                 override fun getDefaultVideoPoster(): Bitmap? = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.TRANSPARENT) }
             }
         }
-        setContentView(web)
+        val root = android.widget.FrameLayout(this).apply { setBackgroundColor(screenBg) }
+        root.addView(videoLayer, android.widget.FrameLayout.LayoutParams(-1, -1))
+        root.addView(web, android.widget.FrameLayout.LayoutParams(-1, -1))
+        nativeVideo = NativeVideo(this, videoLayer)
+        setContentView(root)
         web.requestFocus()
 
         volumeGuard = VolumeGuard(applicationContext, prefs)
@@ -321,6 +330,7 @@ class MainActivity : Activity() {
     private inner class Client : WebViewClient() {
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             pageFinished = false
+            nativeVideo?.stopAll() // a new page draws its own videos
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -399,6 +409,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (::volumeGuard.isInitialized) volumeGuard.stop()
+        nativeVideo?.stopAll()
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }

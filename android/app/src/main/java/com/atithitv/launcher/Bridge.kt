@@ -86,7 +86,7 @@ class Bridge(private val a: MainActivity) {
         }
     }
 
-    /** What the screen shows now, as a small JPEG (base64), for the admin panel. Video surfaces may come out black. */
+    /** What the screen shows now, as a small JPEG (base64), for the admin panel (videos of the page itself may come out black). */
     @JavascriptInterface
     fun screenshot(): String {
         var out = ""
@@ -99,6 +99,8 @@ class Bridge(private val a: MainActivity) {
                 val bmp = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.RGB_565)
                 val c = android.graphics.Canvas(bmp)
                 c.scale(scale, scale)
+                c.drawColor(android.graphics.Color.BLACK)
+                a.nativeVideo?.drawInto(c) // videos played by Android sit under the page
                 v.draw(c)
                 val bos = java.io.ByteArrayOutputStream()
                 bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bos)
@@ -160,6 +162,24 @@ class Bridge(private val a: MainActivity) {
         }
         JSONObject().put("avc", maxFor("video/avc")).put("hevc", maxFor("video/hevc")).toString()
     } catch (e: Exception) { "" }
+
+    // ---- videos played by Android's own player under the page (NativeVideo). Rect in screen pixels.
+    @JavascriptInterface
+    fun nvAvailable(): Boolean = a.nativeVideo != null
+
+    @JavascriptInterface
+    fun nvPlay(id: String, url: String, x: Int, y: Int, w: Int, h: Int, loop: Boolean, muted: Boolean, fit: String) {
+        a.runOnUiThread { try { a.nativeVideo?.play(id, url, x, y, w, h, loop, muted, fit) } catch (e: Exception) { Log.w(tag, "nvPlay", e) } }
+    }
+
+    @JavascriptInterface
+    fun nvRect(id: String, x: Int, y: Int, w: Int, h: Int) { a.runOnUiThread { a.nativeVideo?.rect(id, x, y, w, h) } }
+
+    @JavascriptInterface
+    fun nvStop(id: String) { a.runOnUiThread { a.nativeVideo?.stop(id) } }
+
+    @JavascriptInterface
+    fun nvStopAll() { a.runOnUiThread { a.nativeVideo?.stopAll() } }
 
     /** How many playlist files are already on the TV (JSON, see MediaCache.status). */
     @JavascriptInterface
