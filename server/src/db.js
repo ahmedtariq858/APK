@@ -190,6 +190,8 @@ function addColumns(db) {
     cid TEXT, name TEXT, type TEXT, started_at INTEGER NOT NULL, seconds INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_plays_hotel ON plays(hotel_id, started_at);`);
   if (!cols('rooms').includes('rate')) db.exec('ALTER TABLE rooms ADD COLUMN rate INTEGER');
+  // a watermark the platform owner puts on a customer's screens (e.g. "Powered by …" on a trial); the customer can't remove it
+  if (!cols('hotels').includes('wm')) db.exec("ALTER TABLE hotels ADD COLUMN wm TEXT NOT NULL DEFAULT ''");
   // the TV's own address in the shop's network (192.168.x.x), reported by the app — for ADB / finding the TV
   if (!cols('devices').includes('lan_ip')) db.exec('ALTER TABLE devices ADD COLUMN lan_ip TEXT');
   // Per-user access: a JSON list of permissions chosen when the user is created (null = the role's defaults).

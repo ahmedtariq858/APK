@@ -554,7 +554,17 @@
     "এখনো কোনো কাস্টম লেআউট নেই। \"+ নতুন\" বা \"টেমপ্লেট থেকে\" দিয়ে শুরু করুন।": "No custom layout yet. Start with \"+ New\" or \"From a template\".",
     "কোনো অংশ বাছা নেই।": "No zone selected.",
     "— সময়সূচি অনুযায়ী (মূল) —": "— by the schedule (main) —",
-    "শুরু": "Start", "এই লেআউটে": "This layout plays videos in", "টা অংশে একসাথে ভিডিও। অনেক টিভি ও সস্তা বক্স একসাথে ২টার বেশি ভিডিও চালাতে পারে না — বাকিগুলো কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা ভিডিও বানান, বা কিছু অংশে ছবি দিন।": "areas at once. Many TVs and low-cost boxes play only 2 videos at a time — the others stay black. Join some videos into one, or use pictures in some areas.", "এই টিভি একসাথে": "This TV plays", "টা ভিডিও চালাতে পারে — লেআউটে": "videos at once — the layout has", "টা ভিডিও অংশ": "video areas",
+    "শুরু": "Start", "🎨 ব্র্যান্ড": "🎨 Brand", "🎨 ব্র্যান্ড (white-label)": "🎨 Brand (white-label)", "নাম (বাংলা)": "Name (Bangla)", "নাম (English)": "Name (English)",
+    "পণ্যের পুরো নাম আলাদা চাইলে (খালি = নাম + টিভি / সাইনেজ)": "Different full product names (empty = name + TV / Signage)", "টিভির নাম (বাংলা)": "TV name (Bangla)", "সাইনেজের নাম (বাংলা)": "Signage name (Bangla)",
+    "ফোনের অ্যাপের নাম": "Phone app name", "ওয়েবসাইট / ডোমেইন": "Website / domain", "প্রধান রং": "Main colour", "লোগো (লগইন পাতা)": "Logo (sign-in page)", "চওড়া PNG, স্বচ্ছ পটভূমি": "wide PNG, transparent background",
+    "ছোট চিহ্ন (ওপরের বারে)": "Small mark (top bar)", "বর্গাকার, ছোট": "square, small", "ফোনের অ্যাপের আইকন": "Phone app icon", "বর্গাকার PNG, 512×512": "square PNG, 512×512", "নেই (Atithi-র নিজেরটা)": "none (Atithi's own)",
+    "সেভ করুন": "Save", "Atithi-তে ফেরত": "Back to Atithi", "টিভি অ্যাপের নাম আর আইকন APK-র ভেতরে থাকে — নতুন APK লাগবে (গাইড: docs/white-label.md)।": "The TV app's name and icon live inside the APK — a new APK is needed (guide: docs/white-label.md).",
+    "✔ সেভ হয়েছে — পাতা রিফ্রেশ করলে সব জায়গায় নতুন নাম": "✔ Saved — refresh the page to see the new name everywhere", "সব জায়গায় আবার “অতিথি / Atithi” দেখাবে। ঠিক আছে?": "Everything shows “Atithi” again. OK?",
+    "স্ক্রিনে বাধ্যতামূলক ওয়াটারমার্ক (খালি = নেই; গ্রাহক সরাতে পারবে না)": "Forced watermark on screens (empty = none; the customer can't remove it)",
+    "💧 ওয়াটারমার্ক — স্ক্রিনের কোণে লোগো বা লেখা": "💧 Watermark — a logo or text in a corner of the screen", "চালু": "On", "লেখা": "Text", "কোণ": "Corner", "নিচে ডানে": "Bottom right", "নিচে বামে": "Bottom left", "ওপরে ডানে": "Top right", "ওপরে বামে": "Top left",
+    "স্বচ্ছতা": "Opacity", "খুব হালকা": "Very light", "হালকা": "Light", "মাঝারি": "Medium", "পুরো": "Full", "মাপ (px, Full HD)": "Size (px, Full HD)", "লোগো নেই": "No logo", "লোগো দিন": "Add logo",
+    "সব স্ক্রিনের এক কোণে সবসময় ছোট করে আপনার লোগো বা লেখা থাকবে (যেমন দোকানের নাম, বা বিজ্ঞাপনদাতার স্ক্রিনে আপনার নাম)।": "A small logo or text stays in a corner of every screen (your shop's name, or your name on an advertiser's screen).",
+    "সেভ করতে নিচের “সব সেভ করুন” চাপুন।": "Press “Save all” below to save.", "✔ লোগো যোগ হলো — “সব সেভ করুন” চাপুন": "✔ Logo added — press “Save all”", "এই লেআউটে": "This layout plays videos in", "টা অংশে একসাথে ভিডিও। অনেক টিভি ও সস্তা বক্স একসাথে ২টার বেশি ভিডিও চালাতে পারে না — বাকিগুলো কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা ভিডিও বানান, বা কিছু অংশে ছবি দিন।": "areas at once. Many TVs and low-cost boxes play only 2 videos at a time — the others stay black. Join some videos into one, or use pictures in some areas.", "এই টিভি একসাথে": "This TV plays", "টা ভিডিও চালাতে পারে — লেআউটে": "videos at once — the layout has", "টা ভিডিও অংশ": "video areas",
     "টিভির ভিডিও চালানোর ক্ষমতা কম: অতিরিক্ত ভিডিও কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা বানান, বা কিছু অংশে ছবি দিন।": "This TV can decode only a few videos at once: the extra ones stay black. Join some videos into one, or put pictures in some areas.", "+ 🎨 তৈরি ডিজাইন": "+ 🎨 Ready design", "🎨 ডিজাইন": "🎨 Design", "ডিজাইন": "Design", "রং": "Colours", "খাড়া স্ক্রিনে দেখুন": "Preview upright",
     "🎨 তৈরি ডিজাইন বাছুন": "🎨 Choose a ready design", "একটা ডিজাইন বাছুন — তারপর নিজের নাম, দাম আর ছবি বসিয়ে দিন। পরে রং ও ডিজাইন বদলানো যাবে।": "Pick a design, then type your own names, prices and photo. Colours and design can be changed later.",
     "ডিজাইনের নিজের রং": "The design's own colours", "যোগ করুন": "Add", "ছোট লেবেল": "Small label", "সময় (যেমন 4 PM – 7 PM)": "Time (e.g. 4 PM – 7 PM)", "চিহ্ন (ইমোজি)": "Icon (emoji)",
@@ -743,7 +753,17 @@
     });
   }
   window.adminScreenWords = screenWords;
-  function tr(s) { return screenWords(EN ? trEn(s) : s); }
+  // white-label: this server's own brand in place of Atithi (only whole product names: "অতিথি" alone also means "guest")
+  var B = window.BRAND || null;
+  function brandText(s) {
+    if (!B || !s || !/অতিথি|Atithi|atithitv/i.test(s)) return s;
+    var tvBn = B.tvBn || (B.bn + ' টিভি'), tvEn = B.tvEn || (B.en + ' TV'), sgBn = B.sgBn || (B.bn + ' সাইনেজ'), sgEn = B.sgEn || (B.en + ' Signage');
+    return s.replace(/অতিথি টিভির/g, tvBn + '-এর').replace(/অতিথি টিভি/g, tvBn).replace(/অতিথি সাইনেজ/g, sgBn)
+      .replace(/Atithi TV/g, tvEn).replace(/Atithi Signage/g, sgEn).replace(/Atithi Remote/g, B.appName || (B.en + ' Remote'))
+      .replace(/(?:https?:\/\/)?(?:app\.|www\.)?atithitv\.com/gi, B.domain || '').replace(/\bAtithi\b/g, B.en);
+  }
+  window.adminBrand = brandText;
+  function tr(s) { return brandText(screenWords(EN ? trEn(s) : s)); }
   function trEn(s) {
     if (!/[ঀ-৿]/.test(s)) return s;
     var t = s.trim();
@@ -776,7 +796,7 @@
   window.adminTr = tr;
   ['alert', 'confirm', 'prompt'].forEach(function (f) { var o = window[f]; window[f] = function (m, d) { return o.call(window, tr(String(m == null ? '' : m)), d); }; });
   function start() {
-    if (!EN && !window.ADMIN_SCREEN) { // Bangla hotel panel: nothing to change until a signage account is opened
+    if (!EN && !window.ADMIN_SCREEN && !B) { // Bangla hotel panel: nothing to change until a signage account is opened
       window.adminScreenOn = function () { start(); };
       return;
     }

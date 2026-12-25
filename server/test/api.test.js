@@ -635,6 +635,37 @@ test('ready-made designs: saved as they are, their photo goes into the pendrive 
   await call('POST', '/api/hotels/leave');
 });
 
+test('white-label brand and watermarks: only the super admin sets the brand, it reaches the panel, app manifest and screens', async () => {
+  // not set: Atithi as before
+  assert.match(await (await fetch(base + '/api/brand.js')).text(), /window\.BRAND=null;/);
+  const set = await call('PUT', '/api/brand', { brand: { bn: 'স্ক্রিনপ্রো', en: 'ScreenPro<b>', color: '#0b1f44', logo: 'javascript:alert(1)', icon: '/uploads/abc.png', domain: 'https://screenpro.com' } });
+  assert.equal(set.status, 200);
+  assert.equal(set.body.brand.en, 'ScreenProb', 'no tags');
+  assert.equal(set.body.brand.logo, '', 'only uploads or https links');
+  assert.equal(set.body.brand.domain, 'screenpro.com');
+  assert.match(await (await fetch(base + '/api/brand.js')).text(), /"en":"ScreenProb"/);
+  const man = JSON.parse(await (await fetch(base + '/admin/manifest.webmanifest')).text());
+  assert.equal(man.name, 'ScreenProb Remote');
+  assert.equal(man.icons[0].src, '/uploads/abc.png');
+  // a customer can't set it; the forced watermark and the brand reach the screen
+  const h = (await call('POST', '/api/hotels', { name: 'WM Cafe', kind: 'signage', rooms: '1', managerUsername: 'wmcafe', managerPassword: 'wmcafe123' })).body.hotel;
+  assert.equal((await call('PUT', `/api/hotels/${h.id}`, { wm: 'Powered by ScreenPro — Trial' })).status, 200);
+  const st = (await call('GET', `/api/tv/state?hotel=${h.code}&room=1`)).body;
+  assert.equal(st.forcedWm, 'Powered by ScreenPro — Trial');
+  assert.equal(st.brand.en, 'ScreenProb');
+  const admin = cookie; cookie = '';
+  await call('POST', '/api/login', { username: 'wmcafe', password: 'wmcafe123' });
+  assert.equal((await call('PUT', '/api/brand', { brand: { en: 'Hack' } })).status, 403);
+  assert.equal((await call('PUT', `/api/hotels/${h.id}`, { wm: '' })).status, 403, 'nor remove the forced watermark');
+  const c = (await call('GET', '/api/content')).body.content;
+  c.signage = { playlists: [], watermark: { on: true, text: 'WM Cafe', pos: 'tl', opacity: 0.55, size: 48 } };
+  await call('PUT', '/api/content', { content: c });
+  assert.equal((await call('GET', `/api/tv/state?hotel=${h.code}&room=1`)).body.content.signage.watermark.text, 'WM Cafe');
+  cookie = admin;
+  assert.equal((await call('PUT', '/api/brand', { brand: null })).body.brand, null, 'back to Atithi');
+  assert.match(await (await fetch(base + '/api/brand.js')).text(), /window\.BRAND=null;/);
+});
+
 test('a full disk cannot stop the server: unfinished copies go at start, safety copies only when space is short', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-'));
   fs.mkdirSync(path.join(d, 'backups'));

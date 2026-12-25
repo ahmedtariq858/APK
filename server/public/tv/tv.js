@@ -2976,6 +2976,7 @@
         if (u && urls.indexOf(abs(u)) < 0) urls.push(abs(u));
       };
       const prods = (c.signage || {}).products || [];
+      one(((c.signage || {}).watermark || {}).on && c.signage.watermark.image);
       const add = (list) => (list || []).forEach((x) => {
         if (!x) return;
         one(x.url);
@@ -3038,6 +3039,47 @@
       mediaSync();
     }, 10 * 60 * 1e3);
     setInterval(() => sendStatus(), 2 * 60 * 1e3);
+    function wmTick() {
+      const on = KIND() !== "hotel" && state;
+      const sg = on && state.content && state.content.signage || {}, w = sg.watermark || {};
+      const k = window.innerHeight / 1080;
+      const put = (id, show, html, css) => {
+        let el = document.getElementById(id);
+        if (!show) {
+          if (el) el.parentNode.removeChild(el);
+          return;
+        }
+        if (!el) {
+          el = document.createElement("div");
+          el.id = id;
+          el.className = "wm";
+          document.body.appendChild(el);
+        }
+        if (el.getAttribute("data-k") !== html + css) {
+          el.setAttribute("data-k", html + css);
+          el.innerHTML = html;
+          el.style.cssText = css;
+        }
+      };
+      const pos = { tl: "top:2.2vh;left:1.6vw", tr: "top:2.2vh;right:1.6vw", bl: "bottom:2.2vh;left:1.6vw", br: "bottom:2.2vh;right:1.6vw" }[w.pos] || "bottom:2.2vh;right:1.6vw";
+      const size = Math.round(Math.max(16, Math.min(240, Number(w.size) || 48)) * k), op = Math.max(0.2, Math.min(1, Number(w.opacity) || 0.55));
+      const own = on && w.on && (w.image || w.text);
+      put("wm", own, (w.image ? `<img src="${esc2(mediaSrc(w.image))}" style="height:${size}px" alt="">` : "") + (w.text ? `<span style="font-size:${Math.round(size * 0.5)}px">${esc2(w.text)}</span>` : ""), `${pos};opacity:${op}`);
+      const f = on && state.forcedWm;
+      put("wmf", !!f, `<span>${esc2(f || "")}</span>`, `bottom:${own && (w.pos || "br") === "br" ? 9 : 2.2}vh;right:1.6vw;font-size:${Math.round(22 * k)}px`);
+    }
+    let brandKey = "";
+    function applyBrand(b) {
+      const key = JSON.stringify(b || null);
+      if (key === brandKey) return;
+      brandKey = key;
+      if (!T.__orig) T.__orig = JSON.parse(JSON.stringify({ bn: T.bn, en: T.en }));
+      ["bn", "en"].forEach((l) => Object.keys(T.__orig[l]).forEach((k2) => {
+        let v = T.__orig[l][k2];
+        if (b && typeof v === "string") v = v.replace(/Atithi Signage/g, b.sgEn || b.en + " Signage").replace(/Atithi TV/g, b.tvEn || b.en + " TV").replace(/অতিথি টিভি/g, b.tvBn || b.bn + " \u099F\u09BF\u09AD\u09BF");
+        T[l][k2] = v;
+      }));
+    }
     function urgentTick() {
       const a = state && state.alert;
       let el = document.getElementById("urgent");
@@ -5422,6 +5464,8 @@
       state = usbWrap(s);
       store.set("state", s);
       setTimeout(urgentTick, 0);
+      applyBrand(s.brand || null);
+      setTimeout(wmTick, 0);
       store.set("lastSync", Date.now());
       const prevPlace = weather ? weather.lat + "," + weather.lon : "";
       const place = weatherPlace();

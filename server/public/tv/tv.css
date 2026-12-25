@@ -6188,3 +6188,27 @@ video {
   -webkit-animation: none !important;
   animation: none !important;
 }
+.wm {
+  position: fixed;
+  z-index: 9700;
+  pointer-events: none;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
+}
+.wm img {
+  display: block;
+  margin-right: .4em;
+}
+#wmf {
+  background: rgba(0, 0, 0, .55);
+  padding: .35em .8em;
+  border-radius: .5em;
+  opacity: .9;
+}

@@ -358,6 +358,8 @@ export function createServer(opts = {}) {
       license: { ordersOff: licenseOf(getHotel(hid)).status === 'expired' },
       tv: tvPublicSettings(hid),
       alert: alertFor(hid, room, number),
+      forcedWm: getHotel(hid)?.wm || '',
+      brand: getKv(db, 'brand', null),
       queue: getKv(db, `queue:${hid}`, null),
       serverTime: Date.now()
     };
@@ -631,6 +633,15 @@ export function createServer(opts = {}) {
   const noCache = { setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
   app.get('/', (req, res) => res.redirect('/admin/'));
   app.use('/tv', express.static(path.join(PUBLIC_DIR, 'tv'), noCache));
+  app.get('/admin/manifest.webmanifest', staffOnly, (req, res, next) => {
+    const b = getKv(db, 'brand', null);
+    if (!b) return next();
+    let m; try { m = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'admin', 'manifest.webmanifest'), 'utf8')); } catch { return next(); }
+    m.name = m.short_name = b.appName || `${b.en} Remote`;
+    if (b.color) m.theme_color = b.color;
+    if (b.icon) m.icons = [{ src: b.icon, sizes: '512x512', type: 'image/png' }, { src: b.icon, sizes: '192x192', type: 'image/png' }];
+    res.set('Cache-Control', 'no-cache').type('application/manifest+json').send(JSON.stringify(m));
+  });
   app.use('/admin', staffOnly, express.static(path.join(PUBLIC_DIR, 'admin'), noCache));
   app.use('/uploads', express.static(uploadDir, { maxAge: '7d', setHeaders: (res) => res.set('Access-Control-Allow-Origin', '*') }));
   app.use('/apk', express.static(apkDir, noCache));
@@ -1104,7 +1115,7 @@ export function createServer(opts = {}) {
       const orders = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE hotel_id = ? AND status IN ('new','preparing')").get(h.id).n;
       const users = db.prepare('SELECT COUNT(*) AS n FROM users WHERE hotel_id = ?').get(h.id).n;
       const managers = db.prepare("SELECT username FROM users WHERE hotel_id = ? AND role = 'manager' ORDER BY id").all(h.id).map((u) => u.username);
-      return { ...publicHotel(h), note: h.note, createdAt: h.created_at, rooms: rooms.n, guests: rooms.g || 0, license: licenseOf(h, now),
+      return { ...publicHotel(h), note: h.note, wm: h.wm || '', createdAt: h.created_at, rooms: rooms.n, guests: rooms.g || 0, license: licenseOf(h, now),
         paidTotal: db.prepare('SELECT COALESCE(SUM(amount), 0) AS t FROM hotel_payments WHERE hotel_id = ?').get(h.id).t,
         tvs: dev.n, tvsOnline: dev.on_ || 0, activeOrders: orders, users, managers };
     });
@@ -1137,6 +1148,29 @@ export function createServer(opts = {}) {
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     audit(hotel.id, req.user, 'hotel.create', { name: hotel.name, managerUsername });
     res.json({ hotel: publicHotel(hotel) });
+  }));
+
+  // ---- brand (white-label): the name, logo and colour this server's panel, screens and phone app show.
+  // Not set = Atithi as before. Only the super admin changes it.
+  const hexOr = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : '');
+  const urlOr = (v) => { const s = String(v || '').trim(); return /^\/uploads\/[\w.-]+$/.test(s) || /^https:\/\/[^\s"'<>]{4,300}$/.test(s) ? s : ''; };
+  const txt = (v, n) => String(v || '').replace(/[<>]/g, '').trim().slice(0, n);
+  function cleanBrand(b) {
+    const o = { bn: txt(b.bn, 40), en: txt(b.en, 40), tvBn: txt(b.tvBn, 40), tvEn: txt(b.tvEn, 40), sgBn: txt(b.sgBn, 40), sgEn: txt(b.sgEn, 40),
+      appName: txt(b.appName, 30), domain: txt(b.domain, 80).replace(/^https?:\/\//, ''), logo: urlOr(b.logo), mark: urlOr(b.mark), icon: urlOr(b.icon), color: hexOr(b.color) };
+    if (!o.en && !o.bn) return null;
+    if (!o.en) o.en = o.bn; if (!o.bn) o.bn = o.en;
+    return o;
+  }
+  app.get('/api/brand.js', (req, res) => res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'application/javascript; charset=utf-8' })
+    .send(`window.BRAND=${JSON.stringify(getKv(db, 'brand', null)).replace(/</g, '\\u003c')};`));
+  api.get('/brand', wrap((req, res) => res.json({ brand: getKv(db, 'brand', null) })));
+  api.put('/brand', auth('hotels', { platform: true }), wrap((req, res) => {
+    const b = req.body && req.body.brand ? cleanBrand(req.body.brand) : null;
+    setKv(db, 'brand', b);
+    audit(null, req.user, 'brand.set', { name: b ? b.en : '(Atithi)' });
+    for (const h of db.prepare('SELECT id FROM hotels').all()) pushAllRooms(h.id);
+    res.json({ brand: b });
   }));
 
   // ---- signage: "Show now" — one urgent message on every screen / a group / one screen, for a few minutes.
@@ -1254,7 +1288,8 @@ export function createServer(opts = {}) {
   api.put('/hotels/:id', auth('hotels', { platform: true }), wrap((req, res) => {
     const h = getHotel(Number(req.params.id));
     if (!h) return res.status(404).json({ error: 'হোটেল নেই' });
-    const { name, note, active, newCode, fee, plan, paidUntil, kind } = req.body || {};
+    const { name, note, active, newCode, fee, plan, paidUntil, kind, wm } = req.body || {};
+    if (wm != null) { db.prepare('UPDATE hotels SET wm = ? WHERE id = ?').run(String(wm).trim().slice(0, 60), h.id); setTimeout(() => pushAllRooms(h.id), 0); }
     if (kind != null) {
       if (!KINDS.includes(kind)) throw bad('ধরন ঠিক নয়');
       db.prepare('UPDATE hotels SET kind = ? WHERE id = ?').run(kind, h.id);

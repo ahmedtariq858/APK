@@ -28,6 +28,13 @@ val signing = Properties().apply {
 }
 fun hasKey(prefix: String) = signing.getProperty("${prefix}storeFile")?.let { file(it).exists() } == true
 
+// White-label signage app for a client: the signage app under the client's own name, icon, package and server.
+// Only exists when -PwlAppId=… is given (see docs/white-label.md and tools/white-label/make-res.py):
+//   -PwlAppId=com.client.signage -PwlServer=https://signage.client.com -PwlRes=/path/to/res -PwlFile=client-signage
+//   optional -PwlVersionCode / -PwlVersionName; signing with wl.storeFile… in keystore.properties (the client's own key).
+val wlId = (project.findProperty("wlAppId") as String?)?.takeIf { it.isNotBlank() }
+val wlRes = project.findProperty("wlRes") as String?
+
 android {
     namespace = "com.atithitv.launcher"
     compileSdk = 34
@@ -40,7 +47,7 @@ android {
     }
 
     signingConfigs {
-        for ((name, prefix) in listOf("atithi" to "", "rangs" to "rangs.")) {
+        for ((name, prefix) in listOf("atithi" to "", "rangs" to "rangs.", "wl" to "wl.")) {
             if (hasKey(prefix)) create(name) {
                 storeFile = file(signing.getProperty("${prefix}storeFile"))
                 storePassword = signing.getProperty("${prefix}storePassword")
@@ -76,9 +83,23 @@ android {
             buildConfigField("String", "BRAND", "\"signage\"")
             signingConfig = signingConfigs.findByName("atithi") ?: signingConfigs.getByName("debug")
         }
+        if (wlId != null) create("wl") {
+            dimension = "brand"
+            applicationId = wlId
+            versionCode = (project.findProperty("wlVersionCode") as String?)?.toInt() ?: 1
+            versionName = (project.findProperty("wlVersionName") as String?) ?: "1.0.0"
+            buildConfigField("String", "DEFAULT_SERVER", "\"${project.findProperty("wlServer") ?: ""}\"")
+            buildConfigField("String", "BRAND", "\"signage\"") // behaves as the signage app
+            signingConfig = signingConfigs.findByName("wl") ?: signingConfigs.getByName("debug")
+        }
     }
     // Atithi Signage shares the Atithi-only code (HDMI player) — it has nothing of its own there.
     sourceSets.getByName("signage").java.srcDir("src/atithi/java")
+    if (wlId != null) sourceSets.getByName("wl").apply {
+        java.srcDir("src/atithi/java")
+        manifest.srcFile("src/signage/AndroidManifest.xml") // pendrive permissions, as the signage app
+        res.srcDir(requireNotNull(wlRes) { "-PwlRes=<folder made by tools/white-label/make-res.py> is needed" })
+    }
 
     buildTypes {
         release {
@@ -101,7 +122,7 @@ android {
         val variant = this
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "${when (variant.flavorName) { "rangs" -> "rangs-hotel-tv"; "signage" -> "atithi-signage"; else -> "atithi-tv" }}-${variant.versionName}-${variant.buildType.name}.apk"
+                "${when (variant.flavorName) { "rangs" -> "rangs-hotel-tv"; "signage" -> "atithi-signage"; "wl" -> (project.findProperty("wlFile") as String? ?: "signage"); else -> "atithi-tv" }}-${variant.versionName}-${variant.buildType.name}.apk"
         }
     }
 }

@@ -164,6 +164,7 @@ const TV_THEMES = [
   const PAGES = [
     { id: 'hotels', label: '🏨 সব গ্রাহক', perm: 'hotels', render: pageHotels },
     { id: 'tokens', label: '🔑 টিভি টোকেন', perm: 'hotels', render: pageTokens },
+    { id: 'brand', label: '🎨 ব্র্যান্ড', perm: 'hotels', render: pageBrand },
     { id: 'dashboard', label: 'ড্যাশবোর্ড', perm: 'dashboard', render: pageDashboard },
     { id: 'signage', label: '📺 সাইনেজ (প্লেলিস্ট)', perm: 'content', render: pageSignage, kinds: ['signage'] },
     { id: 'remote', label: '📱 রিমোট', perm: 'tv', render: pageRemote, kinds: ['signage', 'showroom'] },
@@ -207,6 +208,19 @@ const TV_THEMES = [
   let goSeq = 0;
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 
+  /** white-label: the server's own name, logo, icon and colour in the places the text layer does not reach */
+  function applyBrand() {
+    const b = window.BRAND; if (!b) return;
+    const sw = (el) => { if (el && window.adminBrand) el.innerHTML = window.adminBrand(el.innerHTML); };
+    $$('[data-notr]').forEach((e) => { if (/অতিথি|Atithi/.test(e.textContent)) e.textContent = window.adminBrand(e.textContent); });
+    if (b.mark) $$('img.logo-mark').forEach((i) => { i.src = b.mark; });
+    if (b.logo) $$('img.login-logo').forEach((i) => { i.src = b.logo; i.alt = b.en; });
+    document.title = window.adminBrand(document.title);
+    if (b.color) { document.documentElement.style.setProperty('--accent', b.color); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', b.color); }
+    sw(null);
+  }
+  applyBrand();
+
   async function start() {
     const r = await api('/me');
     me = r.user; warnings = r.warnings || {}; standalone = !!r.standalone;
@@ -219,6 +233,7 @@ const TV_THEMES = [
       if (lg) lg.innerHTML = '<img src="mark.webp" alt="" class="logo-mark"><span data-notr>অতিথি সাইনেজ</span> <span class="muted" data-notr>Atithi Signage</span>';
       document.title = 'Atithi Signage';
     }
+    applyBrand();
     if (window.adminScreenOn) window.adminScreenOn();
     $('#who').textContent = `${hotel ? hotel.name + ' · ' : ''}${me.displayName || me.username} · ${roleName(me.role)}`;
     $('#login').classList.add('hidden');
@@ -547,10 +562,11 @@ const TV_THEMES = [
           <label>মাসিক ফি (৳)<input name="fee" type="number" min="0" value="${esc(h.license.fee || 0)}"></label></div>
           <label>মেয়াদ শেষের তারিখ (খালি = সীমাহীন; পেমেন্ট নিলে নিজে বাড়ে)<input name="paidUntil" type="date" value="${dayInput(h.license.paidUntil)}"></label>
           <label><span><input type="checkbox" name="active" style="width:auto" ${h.active ? 'checked' : ''}> চালু (বন্ধ করলে মালিক লগইন করতে পারবেন না, টিভি সংযোগ পাবে না)</span></label>
+          <label>স্ক্রিনে বাধ্যতামূলক ওয়াটারমার্ক (খালি = নেই; গ্রাহক সরাতে পারবে না)<input name="wm" value="${esc(h.wm || '')}" maxlength="60" placeholder="যেমন: Powered by Atithi Signage — ট্রায়াল"></label>
           <label><span><input type="checkbox" name="newCode" style="width:auto"> নতুন টিভি কোড বানান (পুরোনো কোডের টিভিগুলো আবার সেট করতে হবে)</span></label>
           <p class="muted">মালিকের পাসওয়ার্ড বদলাতে: “ঢুকুন” → ইউজার ও লগ।</p>`);
         if (!v) return;
-        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode, kind: v.kind, plan: v.plan, fee: Number(v.fee) || 0, paidUntil: v.paidUntil || '' } });
+        await api(`/hotels/${h.id}`, { method: 'PUT', body: { name: v.name, note: v.note, active: !!v.active, newCode: !!v.newCode, kind: v.kind, plan: v.plan, fee: Number(v.fee) || 0, paidUntil: v.paidUntil || '', wm: v.wm || '' } });
         toast('✔ সেভ হয়েছে');
         go('hotels');
       });
@@ -2257,6 +2273,38 @@ const TV_THEMES = [
     return `<div class="vid-warn" title="টিভির ভিডিও চালানোর ক্ষমতা কম: অতিরিক্ত ভিডিও কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা বানান, বা কিছু অংশে ছবি দিন।">⚠ <span>এই টিভি একসাথে</span> ${lim}<span>টা ভিডিও চালাতে পারে — লেআউটে</span> ${v.zones}<span>টা ভিডিও অংশ</span></div>`;
   };
 
+  // ---- white-label brand (super admin): one name, logo and colour for this whole server
+  async function pageBrand(el) {
+    const b = (await api('/brand')).brand || {};
+    const img = (k, label, hint) => `<div class="br-img"><b>${label}</b> <span class="muted">${hint}</span><div class="br-row">${b[k] ? `<img src="${esc(b[k])}" alt="">` : '<span class="muted">নেই (Atithi-র নিজেরটা)</span>'}
+      <label class="btn sm media-add">${b[k] ? 'বদলান' : '+ ছবি দিন'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-brimg="${k}"></label>${b[k] ? `<button type="button" class="btn sm" data-brrm="${k}">সরান</button>` : ''}</div></div>`;
+    el.innerHTML = `<h2>🎨 ব্র্যান্ড (white-label)</h2>
+      <p class="muted" data-notr>এই সার্ভারের প্যানেল, টিভির পর্দা আর ফোনের অ্যাপ কোন নামে দেখাবে। খালি রাখলে আগের মতো “অতিথি / Atithi”। অন্য কোম্পানিকে নিজের নামে সিস্টেম দিলে তাদের সার্ভারে এখানে তাদের নাম আর লোগো দিন। <b>এই (Atithi) সার্ভারে বদলাবেন না</b> — Rangs আর সব গ্রাহকের প্যানেলেও বদলে যাবে।</p>
+      <form class="card" id="br-form" data-notr>
+        <div class="grid2"><label>নাম (বাংলা)<input name="bn" value="${esc(b.bn || '')}" placeholder="যেমন: স্ক্রিনপ্রো"></label><label>নাম (English)<input name="en" value="${esc(b.en || '')}" placeholder="e.g. ScreenPro"></label></div>
+        <details><summary class="muted">পণ্যের পুরো নাম আলাদা চাইলে (খালি = নাম + টিভি / সাইনেজ)</summary><div class="grid2">
+          <label>টিভির নাম (বাংলা)<input name="tvBn" value="${esc(b.tvBn || '')}"></label><label>TV name (English)<input name="tvEn" value="${esc(b.tvEn || '')}"></label>
+          <label>সাইনেজের নাম (বাংলা)<input name="sgBn" value="${esc(b.sgBn || '')}"></label><label>Signage name (English)<input name="sgEn" value="${esc(b.sgEn || '')}"></label></div></details>
+        <div class="grid2"><label>ফোনের অ্যাপের নাম<input name="appName" value="${esc(b.appName || '')}" placeholder="e.g. ScreenPro Remote" maxlength="30"></label>
+          <label>ওয়েবসাইট / ডোমেইন<input name="domain" value="${esc(b.domain || '')}" placeholder="e.g. screenpro.com"></label>
+          <label>প্রধান রং<input name="color" type="color" value="${esc(b.color || '#9a6b1f')}"></label></div>
+        ${img('logo', 'লোগো (লগইন পাতা)', 'চওড়া PNG, স্বচ্ছ পটভূমি')}${img('mark', 'ছোট চিহ্ন (ওপরের বারে)', 'বর্গাকার, ছোট')}${img('icon', 'ফোনের অ্যাপের আইকন', 'বর্গাকার PNG, 512×512')}
+        <div class="toolbar"><button class="btn primary" type="submit">সেভ করুন</button><button type="button" class="btn danger" id="br-reset">Atithi-তে ফেরত</button></div>
+      </form>
+      <p class="muted" data-notr>টিভি অ্যাপের নাম আর আইকন APK-র ভেতরে থাকে — নতুন APK লাগবে (গাইড: docs/white-label.md)।</p>`;
+    const save = async (brand) => { const r = await api('/brand', { method: 'PUT', body: { brand } }); window.BRAND = r.brand; toast('✔ সেভ হয়েছে — পাতা রিফ্রেশ করলে সব জায়গায় নতুন নাম'); go('brand'); };
+    const read = () => Object.assign({}, b, Object.fromEntries(new FormData($('#br-form', el)).entries()));
+    $('#br-form', el).onsubmit = guard(async (e) => { e.preventDefault(); await save(read()); });
+    $('#br-reset', el).onclick = guard(async () => { if (await confirmBox('সব জায়গায় আবার “অতিথি / Atithi” দেখাবে। ঠিক আছে?', 'হ্যাঁ')) await save(null); });
+    el.addEventListener('change', guard(async (e) => {
+      const k = e.target.dataset.brimg; if (!k) return;
+      const f = e.target.files[0]; if (!f) return;
+      const d = await uploadMedia(f, 'ছবি আপলোড হচ্ছে');
+      b[k] = d.url; await save(read());
+    }));
+    el.addEventListener('click', guard(async (e) => { const k = e.target.dataset.brrm; if (!k) return; const v = read(); v[k] = ''; b[k] = ''; await save(v); }));
+  }
+
   // ---- phone remote: every screen as a card with big buttons; content changes go to that one screen
   async function pageRemote(el) {
     const PW = '⏻';
@@ -2381,6 +2429,16 @@ const TV_THEMES = [
     if (!sg.playlists.length) sg.playlists.push({ id: 'p1', name: 'সারাদিন', items: [] });
     el.innerHTML = `<h2>ডিজিটাল সাইনেজ</h2>
       <p class="muted">প্লেলিস্টে ছবি আর ভিডিও সাজান। সময়সূচি দিয়ে ঠিক করুন কোন সময়ে, কোন দিনে, কোন স্ক্রিনে কোন প্লেলিস্ট চলবে (যেমন সকাল ৮–১১টা নাস্তার মেনু)। কোনো নিয়ম না মিললে “মূল প্লেলিস্ট” চলে। নিচে চলমান লেখা চাইলে “বার্তা ও নোটিশ” থেকে টিকার দিন।</p>
+      <details class="card wm-card"><summary><h3>💧 ওয়াটারমার্ক — স্ক্রিনের কোণে লোগো বা লেখা</h3></summary>
+        <p class="muted">সব স্ক্রিনের এক কোণে সবসময় ছোট করে আপনার লোগো বা লেখা থাকবে (যেমন দোকানের নাম, বা বিজ্ঞাপনদাতার স্ক্রিনে আপনার নাম)।</p>
+        <div class="grid2"><label><span><input type="checkbox" id="wm-on" style="width:auto" ${(sg.watermark || {}).on ? 'checked' : ''}> চালু</span></label>
+          <label>লেখা<input id="wm-text" maxlength="60" value="${esc((sg.watermark || {}).text || '')}" placeholder="যেমন: Station by Chef's Table"></label>
+          <label>কোণ<select id="wm-pos">${[['br', 'নিচে ডানে'], ['bl', 'নিচে বামে'], ['tr', 'ওপরে ডানে'], ['tl', 'ওপরে বামে']].map(([k, t]) => `<option value="${k}" ${((sg.watermark || {}).pos || 'br') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>স্বচ্ছতা<select id="wm-op">${[[0.35, 'খুব হালকা'], [0.55, 'হালকা'], [0.75, 'মাঝারি'], [1, 'পুরো']].map(([k, t]) => `<option value="${k}" ${Number((sg.watermark || {}).opacity || 0.55) === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>মাপ (px, Full HD)<input id="wm-size" type="number" min="16" max="240" value="${esc((sg.watermark || {}).size || 48)}"></label>
+          <div class="wm-img" id="wm-imgbox" data-img="${esc((sg.watermark || {}).image || '')}">${(sg.watermark || {}).image ? `<img src="${esc(sg.watermark.image)}" alt="">` : '<span class="muted">লোগো নেই</span>'}
+            <label class="btn sm media-add">লোগো দিন<input type="file" accept="image/png,image/webp,image/jpeg" hidden id="wm-file"></label><button type="button" class="btn sm" id="wm-imgrm">সরান</button></div></div>
+        <p class="muted">সেভ করতে নিচের “সব সেভ করুন” চাপুন।</p></details>
       <div class="card now-card"><h3>📢 এখনই দেখান — জরুরি বার্তা</h3>
         <p class="muted">এক ক্লিকে বেছে নেওয়া স্ক্রিনে সাথে সাথে পুরো পর্দা জুড়ে একটা বার্তা দেখাবে, ঠিক করা সময় পর্যন্ত। তারপর আগের কন্টেন্ট নিজে থেকে ফিরবে।</p>
         <div id="now-state"></div>
@@ -2561,6 +2619,13 @@ const TV_THEMES = [
       if (third) { const v = third.dataset.init != null ? third.dataset.init : third.value; delete third.dataset.init; third.innerHTML = '<option value="">— নেই —</option>' + plOptions(v); }
     }
     $('#sg-third', el).dataset.init = sg.thirdPlaylist || '';
+    // watermark logo: uploaded here, kept until "Save all"
+    $('#wm-file', el).onchange = guard(async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const d = await uploadMedia(f, 'লোগো আপলোড হচ্ছে'); const bx = $('#wm-imgbox', el);
+      bx.dataset.img = d.url; bx.querySelector('img, span.muted').outerHTML = `<img src="${esc(d.url)}" alt="">`; toast('✔ লোগো যোগ হলো — “সব সেভ করুন” চাপুন');
+    });
+    $('#wm-imgrm', el).onclick = () => { const bx = $('#wm-imgbox', el); bx.dataset.img = ''; const x = bx.querySelector('img'); if (x) x.outerHTML = '<span class="muted">লোগো নেই</span>'; };
     // "Show now": the running message, the targets, send and stop
     const nowState = async () => {
       const r = await api('/signage/alert').catch(() => ({}));
@@ -2623,7 +2688,8 @@ const TV_THEMES = [
       for (const x of rules) if (!!x.from !== !!x.to) throw new Error('সময়সূচিতে শুরু আর শেষ দুটো সময়ই দিন (অথবা দুটোই খালি)');
       const def = ($('[name=sg-default]:checked', el) || {}).value || (playlists[0] && playlists[0].id) || '';
       await api('/content', { method: 'PUT', body: { content: { signage: { playlists, rules, defaultPlaylist: def,
-        clock: $('#sg-clock', el).checked, lang: $('#sg-lang', el).value, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
+        clock: $('#sg-clock', el).checked, lang: $('#sg-lang', el).value,
+        watermark: { on: $('#wm-on', el).checked, text: $('#wm-text', el).value.trim().slice(0, 60), image: $('#wm-imgbox', el).dataset.img || '', pos: $('#wm-pos', el).value, opacity: Number($('#wm-op', el).value) || 0.55, size: Math.max(16, Math.min(240, Number($('#wm-size', el).value) || 48)) }, sound: $('#sg-sound', el).checked, showNumber: $('#sg-num', el).checked, fit: $('#sg-fit', el).value,
         layout: (() => { const v = $('[name=sg-layout]:checked', el).value; if (v !== 'custom') return v; const c2 = $('#sg-custom', el).value; if (!c2) throw new Error('কাস্টম লেআউট বাছা হয়নি — আগে নিচে একটা লেআউট বানান'); return 'custom:' + c2; })(),
         layouts: clEd.get(), sidePlaylist: $('#sg-side', el).value, thirdPlaylist: $('#sg-third', el).value, sideFit: $('#sg-sidefit', el).value,
         title: $('#sg-title', el).value.trim(), showGroup: $('#sg-group', el).checked, header: $('#sg-header', el).checked,
