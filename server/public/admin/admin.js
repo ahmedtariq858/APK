@@ -1962,6 +1962,12 @@ const TV_THEMES = [
     const lay = () => L[cur];
     const r1 = (v) => Math.round(v * 2) / 2; // half-percent steps
     const changed = () => { if (opts.onChange) opts.onChange(); };
+    // many TVs play only 2 videos at once: say so while the layout asks for 3 or more
+    const vidZoneNote = () => {
+      const l = lay(); if (!l || !opts.hasVideo) return '';
+      const n = (l.zones || []).filter((z) => z.kind === 'playlist' && (z.playlist === 'own' ? (z.items || []).some((x) => x.type === 'video') : opts.hasVideo(z.playlist))).length;
+      return n >= 3 ? `<p class="vid-warn">⚠ <span>এই লেআউটে</span> ${n}<span>টা অংশে একসাথে ভিডিও। অনেক টিভি ও সস্তা বক্স একসাথে ২টার বেশি ভিডিও চালাতে পারে না — বাকিগুলো কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা ভিডিও বানান, বা কিছু অংশে ছবি দিন।</span></p>` : '';
+    };
     const plList = () => [['own', '— এই অংশের নিজের ফাইল (ভিডিও / ছবি / PDF) —'], ['auto', '— সময়সূচি অনুযায়ী (মূল) —'], ['', '— কিছু না —']].concat(opts.playlists());
     // a zone with its own files: their editor lives in the zone's settings; harvest() keeps its rows in z.items
     let ownEd = null, ownZid = null;
@@ -2005,7 +2011,7 @@ const TV_THEMES = [
           ${(l.zones || []).slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map((z) => `<div class="cl-zone cl-${esc(z.kind)} ${z.id === selZ ? 'sel' : ''}" data-z="${esc(z.id)}"
             style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%;z-index:${(z.z || 0) + 1}"><span>${ZONE_KINDS[z.kind] ? ZONE_KINDS[z.kind][0] + ' <b>' + ZONE_KINDS[z.kind][1] + '</b>' : esc(z.kind)}${z.kind === 'playlist' ? `<small>${esc(z.playlist === 'own' ? ownLabel(z) : plName(z.playlist))}</small>` : ''}<em class="cl-res" data-notr>${zonePx(l, z)}</em></span><i class="cl-h"></i></div>`).join('')}
         </div></div>
-        <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে। প্রতিটা অংশে লেখা মাপ (যেমন 1080×768 px) হলো Full HD স্ক্রিনে সেই অংশের ছবি/ভিডিওর সঠিক মাপ।</p>
+        <p class="muted">অংশে চাপ দিয়ে টেনে সরান, নিচের ডান কোণ ধরে বড়-ছোট করুন। অংশে ক্লিক করলে নিচে তার সেটিং আসবে। প্রতিটা অংশে লেখা মাপ (যেমন 1080×768 px) হলো Full HD স্ক্রিনে সেই অংশের ছবি/ভিডিওর সঠিক মাপ।</p>${vidZoneNote()}
         <div class="cl-props" data-pz="${esc(selZ || '')}">${propsHtml()}</div>` : '<p class="muted">এখনো কোনো কাস্টম লেআউট নেই। "+ নতুন" বা "টেমপ্লেট থেকে" দিয়ে শুরু করুন।</p>'}`;
       mountOwn();
     }
@@ -2243,6 +2249,14 @@ const TV_THEMES = [
   // 'cover' = automatic: fills the area unless that would cut too much of the picture, then shows it whole
   const fitOptions = (v) => [['cover', 'স্বয়ংক্রিয় — মাপ না মিললে পুরো ছবি, পাশে ঝাপসা পটভূমি'], ['fill', 'সবসময় পুরো জায়গা ভরাট (কিনারা কাটবে)'], ['contain', 'সবসময় পুরো ছবি দেখান'], ['stretch', 'টেনে অংশের মাপে বসান (কাটবে না, ফাঁকা থাকবে না — আকৃতি একটু বদলাতে পারে)']]
     .map(([k, t]) => `<option value="${k}" ${(v || 'cover') === k ? 'selected' : ''}>${t}</option>`).join('');
+  /** a screen that cannot play as many videos at once as its layout asks for: what to tell the owner */
+  const vidWarn = (s) => {
+    const v = s && s.vid; if (!v || !v.zones) return '';
+    const lim = v.limit != null ? v.limit : v.dec && v.dec <= 8 ? v.dec : null;
+    if (lim == null || v.zones <= lim) return '';
+    return `<div class="vid-warn" title="টিভির ভিডিও চালানোর ক্ষমতা কম: অতিরিক্ত ভিডিও কালো থাকবে। কয়েকটা ভিডিও জোড়া দিয়ে একটা বানান, বা কিছু অংশে ছবি দিন।">⚠ <span>এই টিভি একসাথে</span> ${lim}<span>টা ভিডিও চালাতে পারে — লেআউটে</span> ${v.zones}<span>টা ভিডিও অংশ</span></div>`;
+  };
+
   // ---- phone remote: every screen as a card with big buttons; content changes go to that one screen
   async function pageRemote(el) {
     const PW = '⏻';
@@ -2267,7 +2281,7 @@ const TV_THEMES = [
       return `<div class="card rm-card" data-n="${esc(r.number)}">
         <div class="rm-top"><b class="rm-num">স্ক্রিন ${esc(r.number)}</b>${r.floor ? `<span class="muted">${esc(r.floor)}</span>` : ''}<span class="rm-st">${pill(r)}</span></div>
         ${r.screen && r.screen.now ? `<div class="muted rm-now">▶ ${esc(r.screen.now)}</div>` : ''}
-        ${dev && dev.lan ? `<div class="muted rm-ip">${esc(dev.lan)}${dev.version ? ' · v' + esc(dev.version) : ''}</div>` : ''}
+        ${dev && dev.lan ? `<div class="muted rm-ip">${esc(dev.lan)}${dev.version ? ' · v' + esc(dev.version) : ''}</div>` : ''}${vidWarn(r.screen)}
         <div class="rm-btns">
           <button type="button" class="btn" data-rc="screenOn">${PW} চালু</button><button type="button" class="btn danger" data-rc="screenOff">${PW} বন্ধ</button>
           <button type="button" class="btn" data-rc="reload">🔄 রিলোড</button><button type="button" class="btn" data-rc="identify">🔢 নম্বর</button>
@@ -2573,6 +2587,8 @@ const TV_THEMES = [
       // screens first, then groups: [key, label]
       screens: () => scrList.map((n) => [n, 'স্ক্রিন', n]).concat(grpList.map((g) => [g, 'গ্রুপ', g])),
       counters: () => qCounters,
+      // does this playlist hold a video? ('auto' = the main one)
+      hasVideo: (id) => { const pid = id === 'auto' || !id ? ((($('[name=sg-default]:checked', el) || {}).value) || '') : id; const cd = $$('.pl-card', el).filter((x) => x.dataset.id === pid)[0]; return !!(cd && $('.media-row[data-type=video]', cd)); },
       onChange: () => refreshLayoutOptions()
     });
     let scrList = [], grpList = [], qCounters = [];
@@ -2656,7 +2672,7 @@ const TV_THEMES = [
       if (r.tv === 'none') return '<span class="muted">যুক্ত হয়নি</span>';
       if (!r.screen) return `<span class="pill p-bad">অফলাইন${r.lastSeen ? ' · ' + ago(r.lastSeen) : ''}</span>`;
       return `<span class="pill p-ok">অনলাইন</span> ${r.screen.power === 'off' ? '<span class="pill p-bad">পর্দা বন্ধ</span>' : '<span class="pill p-ok">পর্দা চালু</span>'}
-        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}${r.screen.usb && r.screen.usb.on ? `<div class="scr-usb">💾 <span>পেনড্রাইভ থেকে চলছে</span> <button type="button" class="btn sm" data-cmd="usbOff" title="পেনড্রাইভের কন্টেন্ট বন্ধ করে সার্ভারের কন্টেন্ট চালাবে">↩ <span>সার্ভারে</span></button></div>` : cacheLine(r.screen.cache)}`;
+        ${r.screen.now ? `<div class="muted scr-now">▶ ${esc(r.screen.now)}</div>` : ''}${r.screen.usb && r.screen.usb.on ? `<div class="scr-usb">💾 <span>পেনড্রাইভ থেকে চলছে</span> <button type="button" class="btn sm" data-cmd="usbOff" title="পেনড্রাইভের কন্টেন্ট বন্ধ করে সার্ভারের কন্টেন্ট চালাবে">↩ <span>সার্ভারে</span></button></div>` : cacheLine(r.screen.cache)}${vidWarn(r.screen)}`;
     };
     async function drawScreens() {
       const box = $('#screens', el);

@@ -62,6 +62,11 @@ test('check-in reaches the TV over WebSocket, check-out resets it', async () => 
   let cache = null;
   for (let i = 0; i < 50 && !cache; i++) { await new Promise((r) => setTimeout(r, 20)); cache = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen?.cache; }
   assert.deepEqual(cache, { total: 9, done: 7, mb: 812, freeMb: 0 });
+  // how many videos the screen plays at once (measured limit, the decoders' own number), numbers only, capped
+  ws.send(JSON.stringify({ type: 'status', now: 'a', power: 'on', vid: { zones: 3, playing: '2', limit: 2, dec: 999, evil: '<x>' } }));
+  let vid = null;
+  for (let i = 0; i < 50 && !vid; i++) { await new Promise((r) => setTimeout(r, 20)); vid = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen?.vid; }
+  assert.deepEqual(vid, { zones: 3, playing: 2, limit: 2, dec: 64 });
 
   // order from the TV, twice with the same clientId (outbox retry) → one order
   const item = named.state.menu[0];

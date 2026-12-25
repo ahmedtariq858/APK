@@ -3259,6 +3259,35 @@
       while (plays.length) ws.send(JSON.stringify({ type: "plays", items: plays.splice(0, 500) }));
       store.set("plays", plays);
     }
+    let vidLimit = store.get("vidLimit", null);
+    const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll("video"), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length;
+    function noteVideoStuck(v) {
+      const others = playingVideos();
+      if (!isLocal(v.src || "") || others < 1) return;
+      if (vidLimit == null || others < vidLimit) {
+        vidLimit = others;
+        store.set("vidLimit", vidLimit);
+        setTimeout(sendStatus, 500);
+      }
+    }
+    let vidWantMax = 0, vidWantKey = "";
+    setInterval(() => {
+      const key = JSON.stringify(customLayout(sgEff()) || sgEff().layout || "");
+      if (key !== vidWantKey) {
+        vidWantKey = key;
+        vidWantMax = 0;
+      }
+      vidWantMax = Math.max(vidWantMax, allPlayers().filter((p) => p.cur && p.cur.type === "video").length);
+    }, 3e3);
+    function videoInfo() {
+      let dec = null;
+      try {
+        dec = A && A.videoDecoders ? JSON.parse(A.videoDecoders() || "null") : null;
+      } catch (e) {
+        dec = null;
+      }
+      return { zones: vidWantMax, playing: playingVideos(), limit: vidLimit, dec: dec && dec.avc ? dec.avc | 0 : null };
+    }
     function sendStatus() {
       try {
         if (!ws || !wsOk || KIND() === "hotel") return;
@@ -3266,7 +3295,7 @@
         return;
       }
       const c = players.main.cur;
-      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple } }));
+      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
     }
     let powerOn = true;
     let manualPower = store.get("manualPower", null);
@@ -3706,6 +3735,7 @@
             return;
           }
           tries2++;
+          if (tries2 === 2) noteVideoStuck(el);
           if (list.length > 1 && tries2 >= 2) {
             clearTimeout(p.timer);
             dropOldHidden();

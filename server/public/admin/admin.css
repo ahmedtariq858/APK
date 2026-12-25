@@ -557,3 +557,7 @@ dialog.dlg-wide { max-width: 1100px; width: 94vw; }
 .tpg-card:has(input:checked) { border-color: #c9a46a; background: #fff6e6; }
 .tpg-card b { display: block; margin-top: 6px; font-size: 14px; }
 .tpg-prev { position: relative; overflow: hidden; border-radius: 8px; width: 100%; background: #111; }
+
+/* a screen that cannot play all its videos at once */
+.vid-warn { margin-top: 4px; font-size: 12.5px; font-weight: 700; color: #9a5a00; background: #fff4dc; border: 1px solid #f0c46a; border-radius: 8px; padding: 4px 8px; line-height: 1.35; }
+.rm-card .vid-warn { font-size: 14px; margin-top: 8px; }

@@ -141,6 +141,26 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface
     fun usbAskPermission() { a.runOnUiThread { a.askUsbPermission() } }
 
+    /**
+     * How many videos the TV's hardware decoders say they can play at once (JSON {"avc":n,"hevc":n}; 0 = unknown).
+     * Many TVs over-report this, so the screen also measures it while playing (see tv.js videoLimit).
+     */
+    @JavascriptInterface
+    fun videoDecoders(): String = try {
+        fun maxFor(mime: String): Int {
+            if (android.os.Build.VERSION.SDK_INT < 23) return 0
+            var best = 0
+            for (info in android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos) {
+                if (info.isEncoder || info.supportedTypes.none { it.equals(mime, true) }) continue
+                val name = info.name.lowercase()
+                if (name.startsWith("omx.google.") || name.startsWith("c2.android.")) continue // software decoders
+                best = maxOf(best, try { info.getCapabilitiesForType(mime).maxSupportedInstances } catch (e: Exception) { 0 })
+            }
+            return best
+        }
+        JSONObject().put("avc", maxFor("video/avc")).put("hevc", maxFor("video/hevc")).toString()
+    } catch (e: Exception) { "" }
+
     /** How many playlist files are already on the TV (JSON, see MediaCache.status). */
     @JavascriptInterface
     fun mediaStatus(): String = try { MediaCache.status(a) } catch (e: Exception) { "" }

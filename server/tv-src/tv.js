@@ -931,10 +931,31 @@ import { tplHtml, ensureTplCss } from './templates.js';
     while (plays.length) ws.send(JSON.stringify({ type: 'plays', items: plays.splice(0, 500) }));
     store.set('plays', plays);
   }
+  // ---- how many videos this TV really plays at once: when a video stored on the TV cannot start while N others
+  // play, the limit is N (a TV's decoders are few; cheap boxes often 2). Kept, and sent to the panel.
+  let vidLimit = store.get('vidLimit', null);
+  const playingVideos = () => Array.prototype.filter.call(document.querySelectorAll('video'), (v) => v.parentNode && !v.paused && v.readyState >= 2 && v.currentTime > 0).length;
+  function noteVideoStuck(v) {
+    const others = playingVideos();
+    if (!isLocal(v.src || '') || others < 1) return; // over the internet it may be the network, not the TV
+    if (vidLimit == null || others < vidLimit) { vidLimit = others; store.set('vidLimit', vidLimit); setTimeout(sendStatus, 500); }
+  }
+  // how many areas want to show a video at the same moment (highest seen with this layout)
+  let vidWantMax = 0, vidWantKey = '';
+  setInterval(() => {
+    const key = JSON.stringify(customLayout(sgEff()) || sgEff().layout || '');
+    if (key !== vidWantKey) { vidWantKey = key; vidWantMax = 0; }
+    vidWantMax = Math.max(vidWantMax, allPlayers().filter((p) => p.cur && p.cur.type === 'video').length);
+  }, 3000);
+  function videoInfo() {
+    let dec = null;
+    try { dec = A && A.videoDecoders ? JSON.parse(A.videoDecoders() || 'null') : null; } catch (e) { dec = null; }
+    return { zones: vidWantMax, playing: playingVideos(), limit: vidLimit, dec: dec && dec.avc ? dec.avc | 0 : null };
+  }
   function sendStatus() {
     try { if (!ws || !wsOk || KIND() === 'hotel') return; } catch (e) { return; } // called before the connection code has run
     const c = players.main.cur;
-    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off', cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple } }));
+    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', power: powerOn ? 'on' : 'off', cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
   }
 
   // ---- screen power: off = black screen, playback stopped, backlight down (app 1.1+); on by schedule or from the admin
@@ -1301,6 +1322,7 @@ import { tplHtml, ensureTplCss } from './templates.js';
         if (shown || !el.parentNode || p.el !== el) return;
         if (playingNow()) { show(); return; }
         tries++;
+        if (tries === 2) noteVideoStuck(el);
         if (list.length > 1 && tries >= 2) { clearTimeout(p.timer); dropOldHidden(); next(); return; }
         try { el.load(); const pp = el.play && el.play(); if (pp && pp.catch) pp.catch(() => {}); } catch (e) { /* ignore */ }
         setTimeout(check, Math.min(60000, 8000 * tries));

@@ -2652,7 +2652,9 @@ export function createServer(opts = {}) {
         const n = (v) => Math.max(0, Math.min(1e10, Math.floor(Number(v) || 0)));
         const cache = c ? { total: n(c.total), done: n(c.done), mb: n(c.mb), freeMb: n(c.freeMb) } : null;
         const usb = msg.usb && typeof msg.usb === 'object' ? { on: !!msg.usb.on, at: n(msg.usb.at / 1000) * 1000, simple: !!msg.usb.simple } : null;
-        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, cache, usb, at: Date.now() });
+        const vd = msg.vid && typeof msg.vid === 'object' ? msg.vid : null, sm = (x) => (x == null || x === '' ? null : Math.min(64, n(x)));
+        const vid = vd ? { zones: sm(vd.zones), playing: sm(vd.playing), limit: sm(vd.limit), dec: sm(vd.dec) } : null;
+        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), power, cache, usb, vid, at: Date.now() });
         if (old.power !== power) notifyAdmins(hid, { type: 'rooms.changed' });
       } else if (msg.type === 'plays' && Array.isArray(msg.items)) {
         const ins = db.prepare('INSERT INTO plays (hotel_id, room, cid, name, type, started_at, seconds) VALUES (?,?,?,?,?,?,?)');
