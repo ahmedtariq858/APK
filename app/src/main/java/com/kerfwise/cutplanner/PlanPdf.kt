@@ -19,26 +19,42 @@ fun Project.describe(c: Cut): String {
     else "Take the ${size(c.pieceL, c.pieceW)} piece, cut its ${if (c.across) "length" else "width"} to $at"
 }
 
-/** Draws A4 pages with only the platform PDF writer. */
+/** Writes the plan with only the platform PDF writer. */
 class PlanPdf(private val p: Project, private val plan: Plan) {
-    private val doc = PdfDocument()
-    private var page: PdfDocument.Page? = null
+    fun writeTo(out: OutputStream) {
+        val doc = PdfDocument()
+        try {
+            var page: PdfDocument.Page? = null
+            PlanPages(p, plan) { n ->
+                page?.let(doc::finishPage)
+                doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, n).create()).also { page = it }.canvas
+            }.draw()
+            page?.let(doc::finishPage)
+            doc.writeTo(out)
+        } finally { doc.close() }
+    }
+}
+
+const val PAGE_W = 595
+const val PAGE_H = 842
+
+/** Lays the plan out on A4 pages. [nextPage] supplies the canvas for page 1, 2, 3... */
+class PlanPages(private val p: Project, private val plan: Plan, private val nextPage: (Int) -> Canvas) {
     private var pages = 0
     private var y = 0f
     private val left = 40f; private val right = 555f; private val bottom = 790f
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10f; color = 0xFF1B2328.toInt() }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = .7f; color = 0xFF1B2328.toInt() }
     private val fill = Paint()
-    private val canvas: Canvas get() = page!!.canvas
+    private lateinit var canvas: Canvas
 
     private fun newPage() {
-        page?.let(doc::finishPage)
-        page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, ++pages).create())
+        canvas = nextPage(++pages)
         text.textSize = 8f; text.typeface = Typeface.DEFAULT
         canvas.drawText("KerfWise cutting plan · page $pages · Check every measurement before cutting", left, 818f, text)
         y = 50f
     }
-    private fun room(h: Float) { if (page == null || y + h > bottom) newPage() }
+    private fun room(h: Float) { if (pages == 0 || y + h > bottom) newPage() }
 
     private fun write(s: String, size: Float = 10f, bold: Boolean = false) {
         room(size * 1.5f)
@@ -55,21 +71,17 @@ class PlanPdf(private val p: Project, private val plan: Plan) {
         } while (rest.isNotEmpty())
     }
 
-    fun writeTo(out: OutputStream) {
-        try {
-            write(p.name, 20f, true)
-            write("${plan.layouts.size} ${if (p.material == Material.BAR) "bars" else "sheets"} · ${"%.1f".format(plan.wastePercent)}% not used by parts · blade ${p.unit.format(p.kerf)} ${p.unit.label}", 11f)
-            y += 8
-            write("Parts", 13f, true)
-            p.parts.forEachIndexed { i, a -> write("${partCode(i)}   ${a.name}   ${p.size(a.length, a.width)}   × ${a.qty}") }
-            if (plan.unplaced.isNotEmpty()) {
-                y += 8; write("Did not fit", 13f, true)
-                plan.unplaced.forEach { (i, n) -> write("${partCode(i)}   ${p.parts[i].name}   × $n") }
-            }
-            plan.grouped.forEachIndexed { i, (l, n) -> drawLayout(i, l, n) }
-            page?.let(doc::finishPage)
-            doc.writeTo(out)
-        } finally { doc.close() }
+    fun draw() {
+        write(p.name, 20f, true)
+        write("${plan.layouts.size} ${if (p.material == Material.BAR) "bars" else "sheets"} · ${"%.1f".format(plan.wastePercent)}% not used by parts · blade ${p.unit.format(p.kerf)} ${p.unit.label}", 11f)
+        y += 8
+        write("Parts", 13f, true)
+        p.parts.forEachIndexed { i, a -> write("${partCode(i)}   ${a.name}   ${p.size(a.length, a.width)}   × ${a.qty}") }
+        if (plan.unplaced.isNotEmpty()) {
+            y += 8; write("Did not fit", 13f, true)
+            plan.unplaced.forEach { (i, n) -> write("${partCode(i)}   ${p.parts[i].name}   × $n") }
+        }
+        plan.grouped.forEachIndexed { i, (l, n) -> drawLayout(i, l, n) }
     }
 
     private fun drawLayout(i: Int, l: Layout, n: Int) {
