@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +87,18 @@ class AppFlowTest {
         for (i in 1..100) if (!saved()) Thread.sleep(100)
         assertTrue("${app.filesDir} ${app.filesDir.list()?.toList()} current=${app.current} failed=${app.saveFailed}", saved())
         assertEquals("Gate", app.load().projects.single().name)
+    }
+
+    @Test fun buttonStaysAboveTheNavigationBar() {
+        val bar = 144 // 48 dp at xxhdpi
+        c.runOnUiThread {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar)).build()
+            ViewCompat.dispatchApplyWindowInsets(c.activity.window.decorView, insets)
+        }
+        val button = c.onNodeWithText("New project").fetchSemanticsNode().boundsInRoot
+        val screen = c.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("$button in $screen", button.height > 100 && button.bottom <= screen.bottom - bar)
     }
 
     @Test fun damagedFileDoesNotCrash() {

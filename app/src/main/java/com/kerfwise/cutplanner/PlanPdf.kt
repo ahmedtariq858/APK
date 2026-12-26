@@ -73,7 +73,7 @@ class PlanPages(private val p: Project, private val plan: Plan, private val next
 
     fun draw() {
         write(p.name, 20f, true)
-        write("${plan.layouts.size} ${if (p.material == Material.BAR) "bars" else "sheets"} · ${"%.1f".format(plan.wastePercent)}% not used by parts · blade ${p.unit.format(p.kerf)} ${p.unit.label}", 11f)
+        write("${plan.layouts.size} ${if (p.material == Material.BAR) "bar" else "sheet"}${if (plan.layouts.size == 1) "" else "s"} · ${"%.1f".format(plan.wastePercent)}% not used by parts · blade ${p.unit.format(p.kerf)} ${p.unit.label}", 11f)
         y += 8
         write("Parts", 13f, true)
         p.parts.forEachIndexed { i, a -> write("${partCode(i)}   ${a.name}   ${p.size(a.length, a.width)}   × ${a.qty}") }
