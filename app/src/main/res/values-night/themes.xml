@@ -1,0 +1,6 @@
+<resources>
+    <color name="window">#12171B</color>
+    <style name="Theme.KerfWise" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+</resources>
