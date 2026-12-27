@@ -187,7 +187,29 @@ const TV_THEMES = [
   const NAV_GROUP = { hotels: 'অ্যাডমিন', tokens: 'অ্যাডমিন', brand: 'অ্যাডমিন', queue: 'টুলস', notices: 'টুলস', menu: 'টুলস', content: 'টুলস', reports: 'টুলস', tv: 'সেটিংস', users: 'সেটিংস' };
   const NAV_ICON = { dashboard: '🏠', checkin: '🛎️', checkout: '🧾', orders: '🍽️', notices: '💬', menu: '📖', content: '🗂️', tv: '🖥️', reports: '📊', users: '👥' };
 
+  /** phones: the most used pages as big buttons at the bottom; "More" opens the full menu */
+  function renderBottomBar() {
+    let bar = $('#bnav');
+    if (!bar) { bar = document.createElement('nav'); bar.id = 'bnav'; bar.className = 'bnav'; bar.setAttribute('data-notr', ''); $('#app').appendChild(bar);
+      bar.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-bn]'); if (!b) return;
+        const k = b.dataset.bn;
+        if (k === 'more') { e.preventDefault(); $('#nav').classList.toggle('open'); return; }
+        $('#nav').classList.remove('open');
+        if (k === 'now') { e.preventDefault(); goShowNow(); }
+      }); }
+    const has = (id) => PAGES.some((p) => p.id === id && pageOk(p));
+    const items = !hotel ? [['hotels', '🏨', L('গ্রাহক', 'Customers')], ['tokens', '🔑', L('টোকেন', 'Tokens')], ['brand', '🎨', L('ব্র্যান্ড', 'Brand')]]
+      : isHotel() ? [['dashboard', '🏠', L('হোম', 'Home')], ['checkin', '🛎️', L('চেক-ইন', 'Check-in')], ['orders', '🍽️', L('অর্ডার', 'Orders'), activeOrderCount], ['housekeeping', '🧹', L('হাউসকিপিং', 'Service'), hkNewCount]]
+        : [['dashboard', '🏠', L('হোম', 'Home')], ['signage', '🎞️', L('কনটেন্ট', 'Content')], ['now', '📢', L('এখনই', 'Show now')], ['remote', '📱', L('রিমোট', 'Remote')]];
+    const show = items.filter(([id]) => (id === 'now' ? can('content') && has('signage') : has(id))).slice(0, 4);
+    bar.innerHTML = show.map(([id, ic, t, n]) => `<a href="#${id === 'now' ? 'signage' : id}" data-bn="${id}" class="${id === current ? 'on' : ''}"><span class="bn-ic">${ic}${n ? `<i>${n}</i>` : ''}</span><span>${esc(t)}</span></a>`).join('')
+      + `<a href="#" data-bn="more"><span class="bn-ic">☰</span><span>${L('আরও', 'More')}</span></a>`;
+    document.body.classList.toggle('has-bnav', show.length > 0);
+  }
+
   function renderNav() {
+    renderBottomBar();
     let grp = '';
     const ORDER = ['অ্যাডমিন', 'প্রধান', 'টুলস', 'সেটিংস'], gOf = (p) => NAV_GROUP[p.id] || 'প্রধান';
     $('#nav').innerHTML = PAGES.filter(pageOk).map((p, i) => [p, i]).sort((a, b) => ORDER.indexOf(gOf(a[0])) - ORDER.indexOf(gOf(b[0])) || a[1] - b[1]).map(([p]) => {
@@ -768,6 +790,16 @@ const TV_THEMES = [
   }
 
   const L = (bn, en) => (window.ADMIN_LANG === 'en' ? en : bn);
+  /** "Show now" lives on the signage page, "More" tab: open it there and put the cursor in the message */
+  function goShowNow() {
+    try { sessionStorage.setItem('sgTab', 'more'); } catch (e) { /* ignore */ }
+    if (current === 'signage') { const b = document.querySelector('[data-tab=more]'); if (b) b.click(); } else location.hash = 'signage';
+    let tries = 0;
+    const t = setInterval(() => {
+      const c = document.querySelector('.now-card');
+      if ((c && c.offsetParent) || ++tries > 40) { clearInterval(t); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); const ta = c.querySelector('textarea'); if (ta) ta.focus(); } }
+    }, 100);
+  }
   function dashGreeting() {
     const h = new Date(Date.now() + 6 * 3600000).getUTCHours(); // Bangladesh time
     return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : L('শুভ সন্ধ্যা', 'Good evening');
@@ -829,12 +861,7 @@ const TV_THEMES = [
     const all = $('#d-reload', el);
     if (all) all.onclick = guard(async () => { await send(rooms.filter((r) => r.st === 'online' || r.st === 'dark').map((r) => r.number), 'reload', L('✔ সব স্ক্রিন রিলোড হচ্ছে', '✔ Reloading every screen')); });
     const now = $('#d-now', el);
-    if (now) now.onclick = () => { // the "Show now" card lives on the signage page, "More" tab
-      try { sessionStorage.setItem('sgTab', 'more'); } catch (e) { /* ignore */ }
-      location.hash = 'signage';
-      let tries = 0;
-      const t = setInterval(() => { const c = document.querySelector('.now-card'); if (c || ++tries > 30) { clearInterval(t); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); const ta = c.querySelector('textarea'); if (ta) ta.focus(); } } }, 100);
-    };
+    if (now) now.onclick = goShowNow;
     $$('[data-d-reload]', el).forEach((b) => { b.onclick = guard(async () => send([b.dataset.dReload], 'reload', `✔ ${L('স্ক্রিন', 'Screen')} ${b.dataset.dReload}: ${L('রিলোড হচ্ছে', 'reloading')}`)); });
     $$('[data-d-shot]', el).forEach((b) => { b.onclick = guard(async () => { await send([b.dataset.dShot], 'screenshot', L('📷 স্ক্রিনশট চাওয়া হলো — কয়েক সেকেন্ডে আসবে', '📷 Screenshot asked for — it arrives in a few seconds')); }); });
   }
@@ -2575,7 +2602,7 @@ const TV_THEMES = [
       <div class="card now-card"><h3>📢 এখনই দেখান — জরুরি বার্তা</h3>
         <p class="muted">এক ক্লিকে বেছে নেওয়া স্ক্রিনে সাথে সাথে পুরো পর্দা জুড়ে একটা বার্তা দেখাবে, ঠিক করা সময় পর্যন্ত। তারপর আগের কন্টেন্ট নিজে থেকে ফিরবে।</p>
         <div id="now-state"></div>
-        <label>বার্তা<textarea id="now-text" rows="2" maxlength="300" placeholder="যেমন: ⚡ ফ্ল্যাশ সেল! পরের ১ ঘণ্টা সব পণ্যে ৩০% ছাড়"></textarea></label>
+        <label>বার্তা<textarea id="now-text" rows="2" maxlength="300" data-notr placeholder="${esc(L('যেমন: ⚡ ফ্ল্যাশ সেল! পরের ১ ঘণ্টা সব পণ্যে ৩০% ছাড়', 'e.g. ⚡ Flash sale! 30% off everything for the next hour'))}"></textarea></label>
         <div class="grid2">
           <label>কোথায় দেখাবে<select id="now-target"><option value="">সব স্ক্রিন</option></select></label>
           <label>কতক্ষণ<select id="now-min">${[[5, '৫ মিনিট'], [15, '১৫ মিনিট'], [30, '৩০ মিনিট'], [60, '১ ঘণ্টা'], [120, '২ ঘণ্টা'], [240, '৪ ঘণ্টা'], [1440, '২৪ ঘণ্টা']].map(([v, t]) => `<option value="${v}" ${v === 15 ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
