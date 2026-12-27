@@ -1023,7 +1023,9 @@ export function createServer(opts = {}) {
     const recent = (leadHits.get(ip) || []).filter((t) => t > Date.now() - 3600000);
     if (recent.length >= 5) return res.status(429).json({ error: 'too many requests' });
     const f = (k, n) => String(b[k] || '').trim().slice(0, n);
-    const lead = { name: f('name', 80), business: f('business', 120), contact: f('contact', 120), city: f('city', 60), message: f('message', 1000), lang: f('lang', 5) };
+    // the product they ask about goes first in the message (no new column needed)
+    const prod = { signage: 'Atithi Signage', tv: 'Atithi TV', both: 'Atithi TV + Signage' }[f('product', 10)] || '';
+    const lead = { name: f('name', 80), business: f('business', 120), contact: f('contact', 120), city: f('city', 60), message: ((prod ? '[' + prod + '] ' : '') + f('message', 1000)).trim(), lang: f('lang', 5) };
     if (!lead.name || !lead.contact) return res.status(400).json({ error: 'নাম আর ফোন/ইমেইল দিন' });
     recent.push(Date.now()); leadHits.set(ip, recent);
     db.prepare('INSERT INTO leads (name, business, contact, city, message, lang, created_at) VALUES (?,?,?,?,?,?,?)')

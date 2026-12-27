@@ -726,6 +726,8 @@ test('website demo requests: public form, honeypot, super-admin list', async () 
   assert.equal(list.body.leads.filter((l) => l.name === 'bot').length, 0, 'honeypot submissions are not saved');
   const l = list.body.leads.find((x) => x.name === 'Rahim');
   assert.equal(l.business, 'Hotel Test');
+  assert.equal((await post({ name: 'Karim', business: 'Cafe Test', contact: '01700000000', product: 'signage', message: '6 screens' })).status, 200);
+  assert.equal((await call('GET', '/api/leads')).body.leads.find((x) => x.name === 'Karim').message, '[Atithi Signage] 6 screens', 'the chosen product is kept');
   await call('POST', `/api/leads/${l.id}`, { done: true });
   assert.equal((await call('GET', '/api/leads')).body.leads.find((x) => x.id === l.id).done, 1);
   const me = await call('GET', '/api/me');

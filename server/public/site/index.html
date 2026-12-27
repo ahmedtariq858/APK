@@ -123,6 +123,11 @@ html[lang=bn] h2{line-height:1.35}
 /* tv brands */
 .brands{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
 .brands span{border:1px solid var(--line);background:var(--card);padding:12px 20px;border-radius:12px;font-weight:600;color:var(--muted)}
+.sg-shot{margin:36px auto 0;max-width:1180px}.sg-shot img{width:100%;height:auto;display:block;border-radius:18px}
+.sg-uses{margin-top:22px}.sg-split{margin-top:56px}.sg-h3{font-size:26px;margin:0 0 14px}
+.sg-panel{width:100%;height:auto;display:block;border-radius:16px;border:1px solid var(--line);box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.lead select{width:100%;font:inherit;color:inherit;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}
+.lead select option{color:#111}
 /* brand block */
 .about{display:grid;grid-template-columns:320px 1fr;gap:48px;align-items:center}
 .about img{width:320px;height:320px;border-radius:28px}
@@ -164,7 +169,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
     <nav class="links">
       <a href="#features" data-i18n="nav_features">Features</a>
       <a href="#how" data-i18n="nav_how">How it works</a>
-      <a href="#panel" data-i18n="nav_panel">Admin panel</a>
+      <a href="#signage" data-i18n="nav_signage">Signage</a>
+<a href="#panel" data-i18n="nav_panel">Admin panel</a>
       <a href="#faq" data-i18n="nav_faq">FAQ</a>
       <a href="#contact" data-i18n="nav_contact">Contact</a>
     </nav>
@@ -243,6 +249,44 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       <div class="step reveal"><h3 data-i18n="s1">Install the app</h3><p data-i18n="sd1">We install Atithi TV on each room TV. No new TVs and no extra box for Android TVs.</p></div>
       <div class="step reveal"><h3 data-i18n="s2">Enter the hotel code</h3><p data-i18n="sd2">Type your hotel's 6-letter code and the room number once. The TV joins your hotel.</p></div>
       <div class="step reveal"><h3 data-i18n="s3">Run it from your phone</h3><p data-i18n="sd3">Check guests in, send notices, update the menu and print invoices from any phone or computer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="signage">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="kicker" data-i18n="k_sg">New · Atithi Signage</div>
+      <h2 data-i18n-html="h_sg">Digital signage for <span class="grad">every shop and office</span></h2>
+      <p class="sec-lead" data-i18n="l_sg">Menu boards, offers, token displays and ads on any Android TV — all your screens, every branch, run from one panel on your phone.</p>
+    </div>
+    <div class="sg-shot reveal"><img src="/signage-boards.webp" width="1800" height="470" alt="Three screens showing menu boards" loading="lazy" decoding="async"></div>
+    <div class="brands sg-uses reveal">
+      <span data-i18n="u1">🍔 Restaurants &amp; cafés</span><span data-i18n="u2">🏦 Banks</span><span data-i18n="u3">🏥 Hospitals &amp; clinics</span><span data-i18n="u4">📺 Showrooms</span><span data-i18n="u5">🛒 Supermarkets</span><span data-i18n="u6">🏢 Offices &amp; lobbies</span>
+    </div>
+    <div class="grid3">
+      <div class="card reveal"><div class="ico">🖥️</div><h3 data-i18n="g1">Central control</h3><p data-i18n="gd1">Every screen in every branch from one panel — see what each one shows right now, reload or switch it off from your phone.</p></div>
+      <div class="card reveal"><div class="ico">🗂️</div><h3 data-i18n="g2">Split screen &amp; your own layouts</h3><p data-i18n="gd2">Full screen, split, upright — or drag your own sections: video, pictures, clock, weather, QR code and scrolling text.</p></div>
+      <div class="card reveal"><div class="ico">📅</div><h3 data-i18n="g3">Schedules &amp; dates</h3><p data-i18n="gd3">Breakfast menu in the morning, offers at the weekend, a campaign that ends by itself on its last day. Screens can switch off at night.</p></div>
+      <div class="card reveal"><div class="ico">🎨</div><h3 data-i18n="g4">Ready-made designs</h3><p data-i18n="gd4">Menus, combos, offers, price lists and notices — type your items and prices, the design is done.</p></div>
+      <div class="card reveal"><div class="ico">📢</div><h3 data-i18n="g5">Show now</h3><p data-i18n="gd5">One click puts an urgent full-screen message on every screen, one branch or one screen, for as long as you choose.</p></div>
+      <div class="card reveal"><div class="ico">🎫</div><h3 data-i18n="g6">Token display</h3><p data-i18n="gd6">Counter staff press “Next” on a phone; the number shows big on the screen with a chime. Ideal for banks and clinics.</p></div>
+      <div class="card reveal"><div class="ico">🕌</div><h3 data-i18n="g7">Prayer times, clock &amp; weather</h3><p data-i18n="gd7">Today's prayer times for your city, a live clock and temperature — in English or Bangla.</p></div>
+      <div class="card reveal"><div class="ico">📶</div><h3 data-i18n="g8">Plays offline, even from a pendrive</h3><p data-i18n="gd8">Videos and pictures are kept on the TV, so playback carries on when the internet drops. No internet at all? Load it from a USB pendrive.</p></div>
+      <div class="card reveal"><div class="ico">📊</div><h3 data-i18n="g9">Reports &amp; alerts</h3><p data-i18n="gd9">Proof-of-play reports in Excel, screenshots of any screen, and a warning when a screen goes offline.</p></div>
+    </div>
+    <div class="split sg-split">
+      <div class="reveal">
+        <h3 class="sg-h3" data-i18n="sg_ph">Simple enough for any shop owner</h3>
+        <ul class="ticks">
+          <li data-i18n-html="sp1"><span><b>Drag in pictures and videos</b> — the screens update in seconds.</span></li>
+          <li data-i18n-html="sp2"><span><b>A dashboard with a picture of every screen</b> — running, offline or switched off at a glance.</span></li>
+          <li data-i18n-html="sp3"><span><b>Works on your phone</b> — add it to your home screen like an app.</span></li>
+          <li data-i18n-html="sp4"><span><b>Any Android TV or TV box</b> — no special screens or licences.</span></li>
+        </ul>
+        <a class="btn primary" href="#contact" data-pick="signage" data-i18n="sg_cta">Request a signage demo →</a>
+      </div>
+      <div class="reveal"><img class="sg-panel" src="/signage-panel.webp" width="1200" height="750" alt="Atithi Signage dashboard" loading="lazy" decoding="async"></div>
     </div>
   </div>
 </section>
@@ -326,6 +370,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
         <label><span data-i18n="f_business">Hotel / business name</span><input name="business" required maxlength="120"></label>
         <label><span data-i18n="f_contact">Your phone or email</span><input name="contact" required maxlength="120"></label>
         <label><span data-i18n="f_city">City</span><input name="city" maxlength="60"></label>
+        <label class="wide"><span data-i18n="f_product">I'm interested in</span><select name="product">
+          <option value="tv" data-i18n="fp_tv">Atithi TV — hotel TVs</option><option value="signage" data-i18n="fp_sg">Atithi Signage — shops, restaurants, banks…</option><option value="both" data-i18n="fp_both">Both</option></select></label>
         <label class="wide"><span data-i18n="f_msg">Message (optional) — number of rooms, TV brand…</span><textarea name="message" rows="3" maxlength="1000"></textarea></label>
         <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
         <button class="btn primary wide" type="submit"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H7v-2h3v-2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v9h16V7H4zm6 1.5 5 3-5 3v-6z"/></svg><span data-i18n="f_send">Request a free demo</span></button>
@@ -347,6 +393,7 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
       <nav>
         <a href="#features" data-i18n="nav_features">Features</a>
         <a href="#how" data-i18n="nav_how">How it works</a>
+        <a href="#signage" data-i18n="nav_signage">Signage</a>
         <a href="#faq" data-i18n="nav_faq">FAQ</a>
         <a href="https://app.atithitv.com/admin/" data-i18n="login">Hotel login</a>
       </nav>
@@ -363,6 +410,24 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
 <script>
 (function () {
   var BN = {
+    nav_signage: 'সাইনেজ', k_sg: 'নতুন · অতিথি সাইনেজ', h_sg: 'প্রতিটা দোকান ও অফিসের জন্য <span class="grad">ডিজিটাল সাইনেজ</span>',
+    l_sg: 'মেনু বোর্ড, অফার, টোকেন ডিসপ্লে আর বিজ্ঞাপন — যেকোনো অ্যান্ড্রয়েড টিভিতে। সব শাখার সব স্ক্রিন চলে ফোনের একটা প্যানেল থেকে।',
+    u1: '🍔 রেস্টুরেন্ট ও ক্যাফে', u2: '🏦 ব্যাংক', u3: '🏥 হাসপাতাল ও ক্লিনিক', u4: '📺 শোরুম', u5: '🛒 সুপারশপ', u6: '🏢 অফিস ও লবি',
+    g1: 'এক জায়গা থেকে নিয়ন্ত্রণ', gd1: 'সব শাখার সব স্ক্রিন এক প্যানেলে — কোনটা এখন কী দেখাচ্ছে দেখুন, ফোন থেকেই রিলোড বা বন্ধ করুন।',
+    g2: 'ভাগ করা পর্দা ও নিজের লেআউট', gd2: 'পুরো পর্দা, ভাগ করা, খাড়া — অথবা নিজে অংশ টেনে সাজান: ভিডিও, ছবি, ঘড়ি, আবহাওয়া, QR কোড আর চলমান লেখা।',
+    g3: 'সময়সূচি ও তারিখ', gd3: 'সকালে নাস্তার মেনু, ছুটির দিনে অফার, শেষ দিনে নিজে থেকে বন্ধ হওয়া প্রচারণা। রাতে স্ক্রিন নিজে বন্ধ হতে পারে।',
+    g4: 'তৈরি ডিজাইন', gd4: 'মেনু, কম্বো, অফার, দামের তালিকা আর নোটিশ — শুধু নিজের আইটেম আর দাম লিখুন, ডিজাইন তৈরি।',
+    g5: 'এখনই দেখান', gd5: 'এক ক্লিকে জরুরি বার্তা পুরো পর্দা জুড়ে — সব স্ক্রিনে, এক শাখায় বা এক স্ক্রিনে, যতক্ষণ চান।',
+    g6: 'টোকেন ডিসপ্লে', gd6: 'কাউন্টারের লোক ফোনে “Next” চাপেন; স্ক্রিনে বড় করে নম্বর আসে, সাথে শব্দ। ব্যাংক আর ক্লিনিকের জন্য দারুণ।',
+    g7: 'নামাজের সময়, ঘড়ি ও আবহাওয়া', gd7: 'আপনার শহরের আজকের নামাজের সময়, চলমান ঘড়ি আর তাপমাত্রা — বাংলা বা ইংরেজিতে।',
+    g8: 'নেট ছাড়াও চলে, পেনড্রাইভ থেকেও', gd8: 'ভিডিও আর ছবি টিভিতেই জমা থাকে, তাই ইন্টারনেট গেলেও চলতে থাকে। একেবারে নেট নেই? পেনড্রাইভ থেকে চালান।',
+    g9: 'রিপোর্ট ও সতর্কবার্তা', gd9: 'কোন কনটেন্ট কতবার চলেছে তার Excel রিপোর্ট, যেকোনো স্ক্রিনের স্ক্রিনশট, আর স্ক্রিন বন্ধ হলে সতর্কবার্তা।',
+    sg_ph: 'যেকোনো দোকান মালিকের জন্য সহজ',
+    sp1: '<span><b>ছবি আর ভিডিও টেনে এনে দিন</b> — কয়েক সেকেন্ডে স্ক্রিনে বদলে যায়।</span>',
+    sp2: '<span><b>প্রতিটা স্ক্রিনের ছবিসহ ড্যাশবোর্ড</b> — কোনটা চলছে, বন্ধ বা অফলাইন, এক নজরে।</span>',
+    sp3: '<span><b>ফোনেই চলে</b> — অ্যাপের মতো হোম স্ক্রিনে রাখা যায়।</span>',
+    sp4: '<span><b>যেকোনো অ্যান্ড্রয়েড টিভি বা টিভি বক্স</b> — আলাদা দামি স্ক্রিন বা লাইসেন্স লাগে না।</span>',
+    sg_cta: 'সাইনেজের ডেমো চান →', f_product: 'আমি যেটা চাই', fp_tv: 'অতিথি টিভি — হোটেলের টিভি', fp_sg: 'অতিথি সাইনেজ — দোকান, রেস্টুরেন্ট, ব্যাংক…', fp_both: 'দুটোই',
     nav_features: 'ফিচার', nav_how: 'কীভাবে কাজ করে', nav_panel: 'অ্যাডমিন প্যানেল', nav_faq: 'প্রশ্নোত্তর', nav_contact: 'যোগাযোগ',
     call: 'ফ্রি ডেমো', eyebrow: 'Android TV-র জন্য হোটেল মোড',
     h1: 'রুমের প্রতিটি টিভি হবে আপনার হোটেলের <span class="grad">স্বাগত পর্দা</span>',
@@ -456,6 +521,8 @@ footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--muted);f
 
   // ---- free demo request ----
   var form = document.getElementById('lead'), msg = document.getElementById('lead-msg');
+  var picks = document.querySelectorAll('[data-pick]');
+  for (var pi = 0; pi < picks.length; pi++) picks[pi].addEventListener('click', function () { if (form && form.product) form.product.value = this.getAttribute('data-pick'); });
   if (form) form.addEventListener('submit', function (e) {
     e.preventDefault();
     var d = {}, els = form.elements;
