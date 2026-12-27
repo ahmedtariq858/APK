@@ -37,6 +37,7 @@ const TV_THEMES = [
     if (s < 86400) return `${Math.round(s / 3600)} ঘণ্টা আগে`;
     return dt(ts);
   };
+  const agoT = (ts) => (window.adminTr ? window.adminTr(ago(ts)) : ago(ts)); // for boxes the text layer skips
   const toLocalInput = (ts) => { if (!ts) return ''; const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
   let me = null;
@@ -819,14 +820,14 @@ const TV_THEMES = [
     const TYPE_IC = { video: '🎬', image: '🖼️', tpl: '🎨', text: '🔤', web: '🌐', pdf: '📄', slide: '🛒' };
     const sub = (r) => r.st === 'online' ? (r.screen && (r.screen.now || r.screen.pl) ? [r.screen.pl ? `🎞️ ${esc(r.screen.pl)}` : '', r.screen.now ? `▶ ${esc(r.screen.now)}` : ''].filter(Boolean).join('</span><span>') : L('চলছে', 'Running'))
       : r.st === 'dark' ? L('পর্দা বন্ধ (সময়সূচি বা রিমোট)', 'Screen off (schedule or remote)')
-        : r.st === 'offline' ? `${L('অফলাইন', 'Offline')} · <span>${ago(r.lastSeen)}</span>` : L('এখনো যুক্ত হয়নি', 'Not connected yet');
+        : r.st === 'offline' ? `${L('অফলাইন', 'Offline')} · <span>${agoT(r.lastSeen)}</span>` : L('এখনো যুক্ত হয়নি', 'Not connected yet');
     const BADGE = { online: L('চলছে', 'Running'), dark: L('পর্দা বন্ধ', 'Screen off'), offline: L('অফলাইন', 'Offline'), none: L('যুক্ত হয়নি', 'Not set up') };
     // things to look at: offline screens, too many videos, alerts, screens not in the list
     const todo = [];
-    rooms.filter((r) => r.st === 'offline').forEach((r) => todo.push(['📴', 'var(--bad-soft)', `<b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b> ${L('অফলাইন', 'is offline')}`, `${L('শেষ সংকেত', 'Last seen')} <span>${ago(r.lastSeen)}</span> · ${L('ইন্টারনেট বা বিদ্যুৎ দেখুন', 'check power and internet')}`]));
+    rooms.filter((r) => r.st === 'offline').forEach((r) => todo.push(['📴', 'var(--bad-soft)', `<b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b> ${L('অফলাইন', 'is offline')}`, `${L('শেষ সংকেত', 'Last seen')} <span>${agoT(r.lastSeen)}</span> · ${L('ইন্টারনেট বা বিদ্যুৎ দেখুন', 'check power and internet')}`]));
     rooms.filter((r) => r.st === 'online' && vidWarn(r.screen)).forEach((r) => todo.push(['🎬', 'var(--warn-soft)', `<b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b>: ${L('একসাথে বেশি ভিডিও', 'too many videos at once')}`, L('কিছু অংশে ছবি দিন, বা ভিডিও জোড়া দিন', 'use pictures in some sections, or merge the videos')]));
-    d.alerts.slice(0, 6).forEach((a) => todo.push(['⚠️', 'var(--warn-soft)', `${a.room ? `<b>${L('স্ক্রিন', 'Screen')} ${esc(a.room)}</b>: ` : ''}<span>${esc(a.message)}</span>`, `<span>${ago(a.at)}</span>`]));
-    d.unassignedDevices.forEach((x) => todo.push(['❓', 'var(--info-soft)', `${L('তালিকায় নেই এমন স্ক্রিন', 'A screen not in the list')}: <b>${esc(x.room || '—')}</b>`, `${esc(x.ip)} · <span>${ago(x.last_seen)}</span>`]));
+    d.alerts.slice(0, 6).forEach((a) => todo.push(['⚠️', 'var(--warn-soft)', `${a.room ? `<b>${L('স্ক্রিন', 'Screen')} ${esc(a.room)}</b>: ` : ''}<span>${esc(a.message)}</span>`, `<span>${agoT(a.at)}</span>`]));
+    d.unassignedDevices.forEach((x) => todo.push(['❓', 'var(--info-soft)', `${L('তালিকায় নেই এমন স্ক্রিন', 'A screen not in the list')}: <b>${esc(x.room || '—')}</b>`, `${esc(x.ip)} · <span>${agoT(x.last_seen)}</span>`]));
     if (warnings.defaultPin && can('tv')) todo.push(['🔑', 'var(--warn-soft)', L('স্ক্রিন-অ্যাডমিন পিন এখনো ১২৩৪', 'Screen admin PIN is still 1234'), `<a href="#tv">${L('বদলান', 'Change it')}</a>`]);
     const lic = license && (license.plan || license.paidUntil) ? license : null;
     el.innerHTML = `<div class="dash" data-notr>
@@ -3145,37 +3146,59 @@ const TV_THEMES = [
   async function pageTv(el) {
     const [{ settings: s, apk, apks = {}, hotelCode, canUploadApk }, d] = await Promise.all([api('/tv/settings'), api('/dashboard')]);
     const apkLine = (a) => (a ? `ভার্সন ${esc(a.versionName)} (code ${a.versionCode}) · ${(a.size / 1048576).toFixed(1)} MB · ${dt(a.uploadedAt)}` : 'এখনো আপলোড হয়নি');
-    el.innerHTML = `<h2>টিভি নিয়ন্ত্রণ</h2>
-      ${hotelCode ? `<div class="card"><h3>নতুন টিভি বসানো</h3>
-        <p>প্রতিটি টিভির জন্য আলাদা <b>৬ অঙ্কের টিভি টোকেন</b> লাগে — টোকেন দেন সুপার অ্যাডমিন${isSuper() ? ' (“🔑 টিভি টোকেন” পাতা)' : ''}।
-        টিভি-অ্যাডমিন মেনুতে (রিমোটে ↑ ↑ ↓ ↓ ← → OK) টোকেন আর রুম নম্বর দিন। একটা টোকেন একটা টিভিতেই চলে।</p></div>` : ''}
-      ${s.pinIsDefault ? '<div class="warnbox">⚠ পিন এখনো ডেমোর ১২৩৪। নিচ থেকে বদলান।</div>' : ''}
-      <div class="card"><h3>নির্দেশ পাঠান</h3>
-        <div class="toolbar"><button class="btn sm" id="selall">সব বাছুন</button><button class="btn sm" id="selnone">কোনোটাই না</button>
-          ${[...new Set(d.rooms.map((r) => r.floor))].map((f) => `<button class="btn sm" data-floor="${esc(f)}">ফ্লোর ${esc(f)}</button>`).join('')}</div>
-        <div class="checks">${d.rooms.map((r) => `<label><input type="checkbox" value="${esc(r.number)}" data-f="${esc(r.floor)}"> ${esc(r.number)} <span class="pill ${r.tv === 'online' ? 'p-ok' : r.tv === 'offline' ? 'p-bad' : 'p-mute'}">${r.tv === 'online' ? 'অন' : r.tv === 'offline' ? 'অফ' : '—'}</span></label>`).join('')}</div>
-        <div class="toolbar" style="margin-top:12px">
-          <button class="btn" data-cmd="reload">পেজ রিলোড</button>
-          <button class="btn" data-cmd="restart">অ্যাপ রিস্টার্ট</button>
-          <button class="btn" data-cmd="update">নতুন ভার্সন পাঠান</button>
-          ${isHotel() ? '<button class="btn danger" data-cmd="clearGuestData">অতিথির লগইন মুছুন</button>' : ''}
+    const H = isHotel(), SCR = H ? L('টিভি', 'TV') : L('স্ক্রিন', 'screen'), NUM = H ? L('রুম নম্বর', 'room number') : L('স্ক্রিন নম্বর', 'screen number');
+    const app = H ? apks.atithi || apk : apks.signage;
+    const appName = H ? 'Atithi TV' : 'Atithi Signage', appFile = H ? '/apk/hotel-launcher.apk' : '/apk/atithi-signage.apk';
+    const combo = (s.combo || []).map((k) => KEYN[k] || k).join(' ');
+    const st = (r) => (r.tv === 'online' ? (r.screen && r.screen.power === 'off' ? 'dark' : 'online') : r.tv === 'offline' ? 'offline' : 'none');
+    const STL = { online: L('চলছে', 'Running'), dark: L('পর্দা বন্ধ', 'Screen off'), offline: L('অফলাইন', 'Offline'), none: L('যুক্ত হয়নি', 'Not set up') };
+    const groups = [...new Set(d.rooms.map((r) => r.floor).filter(Boolean))];
+    el.innerHTML = `<h2 data-notr>🖥️ ${H ? L('টিভি নিয়ন্ত্রণ', 'TV control') : L('স্ক্রিন নিয়ন্ত্রণ', 'Screen control')}</h2>
+      ${s.pinIsDefault ? `<div class="warnbox" data-notr>⚠ ${L('টিভির অ্যাডমিন পিন এখনো ১২৩৪। নিচের “Advanced” থেকে বদলান।', 'The screen admin PIN is still 1234. Change it under “Advanced” below.')}</div>` : ''}
+      ${hotelCode ? `<div class="card tv-add" data-notr><h3>➕ ${H ? L('নতুন টিভি যোগ করুন', 'Add a new TV') : L('নতুন স্ক্রিন যোগ করুন', 'Add a new screen')}</h3>
+        <div class="tv-steps">
+          <div class="tv-step"><b>1</b><div><h4>${L('টিভিতে অ্যাপ বসান', 'Install the app on the TV')}</h4>
+            <p>${L(`টিভি বা টিভি বক্সে <b>${appName}</b> অ্যাপ বসান। পেনড্রাইভে নিয়ে বা টেকনিশিয়ানের মাধ্যমে।`, `Install the <b>${appName}</b> app on the TV or TV box, from a pendrive or by a technician.`)}</p>
+            ${app ? `<a class="btn sm" href="${appFile}" download>⬇ ${L('অ্যাপ নামান', 'Download the app')} (${esc(app.versionName)})</a>` : `<p class="muted">${L('অ্যাপের ফাইল সেবাদাতার কাছ থেকে নিন।', 'Get the app file from your provider.')}</p>`}</div></div>
+          <div class="tv-step"><b>2</b><div><h4>${L('কোড আর নম্বর দিন', 'Enter the code and number')}</h4>
+            <p>${L(`অ্যাপ খুলে রিমোটে চাপুন <code>${esc(combo)}</code>, তারপর দিন:`, `Open the app, press <code>${esc(combo)}</code> on the remote, then enter:`)}</p>
+            <div class="tv-code"><span>${L('অ্যাকাউন্টের কোড', 'Account code')}</span><b id="tv-code">${esc(hotelCode)}</b><button type="button" class="btn sm" id="tv-copy">📋 ${L('কপি', 'Copy')}</button></div>
+            <p class="muted">${L(`আর এই ${SCR}-এর ${NUM} (যেমন 1, 2, 3)। নিরাপত্তার জন্য প্রতিটা ${SCR}-এ একটা ৬ অঙ্কের টোকেনও লাগে — টোকেন দেন সেবাদাতা${isSuper() ? ' (“🔑 TV tokens” পাতা)' : ''}।`, `and this ${SCR}'s ${NUM} (e.g. 1, 2, 3). Each ${SCR} also needs a 6-digit token for security — your provider gives it${isSuper() ? ' (“🔑 TV tokens” page)' : ''}.`)}</p></div></div>
+          <div class="tv-step"><b>3</b><div><h4>${L('হয়ে গেছে ✓', 'Done ✓')}</h4>
+            <p>${L(`কয়েক সেকেন্ডে ${SCR}টা ড্যাশবোর্ডে “চলছে” দেখাবে আর আপনার কনটেন্ট চালাবে।`, `In a few seconds the ${SCR} shows “Running” on the dashboard and plays your content.`)}</p>
+            <a class="btn sm" href="#dashboard">🏠 ${L('ড্যাশবোর্ড', 'Dashboard')}</a></div></div>
+        </div></div>` : ''}
+      <div class="card" data-notr><h3>📡 ${L('নির্দেশ পাঠান', 'Send a command')}</h3>
+        <p class="muted">${L(`কোন ${SCR}-এ পাঠাবেন বেছে নিন, তারপর নিচের বোতাম চাপুন।`, `Pick the ${SCR}s, then press a button below.`)}</p>
+        <div class="toolbar"><button class="btn sm" id="selall">✓ ${L('সব', 'All')}</button><button class="btn sm" id="selnone">✕ ${L('কোনোটাই না', 'None')}</button>
+          ${groups.map((f) => `<button class="btn sm" data-floor="${esc(f)}">${H ? L('ফ্লোর', 'Floor') : L('গ্রুপ', 'Group')} ${esc(f)}</button>`).join('')}</div>
+        <div class="checks tv-chips">${d.rooms.map((r) => `<label class="tv-chip c-${st(r)}"><input type="checkbox" value="${esc(r.number)}" data-f="${esc(r.floor)}"><span class="tc-n">${esc(r.number)}</span><span class="tc-s">${STL[st(r)]}</span></label>`).join('')}</div>
+        <div class="tv-cmds">
+          <button class="btn" data-cmd="reload">🔄 <span>${L('রিলোড', 'Reload')}</span><small>${L('নতুন কনটেন্ট সাথে সাথে', 'show new content now')}</small></button>
+          <button class="btn" data-cmd="restart">♻️ <span>${L('অ্যাপ রিস্টার্ট', 'Restart app')}</span><small>${L('আটকে গেলে', 'if it is stuck')}</small></button>
+          <button class="btn" data-cmd="update">⬆️ <span>${L('অ্যাপ আপডেট', 'Update app')}</span><small>${L('নতুন ভার্সন বসাবে', 'installs the new version')}</small></button>
+          ${H ? `<button class="btn danger" data-cmd="clearGuestData">🧹 <span>${L('অতিথির লগইন মুছুন', 'Clear guest sign-ins')}</span><small>YouTube, Netflix…</small></button>` : ''}
         </div>
-        <p class="muted">অফলাইন টিভি নির্দেশটা পাবে যখন আবার চালু হবে।</p></div>
-      <form class="card" id="ts"><h3>টিভি সেটিংস</h3><div class="grid2">
+        <p class="muted">${L(`অফলাইন ${SCR} নির্দেশটা পাবে যখন আবার চালু হবে।`, `Offline ${SCR}s get the command when they come back.`)}</p></div>
+      <div class="card table-wrap" data-notr><h3>📋 ${H ? L('টিভির তালিকা', 'TV list') : L('স্ক্রিনের তালিকা', 'Screen list')}</h3><table class="tv-list"><tr><th>${H ? L('রুম', 'Room') : L('স্ক্রিন', 'Screen')}</th><th>${L('অবস্থা', 'Status')}</th><th>${L('মডেল', 'Model')}</th><th>${L('অ্যাপ', 'App')}</th><th>IP</th><th>${L('শেষ সংকেত', 'Last seen')}</th></tr>
+        ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td><b>${esc(r.number)}</b>${r.floor ? `<br><span class="muted">${esc(r.floor)}</span>` : ''}</td><td><span class="tv-dot c-${st(r)}"></span> ${STL[st(r)]}</td><td>${esc(x.model || '—')}</td><td>${esc(x.version || '—')}${app && x.version && x.version !== app.versionName ? ` <span class="pill p-warn" title="${L('নতুন ভার্সন আছে', 'a newer version is available')}">⬆ ${esc(app.versionName)}</span>` : ''}</td>
+          <td>${x.lan ? `<b>${esc(x.lan)}</b> <span class="muted">(${L('ভেতরের নেটওয়ার্ক', 'local')})</span><br>` : ''}<span class="muted">${esc(x.ip)}</span></td><td><span>${agoT(x.lastSeen)}</span></td></tr>`)).join('') || `<tr><td colspan="6" class="muted">${L(`এখনো কোনো ${SCR} যুক্ত হয়নি — ওপরের তিন ধাপ দেখুন।`, `No ${SCR} connected yet — see the three steps above.`)}</td></tr>`}</table></div>
+      <details class="card tv-adv"><summary><h3>⚙️ ${L('Advanced — টেকনিশিয়ানের জন্য', 'Advanced — for technicians')}</h3><span class="muted">${L('পিন, ভলিউম, লক, অ্যাপের ফাইল', 'PIN, volume, lock, app file')}</span></summary>
+      <form id="ts"><h3>টিভি সেটিংস</h3><div class="grid2">
         <label>নতুন টিভি-অ্যাডমিন পিন (৪ অঙ্ক, খালি = বদলাবে না)<input name="pin" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off"></label>
         <label>সর্বোচ্চ ভলিউম: <b id="volv">${s.maxVolume}%</b><input type="range" name="maxVolume" min="10" max="100" step="5" value="${s.maxVolume}"></label>
         <label>লুকানো কম্বিনেশন (↑ ↓ ← → OK, ফাঁকা দিয়ে)<input name="combo" value="${esc(s.combo.map((k) => KEYN[k]).join(' '))}"></label>
         <label ${isHotel() ? '' : 'style="display:none"'}>চেক-আউটে যে অ্যাপের ডেটা মোছা হবে (কমা দিয়ে)<input name="clearPackages" value="${esc(s.clearPackages.join(', '))}"></label>
         <label><span><input type="checkbox" name="kiosk" style="width:auto" ${s.kiosk ? 'checked' : ''}> কড়া লক (Kiosk / Lock Task) — শুধু Device Owner টিভিতে কাজ করে</span></label>
       </div><div style="margin-top:12px"><button class="btn primary">সেভ</button></div></form>
-      ${canUploadApk === false ? `<div class="card"><h3>অ্যাপ আপডেট</h3><p class="muted">সার্ভারের বর্তমান APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode})` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।</p></div>` : `
-      <form class="card" id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
+      ${canUploadApk === false ? `<div data-notr><h3>${L('অ্যাপ আপডেট', 'App update')}</h3><p class="muted">${L(`সার্ভারে এখনকার অ্যাপ: ${app ? `ভার্সন ${esc(app.versionName)}` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; ওপরের “অ্যাপ আপডেট” বোতাম দিয়ে ${SCR}-এ বসাতে পারবেন।`, `App on the server: ${app ? `version ${esc(app.versionName)}` : 'none'}. Your provider uploads new versions; install them on your ${SCR}s with the “Update app” button above.`)}</p></div>` : `
+      <form id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
         <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Atithi Signage: ${apkLine(apks.signage)}<br>
           প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” সব ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
         <div class="row"><label>APK ফাইল (Atithi TV বা Signage — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
-        <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
-      <div class="card table-wrap"><h3>টিভির তালিকা</h3><table><tr><th>রুম</th><th>আইপি</th><th>মডেল</th><th>ভার্সন</th><th>শেষ সংকেত</th></tr>
-        ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${x.lan ? `<b>${esc(x.lan)}</b> <span class="muted">(দোকানের নেটওয়ার্ক)</span><br>` : ''}<span class="muted">${esc(x.ip)} (ইন্টারনেট)</span></td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;
+        <p class="muted">আপলোডের পর ওপরের “অ্যাপ আপডেট” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}</details>`;
+    const cp = $('#tv-copy', el);
+    if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(hotelCode); toast(L('✔ কোড কপি হয়েছে', '✔ Code copied')); } catch (e) { /* old browser */ } };
     const boxes = () => $$('.checks input', el);
     $('#selall', el).onclick = () => boxes().forEach((b) => { b.checked = true; });
     $('#selnone', el).onclick = () => boxes().forEach((b) => { b.checked = false; });
@@ -3183,10 +3206,12 @@ const TV_THEMES = [
     $$('[data-cmd]', el).forEach((b) => {
       b.onclick = guard(async () => {
         const rooms = boxes().filter((x) => x.checked).map((x) => x.value);
-        if (!rooms.length) throw new Error('আগে রুম বাছুন');
-        if (!(await confirmBox(`${rooms.length}টি রুমে “${b.textContent}” পাঠাবেন?`, 'পাঠান'))) return;
+        if (!rooms.length) throw new Error(L('আগে কোন স্ক্রিনে পাঠাবেন তা বাছুন', 'Pick the screens first'));
+        const what = (b.querySelector('span') || b).textContent;
+        const many = rooms.length === 1 ? (isHotel() ? 'TV' : 'screen') : (isHotel() ? 'TVs' : 'screens');
+        if (!(await confirmBox(L(`${rooms.length}টি ${isHotel() ? 'টিভিতে' : 'স্ক্রিনে'} “${what}” পাঠাবেন?`, `Send “${what}” to ${rooms.length} ${many}?`), L('পাঠান', 'Send')))) return;
         const r = await api('/tv/command', { method: 'POST', body: { rooms, command: b.dataset.cmd } });
-        toast(`✔ ${r.delivered}টি টিভিতে পাঠানো হয়েছে${r.queued ? `, ${r.queued}টি অফলাইন (পরে পাবে)` : ''}`, 5000);
+        toast(L(`✔ ${r.delivered}টিতে পাঠানো হয়েছে${r.queued ? `, ${r.queued}টি অফলাইন (পরে পাবে)` : ''}`, `✔ Sent to ${r.delivered} ${r.delivered === 1 ? (isHotel() ? 'TV' : 'screen') : (isHotel() ? 'TVs' : 'screens')}${r.queued ? `, ${r.queued} offline (they get it later)` : ''}`), 5000);
       });
     });
     $('#ts [name=maxVolume]', el).oninput = (e) => { $('#volv', el).textContent = e.target.value + '%'; };
