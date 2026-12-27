@@ -1,7 +1,7 @@
 # Phase 2: Requirements and Architecture
 
-**Product:** Warranty and renewal tracker (chosen as "DueKeeper"; proposed name **CoverDate**, see 1.2)
-**Status:** Draft, awaiting approval. No app code has been written.
+**Product:** CoverDate, a warranty and renewal tracker (first called "DueKeeper", see 1.2)
+**Status:** Approved on 27 December 2026, with two decisions: the name is **CoverDate**, and **every feature is free** (no Pro purchase, no ads).
 **Date:** 27 December 2026
 
 Words used here: **MVP** = the trial version built in Phases 4 and 5. **v1.0** = the public release built in Phase 6.
@@ -20,7 +20,7 @@ A web search on 27 December 2026 found an existing app called **"DueKeeper: Budg
 
 | Candidate | Search result | Note |
 |---|---|---|
-| **CoverDate** (recommended) | No app of this name found | "Cover" suggests warranty and insurance |
+| **CoverDate** (chosen) | No app of this name found | "Cover" suggests warranty and insurance |
 | LapseLess | No app of this name found | Several apps called "Lapse" |
 
 A web search is not a trademark clearance. Check the trademark register of your main markets before release.
@@ -37,9 +37,10 @@ A web search is not a trademark clearance. Check the trademark register of your 
 
 Google Play already has around ten similar warranty trackers. Some are offline, and at least one has a free limit of 10 items with a one-time Pro purchase. Being offline is therefore **not** enough to stand out. The app will compete on:
 
-1. **Broader scope:** warranties, documents, insurance and vehicle dates in one place.
-2. **Claim pack (v1.0):** one tap creates a PDF with the item details, dates and receipt, ready to send to a shop.
-3. **Trust:** no internet permission in the MVP, and free backup so nobody's data is held behind a payment.
+1. **Completely free:** no item limit, no purchases, no ads.
+2. **Broader scope:** warranties, documents, insurance and vehicle dates in one place.
+3. **Claim pack (v1.0):** one tap creates a PDF with the item details, dates and receipt, ready to send to a shop.
+4. **Trust:** no internet permission, in both the MVP and v1.0.
 
 ### 1.5 Assumptions
 
@@ -69,7 +70,6 @@ Accounts, cloud sync, ads, analytics, receipt text recognition (OCR), sharing be
 | F10 | "Renew" an item with a new expiry date, keeping its history | v1.0 |
 | F11 | Claim pack PDF | v1.0 |
 | F12 | Optional app lock using the phone's fingerprint, face or PIN | v1.0 |
-| F13 | One-time Pro purchase | v1.0 |
 
 **Business rules**
 
@@ -85,7 +85,7 @@ Accounts, cloud sync, ads, analytics, receipt text recognition (OCR), sharing be
 
 | ID | Requirement | How it is checked |
 |---|---|---|
-| N1 | Works fully in aeroplane mode | MVP manifest has no `INTERNET` permission |
+| N1 | Works fully in aeroplane mode | Manifest has no `INTERNET` permission |
 | N2 | Home opens in under 2 seconds on a mid-range phone | Measured on your device |
 | N3 | List stays smooth with 500 items | Generated test data |
 | N4 | Trial APK under 15 MB, release download under 10 MB | File size |
@@ -106,17 +106,11 @@ Accounts, cloud sync, ads, analytics, receipt text recognition (OCR), sharing be
 | Reminders | Daily check, notification, tap to open the item | none |
 | Backup | Manual backup and restore | none |
 | Claims | none | PDF claim pack |
-| Settings and info | Theme, reminders, currency, help, privacy, about | App lock, Pro |
+| Settings and info | Theme, reminders, currency, help, privacy, about | App lock |
 
 **Categories (fixed list):** Electronics, Appliances, Vehicle, Insurance, ID and travel, Home, Other.
 
-**Proposed Free and Pro split (v1.0 only; the trial has no limits):**
-
-| Free | Pro, one-time purchase |
-|---|---|
-| Up to 15 items, all reminders, photos, backup and restore | Unlimited items, claim pack PDF, app lock |
-
-If a restored backup holds more than 15 items, all remain visible and editable. Only adding new ones is limited. The price is your decision in Phase 6.
+**Price:** every feature is free with no item limit. There are no purchases, subscriptions or ads, so the app needs no payment or advertising library. Note that Google Play does not normally let a published free app become a paid download later, although in-app purchases could still be added.
 
 ---
 
@@ -231,7 +225,7 @@ Latest stable versions in the Google, Maven Central and Gradle repositories on 2
 | Kotlin serialization | 1.13.0 | | Core / Splash screen | 1.20.0 / 1.2.0 |
 | | | | ExifInterface | 1.4.2 |
 
-Play Billing 9.2.1 is added only in v1.0. No image-loading, analytics or crash-reporting library is planned.
+No billing, advertising, image-loading, analytics or crash-reporting library is planned.
 
 ### 6.4 Key decisions
 
@@ -248,7 +242,7 @@ Play Billing 9.2.1 is added only in v1.0. No image-loading, analytics or crash-r
 | `RECEIVE_BOOT_COMPLETED` | Keep reminders after a restart | No |
 | `WAKE_LOCK` | Lets WorkManager finish its check | No |
 
-WorkManager also declares `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE`. This app needs neither, so the plan is to remove them and test that reminders still work. The final merged manifest will be checked before the trial. Billing in v1.0 will add its own permission and may add network ones, so it needs a new audit.
+WorkManager also declares `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE`. This app needs neither, so the plan is to remove them and test that reminders still work. The final merged manifest will be checked before the trial.
 
 ---
 
@@ -355,26 +349,27 @@ My times are estimates. Your reviews and the closed test will take most of the c
 | Target API | API 36 | 4 |
 | Permissions | Only those in 6.5; check the merged manifest | 5, 7 |
 | Privacy policy | Public HTTPS page and a copy in the app | 7 |
-| Data Safety | Expected "no data collected" for the MVP. **Confirm by audit after Billing is added** | 7 |
+| Data Safety | Expected "no data collected". **Confirm by auditing the final build** | 7 |
 | Account deletion | Not applicable, no accounts. Delete and restore are explained in Help | 7 |
 | Content rating | Complete the questionnaire truthfully | 8 |
 | Target audience | Adults (18+); not designed for children | 8 |
 | Ads | Declare "No ads" | 8 |
-| Payments | Pro uses Google Play Billing only | 6 |
+| Payments | Not applicable, the app is free with no purchases | 8 |
 | Intellectual property | Original icon and images, no brand logos, name check | 3, 8 |
 | Claims | No promise of legal validity or guaranteed reminders | 8 |
 | Closed test | 12 testers for 14 days, if your account requires it | 8 |
-| Developer details | Google verifies identity, and may show a seller's contact address publicly | 8 |
+| Developer details | Google verifies identity, and shows some developer contact details publicly | 8 |
 
 Google makes the final decision, so approval cannot be guaranteed. Policies will be re-checked in Phase 7.
 
 ---
 
-## Decisions needed
+## Decisions made
 
-1. **Name:** CoverDate, LapseLess, or your own. Final before Phase 4, because the app's permanent ID is based on it.
-2. **Scope:** the MVP and v1.0 split in section 2.1.
-3. **Main country:** optional; worldwide English is the default.
+1. **Name:** CoverDate.
+2. **Price:** all features free.
+3. **Scope:** MVP and v1.0 split as in section 2.1.
+4. **Market:** worldwide, English first (default, no country was named).
 
 ## Sources
 
