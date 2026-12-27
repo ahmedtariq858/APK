@@ -1,0 +1,255 @@
+<resources>
+    <string name="app_name">CoverDate</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+
+    <!-- Status and time left -->
+    <string name="status_expired">Expired</string>
+    <string name="status_soon">Soon</string>
+    <string name="status_active">Active</string>
+    <string name="group_soon">Expiring soon</string>
+    <string name="ends_today">Ends today</string>
+    <plurals name="expired_days_ago">
+        <item quantity="one">Expired %d day ago</item>
+        <item quantity="other">Expired %d days ago</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="months_left">
+        <item quantity="one">%d month left</item>
+        <item quantity="other">%d months left</item>
+    </plurals>
+    <plurals name="years_left">
+        <item quantity="one">%d year left</item>
+        <item quantity="other">%d years left</item>
+    </plurals>
+
+    <!-- Categories -->
+    <string name="category_electronics">Electronics</string>
+    <string name="category_appliances">Appliances</string>
+    <string name="category_vehicle">Vehicle</string>
+    <string name="category_insurance">Insurance</string>
+    <string name="category_id_travel">ID and travel</string>
+    <string name="category_home">Home</string>
+    <string name="category_other">Other</string>
+
+    <!-- Reminders -->
+    <string name="remind_30">30 days before</string>
+    <string name="remind_7">7 days before</string>
+    <string name="remind_1">1 day before</string>
+    <string name="remind_0">On the day</string>
+    <string name="reminders_off">Off</string>
+
+    <!-- Onboarding -->
+    <string name="skip">Skip</string>
+    <string name="next">Next</string>
+    <string name="get_started">Get started</string>
+    <string name="onboarding_title_1">Never miss an expiry date</string>
+    <string name="onboarding_text_1">Keep receipts, warranties, insurance and documents together, and get a reminder before they end.</string>
+    <string name="onboarding_title_2">Yours alone, always free</string>
+    <string name="onboarding_text_2">No account, no ads, no payments. Your items and photos stay on this phone.</string>
+
+    <!-- Home -->
+    <string name="settings">Settings</string>
+    <string name="next_to_expire">Next to expire</string>
+    <string name="search_items">Search items</string>
+    <string name="clear_search">Clear search</string>
+    <string name="sort">Sort</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_expiry">Expiry date</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sorted_by_name">Sorted by name</string>
+    <string name="sorted_by_newest">Newest first</string>
+    <string name="all">All</string>
+    <string name="add_item">Add item</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="empty_text">Add something with an expiry date, such as a warranty or a passport.</string>
+    <string name="add_first_item">Add your first item</string>
+    <string name="no_matches">No matching items</string>
+    <string name="no_matches_text">Try another word or remove a filter.</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="row_subtitle">%1$s, %2$s</string>
+    <string name="loading">Loading</string>
+
+    <!-- Detail -->
+    <string name="expired_panel">No longer covered</string>
+    <string name="started_on">Started %s</string>
+    <string name="ends_on">Ends %s</string>
+    <string name="photos">Photos</string>
+    <string name="photo_number">Photo %1$d of %2$d</string>
+    <string name="photo_missing">Photo not available</string>
+    <string name="details">Details</string>
+    <string name="brand">Brand</string>
+    <string name="shop">Shop or provider</string>
+    <string name="price">Price</string>
+    <string name="serial">Serial or policy number</string>
+    <string name="notes">Notes</string>
+    <string name="reminders">Reminders</string>
+    <string name="copy_serial">Copy serial or policy number</string>
+    <string name="delete_title">Delete this item?</string>
+    <string name="delete_text">%s and its photos will be removed. This cannot be undone.</string>
+    <string name="item_deleted">Item deleted</string>
+    <string name="item_missing">This item no longer exists</string>
+    <string name="reminders_blocked">Notifications are off, so reminders will not appear.</string>
+    <string name="turn_on">Turn on</string>
+
+    <!-- Edit -->
+    <string name="edit_item">Edit item</string>
+    <string name="name">Name</string>
+    <string name="name_hint">For example, Washing machine</string>
+    <string name="category">Category</string>
+    <string name="when_end">When does it end?</string>
+    <string name="know_length">I know how long</string>
+    <string name="know_date">I know the date</string>
+    <string name="start_date">Start or purchase date</string>
+    <string name="start_date_optional">Start date (optional)</string>
+    <string name="end_date">End date</string>
+    <string name="choose_date">Choose a date</string>
+    <string name="clear_date">Clear date</string>
+    <string name="length">Length</string>
+    <string name="unit">Unit</string>
+    <string name="months">months</string>
+    <string name="years">years</string>
+    <string name="covered_until">Covered until</string>
+    <string name="end_unknown">Enter a start date and a length to see the end date.</string>
+    <string name="already_expired">Already expired, so no reminders.</string>
+    <string name="camera">Camera</string>
+    <string name="gallery">Gallery</string>
+    <string name="remove_photo">Remove photo %d</string>
+    <string name="max_photos">5 photos is the maximum.</string>
+    <string name="photo_failed">That photo could not be added.</string>
+    <string name="no_camera">No camera app was found.</string>
+    <string name="remind_me">Remind me</string>
+    <string name="more_details">More details (optional)</string>
+    <string name="price_in">Price in %s</string>
+    <string name="error_name">Enter a name.</string>
+    <string name="error_start">Choose a start date.</string>
+    <string name="error_length">Enter 1 to 100.</string>
+    <string name="error_end">Choose an end date.</string>
+    <string name="error_end_before_start">The end date cannot be before the start date.</string>
+    <string name="error_price">Enter a price such as 49.99.</string>
+    <string name="save_failed_title">Could not save.</string>
+    <string name="save_failed_text">Your phone may be out of storage. Nothing you typed has been lost. Free some space, then tap Save again.</string>
+    <string name="item_saved">Item saved</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_text">What you typed has not been saved.</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="discard">Discard</string>
+
+    <!-- Settings -->
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="time_of_day">Time of day</string>
+    <string name="around_time">Around %s</string>
+    <string name="default_reminders">Default for new items</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_on">Allowed</string>
+    <string name="notifications_off">Not allowed. Tap to change.</string>
+    <string name="your_data">Your data</string>
+    <string name="currency_new">Currency for new items</string>
+    <string name="currency_item">%1$s, %2$s</string>
+    <string name="backup_restore">Back up and restore</string>
+    <string name="last_backup">Last backup: %s</string>
+    <string name="no_backup">No backup yet</string>
+    <string name="information">Information</string>
+    <string name="help">Help and support</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="about">About</string>
+
+    <!-- Backup -->
+    <string name="backup_text">Save all items, photos and reminders in one file. Keep a copy somewhere other than this phone.</string>
+    <string name="backup_warning_title">The file is not encrypted.</string>
+    <string name="backup_warning">Anyone who has it can read it, so store it somewhere private.</string>
+    <string name="backup_save">Save a backup file</string>
+    <string name="restore">Restore</string>
+    <string name="restore_text">Open a backup file. It replaces everything now in the app.</string>
+    <string name="restore_choose">Choose a backup file</string>
+    <string name="restore_title">Replace everything?</string>
+    <plurals name="restore_warning">
+        <item quantity="one">The %d item now in the app will be replaced by the ones in the backup file.</item>
+        <item quantity="other">The %d items now in the app will be replaced by the ones in the backup file.</item>
+    </plurals>
+    <string name="replace">Replace</string>
+    <plurals name="backup_done">
+        <item quantity="one">Backup saved with %d item</item>
+        <item quantity="other">Backup saved with %d items</item>
+    </plurals>
+    <plurals name="restore_done">
+        <item quantity="one">Restored %d item</item>
+        <item quantity="other">Restored %d items</item>
+    </plurals>
+    <string name="backup_failed">The backup could not be saved. Check the free space and try again.</string>
+    <string name="restore_failed">The file could not be opened. Your items have not been changed.</string>
+    <string name="restore_not_backup">That is not a CoverDate backup. Your items have not been changed.</string>
+    <string name="restore_damaged">That backup file is damaged. Your items have not been changed.</string>
+    <string name="restore_too_new">That backup was made by a newer version. Update CoverDate, then try again.</string>
+    <string name="restore_too_large">That backup file is too large. Your items have not been changed.</string>
+    <string name="working">Working…</string>
+    <string name="no_file_app">No app for choosing files was found.</string>
+
+    <!-- Help -->
+    <string-array name="help_questions">
+        <item>Why did a reminder arrive late?</item>
+        <item>I am not getting reminders</item>
+        <item>How is the end date worked out?</item>
+        <item>How do I move to a new phone?</item>
+        <item>What happens if I uninstall?</item>
+    </string-array>
+    <string-array name="help_answers">
+        <item>Android can delay reminders to save battery. They normally come on the right day, but not at an exact minute. If the phone was off, the reminder comes at the next daily check.</item>
+        <item>Open Settings, then Notifications, and allow them. Also check that battery saver is not restricting CoverDate. Some phones stop background apps, which delays reminders until you open the app settings and allow background use.</item>
+        <item>A 12 month warranty from 10 March ends on 9 March the next year. Shops may count differently, so you can choose I know the date and enter it yourself.</item>
+        <item>Save a backup file, copy it to the new phone, then choose it under Back up and restore.</item>
+        <item>Everything in the app is removed. Save a backup file first.</item>
+    </string-array>
+    <string name="still_stuck">Still stuck?</string>
+    <string name="support_pending">This is a trial version. A support email address will be added before the public release.</string>
+
+    <!-- Privacy -->
+    <string name="privacy_draft">Draft for the trial version. The final policy will be published before release.</string>
+    <string-array name="privacy_titles">
+        <item>What stays on your phone</item>
+        <item>What we collect</item>
+        <item>Permissions</item>
+        <item>Camera and gallery</item>
+        <item>Files you share</item>
+        <item>Phone transfer</item>
+        <item>Deleting your data</item>
+    </string-array>
+    <string-array name="privacy_texts">
+        <item>The items, dates, notes and photos you add. CoverDate has no internet permission and does not send them anywhere.</item>
+        <item>Nothing. There are no accounts, ads or usage tracking.</item>
+        <item>Notifications, only for reminders. You can refuse and keep using the app.</item>
+        <item>Photos are taken by your phone\'s own camera app or picked by you. CoverDate keeps its own smaller copy and removes hidden details such as location. Your camera app may also keep its own copy.</item>
+        <item>Backup files go only where you choose to save them. They are not encrypted.</item>
+        <item>CoverDate is excluded from automatic Google Drive backup. If you set up a new phone by direct transfer, Android may copy your items to it.</item>
+        <item>Delete an item to remove it and its photos, or uninstall the app to remove everything. Backup files you saved elsewhere are yours to delete.</item>
+    </string-array>
+
+    <!-- About -->
+    <string name="version">Version %s</string>
+    <string name="about_text">Keeps your warranties, renewals and proof of purchase in one place. Free, with no ads.</string>
+    <string name="about_disclaimer">CoverDate is a reminder tool. Always check the terms of your warranty or policy.</string>
+    <string name="licences">Open source licences</string>
+    <string name="licences_apache">AndroidX, Jetpack Compose, Kotlin and Kotlin libraries: Apache License 2.0</string>
+    <string name="licences_ofl">Figtree typeface: SIL Open Font License 1.1</string>
+
+    <!-- Notifications -->
+    <string name="channel_name">Expiry reminders</string>
+    <string name="channel_description">Reminders before an item ends</string>
+    <string name="notification_title">%1$s: %2$s</string>
+    <string name="notification_body">Ends %s. Tap to see the details.</string>
+    <string name="notification_hidden">Something needs your attention</string>
+</resources>

@@ -207,11 +207,11 @@ In simple terms: screens only draw, ViewModels hold what is on screen, the domai
 |---|---|---|
 | Minimum | API 26 (Android 8.0) | Modern date functions and notification channels are built in |
 | Target | API 36 (Android 16) | Google Play's current minimum for new apps |
-| Compile | API 37 | Required by the current AndroidX libraries |
+| Compile | API 37.1 | Required by the current Compose libraries. Does not affect which phones can run the app |
 
 ### 6.3 Library versions
 
-Latest stable versions in the Google, Maven Central and Gradle repositories on 27 December 2026. They have **not yet been compiled together**; if any conflict appears in Phase 4, I will change it and record why.
+Latest stable versions in the Google, Maven Central and Gradle repositories on 27 December 2026. They were compiled and tested together in Phase 4. The only change needed was the compile version in 6.2.
 
 | Tool | Version | | Library | Version |
 |---|---|---|---|---|

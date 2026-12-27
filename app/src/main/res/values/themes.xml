@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.CoverDate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.CoverDate.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/cobalt</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.CoverDate</item>
+    </style>
+</resources>
