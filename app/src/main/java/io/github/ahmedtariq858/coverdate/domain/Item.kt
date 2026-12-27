@@ -8,6 +8,9 @@ enum class Category { ELECTRONICS, APPLIANCES, VEHICLE, INSURANCE, ID_TRAVEL, HO
 
 enum class ItemStatus { EXPIRED, SOON, ACTIVE }
 
+/** One past renewal of an item. */
+data class Renewal(val previousExpiry: LocalDate, val newExpiry: LocalDate, val renewedOn: LocalDate)
+
 data class Item(
     val id: Long = 0,
     val name: String,
@@ -25,6 +28,8 @@ data class Item(
     val photos: List<String> = emptyList(),
     /** How many days before the expiry date to remind the user. 0 means on the day. */
     val reminders: Set<Int> = emptySet(),
+    /** Newest first. Changed only by renewing, never by editing. */
+    val renewals: List<Renewal> = emptyList(),
 ) {
     fun daysLeft(today: LocalDate): Long = ChronoUnit.DAYS.between(today, expiryDate)
 
@@ -44,6 +49,13 @@ data class Item(
         val total = ChronoUnit.DAYS.between(start, expiryDate)
         if (total <= 0) return null
         return (ChronoUnit.DAYS.between(start, today).toFloat() / total).coerceIn(0f, 1f)
+    }
+
+    /** The next yearly end date that has not already passed. Only a suggestion the user can change. */
+    fun suggestedRenewal(today: LocalDate): LocalDate {
+        val years = ChronoUnit.YEARS.between(expiryDate, today).coerceAtLeast(0)
+        val first = expiryDate.plusYears(years.coerceAtLeast(1))
+        return if (first.isBefore(today)) expiryDate.plusYears(years + 1) else first
     }
 
     companion object {

@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,7 +72,9 @@ import io.github.ahmedtariq858.coverdate.domain.ItemRepository
 import io.github.ahmedtariq858.coverdate.domain.ItemStatus
 import io.github.ahmedtariq858.coverdate.domain.Money
 import io.github.ahmedtariq858.coverdate.domain.ReminderRules
+import io.github.ahmedtariq858.coverdate.ui.components.ActionButton
 import io.github.ahmedtariq858.coverdate.ui.components.ConfirmDialog
+import io.github.ahmedtariq858.coverdate.ui.components.DateButton
 import io.github.ahmedtariq858.coverdate.ui.components.IconAction
 import io.github.ahmedtariq858.coverdate.ui.components.InfoBox
 import io.github.ahmedtariq858.coverdate.ui.components.SectionTitle
@@ -82,6 +86,7 @@ import io.github.ahmedtariq858.coverdate.ui.components.readableWidth
 import io.github.ahmedtariq858.coverdate.ui.components.reminderLabel
 import io.github.ahmedtariq858.coverdate.ui.components.timeLeftText
 import io.github.ahmedtariq858.coverdate.ui.theme.statusColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -100,9 +105,21 @@ class DetailViewModel(private val id: Long, private val items: ItemRepository) :
         .map { if (it == null) DetailState.Missing else DetailState.Ready(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState.Loading)
 
-    fun delete(onDone: () -> Unit) {
+    fun delete(onFailed: () -> Unit, onDone: () -> Unit) = change(onFailed, onDone) { items.delete(id) }
+
+    fun renew(until: LocalDate, onFailed: () -> Unit, onDone: () -> Unit) =
+        change(onFailed, onDone) { items.renew(id, until) }
+
+    private fun change(onFailed: () -> Unit, onDone: () -> Unit, block: suspend () -> Unit) {
         viewModelScope.launch {
-            items.delete(id)
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onFailed()
+                return@launch
+            }
             onDone()
         }
     }
@@ -116,12 +133,15 @@ fun DetailScreen(
     notificationsOff: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onRenew: (LocalDate) -> Unit,
+    onClaim: () -> Unit,
     onDelete: () -> Unit,
     onPhoto: (Int) -> Unit,
     onTurnOnNotifications: () -> Unit,
     snackbar: @Composable () -> Unit = {},
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var renewing by rememberSaveable { mutableStateOf(false) }
     val item = (state as? DetailState.Ready)?.item
     Scaffold(
         topBar = {
@@ -153,6 +173,10 @@ fun DetailScreen(
                     )
                     Text(stringResource(item.category.label))
                     StatusPanel(item, today)
+                    Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(10.dp)) {
+                        ActionButton(R.drawable.ic_renew, R.string.renew, Modifier.weight(1f)) { renewing = true }
+                        ActionButton(R.drawable.ic_file, R.string.claim_pack, Modifier.weight(1f), onClick = onClaim)
+                    }
                     if (notificationsOff && item.reminders.isNotEmpty() && item.daysLeft(today) >= 0) {
                         InfoBox(stringResource(R.string.reminders_blocked)) {
                             TextButton(onTurnOnNotifications) { Text(stringResource(R.string.turn_on)) }
@@ -160,9 +184,24 @@ fun DetailScreen(
                     }
                     if (item.photos.isNotEmpty()) Photos(item, photoStore, onPhoto)
                     Details(item)
+                    if (item.renewals.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.renewal_history))
+                        item.renewals.forEach { DetailRow(R.string.previously_ended, formatDate(it.previousExpiry)) }
+                    }
                 }
             }
         }
+    }
+    if (renewing && item != null) {
+        RenewDialog(
+            item,
+            today,
+            onRenew = {
+                renewing = false
+                onRenew(it)
+            },
+            onDismiss = { renewing = false },
+        )
     }
     if (confirmDelete && item != null) {
         ConfirmDialog(
@@ -176,6 +215,30 @@ fun DetailScreen(
             onDismiss = { confirmDelete = false },
         )
     }
+}
+
+@Composable
+private fun RenewDialog(item: Item, today: LocalDate, onRenew: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    var day by rememberSaveable { mutableLongStateOf(item.suggestedRenewal(today).toEpochDay()) }
+    val date = LocalDate.ofEpochDay(day)
+    val valid = date.isAfter(item.expiryDate)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.renew_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.renew_text), Modifier.padding(bottom = 12.dp))
+                DateButton(
+                    day,
+                    R.string.new_end_date,
+                    if (valid) null else stringResource(R.string.error_renew, formatDate(item.expiryDate)),
+                    onChange = { day = it },
+                )
+            }
+        },
+        confirmButton = { TextButton({ onRenew(date) }, enabled = valid) { Text(stringResource(R.string.renew)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

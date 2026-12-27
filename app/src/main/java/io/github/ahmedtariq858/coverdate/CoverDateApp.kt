@@ -2,6 +2,7 @@ package io.github.ahmedtariq858.coverdate
 
 import android.app.Application
 import io.github.ahmedtariq858.coverdate.di.AppContainer
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,7 +14,11 @@ open class CoverDateApp : Application() {
         private set
 
     /** For work that must finish even if its screen is closed. */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            // These are clean-up jobs that run again next time, so a failure must not close the app.
+            CoroutineExceptionHandler { _, _ -> },
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -23,8 +28,12 @@ open class CoverDateApp : Application() {
     }
 
     protected open fun startBackgroundWork() {
+        // Separate jobs, so a problem with one cannot stop the reminders.
         scope.launch {
             container.scheduler.ensureScheduled(container.settings.settings.first().reminderHour)
+        }
+        scope.launch {
+            container.backup.removeLeftovers()
             container.items.removeUnusedPhotos()
         }
     }

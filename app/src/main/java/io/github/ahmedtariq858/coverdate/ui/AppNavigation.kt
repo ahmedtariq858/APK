@@ -11,16 +11,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +39,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.ahmedtariq858.coverdate.CoverDateApp
 import io.github.ahmedtariq858.coverdate.R
+import io.github.ahmedtariq858.coverdate.ui.claim.ClaimScreen
+import io.github.ahmedtariq858.coverdate.ui.claim.ClaimViewModel
+import io.github.ahmedtariq858.coverdate.ui.components.formatDate
+import io.github.ahmedtariq858.coverdate.ui.lock.phoneHasScreenLock
+import io.github.ahmedtariq858.coverdate.ui.lock.rememberAuthenticator
 import io.github.ahmedtariq858.coverdate.ui.detail.DetailScreen
 import io.github.ahmedtariq858.coverdate.ui.detail.DetailState
 import io.github.ahmedtariq858.coverdate.ui.detail.DetailViewModel
@@ -62,6 +72,7 @@ import java.time.LocalDate
 @Serializable data class Detail(val id: Long)
 @Serializable data class Edit(val id: Long = 0)
 @Serializable data class Photos(val id: Long, val index: Int)
+@Serializable data class Claim(val id: Long)
 @Serializable data object SettingsHome
 @Serializable data object Backup
 @Serializable data object Help
@@ -81,6 +92,7 @@ fun AppNavigation(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val host: @Composable () -> Unit = { SnackbarHost(snackbar) }
+    val resources = LocalResources.current
     val savedText = stringResource(R.string.item_saved)
     val deletedText = stringResource(R.string.item_deleted)
     // Fixed for this launch: changing the start screen later would reset navigation.
@@ -108,6 +120,9 @@ fun AppNavigation(
     // Stops a quick double tap from opening the same screen twice or going back too far.
     fun back() {
         if (nav.previousBackStackEntry != null) nav.popBackStack()
+    }
+    fun showFailed() {
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.change_failed)) }
     }
     fun go(route: Any, options: NavOptionsBuilder.() -> Unit = {}) = nav.navigate(route) {
         launchSingleTop = true
@@ -144,7 +159,7 @@ fun AppNavigation(
                     onSettings = { go(SettingsHome) },
                 )
             }
-            HomeScreen(state, actions, host)
+            HomeScreen(state, vm.searchText, actions, host)
         }
         composable<Detail> { entry ->
             val id = entry.toRoute<Detail>().id
@@ -157,8 +172,15 @@ fun AppNavigation(
                 notificationsOff = !canNotify,
                 onBack = ::back,
                 onEdit = { go(Edit(id)) },
+                onRenew = { date ->
+                    vm.renew(date, ::showFailed) {
+                        container.notifier.cancel(id)
+                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.renewed_until, formatDate(date))) }
+                    }
+                },
+                onClaim = { go(Claim(id)) },
                 onDelete = {
-                    vm.delete {
+                    vm.delete(::showFailed) {
                         container.notifier.cancel(id)
                         nav.popBackStack<Home>(inclusive = false)
                         scope.launch { snackbar.showSnackbar(deletedText) }
@@ -168,6 +190,13 @@ fun AppNavigation(
                 onTurnOnNotifications = openNotificationSettings,
                 snackbar = host,
             )
+        }
+        composable<Claim> { entry ->
+            val id = entry.toRoute<Claim>().id
+            val detail = viewModel { DetailViewModel(id, container.items) }
+            val vm = viewModel { ClaimViewModel(container.claimPack) }
+            val state by detail.state.collectAsStateWithLifecycle()
+            ClaimScreen((state as? DetailState.Ready)?.item, vm, container.photos, ::back)
         }
         composable<Photos> { entry ->
             val route = entry.toRoute<Photos>()
@@ -209,6 +238,20 @@ fun AppNavigation(
         composable<SettingsHome> {
             val vm = settingsViewModel(app)
             val settings by vm.settings.collectAsStateWithLifecycle()
+            var needsPhoneLock by rememberSaveable { mutableStateOf(false) }
+            // Asked both to turn it on and off, so someone holding the phone cannot switch it off.
+            val switchLock = rememberAuthenticator {
+                container.lock.unlock()
+                vm.update { it.copy(appLock = !it.appLock) }
+            }
+            if (needsPhoneLock) {
+                AlertDialog(
+                    onDismissRequest = { needsPhoneLock = false },
+                    title = { Text(stringResource(R.string.app_lock_needs_title)) },
+                    text = { Text(stringResource(R.string.app_lock_needs_text)) },
+                    confirmButton = { TextButton({ needsPhoneLock = false }) { Text(stringResource(R.string.ok)) } },
+                )
+            }
             settings?.let {
                 SettingsScreen(
                     settings = it,
@@ -217,6 +260,9 @@ fun AppNavigation(
                     onHour = vm::setReminderHour,
                     links = SettingsLinks(
                         onNotifications = openNotificationSettings,
+                        onAppLock = {
+                            if (!it.appLock && !phoneHasScreenLock(app)) needsPhoneLock = true else switchLock()
+                        },
                         onBackup = { go(Backup) },
                         onHelp = { go(Help) },
                         onPrivacy = { go(Privacy) },

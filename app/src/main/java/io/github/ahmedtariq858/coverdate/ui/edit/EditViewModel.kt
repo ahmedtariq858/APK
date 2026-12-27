@@ -1,6 +1,9 @@
 package io.github.ahmedtariq858.coverdate.ui.edit
 
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -132,12 +135,20 @@ class EditViewModel(
     private val _state = MutableStateFlow(EditState())
     val state: StateFlow<EditState> = _state.asStateFlow()
 
+    /**
+     * What the text boxes show. This changes at once, as Compose text boxes need: a flow can reach
+     * the screen slightly later than the typing.
+     */
+    var liveDraft by mutableStateOf<Draft?>(null)
+        private set
+
     private var original: Draft? = saved.get<String>(ORIGINAL)?.let { Json.decodeFromString(it) }
 
     init {
         val kept = saved.get<String>(DRAFT)?.let { Json.decodeFromString<Draft>(it) }
         if (kept != null && original != null) {
             // Android closed the app in the background: carry on where the user stopped.
+            liveDraft = kept
             _state.value = EditState(kept, kept != original)
         } else {
             viewModelScope.launch {
@@ -161,6 +172,7 @@ class EditViewModel(
     }
 
     private fun setDraft(draft: Draft) {
+        liveDraft = draft
         saved[DRAFT] = Json.encodeToString(draft)
         _state.update {
             // Once errors are showing, keep them up to date while the user fixes them.

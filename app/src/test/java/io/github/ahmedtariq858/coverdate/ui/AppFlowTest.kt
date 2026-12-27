@@ -1,6 +1,7 @@
 package io.github.ahmedtariq858.coverdate.ui
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -38,6 +39,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import java.time.Duration
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 
@@ -151,6 +157,84 @@ class AppFlowTest {
     @Test fun deletedItemFromOldReminderDoesNotCrash() {
         start(openId = 999)
         waitFor("This item no longer exists")
+    }
+
+    @Test fun renewShowsHistory() {
+        start(items = listOf(item("Car insurance", 7)))
+        waitFor("Next to expire")
+        compose.onAllNodesWithText("Car insurance").onFirst().performClick()
+        waitFor("Details")
+        tap("Renew")
+        waitFor("Renew until when?")
+        scenario!!.recreate()
+        waitFor("Renew until when?")
+        compose.onNode(hasText("Renew") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        waitFor("Renewal history")
+        val saved = runBlocking { app.container.items.getAll() }.single()
+        assertEquals(LocalDate.now().plusDays(7).plusYears(1), saved.expiryDate)
+        assertEquals(LocalDate.now().plusDays(7), saved.renewals.single().previousExpiry)
+    }
+
+    @Test fun claimPackOpensAndGoesBack() {
+        start(items = listOf(item("Laptop", 200).copy(shop = "City Electric", notes = "private note")))
+        waitFor("Next to expire")
+        compose.onAllNodesWithText("Laptop").onFirst().performClick()
+        waitFor("Details")
+        tap("Claim pack")
+        waitFor("Share PDF")
+        compose.onNodeWithText("City Electric").assertIsDisplayed()
+        compose.onNodeWithText("private note").assertDoesNotExist()
+        tapIcon("Back")
+        waitFor("Details")
+    }
+
+    private fun setPhoneLock(on: Boolean) =
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(on)
+
+    @Test fun lockHidesEverythingAndKeepsTypedText() {
+        setPhoneLock(true)
+        start(items = listOf(item("Passport", 5)))
+        runBlocking { app.container.settings.update { it.copy(appLock = true) } }
+        waitFor("CoverDate is locked")
+        compose.onNodeWithText("Next to expire").assertDoesNotExist()
+        app.container.lock.unlock()
+        waitFor("Next to expire")
+        tapIcon("Add item")
+        waitFor("Save")
+        field("Name").performTextInput("Half typed")
+        tapIcon("Close")
+        waitFor("Discard changes?")
+        // Away for longer than allowed.
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2))
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        waitFor("CoverDate is locked")
+        compose.onNodeWithText("Discard changes?").assertDoesNotExist()
+        compose.onNodeWithText("Half typed").assertDoesNotExist()
+        app.container.lock.unlock()
+        waitFor("Discard changes?")
+        tap("Keep editing")
+        waitFor("Half typed")
+        tap("Save")
+        waitFor("Details")
+        tapIcon("Back")
+        waitFor("Next to expire")
+    }
+
+    @Test fun lockNeedsAPhoneLockAndNeverShutsTheOwnerOut() {
+        setPhoneLock(false)
+        start()
+        waitFor("Nothing here yet")
+        tapIcon("Settings")
+        waitFor("Appearance")
+        compose.onNodeWithText("App lock").performScrollTo().performClick()
+        waitFor("Set a phone lock first")
+        tap("OK")
+        assertEquals(false, runBlocking { app.container.settings.settings.first() }.appLock)
+        // The phone's own lock was removed after app lock was turned on.
+        runBlocking { app.container.settings.update { it.copy(appLock = true) } }
+        scenario!!.recreate()
+        waitFor("On, uses your fingerprint, face or PIN")
     }
 
     @Test fun everySettingsScreenOpens() {

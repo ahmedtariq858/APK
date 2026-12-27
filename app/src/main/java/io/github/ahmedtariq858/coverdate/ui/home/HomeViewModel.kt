@@ -1,5 +1,8 @@
 package io.github.ahmedtariq858.coverdate.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -53,6 +56,10 @@ class HomeViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
+    /** What the search box shows. Changes at once, so fast typing never loses letters. */
+    var searchText by mutableStateOf(filter.value.query)
+        private set
+
     /** Called when the screen returns to the front, in case midnight has passed. */
     fun refreshToday() {
         today.value = clock()
@@ -67,6 +74,7 @@ class HomeViewModel(
     private fun change(block: (ItemFilter) -> ItemFilter) {
         val new = block(filter.value)
         filter.value = new
+        searchText = new.query
         saved["query"] = new.query
         saved["status"] = new.status?.name
         saved["category"] = new.category?.name

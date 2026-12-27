@@ -24,6 +24,7 @@ import io.github.ahmedtariq858.coverdate.domain.Item
 import io.github.ahmedtariq858.coverdate.domain.TimeLeft
 import io.github.ahmedtariq858.coverdate.ui.components.formatDate
 import io.github.ahmedtariq858.coverdate.ui.components.text
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -56,7 +57,17 @@ class ReminderScheduler(private val context: Context) {
 }
 
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = try {
+        check()
+        Result.success()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // For example a full disk. WorkManager tries again later; unsent reminders stay unsent.
+        Result.retry()
+    }
+
+    private suspend fun check() {
         val container = (applicationContext as CoverDateApp).container
         val notifier = container.notifier
         // Without permission nothing is marked as sent, so reminders appear once it is allowed.
@@ -67,7 +78,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
         }
         container.scheduler.reschedule(container.settings.settings.first().reminderHour)
-        return Result.success()
     }
 }
 

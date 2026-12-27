@@ -17,6 +17,7 @@ import java.util.UUID
 class PhotoStore(private val context: Context) {
     val folder = File(context.filesDir, "photos").apply { mkdirs() }
     private val cameraFolder = File(context.cacheDir, "camera")
+    private val claimFolder = File(context.cacheDir, "claims")
 
     fun file(name: String) = File(folder, name)
 
@@ -87,7 +88,7 @@ class PhotoStore(private val context: Context) {
         withContext(Dispatchers.IO) {
             val limit = System.currentTimeMillis() - olderThanMillis
             val leftovers = folder.listFiles().orEmpty().filter { it.name !in used } +
-                cameraFolder.listFiles().orEmpty()
+                cameraFolder.listFiles().orEmpty() + claimFolder.listFiles().orEmpty()
             leftovers.filter { it.lastModified() <= limit }.forEach { it.delete() }
         }
 

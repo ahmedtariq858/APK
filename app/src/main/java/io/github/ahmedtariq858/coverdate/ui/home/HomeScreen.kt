@@ -44,7 +44,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,7 +90,7 @@ data class HomeActions(
 )
 
 @Composable
-fun HomeScreen(state: HomeState, actions: HomeActions, snackbar: @Composable () -> Unit = {}) {
+fun HomeScreen(state: HomeState, query: String, actions: HomeActions, snackbar: @Composable () -> Unit = {}) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -117,14 +116,14 @@ fun HomeScreen(state: HomeState, actions: HomeActions, snackbar: @Composable () 
             when {
                 state.loading -> LoadingList()
                 !state.hasItems -> EmptyHome(actions.onAdd)
-                else -> ItemList(state, actions)
+                else -> ItemList(state, query, actions)
             }
         }
     }
 }
 
 @Composable
-private fun ItemList(state: HomeState, actions: HomeActions) {
+private fun ItemList(state: HomeState, query: String, actions: HomeActions) {
     var sorting by rememberSaveable { mutableStateOf(false) }
     val groups = if (state.filter.sort == SortOrder.EXPIRY) state.items.groupBy { it.status(state.today) } else emptyMap()
 
@@ -137,7 +136,7 @@ private fun ItemList(state: HomeState, actions: HomeActions) {
                 CountTile(R.string.status_active, ItemStatus.ACTIVE, state, actions, Modifier.weight(1f))
             }
         }
-        item(key = "search") { SearchRow(state.filter.query, actions.onQuery) { sorting = true } }
+        item(key = "search") { SearchRow(query, actions.onQuery) { sorting = true } }
         item(key = "categories") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
@@ -255,28 +254,19 @@ private fun CountTile(label: Int, status: ItemStatus, state: HomeState, actions:
 
 @Composable
 private fun SearchRow(query: String, onQuery: (String) -> Unit, onSort: () -> Unit) {
-    // The field keeps its own text so typing never waits for the list to be filtered.
-    var text by rememberSaveable { mutableStateOf(query) }
-    LaunchedEffect(query) { if (query != text) text = query }
     val focus = LocalFocusManager.current
     Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         TextField(
-            value = text,
-            onValueChange = {
-                text = it
-                onQuery(it)
-            },
+            value = query,
+            onValueChange = onQuery,
             modifier = Modifier.weight(1f),
             placeholder = { Text(stringResource(R.string.search_items)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-            trailingIcon = if (text.isEmpty()) {
+            trailingIcon = if (query.isEmpty()) {
                 null
             } else {
                 {
-                    IconAction(R.drawable.ic_close, R.string.clear_search) {
-                        text = ""
-                        onQuery("")
-                    }
+                    IconAction(R.drawable.ic_close, R.string.clear_search) { onQuery("") }
                 }
             },
             singleLine = true,

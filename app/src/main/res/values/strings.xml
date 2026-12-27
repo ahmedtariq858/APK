@@ -103,6 +103,45 @@
     <string name="reminders_blocked">Notifications are off, so reminders will not appear.</string>
     <string name="turn_on">Turn on</string>
 
+    <string name="change_failed">That did not work. Your phone may be out of storage.</string>
+
+    <!-- Renew -->
+    <string name="renew">Renew</string>
+    <string name="renew_title">Renew until when?</string>
+    <string name="renew_text">The old end date is kept in the item\'s history.</string>
+    <string name="new_end_date">New end date</string>
+    <string name="error_renew">Choose a date after %s.</string>
+    <string name="renewed_until">Renewed until %s</string>
+    <string name="renewal_history">Renewal history</string>
+    <string name="previously_ended">Previously ended</string>
+
+    <!-- Claim pack -->
+    <string name="claim_pack">Claim pack</string>
+    <string name="claim_subtitle">Proof of purchase and cover</string>
+    <string name="claim_started">Started</string>
+    <string name="claim_ends">Ends</string>
+    <string name="claim_no_photos">No photos attached</string>
+    <plurals name="claim_photos">
+        <item quantity="one">%d photo attached</item>
+        <item quantity="other">%d photos attached</item>
+    </plurals>
+    <string name="claim_photo_caption">%1$s, photo %2$d of %3$d</string>
+    <string name="claim_footer">Made with CoverDate on %s from details entered by the owner.</string>
+    <string name="claim_note">Your notes are not included. Check the details before you send them.</string>
+    <string name="claim_failed">The PDF could not be made. Check the free space and try again.</string>
+    <string name="share_pdf">Share PDF</string>
+
+    <!-- App lock -->
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_on">On, uses your fingerprint, face or PIN</string>
+    <string name="app_lock_off">Off</string>
+    <string name="app_lock_needs_title">Set a phone lock first</string>
+    <string name="app_lock_needs_text">App lock uses your phone\'s own PIN, pattern or password. Add one in your phone settings, then try again.</string>
+    <string name="locked_title">CoverDate is locked</string>
+    <string name="locked_text">Use your fingerprint, face or phone PIN.</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlock_prompt">Unlock CoverDate</string>
+
     <!-- Edit -->
     <string name="edit_item">Edit item</string>
     <string name="name">Name</string>
@@ -206,6 +245,7 @@
         <item>How is the end date worked out?</item>
         <item>How do I move to a new phone?</item>
         <item>What happens if I uninstall?</item>
+        <item>What does app lock protect?</item>
     </string-array>
     <string-array name="help_answers">
         <item>Android can delay reminders to save battery. They normally come on the right day, but not at an exact minute. If the phone was off, the reminder comes at the next daily check.</item>
@@ -213,12 +253,13 @@
         <item>A 12 month warranty from 10 March ends on 9 March the next year. Shops may count differently, so you can choose I know the date and enter it yourself.</item>
         <item>Save a backup file, copy it to the new phone, then choose it under Back up and restore.</item>
         <item>Everything in the app is removed. Save a backup file first.</item>
+        <item>It hides the app when you open it, or come back after a minute away. It does not hide reminder notifications or protect backup files. It uses your phone\'s own lock, so if you remove that, app lock stops asking.</item>
     </string-array>
     <string name="still_stuck">Still stuck?</string>
-    <string name="support_pending">This is a trial version. A support email address will be added before the public release.</string>
+    <string name="support_pending">A support email address will be added before the public release.</string>
 
     <!-- Privacy -->
-    <string name="privacy_draft">Draft for the trial version. The final policy will be published before release.</string>
+    <string name="privacy_draft">Draft. The final policy will be published before release.</string>
     <string-array name="privacy_titles">
         <item>What stays on your phone</item>
         <item>What we collect</item>
@@ -231,9 +272,9 @@
     <string-array name="privacy_texts">
         <item>The items, dates, notes and photos you add. CoverDate has no internet permission and does not send them anywhere.</item>
         <item>Nothing. There are no accounts, ads or usage tracking.</item>
-        <item>Notifications, only for reminders. You can refuse and keep using the app.</item>
+        <item>Notifications, only for reminders. You can refuse and keep using the app. App lock, if you turn it on, asks Android to check your fingerprint, face or PIN. CoverDate only learns whether it matched.</item>
         <item>Photos are taken by your phone\'s own camera app or picked by you. CoverDate keeps its own smaller copy and removes hidden details such as location. Your camera app may also keep its own copy.</item>
-        <item>Backup files go only where you choose to save them. They are not encrypted.</item>
+        <item>Backup files and claim pack PDFs go only where you choose to save or send them. They are not encrypted.</item>
         <item>CoverDate is excluded from automatic Google Drive backup. If you set up a new phone by direct transfer, Android may copy your items to it.</item>
         <item>Delete an item to remove it and its photos, or uninstall the app to remove everything. Backup files you saved elsewhere are yours to delete.</item>
     </string-array>
@@ -243,7 +284,7 @@
     <string name="about_text">Keeps your warranties, renewals and proof of purchase in one place. Free, with no ads.</string>
     <string name="about_disclaimer">CoverDate is a reminder tool. Always check the terms of your warranty or policy.</string>
     <string name="licences">Open source licences</string>
-    <string name="licences_apache">AndroidX, Jetpack Compose, Kotlin and Kotlin libraries: Apache License 2.0</string>
+    <string name="licences_apache">AndroidX, Jetpack Compose, Kotlin, Kotlin libraries, Okio, Guava and JSpecify: Apache License 2.0</string>
     <string name="licences_ofl">Figtree typeface: SIL Open Font License 1.1</string>
 
     <!-- Notifications -->

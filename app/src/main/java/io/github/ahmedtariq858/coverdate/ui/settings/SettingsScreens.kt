@@ -60,6 +60,7 @@ import java.util.Currency
 
 data class SettingsLinks(
     val onNotifications: () -> Unit = {},
+    val onAppLock: () -> Unit = {},
     val onBackup: () -> Unit = {},
     val onHelp: () -> Unit = {},
     val onPrivacy: () -> Unit = {},
@@ -130,6 +131,12 @@ fun SettingsScreen(
             stringResource(R.string.backup_restore),
             links.onBackup,
             subtitle = lastBackupText(settings.lastBackup),
+        )
+
+        LinkRow(
+            stringResource(R.string.app_lock),
+            links.onAppLock,
+            subtitle = stringResource(if (settings.appLock) R.string.app_lock_on else R.string.app_lock_off),
         )
 
         SectionTitle(stringResource(R.string.information))

@@ -1,5 +1,6 @@
 package io.github.ahmedtariq858.coverdate.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -59,10 +60,24 @@ data class ReminderEntity(
     @ColumnInfo(name = "notified_for") val notifiedFor: LocalDate?,
 )
 
+@Entity(
+    tableName = "renewals",
+    foreignKeys = [ForeignKey(ItemEntity::class, ["id"], ["item_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("item_id")],
+)
+data class RenewalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "item_id") val itemId: Long,
+    @ColumnInfo(name = "previous_expiry") val previousExpiry: LocalDate,
+    @ColumnInfo(name = "new_expiry") val newExpiry: LocalDate,
+    @ColumnInfo(name = "renewed_on") val renewedOn: LocalDate,
+)
+
 data class ItemWithDetails(
     @Embedded val item: ItemEntity,
     @Relation(parentColumn = "id", entityColumn = "item_id") val photos: List<PhotoEntity>,
     @Relation(parentColumn = "id", entityColumn = "item_id") val reminders: List<ReminderEntity>,
+    @Relation(parentColumn = "id", entityColumn = "item_id") val renewals: List<RenewalEntity>,
 )
 
 @Dao
@@ -84,9 +99,12 @@ interface ItemDao {
     suspend fun get(id: Long): ItemWithDetails?
 
     @Insert suspend fun insert(item: ItemEntity): Long
+    @Insert suspend fun insertAll(items: List<ItemEntity>): List<Long>
     @Update suspend fun update(item: ItemEntity): Int
     @Insert suspend fun insertPhotos(photos: List<PhotoEntity>)
     @Insert suspend fun insertReminders(reminders: List<ReminderEntity>)
+
+    @Insert suspend fun insertRenewals(renewals: List<RenewalEntity>)
 
     @Query("DELETE FROM photos WHERE item_id = :itemId") suspend fun deletePhotos(itemId: Long)
     @Query("DELETE FROM reminders WHERE item_id = :itemId") suspend fun deleteReminders(itemId: Long)
@@ -103,7 +121,12 @@ class Converters {
     @TypeConverter fun fromDate(date: LocalDate?): Long? = date?.toEpochDay()
 }
 
-@Database(entities = [ItemEntity::class, PhotoEntity::class, ReminderEntity::class], version = 1)
+@Database(
+    entities = [ItemEntity::class, PhotoEntity::class, ReminderEntity::class, RenewalEntity::class],
+    version = 2,
+    // Version 1 was the trial. Version 2 only adds the renewals table, so Room can write the upgrade itself.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun items(): ItemDao

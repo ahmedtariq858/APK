@@ -6,8 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,15 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +42,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +67,8 @@ import io.github.ahmedtariq858.coverdate.domain.DurationUnit
 import io.github.ahmedtariq858.coverdate.domain.Item
 import io.github.ahmedtariq858.coverdate.ui.components.ConfirmDialog
 import io.github.ahmedtariq858.coverdate.ui.components.DateLeaf
+import io.github.ahmedtariq858.coverdate.ui.components.ActionButton
+import io.github.ahmedtariq858.coverdate.ui.components.DateField
 import io.github.ahmedtariq858.coverdate.ui.components.IconAction
 import io.github.ahmedtariq858.coverdate.ui.components.InfoBox
 import io.github.ahmedtariq858.coverdate.ui.components.ReminderChips
@@ -86,11 +81,10 @@ import io.github.ahmedtariq858.coverdate.ui.components.readableWidth
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private const val DAY_MILLIS = 86_400_000L
 
 @Composable
 fun EditScreen(state: EditState, viewModel: EditViewModel, photoStore: PhotoStore, today: LocalDate, onClose: () -> Unit) {
-    val draft = state.draft
+    val draft = viewModel.liveDraft
     val snackbar = remember { SnackbarHostState() }
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     val photoFailed = stringResource(R.string.photo_failed)
@@ -209,7 +203,7 @@ private fun Form(
     if (draft.byLength) {
         DateField(
             draft.startDay, R.string.start_date,
-            if (Problem.START in problems) R.string.error_start else null,
+            if (Problem.START in problems) stringResource(R.string.error_start) else null,
             onChange = { day -> viewModel.edit { it.copy(startDay = day) } },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -234,8 +228,8 @@ private fun Form(
         DateField(
             draft.endDay, R.string.end_date,
             when {
-                Problem.END in problems -> R.string.error_end
-                Problem.END_BEFORE_START in problems -> R.string.error_end_before_start
+                Problem.END in problems -> stringResource(R.string.error_end)
+                Problem.END_BEFORE_START in problems -> stringResource(R.string.error_end_before_start)
                 else -> null
             },
             onChange = { day -> viewModel.edit { it.copy(endDay = day) } },
@@ -330,7 +324,7 @@ private fun PhotoSection(
     }
     if (room > 0) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PhotoButton(R.drawable.ic_camera, R.string.camera, !state.busy, Modifier.weight(1f)) {
+            ActionButton(R.drawable.ic_camera, R.string.camera, Modifier.weight(1f), enabled = !state.busy) {
                 try {
                     camera.launch(viewModel.newCameraPhoto())
                 } catch (_: ActivityNotFoundException) {
@@ -338,7 +332,7 @@ private fun PhotoSection(
                     scope.launch { showMessage(noCamera) }
                 }
             }
-            PhotoButton(R.drawable.ic_image, R.string.gallery, !state.busy, Modifier.weight(1f)) {
+            ActionButton(R.drawable.ic_image, R.string.gallery, Modifier.weight(1f), enabled = !state.busy) {
                 try {
                     gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 } catch (_: ActivityNotFoundException) {
@@ -348,14 +342,6 @@ private fun PhotoSection(
         }
     } else {
         Text(stringResource(R.string.max_photos), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun PhotoButton(icon: Int, label: Int, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    FilledTonalButton(onClick, modifier.heightIn(min = 48.dp), enabled = enabled) {
-        Icon(painterResource(icon), null)
-        Text(stringResource(label), Modifier.padding(start = 8.dp))
     }
 }
 
@@ -452,56 +438,3 @@ private fun <T> Dropdown(
     }
 }
 
-@Composable
-private fun DateField(
-    day: Long?,
-    label: Int,
-    error: Int?,
-    onChange: (Long) -> Unit,
-    onClear: (() -> Unit)? = null,
-) {
-    var picking by rememberSaveable { mutableStateOf(false) }
-    val interactions = remember { MutableInteractionSource() }
-    LaunchedEffect(interactions) {
-        interactions.interactions.collect { if (it is PressInteraction.Release) picking = true }
-    }
-    OutlinedTextField(
-        day?.let { formatDate(LocalDate.ofEpochDay(it)) }.orEmpty(),
-        { },
-        Modifier.fillMaxWidth(),
-        readOnly = true,
-        label = { Text(stringResource(label)) },
-        placeholder = { Text(stringResource(R.string.choose_date)) },
-        trailingIcon = {
-            Row {
-                if (onClear != null && day != null) IconAction(R.drawable.ic_close, R.string.clear_date, onClick = onClear)
-                IconAction(R.drawable.ic_calendar, R.string.choose_date) { picking = true }
-            }
-        },
-        isError = error != null,
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        singleLine = true,
-        interactionSource = interactions,
-        shape = RoundedCornerShape(12.dp),
-    )
-    if (picking) {
-        val picker = rememberDatePickerState(
-            initialSelectedDateMillis = (day ?: LocalDate.now().toEpochDay()) * DAY_MILLIS,
-            yearRange = 1950..2150,
-        )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(
-                    {
-                        // The picker works in UTC midnights, so this is always a whole day.
-                        picker.selectedDateMillis?.let { onChange(Math.floorDiv(it, DAY_MILLIS)) }
-                        picking = false
-                    },
-                    enabled = picker.selectedDateMillis != null,
-                ) { Text(stringResource(R.string.ok)) }
-            },
-            dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) } },
-        ) { DatePicker(picker) }
-    }
-}

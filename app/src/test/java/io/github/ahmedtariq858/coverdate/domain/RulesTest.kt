@@ -128,4 +128,32 @@ class RulesTest {
         assertEquals("2027-03-27T09:00", next(9, "2027-03-27T08:59"))
         assertEquals("2027-10-31T09:00", next(9, "2027-10-30T12:00"))
     }
+
+    @Test fun appLockAllowsShortTimeAway() {
+        var now = 0L
+        val lock = AppLock { now }
+        assertTrue("a fresh start is locked", lock.locked.value)
+        lock.unlock()
+        lock.onLeave()
+        now += AppLock.GRACE_MILLIS - 1
+        lock.onReturn()
+        assertFalse(lock.locked.value)
+        lock.onLeave()
+        now += AppLock.GRACE_MILLIS
+        lock.onReturn()
+        assertTrue(lock.locked.value)
+        lock.unlock()
+        now += AppLock.GRACE_MILLIS
+        lock.onReturn()
+        assertFalse("staying in the app never locks it", lock.locked.value)
+    }
+
+    @Test fun renewalSuggestionIsNeverInThePast() {
+        fun next(expiry: String, today: String) =
+            Item(name = "A", category = Category.OTHER, expiryDate = d(expiry)).suggestedRenewal(d(today))
+        assertEquals(d("2027-12-31"), next("2026-12-31", "2026-12-01"))
+        assertEquals(d("2027-01-01"), next("2020-01-01", "2026-12-27"))
+        assertEquals(d("2026-12-27"), next("2024-12-27", "2026-12-27"))
+        assertEquals(d("2029-02-28"), next("2028-02-29", "2028-02-01"))
+    }
 }

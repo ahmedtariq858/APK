@@ -7,6 +7,7 @@ import io.github.ahmedtariq858.coverdate.domain.BackupRepository
 import io.github.ahmedtariq858.coverdate.domain.Category
 import io.github.ahmedtariq858.coverdate.domain.Item
 import io.github.ahmedtariq858.coverdate.domain.ReminderRules
+import io.github.ahmedtariq858.coverdate.domain.Renewal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -44,7 +45,11 @@ private data class BackupItem(
     val currency: String? = null,
     val photos: List<String> = emptyList(),
     val reminders: List<Int> = emptyList(),
+    val renewals: List<BackupRenewal> = emptyList(),
 )
+
+@Serializable
+private data class BackupRenewal(val previousExpiry: String, val newExpiry: String, val renewedOn: String)
 
 /** Writes and reads the backup ZIP: manifest.json, data.json and a photos folder. */
 class ZipBackupRepository(
@@ -71,7 +76,7 @@ class ZipBackupRepository(
     }
 
     override suspend fun restore(open: () -> InputStream): Int = withContext(Dispatchers.IO) {
-        val temp = File(cacheDir, "restore-${UUID.randomUUID()}").apply { mkdirs() }
+        val temp = File(cacheDir, "$TEMP${UUID.randomUUID()}").apply { mkdirs() }
         val moved = mutableListOf<String>()
         var finished = false
         try {
@@ -95,6 +100,11 @@ class ZipBackupRepository(
             if (!finished) photoStore.delete(moved)
             temp.deleteRecursively()
         }
+    }
+
+    /** Clears folders left behind if the app was closed during a restore. Call only at app start. */
+    override suspend fun removeLeftovers() = withContext(Dispatchers.IO) {
+        cacheDir.listFiles().orEmpty().filter { it.name.startsWith(TEMP) }.forEach { it.deleteRecursively() }
     }
 
     private fun unzip(open: () -> InputStream, target: File) {
@@ -163,6 +173,7 @@ class ZipBackupRepository(
     private fun Item.toBackup() = BackupItem(
         name, category.name, expiryDate.toString(), startDate?.toString(),
         brand, shop, serialNumber, notes, priceMinor, currency, photos, reminders.sorted(),
+        renewals.map { BackupRenewal(it.previousExpiry.toString(), it.newExpiry.toString(), it.renewedOn.toString()) },
     )
 
     private fun BackupItem.toItem() = Item(
@@ -178,11 +189,17 @@ class ZipBackupRepository(
         currency = currency,
         photos = photos.filter { PHOTO_ENTRY.matches(PHOTOS + it) }.distinct().take(Item.MAX_PHOTOS),
         reminders = reminders.filter { it in ReminderRules.CHOICES }.toSet(),
+        renewals = renewals.map {
+            Renewal(LocalDate.parse(it.previousExpiry), LocalDate.parse(it.newExpiry), LocalDate.parse(it.renewedOn))
+        },
     )
 
     private companion object {
+        const val TEMP = "restore-"
         const val APP = "coverdate"
-        const val FORMAT_VERSION = 1
+
+        /** 2 added renewals. Version 1 files can still be restored. */
+        const val FORMAT_VERSION = 2
         const val MANIFEST = "manifest.json"
         const val DATA = "data.json"
         const val PHOTOS = "photos/"

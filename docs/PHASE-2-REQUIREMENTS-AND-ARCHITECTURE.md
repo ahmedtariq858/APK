@@ -174,7 +174,7 @@ Room stores everything in a private SQLite file.
 | days_before | INTEGER | Part of primary key: 30, 7, 1 or 0 |
 | notified_for | INTEGER, nullable | The expiry date already notified, which prevents duplicates |
 
-**renewals** (added in v1.0 by a tested migration): id, item_id, previous_expiry, new_expiry, renewed_at.
+**renewals** (added in v1.0 by a tested migration): id, item_id, previous_expiry, new_expiry, renewed_on.
 
 Dates are stored as whole days, not times, so changing time zone never moves an expiry date.
 
@@ -239,6 +239,7 @@ No billing, advertising, image-loading, analytics or crash-reporting library is 
 | Permission | Why | User sees a prompt? |
 |---|---|---|
 | `POST_NOTIFICATIONS` | Reminders | Yes, on Android 13+ |
+| `USE_BIOMETRIC` | Optional app lock (added in Phase 6) | No |
 | `RECEIVE_BOOT_COMPLETED` | Keep reminders after a restart | No |
 | `WAKE_LOCK` | Lets WorkManager finish its check | No |
 

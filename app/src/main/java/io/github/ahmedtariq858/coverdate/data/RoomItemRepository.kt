@@ -7,12 +7,14 @@ import io.github.ahmedtariq858.coverdate.data.db.ItemEntity
 import io.github.ahmedtariq858.coverdate.data.db.ItemWithDetails
 import io.github.ahmedtariq858.coverdate.data.db.PhotoEntity
 import io.github.ahmedtariq858.coverdate.data.db.ReminderEntity
+import io.github.ahmedtariq858.coverdate.data.db.RenewalEntity
 import io.github.ahmedtariq858.coverdate.domain.Category
 import io.github.ahmedtariq858.coverdate.domain.DueReminder
 import io.github.ahmedtariq858.coverdate.domain.Item
 import io.github.ahmedtariq858.coverdate.domain.ItemRepository
 import io.github.ahmedtariq858.coverdate.domain.Reminder
 import io.github.ahmedtariq858.coverdate.domain.ReminderRules
+import io.github.ahmedtariq858.coverdate.domain.Renewal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -45,12 +47,25 @@ class RoomItemRepository(
             removed = old?.photos.orEmpty().map { it.fileName } - item.photos.toSet()
             dao.deletePhotos(id)
             dao.deleteReminders(id)
-            dao.insertDetails(id, item, old?.reminders.orEmpty(), date)
+            dao.insertPhotos(item.photoEntities(id))
+            dao.insertReminders(item.reminderEntities(id, old?.reminders.orEmpty(), date))
             id
         }
         // Files go last: if the database write failed, no photo has been lost.
         photoStore.delete(removed)
         return id
+    }
+
+    override suspend fun renew(id: Long, newExpiry: LocalDate) {
+        val date = today()
+        db.withTransaction {
+            val old = dao.get(id) ?: return@withTransaction
+            require(newExpiry.isAfter(old.item.expiryDate))
+            dao.update(old.item.copy(expiryDate = newExpiry, updatedAt = System.currentTimeMillis()))
+            dao.insertRenewals(listOf(RenewalEntity(0, id, old.item.expiryDate, newExpiry, date)))
+            dao.deleteReminders(id)
+            dao.insertReminders(old.toItem().copy(expiryDate = newExpiry).reminderEntities(id, old.reminders, date))
+        }
     }
 
     override suspend fun delete(id: Long) {
@@ -77,11 +92,17 @@ class RoomItemRepository(
         val oldPhotos = dao.photoNames()
         db.withTransaction {
             dao.deleteAll()
-            items.forEach { item ->
-                val now = System.currentTimeMillis()
-                val id = dao.insert(item.toEntity(0, now, now))
-                dao.insertDetails(id, item, emptyList(), date)
-            }
+            val now = System.currentTimeMillis()
+            // Whole lists at once: much faster than item by item for a large backup.
+            val saved = dao.insertAll(items.map { it.toEntity(0, now, now) }).zip(items)
+            dao.insertPhotos(saved.flatMap { (id, item) -> item.photoEntities(id) })
+            dao.insertReminders(saved.flatMap { (id, item) -> item.reminderEntities(id, emptyList(), date) })
+            // Oldest first, so the newest has the highest id.
+            dao.insertRenewals(
+                saved.flatMap { (id, item) ->
+                    item.renewals.reversed().map { RenewalEntity(0, id, it.previousExpiry, it.newExpiry, it.renewedOn) }
+                },
+            )
         }
         photoStore.delete(oldPhotos - items.flatMap { it.photos }.toSet())
     }
@@ -89,18 +110,13 @@ class RoomItemRepository(
     suspend fun removeUnusedPhotos() = photoStore.deleteUnused(dao.photoNames().toSet())
 }
 
-private suspend fun ItemDao.insertDetails(
-    id: Long,
-    item: Item,
-    old: List<ReminderEntity>,
-    today: LocalDate,
-) {
-    insertPhotos(item.photos.mapIndexed { index, name -> PhotoEntity(itemId = id, fileName = name, position = index) })
+private fun Item.photoEntities(id: Long) =
+    photos.mapIndexed { index, name -> PhotoEntity(itemId = id, fileName = name, position = index) }
+
+private fun Item.reminderEntities(id: Long, old: List<ReminderEntity>, today: LocalDate): List<ReminderEntity> {
     val previous = old.map { Reminder(it.daysBefore, it.notifiedFor) }
-    insertReminders(
-        ReminderRules.onSave(item.reminders, item.expiryDate, previous, today)
-            .map { ReminderEntity(id, it.daysBefore, it.notifiedFor) },
-    )
+    return ReminderRules.onSave(reminders, expiryDate, previous, today)
+        .map { ReminderEntity(id, it.daysBefore, it.notifiedFor) }
 }
 
 private fun Item.toEntity(id: Long, createdAt: Long, updatedAt: Long) = ItemEntity(
@@ -133,4 +149,5 @@ private fun ItemWithDetails.toItem() = Item(
     currency = item.currency,
     photos = photos.sortedBy { it.position }.map { it.fileName },
     reminders = reminders.map { it.daysBefore }.toSet(),
+    renewals = renewals.sortedByDescending { it.id }.map { Renewal(it.previousExpiry, it.newExpiry, it.renewedOn) },
 )

@@ -34,7 +34,15 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map { it.toSettings() }
 
+    /** If the phone is full the old settings simply stay, which is better than closing the app. */
     override suspend fun update(change: (Settings) -> Settings) {
+        try {
+            write(change)
+        } catch (_: IOException) {
+        }
+    }
+
+    private suspend fun write(change: (Settings) -> Settings) {
         store.edit { prefs ->
             val new = change(prefs.toSettings())
             prefs[THEME] = new.theme.name
@@ -43,6 +51,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             prefs[CURRENCY] = new.currency
             prefs[ONBOARDED] = new.onboarded
             prefs[ASKED] = new.askedForNotifications
+            prefs[APP_LOCK] = new.appLock
             new.lastBackup?.let { prefs[LAST_BACKUP] = it.toEpochDay() } ?: prefs.remove(LAST_BACKUP)
         }
     }
@@ -57,6 +66,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             onboarded = this[ONBOARDED] ?: false,
             askedForNotifications = this[ASKED] ?: false,
             lastBackup = this[LAST_BACKUP]?.let(LocalDate::ofEpochDay),
+            appLock = this[APP_LOCK] ?: false,
         )
     }
 
@@ -67,6 +77,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val CURRENCY = stringPreferencesKey("currency")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val ASKED = booleanPreferencesKey("asked_for_notifications")
+        val APP_LOCK = booleanPreferencesKey("app_lock")
         val LAST_BACKUP = longPreferencesKey("last_backup")
     }
 }

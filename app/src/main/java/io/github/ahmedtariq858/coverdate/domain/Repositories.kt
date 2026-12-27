@@ -12,6 +12,9 @@ interface ItemRepository {
 
     /** Adds the item when its id is 0, otherwise updates it. Returns the id. */
     suspend fun save(item: Item): Long
+
+    /** Moves the end date later and keeps the old one in the item's history. */
+    suspend fun renew(id: Long, newExpiry: LocalDate)
     suspend fun delete(id: Long)
     suspend fun dueReminders(today: LocalDate): List<DueReminder>
     suspend fun markNotified(due: DueReminder)
@@ -27,6 +30,7 @@ data class Settings(
     val onboarded: Boolean = false,
     val askedForNotifications: Boolean = false,
     val lastBackup: LocalDate? = null,
+    val appLock: Boolean = false,
 )
 
 interface SettingsRepository {
@@ -44,4 +48,6 @@ interface BackupRepository {
 
     /** Replaces all items, or throws [BackupException] and changes nothing. */
     suspend fun restore(open: () -> InputStream): Int
+
+    suspend fun removeLeftovers()
 }
