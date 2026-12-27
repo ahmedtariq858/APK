@@ -5496,7 +5496,7 @@
       }
       store.set("defLang", defLang);
       if ((s.kind || "hotel") !== "hotel") {
-        const sl = ((s.content || {}).signage || {}).lang === "en" ? "en" : "bn";
+        const sl = ((s.content || {}).signage || {}).lang === "bn" ? "bn" : "en";
         if (lang !== sl) {
           lang = sl;
           store.set("lang", lang);

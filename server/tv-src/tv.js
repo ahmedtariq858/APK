@@ -2746,7 +2746,7 @@ import { tplHtml, ensureTplCss } from './templates.js';
     }
     store.set('defLang', defLang);
     // signage / showroom screens: the language chosen for them in the panel (time, date, weather, widgets)
-    if ((s.kind || 'hotel') !== 'hotel') { const sl = (((s.content || {}).signage || {}).lang === 'en') ? 'en' : 'bn'; if (lang !== sl) { lang = sl; store.set('lang', lang); } }
+    if ((s.kind || 'hotel') !== 'hotel') { const sl = (((s.content || {}).signage || {}).lang === 'bn') ? 'bn' : 'en'; /* English unless Bangla was chosen */ if (lang !== sl) { lang = sl; store.set('lang', lang); } }
     if (A && A.setMode) {
       try { A.setMode(s.kind || 'hotel', Number(((s.content || {}).showroom || {}).idleMinutes) || 3); } catch (e) { /* older APK */ }
     }

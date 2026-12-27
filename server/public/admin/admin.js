@@ -217,7 +217,14 @@ const TV_THEMES = [
     if (!(license && license.status === 'expired' && !isSuper())) { $('#page').replaceChildren(box); if (offBar) $('#page').prepend(offBar); }
   }
   let goSeq = 0;
-  window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+  window.addEventListener('hashchange', () => {
+    if (current === 'signage' && window.sgDirty && location.hash.slice(1) !== 'signage') {
+      if (!confirm('সাইনেজের কিছু বদল এখনো সেভ হয়নি। সেভ না করে চলে যাবেন?')) { history.replaceState(null, '', '#signage'); return; }
+      window.sgDirty = false;
+    }
+    go(location.hash.slice(1));
+  });
+  window.addEventListener('beforeunload', (e) => { if (current === 'signage' && window.sgDirty) { e.preventDefault(); e.returnValue = ''; } });
 
   /** white-label: the server's own name, logo, icon and colour in the places the text layer does not reach */
   function applyBrand() {
@@ -822,7 +829,8 @@ const TV_THEMES = [
     const all = $('#d-reload', el);
     if (all) all.onclick = guard(async () => { await send(rooms.filter((r) => r.st === 'online' || r.st === 'dark').map((r) => r.number), 'reload', L('✔ সব স্ক্রিন রিলোড হচ্ছে', '✔ Reloading every screen')); });
     const now = $('#d-now', el);
-    if (now) now.onclick = () => { // the "Show now" card lives on the signage page
+    if (now) now.onclick = () => { // the "Show now" card lives on the signage page, "More" tab
+      try { sessionStorage.setItem('sgTab', 'more'); } catch (e) { /* ignore */ }
       location.hash = 'signage';
       let tries = 0;
       const t = setInterval(() => { const c = document.querySelector('.now-card'); if (c || ++tries > 30) { clearInterval(t); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); const ta = c.querySelector('textarea'); if (ta) ta.focus(); } } }, 100);
@@ -1703,7 +1711,7 @@ const TV_THEMES = [
       <div class="media-info"><b>${it.type === 'video' ? '🎬 ভিডিও' : '🖼 ছবি'}</b>${it.name ? `<span class="muted mname">${esc(it.name)}</span>` : ''}
         ${it.type === 'video' ? `<label class="inline">সর্বোচ্চ সেকেন্ড <input type="number" name="duration" min="0" max="7200" value="${esc(it.duration || '')}" placeholder="পুরো"></label>` : `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="600" value="${esc(it.duration || 10)}"></label>`}
         <input name="title" value="${esc(it.title || '')}" placeholder="ছবির ওপর লেখা (ঐচ্ছিক)"></div>
-      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
+      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm" data-mdown title="নিচে">▼</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
   // ---- ready-made designs (item type 'tpl'): drawn by the same code as on the TV (templates.js)
   const TPLS = window.AtithiTpl || null;
   const tplName = (t) => (window.ADMIN_LANG === 'en' ? t.en : t.bn);
@@ -1796,7 +1804,7 @@ const TV_THEMES = [
         ${[0, 1, 2].map((i) => `<select name="p${i}" class="sl-p ${i >= SLIDE_LAYOUTS[lay][1] ? 'hidden' : ''}">${productOptions(products, ids[i])}</select>`).join('')}
         <label class="inline">কত সেকেন্ড <input type="number" name="duration" min="5" max="600" value="${esc(it.duration || 12)}"></label>
         <input name="title" value="${esc(it.title || '')}" placeholder="শিরোনাম (ঐচ্ছিক)"></div>
-      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
+      <div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm" data-mdown title="নিচে">▼</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div></div>`;
   };
   const actBtns = '<div class="media-act"><button type="button" class="btn sm" data-mup title="ওপরে">▲</button><button type="button" class="btn sm danger" data-mrm title="সরান">✕</button></div>';
   const durInput = (v, d) => `<label class="inline">কত সেকেন্ড <input type="number" name="duration" min="3" max="3600" value="${esc(v || d)}"></label>`;
@@ -1898,7 +1906,7 @@ const TV_THEMES = [
       ${opts.products || opts.more ? `<button type="button" class="btn sm tpe-addbtn" data-tpadd>+ 🎨 তৈরি ডিজাইন</button>${opts.products ? '<button type="button" class="btn sm" data-sladd>+ পণ্য-স্লাইড</button>' : ''}
         <button type="button" class="btn sm" data-txadd>+ লেখা (Text)</button><button type="button" class="btn sm" data-webadd>+ ওয়েব পেজ</button>
         <label class="btn sm media-add">+ PDF<input type="file" accept="application/pdf" hidden data-pdf></label>` : ''}</div>
-      <span class="muted">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো।</span>`;
+      <span class="muted media-hint">MP4 ভিডিও বা JPG/PNG ছবি। 1920×1080 সবচেয়ে ভালো। কম্পিউটার থেকে ফাইল টেনে এনে এখানে ছাড়লেও যোগ হয়; ছবি টেনে ক্রম বদলান।</span>`;
     const list = $('.media-list', box);
     $$('.media-row', list).forEach(addDates);
     new MutationObserver(() => $$('.media-row', list).forEach(addDates)).observe(list, { childList: true });
@@ -1906,6 +1914,7 @@ const TV_THEMES = [
       const row = e.target.closest('.media-row');
       if (e.target.matches('[data-mrm]')) row.remove();
       else if (e.target.matches('[data-mup]') && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      else if (e.target.matches('[data-mdown]') && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
       else if (e.target.matches('[data-txadd]')) { list.insertAdjacentHTML('beforeend', textRow({})); textPreview(list.lastElementChild); }
       else if (e.target.matches('[data-webadd]')) list.insertAdjacentHTML('beforeend', webRow({}));
       else if (e.target.matches('[data-tpadd]')) guard(async () => {
@@ -1941,9 +1950,48 @@ const TV_THEMES = [
       list.insertAdjacentHTML('beforeend', pdfRow({ name: f.name, pages, duration: 10 }));
       toast(`✔ PDF-এর ${pages.length} পাতা যোগ হলো — সেভ করতে ভুলবেন না`);
     });
+    const addFiles = guard(async (files) => {
+      for (const [i, f] of files.entries()) {
+        toast(`আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`, 600000);
+        const d = await uploadMedia(f, `আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`);
+        list.insertAdjacentHTML('beforeend', mediaRow({ url: d.url, type: d.type, duration: d.type === 'video' ? '' : 10, name: f.name }));
+      }
+      if (files.length) toast('✔ আপলোড শেষ — সেভ করতে ভুলবেন না');
+    });
+    box.addFiles = addFiles;
+    // pictures and videos dropped on the list from the computer are uploaded; rows dragged within it change the order
+    let dragRow = null;
+    box.addEventListener('dragstart', (e) => {
+      const r = e.target.closest && e.target.closest('.media-row');
+      if (!r || !list.contains(r) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      dragRow = r; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', ''); } catch (er) { /* old browsers */ }
+    });
+    box.addEventListener('dragend', () => { if (dragRow) dragRow.classList.remove('dragging'); dragRow = null; });
+    box.addEventListener('dragover', (e) => {
+      const files = e.dataTransfer && [...(e.dataTransfer.types || [])].indexOf('Files') >= 0;
+      if (!dragRow && !files) return;
+      e.preventDefault();
+      if (files) { box.classList.add('drop-on'); return; }
+      const over = e.target.closest && e.target.closest('.media-row');
+      if (!over || over === dragRow || !list.contains(over)) return;
+      const r = over.getBoundingClientRect(), after = (r.width > r.height * 2 ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2);
+      list.insertBefore(dragRow, after ? over.nextSibling : over);
+    });
+    box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove('drop-on'); });
+    box.addEventListener('drop', (e) => {
+      box.classList.remove('drop-on');
+      if (dragRow) { e.preventDefault(); return; }
+      const files = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter((f) => /^(image|video)\//.test(f.type));
+      if (!files.length) return;
+      e.preventDefault(); addFiles(files);
+    });
+    new MutationObserver(() => $$('.media-row', list).forEach((r) => { if (r.dataset.type === 'image' || r.dataset.type === 'video') r.draggable = true; })).observe(list, { childList: true });
+    $$('.media-row', list).forEach((r) => { if (r.dataset.type === 'image' || r.dataset.type === 'video') r.draggable = true; });
     $$('input[data-media]', box).forEach((inp) => { inp.onchange = guard(async (e) => {
       const files = [...e.target.files];
       e.target.value = '';
+      if (files.length) { await addFiles(files); return; }
       for (const [i, f] of files.entries()) {
         toast(`আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`, 600000);
         const d = await uploadMedia(f, `আপলোড হচ্ছে ${i + 1}/${files.length}: ${f.name}`);
@@ -2582,7 +2630,7 @@ const TV_THEMES = [
         <div id="cl-box"></div></div>
       <div class="card"><h3>সেটিংস</h3>
         <label><span><input type="checkbox" id="sg-clock" style="width:auto" ${sg.clock !== false ? 'checked' : ''}> ঘড়ি আর তাপমাত্রা দেখান</span></label>
-        <label>স্ক্রিনের ভাষা (সময়, তারিখ, তাপমাত্রা, জায়গার নাম)<select id="sg-lang"><option value="bn" ${sg.lang !== 'en' ? 'selected' : ''}>বাংলা — ০১:৪৬ PM, বৃহস্পতিবার</option><option value="en" ${sg.lang === 'en' ? 'selected' : ''}>English — 01:46 PM, Thursday</option></select></label>
+        <label>স্ক্রিনের ভাষা (সময়, তারিখ, তাপমাত্রা, জায়গার নাম)<select id="sg-lang"><option value="en" ${sg.lang !== 'bn' ? 'selected' : ''}>English — 01:46 PM, Thursday</option><option value="bn" ${sg.lang === 'bn' ? 'selected' : ''}>বাংলা — ০১:৪৬ PM, বৃহস্পতিবার</option></select></label>
         <label><span><input type="checkbox" id="sg-sound" style="width:auto" ${sg.sound ? 'checked' : ''}> ভিডিওর শব্দ চালু</span></label>
         <label><span><input type="checkbox" id="sg-num" style="width:auto" ${sg.showNumber ? 'checked' : ''}> প্রতিটা স্ক্রিনের কোণে স্ক্রিন নম্বর সবসময় দেখান (বসানোর সময় কাজে লাগে)</span></label>
         <label>ছবি বসানো<select id="sg-fit">${fitOptions(sg.fit)}</select></label></div>
@@ -2785,7 +2833,8 @@ const TV_THEMES = [
       // and every screen reloads at once, so the change shows without pressing reload (offline ones get it when back)
       const rooms = ((await api('/dashboard').catch(() => ({ rooms: [] }))).rooms || []).map((r) => r.number);
       const r = rooms.length ? await api('/tv/command', { method: 'POST', body: { rooms, command: 'reload' } }).catch(() => null) : null;
-      toast(r ? `✔ সেভ হয়েছে — ${r.delivered}টি স্ক্রিন রিলোড হচ্ছে${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}` : '✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে', 5000);
+      toast(r ? L(`✔ সেভ হয়েছে — ${r.delivered}টি স্ক্রিন রিলোড হচ্ছে${r.queued ? `, ${r.queued}টি অফলাইন (চালু হলে পাবে)` : ''}`, `✔ Saved — ${r.delivered} screen${r.delivered === 1 ? '' : 's'} reloading${r.queued ? `, ${r.queued} offline (they get it when back)` : ''}`) : L('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে', '✔ Saved — sending to the screens'), 5000);
+      if (el.sgClean) el.sgClean();
     });
     // ---- screens & groups: own playlist / layout / fit / position / rotation, status, power, screenshot
     let scr = { screens: sg.screens || {}, groups: sg.groups || {} };
@@ -2918,6 +2967,112 @@ const TV_THEMES = [
         ${r.byContent.map((c) => `<tr><td>${esc(c.name)}</td><td>${TY[c.type] || esc(c.type)}</td><td>${c.plays}</td><td>${Math.round(c.sec / 6) / 10}</td><td>${c.screens}</td></tr>`).join('')}</table></div>`
         : 'এই সময়ে কোনো প্লে-ব্যাক তথ্য নেই।';
     });
+    signageTabs(el);
+  }
+
+  /** The signage page in five tabs: playlists, layout, schedule, screens, more. The sections keep their own code. */
+  function signageTabs(el) {
+    const card = (sel) => { const x = $(sel, el); return x ? x.closest('.card') || x : null; };
+    const parts = {
+      pl: [$('#pls', el)],
+      layout: [card('.sg-layouts'), $('#cl-card', el)],
+      sched: [card('#rules'), card('#pw-on')],
+      scr: [$('#screens', el)],
+      more: [$('.now-card', el), $('.wm-card', el), $('.sg-extra', el), card('#sg-clock'), $('.usb-card', el), $('#sg-reports', el)]
+    };
+    const TABS = [['pl', '🎞️', L('প্লেলিস্ট', 'Playlists'), L('কী দেখাবে', 'what to show')], ['layout', '🗂️', L('লেআউট', 'Layout'), L('কীভাবে দেখাবে', 'how it looks')],
+      ['sched', '📅', L('সময়সূচি', 'Schedule'), L('কখন দেখাবে', 'when')], ['scr', '🖥️', L('স্ক্রিন', 'Screens'), L('কোন স্ক্রিনে', 'where')], ['more', '⚙️', L('আরও', 'More'), L('ওয়াটারমার্ক, পেনড্রাইভ…', 'watermark, USB…')]];
+    const saveBar = $('#sg-save', el).closest('.toolbar');
+    const plAdd = $('#pl-add', el);
+    const intro = $('h2 + p.muted', el);
+    if (intro) intro.remove();
+    const tabs = document.createElement('div');
+    tabs.className = 'sg-tabs'; tabs.setAttribute('data-notr', '');
+    tabs.innerHTML = TABS.map(([k, ic, t, s]) => `<button type="button" data-tab="${k}"><span class="st-ic">${ic}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('');
+    const h2 = $('h2', el);
+    h2.after(tabs);
+    const panes = {};
+    let prev = tabs;
+    TABS.forEach(([k]) => {
+      const p = document.createElement('div'); p.className = 'sg-pane'; p.dataset.pane = k; panes[k] = p;
+      prev.after(p); prev = p;
+    });
+    // playlists: a list on the left, the chosen playlist on the right
+    panes.pl.innerHTML = `<div class="sg-guide card hidden" data-notr></div><div class="pl-wrap"><div class="pl-side card"><h3>${L('প্লেলিস্ট', 'Playlists')}</h3><div class="pl-list" data-notr></div></div><div class="pl-main"></div></div>`;
+    const plMain = $('.pl-main', panes.pl), plList = $('.pl-list', panes.pl);
+    plMain.appendChild(parts.pl[0]);
+    $('.pl-side', panes.pl).appendChild(plAdd);
+    plAdd.classList.add('sm');
+    Object.keys(parts).forEach((k) => { if (k !== 'pl') parts[k].forEach((x) => { if (x) panes[k].appendChild(x); }); });
+    // the save bar stays at the bottom of the window
+    saveBar.classList.add('sg-savebar');
+    el.appendChild(saveBar);
+    saveBar.insertAdjacentHTML('afterbegin', `<span class="sb-state" data-notr></span>`);
+    const sbHint = $('span.muted', saveBar); if (sbHint) sbHint.classList.add('sb-hint');
+    let sel = '';
+    const cards = () => $$('.pl-card', el);
+    const thumbOf = (cd) => { const r = $('.media-row[data-type=image], .media-row[data-type=video]', cd); return r ? r.dataset.url : ''; };
+    function drawList() {
+      const cs = cards();
+      if (!cs.some((c2) => c2.dataset.id === sel)) sel = cs[0] ? cs[0].dataset.id : '';
+      cs.forEach((c2) => {
+        c2.classList.toggle('hidden', c2.dataset.id !== sel);
+        // an empty playlist says what to do
+        const none = !$('.media-row', c2), hint = $('.pl-empty', c2);
+        if (none && !hint) { const ad = $('.media-adds', c2); if (ad) ad.insertAdjacentHTML('beforebegin', `<div class="pl-empty" data-notr>📥 ${L('এই প্লেলিস্ট এখনো খালি। ওপরের “+ ছবি” বা “+ ভিডিও” চাপুন, অথবা কম্পিউটার থেকে ফাইল এখানে টেনে আনুন।', 'This playlist is empty. Press “+ Picture” or “+ Video” above, or drag files here from your computer.')}</div>`); }
+        else if (!none && hint) hint.remove();
+      });
+      plList.innerHTML = cs.map((c2) => {
+        const n = $$('.media-row', c2).length, t = thumbOf(c2), def = ($('[name=sg-default]', c2) || {}).checked;
+        const isV = t && ($('.media-row[data-type=video]', c2) || {}).dataset && !$('.media-row[data-type=image]', c2);
+        return `<button type="button" class="pl-item ${c2.dataset.id === sel ? 'on' : ''}" data-pl="${esc(c2.dataset.id)}">
+          <span class="pl-th">${t ? (isV ? `<video src="${esc(t)}#t=1" muted preload="metadata"></video>` : `<img src="${esc(t)}" alt="">`) : '🎞️'}</span>
+          <span class="pl-tx"><b>${esc(($('.pl-name', c2) || {}).value || L('নামহীন', 'Untitled'))}</b><small>${n} ${L('টা আইটেম', n === 1 ? 'item' : 'items')}${def ? ` · ⭐ ${L('মূল', 'main')}` : ''}</small></span></button>`;
+      }).join('');
+      // nothing in any playlist yet: three steps to start
+      const empty = cs.every((c2) => !$('.media-row', c2));
+      const g = $('.sg-guide', panes.pl);
+      g.classList.toggle('hidden', !empty);
+      if (empty) g.innerHTML = `<h3>👋 ${L('তিন ধাপে শুরু করুন', 'Start in three steps')}</h3><div class="gd-steps">
+        <button type="button" class="gd-step" data-gd="add"><b>1</b><span>${L('ছবি বা ভিডিও দিন', 'Add pictures or videos')}<small>${L('নিচের “+ ছবি” বা “+ ভিডিও”, অথবা ফাইল টেনে আনুন', 'use “+ Picture” / “+ Video” below, or drag files in')}</small></span></button>
+        <button type="button" class="gd-step" data-gd="layout"><b>2</b><span>${L('লেআউট বাছুন', 'Choose a layout')}<small>${L('পুরো পর্দা, ভাগ করা, বা নিজের নকশা', 'full screen, split, or your own design')}</small></span></button>
+        <button type="button" class="gd-step" data-gd="save"><b>3</b><span>${L('সেভ করে স্ক্রিনে পাঠান', 'Save and send to screens')}<small>${L('নিচের বোতাম — কয়েক সেকেন্ডে স্ক্রিনে দেখাবে', 'the button at the bottom — screens show it in seconds')}</small></span></button></div>`;
+    }
+    plList.addEventListener('click', (e) => { const b = e.target.closest('[data-pl]'); if (b) { sel = b.dataset.pl; drawList(); } });
+    plAdd.addEventListener('click', () => setTimeout(() => { const cs = cards(); if (cs.length) sel = cs[cs.length - 1].dataset.id; drawList(); const n = $('.pl-card:not(.hidden) .pl-name', el); if (n) { n.focus(); n.select(); } }, 0));
+    $('.sg-guide', panes.pl).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-gd]'); if (!b) return;
+      if (b.dataset.gd === 'add') { const i = $('.pl-card:not(.hidden) input[data-media][accept^=image]', el); if (i) i.click(); }
+      else if (b.dataset.gd === 'layout') show('layout');
+      else $('#sg-save', el).focus();
+    });
+    let t0 = 0;
+    new MutationObserver(() => { clearTimeout(t0); t0 = setTimeout(drawList, 150); }).observe($('#pls', el), { childList: true, subtree: true });
+    el.addEventListener('input', (e) => { if (e.target.matches('.pl-name')) { clearTimeout(t0); t0 = setTimeout(drawList, 200); } });
+    el.addEventListener('change', (e) => { if (e.target.matches('[name=sg-default]')) drawList(); });
+    drawList();
+    // tabs
+    function show(k) {
+      if (!panes[k]) k = 'pl';
+      Object.keys(panes).forEach((x) => panes[x].classList.toggle('hidden', x !== k));
+      $$('[data-tab]', tabs).forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+      try { sessionStorage.setItem('sgTab', k); } catch (e) { /* ignore */ }
+    }
+    tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { show(b.dataset.tab); window.scrollTo({ top: 0 }); } });
+    let first = 'pl';
+    try { first = sessionStorage.getItem('sgTab') || 'pl'; } catch (e) { /* ignore */ }
+    show(first);
+    // unsaved changes: shown in the save bar; leaving the page asks first
+    let dirty = false;
+    const state = $('.sb-state', saveBar);
+    const mark = (on) => { dirty = on; saveBar.classList.toggle('dirty', on); state.textContent = on ? `● ${L('কিছু বদল এখনো সেভ হয়নি', 'Unsaved changes')}` : `✓ ${L('সব সেভ করা', 'All saved')}`; window.sgDirty = on; };
+    el.sgClean = () => mark(false);
+    const skip = (t) => t.closest('.now-card, #screens .scr-st, #sg-reports, .usb-card');
+    el.addEventListener('input', (e) => { if (!skip(e.target)) mark(true); });
+    el.addEventListener('change', (e) => { if (!skip(e.target) && !e.target.matches('[data-media], [data-pdf]')) mark(true); });
+    new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && (n.classList.contains('media-row') || n.classList.contains('pl-card') || n.classList.contains('rule-row') || n.classList.contains('prod-row'))))) mark(true); })
+      .observe(el, { childList: true, subtree: true });
+    mark(false);
   }
 
   async function pageShowroom(el) {
