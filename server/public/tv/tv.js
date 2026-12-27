@@ -3410,6 +3410,10 @@
       if (KIND() === "hotel") return;
       p.cur = { cid: itemCid(it), name: itemName(it), type: it.pdf ? "pdf" : it.type, at: now(), t0: Date.now(), thumb: it.type === "image" ? it.url : it.image || it.poster || "" };
       if (p === players.main) sendStatus();
+      else if (!sendStatus.soon) sendStatus.soon = setTimeout(() => {
+        sendStatus.soon = 0;
+        sendStatus();
+      }, 1e3);
     }
     function flushPlays() {
       allPlayers().forEach((p) => {
@@ -3458,9 +3462,17 @@
       } catch (e) {
         return;
       }
-      const c = players.main.cur;
-      const th = c ? c.thumb || "" : "";
-      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", thumb: typeof th === "string" ? th : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
+      const ps = allPlayers().filter((p) => p && p.cur), c = players.main.cur || ps[0] && ps[0].cur || null;
+      const withPic = ps.filter((p) => p.cur.thumb)[0];
+      const th = c && c.thumb || (withPic ? withPic.cur.thumb : "");
+      let pl = "";
+      try {
+        const e = sgEff(), lay = customLayout(e);
+        pl = lay ? lay.name || "" : (signagePlaylist() || {}).name || "";
+      } catch (e) {
+        pl = "";
+      }
+      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", thumb: typeof th === "string" ? th : "", pl: String(pl || ""), power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
     }
     let powerOn = true;
     let manualPower = store.get("manualPower", null);

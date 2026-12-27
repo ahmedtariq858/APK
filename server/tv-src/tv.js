@@ -1015,7 +1015,9 @@ import { tplHtml, ensureTplCss } from './templates.js';
     playEnd(p);
     if (KIND() === 'hotel') return;
     p.cur = { cid: itemCid(it), name: itemName(it), type: it.pdf ? 'pdf' : it.type, at: now(), t0: Date.now(), thumb: it.type === 'image' ? it.url : it.image || it.poster || '' };
+    // the panel hears what plays: right away for the main section, soon after (at most once a second) for layout sections
     if (p === players.main) sendStatus();
+    else if (!sendStatus.soon) sendStatus.soon = setTimeout(() => { sendStatus.soon = 0; sendStatus(); }, 1000);
   }
   function flushPlays() {
     // an item that runs for a long time (a single looping video) is logged in 10-minute pieces
@@ -1048,10 +1050,15 @@ import { tplHtml, ensureTplCss } from './templates.js';
   }
   function sendStatus() {
     try { if (!ws || !wsOk || KIND() === 'hotel') return; } catch (e) { return; } // called before the connection code has run
-    const c = players.main.cur;
-    // a picture of what plays, for the panel's dashboard (pictures, designs with a photo, product slides)
-    const th = c ? c.thumb || '' : '';
-    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', thumb: typeof th === 'string' ? th : '', power: powerOn ? 'on' : 'off', cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
+    // what plays: the main section, or in a custom layout the first section that plays something
+    const ps = allPlayers().filter((p) => p && p.cur), c = players.main.cur || (ps[0] && ps[0].cur) || null;
+    // a picture of it for the panel's dashboard (pictures, designs with a photo, product slides): any section's
+    const withPic = ps.filter((p) => p.cur.thumb)[0];
+    const th = (c && c.thumb) || (withPic ? withPic.cur.thumb : '');
+    // the playlist, or the layout's name when the screen shows a custom layout
+    let pl = '';
+    try { const e = sgEff(), lay = customLayout(e); pl = lay ? lay.name || '' : (signagePlaylist() || {}).name || ''; } catch (e) { pl = ''; }
+    ws.send(JSON.stringify({ type: 'status', now: powerOn ? (c ? c.name : '') : '', itemType: c ? c.type : '', thumb: typeof th === 'string' ? th : '', pl: String(pl || ''), power: powerOn ? 'on' : 'off', cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
   }
 
   // ---- screen power: off = black screen, playback stopped, backlight down (app 1.1+); on by schedule or from the admin

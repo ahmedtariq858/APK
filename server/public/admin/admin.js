@@ -778,7 +778,7 @@ const TV_THEMES = [
       return r.screen && r.screen.thumb ? r.screen.thumb : '';
     };
     const TYPE_IC = { video: '🎬', image: '🖼️', tpl: '🎨', text: '🔤', web: '🌐', pdf: '📄', slide: '🛒' };
-    const sub = (r) => r.st === 'online' ? (r.screen && r.screen.now ? `▶ ${esc(r.screen.now)}` : L('চলছে', 'Running'))
+    const sub = (r) => r.st === 'online' ? (r.screen && (r.screen.now || r.screen.pl) ? [r.screen.pl ? `🎞️ ${esc(r.screen.pl)}` : '', r.screen.now ? `▶ ${esc(r.screen.now)}` : ''].filter(Boolean).join('</span><span>') : L('চলছে', 'Running'))
       : r.st === 'dark' ? L('পর্দা বন্ধ (সময়সূচি বা রিমোট)', 'Screen off (schedule or remote)')
         : r.st === 'offline' ? `${L('অফলাইন', 'Offline')} · <span>${ago(r.lastSeen)}</span>` : L('এখনো যুক্ত হয়নি', 'Not connected yet');
     const BADGE = { online: L('চলছে', 'Running'), dark: L('পর্দা বন্ধ', 'Screen off'), offline: L('অফলাইন', 'Offline'), none: L('যুক্ত হয়নি', 'Not set up') };

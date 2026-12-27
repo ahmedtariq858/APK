@@ -75,6 +75,10 @@ test('check-in reaches the TV over WebSocket, check-out resets it', async () => 
     assert.equal(got, want, th);
     ws.send(JSON.stringify({ type: 'status', now: 'c', power: 'on' }));
   }
+  ws.send(JSON.stringify({ type: 'status', now: 'd', pl: 'Lunch menu', power: 'on' }));
+  let pl = null;
+  for (let i = 0; i < 50 && pl !== 'Lunch menu'; i++) { await new Promise((r) => setTimeout(r, 20)); pl = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen?.pl; }
+  assert.equal(pl, 'Lunch menu', 'the playlist or layout name reaches the dashboard');
 
   // order from the TV, twice with the same clientId (outbox retry) → one order
   const item = named.state.menu[0];

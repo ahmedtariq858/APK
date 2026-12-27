@@ -2691,7 +2691,7 @@ export function createServer(opts = {}) {
         const vid = vd ? { zones: sm(vd.zones), playing: sm(vd.playing), limit: sm(vd.limit), dec: sm(vd.dec) } : null;
         const th = String(msg.thumb || '');
         const thumb = th.length < 400 && (/^\/uploads\/[\w.-]+$/.test(th) || /^https:\/\/[^\s"'<>]+$/.test(th)) ? th : '';
-        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), thumb, power, cache, usb, vid, at: Date.now() });
+        screenStatus.set(k, { now: String(msg.now || '').slice(0, 120), type: String(msg.itemType || '').slice(0, 10), thumb, pl: String(msg.pl || '').slice(0, 80), power, cache, usb, vid, at: Date.now() });
         if (old.power !== power) notifyAdmins(hid, { type: 'rooms.changed' });
       } else if (msg.type === 'plays' && Array.isArray(msg.items)) {
         const ins = db.prepare('INSERT INTO plays (hotel_id, room, cid, name, type, started_at, seconds) VALUES (?,?,?,?,?,?,?)');
