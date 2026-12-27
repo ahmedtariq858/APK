@@ -1,0 +1,6 @@
+1-home: Home screen showing car insurance as next to expire, with counts of expired, soon and active items.
+2-item: Washing machine warranty with 14 months left, receipt photos, and Renew and Claim pack buttons.
+3-add-item: Form for adding an item, working out the end date from a 12 month length.
+4-claim-pack: Claim pack preview with shop, dates, serial number, price and receipt photos.
+5-renew: Choosing a new end date for car insurance.
+6-settings: Settings for notifications, currency, backup and app lock.

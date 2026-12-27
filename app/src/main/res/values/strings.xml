@@ -294,7 +294,7 @@
     <string name="issues_url" translatable="false">https://github.com/ahmedtariq858/APK/issues</string>
     <string name="contact_email">Send an email</string>
     <string name="contact_online">Ask a question online</string>
-    <string name="contact_text">Ask about the app or this policy here. Online questions are public, so leave out anything private.</string>
+    <string name="contact_text">Ask about CoverDate or its privacy policy here. Online questions are public, so leave out anything private.</string>
 
     <!-- About -->
     <string name="version">Version %s</string>

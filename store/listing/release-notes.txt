@@ -1,0 +1,6 @@
+First release of CoverDate.
+- Track warranties, insurance, documents and other end dates
+- Reminders before each item ends
+- Photos of receipts and documents
+- Renewal history and claim pack PDFs
+- App lock, backup and restore

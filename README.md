@@ -2,11 +2,15 @@
 
 An Android app that keeps warranties, insurance, documents and other expiry dates in one place and reminds you before they end. It is free, works offline, and has no accounts or ads.
 
-**Status:** version 1.0.0, Google Play review done, waiting for approval. Not yet on Google Play.
+**Status:** version 1.0.0 is ready to upload. Not yet on Google Play.
 
 ## Try it
 
-Install [`trial/CoverDate-1.0.0-test2.apk`](trial/CoverDate-1.0.0-test2.apk) on Android 8.0 or newer. The [trial report](docs/PHASE-5-TRIAL-REPORT.md) has the install steps, and the [production report](docs/PHASE-6-PRODUCTION-REPORT.md) has the latest test results and known limits. The [compliance report](docs/PHASE-7-COMPLIANCE-REPORT.md) covers Google Play's rules.
+Install [`release/CoverDate-1.0.0.apk`](release/CoverDate-1.0.0.apk) on Android 8.0 or newer. The [release report](docs/PHASE-8-RELEASE-REPORT.md) has the test results and known limits.
+
+## Publish it
+
+Follow the [publishing checklist](docs/PLAY-CONSOLE-CHECKLIST.md). It uses `release/CoverDate-1.0.0.aab` and the pictures and text in `store`. The privacy page is `docs/privacy/index.html`.
 
 ## Build it
 
@@ -22,7 +26,9 @@ From a terminal:
 | `./gradlew :app:lintTrial` | Runs Android's code checks |
 | `./gradlew :app:assembleTrial` | Builds the test APK in `app/build/outputs/apk/trial/` |
 | `python3 tools/make_privacy_page.py` | Rebuilds the privacy web page after its text or the support email changes |
-| `./gradlew :app:assembleRelease` | Builds the public version, unsigned until Phase 8 |
+| `./gradlew :app:bundleRelease` | Builds the AAB for Google Play in `app/build/outputs/bundle/release/` |
+| `./gradlew :app:assembleRelease` | Builds the public version as an APK |
+| `node tools/make_store_images.js` | Redraws the store icon and feature graphic (needs Playwright) |
 
 ## Where things are
 
@@ -38,4 +44,4 @@ From a terminal:
 
 ## Signing
 
-The test APK uses Android's test key. The release key will be created in Phase 8. Never commit a keystore or password; `.gitignore` already blocks the usual file names.
+Put `coverdate-upload.jks` and `keystore.properties` in this folder, next to `gradlew`. The build finds them by itself; without them the public version is unsigned. `.gitignore` blocks both. Never share or commit them.
