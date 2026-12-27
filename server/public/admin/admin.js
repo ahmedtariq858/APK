@@ -176,16 +176,17 @@ const TV_THEMES = [
     { id: 'checkout', label: 'চেক-আউট', perm: 'checkin', render: pageCheckout, kinds: ['hotel'] },
     { id: 'orders', label: 'অর্ডার', perm: 'orders.view', render: pageOrders, count: () => activeOrderCount, kinds: ['hotel'] },
     { id: 'housekeeping', label: '🧹 হাউসকিপিং', perm: 'housekeeping', render: pageHousekeeping, count: () => hkNewCount, kinds: ['hotel'] },
-    { id: 'notices', label: 'বার্তা ও নোটিশ', perm: 'notices', render: pageNotices },
+    { id: 'store', label: '🏪 আমার দোকান', perm: 'content', render: pageStore, kinds: ['signage'] },
+    { id: 'notices', label: 'বার্তা ও নোটিশ', perm: 'notices', render: pageNotices, kinds: ['hotel', 'showroom'] },
     { id: 'menu', label: 'রুম সার্ভিস মেনু', perm: 'menu', render: pageMenu, kinds: ['hotel'] },
-    { id: 'content', label: 'কনটেন্ট', perm: 'content', render: pageContent },
+    { id: 'content', label: 'কনটেন্ট', perm: 'content', render: pageContent, kinds: ['hotel', 'showroom'] },
     { id: 'tv', label: 'টিভি নিয়ন্ত্রণ', perm: 'tv', render: pageTv },
     { id: 'reports', label: 'রিপোর্ট ও ইনভয়েস', perm: 'reports', render: pageReports, kinds: ['hotel'] },
     { id: 'users', label: 'ইউজার ও লগ', perm: 'users', render: pageUsers }
   ];
   const pageOk = (p) => can(p.perm) && (!p.kinds || !hotel || p.kinds.includes(kind()));
   // menu groups and icons (labels that start with their own emoji keep it)
-  const NAV_GROUP = { hotels: 'অ্যাডমিন', tokens: 'অ্যাডমিন', brand: 'অ্যাডমিন', queue: 'টুলস', notices: 'টুলস', menu: 'টুলস', content: 'টুলস', reports: 'টুলস', tv: 'সেটিংস', users: 'সেটিংস' };
+  const NAV_GROUP = { hotels: 'অ্যাডমিন', tokens: 'অ্যাডমিন', brand: 'অ্যাডমিন', store: 'টুলস', queue: 'টুলস', notices: 'টুলস', menu: 'টুলস', content: 'টুলস', reports: 'টুলস', tv: 'সেটিংস', users: 'সেটিংস' };
   const NAV_ICON = { dashboard: '🏠', checkin: '🛎️', checkout: '🧾', orders: '🍽️', notices: '💬', menu: '📖', content: '🗂️', tv: '🖥️', reports: '📊', users: '👥' };
 
   /** phones: the most used pages as big buttons at the bottom; "More" opens the full menu */
@@ -1400,9 +1401,54 @@ const TV_THEMES = [
     });
   }
 
-  async function pageNotices(el) {
+  /** Signage accounts: the business name, logo and city in one place, and the scrolling text / messages below */
+  async function pageStore(el) {
+    const { content: c } = await api('/content');
+    const wx = c.weather || {};
+    const cityIdx = WX_CITIES.findIndex((x) => Number(wx.lat) === x.lat && Number(wx.lon) === x.lon);
+    el.innerHTML = `<h2 data-notr>🏪 ${L('আমার দোকান', 'My store')}</h2>
+      <p class="muted" data-notr>${L('আপনার প্রতিষ্ঠানের নাম, লোগো আর শহর — স্ক্রিনের ওপরের অংশে, ঘড়ি-আবহাওয়ায় আর নামাজের সময়ে এগুলোই দেখায়।', 'Your business name, logo and city — the screens show them in the header, the clock and weather, and the prayer times.')}</p>
+      <form class="card st-card" id="stf" data-notr>
+        <div class="st-grid">
+          <div class="st-logo"><div class="st-logo-box" id="st-logo-box">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : `<span>🏪</span>`}</div>
+            <label class="btn sm media-add">${c.logo ? L('লোগো বদলান', 'Change logo') : L('+ লোগো দিন', '+ Add logo')}<input type="file" id="st-logo" accept="image/*" hidden></label>
+            <small class="muted">${L('স্বচ্ছ পটভূমির PNG সবচেয়ে ভালো', 'a PNG with a transparent background looks best')}</small></div>
+          <div class="st-fields">
+            <label>${L('নাম (English)', 'Name (English)')}<input name="en" maxlength="60" value="${esc((c.hotelName || {}).en || '')}" placeholder="e.g. Station Cafe"></label>
+            <label>${L('নাম (বাংলা)', 'Name (Bangla)')}<input name="bn" maxlength="60" value="${esc((c.hotelName || {}).bn || '')}" placeholder="${L('যেমন: স্টেশন ক্যাফে', 'e.g. স্টেশন ক্যাফে')}"></label>
+            <label>${L('শহর (ঘড়ি, আবহাওয়া ও নামাজের সময়ের জন্য)', 'City (for the clock, weather and prayer times)')}<select name="city">
+              <option value="">${L('— বাছুন —', '— choose —')}</option>${WX_CITIES.map((x, i) => `<option value="${i}" ${i === cityIdx ? 'selected' : ''}>${esc(L(x.bn, x.en))}</option>`).join('')}</select></label>
+          </div>
+        </div>
+        <div class="toolbar"><button class="btn primary">💾 ${L('সেভ করুন', 'Save')}</button><span class="muted">${L('সেভ করলে কয়েক সেকেন্ডে সব স্ক্রিনে বদলাবে।', 'The screens change within seconds of saving.')}</span></div>
+      </form>
+      <div class="st-sec" data-notr><h3>📢 ${L('চলমান লেখা ও বার্তা', 'Scrolling text & messages')}</h3>
+        <p class="muted">${L('স্ক্রিনের নিচে চলমান লেখা, বা পুরো পর্দার বার্তা — সব স্ক্রিনে, এক গ্রুপে বা এক স্ক্রিনে, শুরু আর শেষের সময়সহ। এখনই জরুরি কিছু দেখাতে ড্যাশবোর্ডের “Show now” ব্যবহার করুন।', 'Text that scrolls along the bottom, or a full-screen message — on every screen, one group or one screen, with a start and end time. For something urgent right now, use “Show now” on the dashboard.')}</p></div>
+      <div id="st-notices"></div>`;
+    let logo = null;
+    $('#st-logo', el).onchange = guard(async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      logo = await readImage(f);
+      $('#st-logo-box', el).innerHTML = `<img src="${esc(logo)}" alt="">`;
+    });
+    $('#stf', el).onsubmit = guard(async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target).entries());
+      const next = { hotelName: { bn: f.bn.trim(), en: f.en.trim() } };
+      const city = WX_CITIES[Number(f.city)];
+      if (f.city !== '' && city) next.weather = { city: { bn: city.bn, en: city.en }, lat: city.lat, lon: city.lon };
+      if (logo) next.logo = logo;
+      await api('/content', { method: 'PUT', body: { content: next } });
+      toast(L('✔ সেভ হয়েছে — স্ক্রিনে পাঠানো হচ্ছে', '✔ Saved — sending to the screens'));
+      go('store');
+    });
+    // the scrolling text and messages: the notices page, drawn here
+    if (can('notices')) await pageNotices($('#st-notices', el), true);
+  }
+
+  async function pageNotices(el, inside) {
     const { notices, now } = await api('/notices');
-    el.innerHTML = `<h2>বার্তা ও নোটিশ</h2>
+    el.innerHTML = `${inside ? '' : '<h2>বার্তা ও নোটিশ</h2>'}
       <form class="card" id="nf">
         <div class="grid2">
           <label>কাকে পাঠাবেন<select name="targetType" id="tt"><option value="all">সব টিভি</option><option value="floor">একটা ফ্লোর</option><option value="room">একটা রুম</option></select></label>
@@ -1437,13 +1483,13 @@ const TV_THEMES = [
       v.endsAt = v.endsAt ? new Date(v.endsAt).toISOString() : null;
       await api('/notices', { method: 'POST', body: v });
       toast('✔ নোটিশ পাঠানো হয়েছে');
-      go('notices');
+      go(current);
     });
     $$('[data-del]', el).forEach((b) => {
       b.onclick = guard(async () => {
         if (!(await confirmBox('নোটিশটি মুছবেন? টিভি থেকে সাথে সাথে সরে যাবে।', 'মুছুন'))) return;
         await api('/notices/' + b.dataset.del, { method: 'DELETE' });
-        go('notices');
+        go(current);
       });
     });
   }
