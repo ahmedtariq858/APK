@@ -67,6 +67,14 @@ test('check-in reaches the TV over WebSocket, check-out resets it', async () => 
   let vid = null;
   for (let i = 0; i < 50 && !vid; i++) { await new Promise((r) => setTimeout(r, 20)); vid = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen?.vid; }
   assert.deepEqual(vid, { zones: 3, playing: 2, limit: 2, dec: 64 });
+  // the picture now showing, for the dashboard card: only uploads or https links pass
+  for (const [th, want] of [['/uploads/menu-1.jpg', '/uploads/menu-1.jpg'], ['javascript:alert(1)', ''], ['https://cdn.example.com/a b.jpg', '']]) {
+    ws.send(JSON.stringify({ type: 'status', now: 'b', itemType: 'image', thumb: th, power: 'on' }));
+    let got;
+    for (let i = 0; i < 50; i++) { await new Promise((r) => setTimeout(r, 20)); const sc = (await call('GET', '/api/dashboard')).body.rooms.find((r) => r.number === '101').screen; if (sc && sc.now === 'b' && sc.thumb === want) { got = sc.thumb; break; } }
+    assert.equal(got, want, th);
+    ws.send(JSON.stringify({ type: 'status', now: 'c', power: 'on' }));
+  }
 
   // order from the TV, twice with the same clientId (outbox retry) → one order
   const item = named.state.menu[0];

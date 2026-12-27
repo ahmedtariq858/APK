@@ -3408,7 +3408,7 @@
     function playStart(p, it) {
       playEnd(p);
       if (KIND() === "hotel") return;
-      p.cur = { cid: itemCid(it), name: itemName(it), type: it.pdf ? "pdf" : it.type, at: now(), t0: Date.now() };
+      p.cur = { cid: itemCid(it), name: itemName(it), type: it.pdf ? "pdf" : it.type, at: now(), t0: Date.now(), thumb: it.type === "image" ? it.url : it.image || it.poster || "" };
       if (p === players.main) sendStatus();
     }
     function flushPlays() {
@@ -3416,7 +3416,7 @@
         if (p.cur && Date.now() - p.cur.t0 > 6e5) {
           const c = p.cur;
           playEnd(p);
-          p.cur = { cid: c.cid, name: c.name, type: c.type, at: now(), t0: Date.now() };
+          p.cur = { cid: c.cid, name: c.name, type: c.type, at: now(), t0: Date.now(), thumb: c.thumb };
         }
       });
       if (!plays.length || !ws || !wsOk) return;
@@ -3459,7 +3459,8 @@
         return;
       }
       const c = players.main.cur;
-      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
+      const th = c ? c.thumb || "" : "";
+      ws.send(JSON.stringify({ type: "status", now: powerOn ? c ? c.name : "" : "", itemType: c ? c.type : "", thumb: typeof th === "string" ? th : "", power: powerOn ? "on" : "off", cache: cacheStatus(), usb: { on: usb.on, at: usb.at, simple: usb.simple }, vid: videoInfo() }));
     }
     let powerOn = true;
     let manualPower = store.get("manualPower", null);

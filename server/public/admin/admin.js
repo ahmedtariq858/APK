@@ -183,11 +183,22 @@ const TV_THEMES = [
     { id: 'users', label: 'ইউজার ও লগ', perm: 'users', render: pageUsers }
   ];
   const pageOk = (p) => can(p.perm) && (!p.kinds || !hotel || p.kinds.includes(kind()));
+  // menu groups and icons (labels that start with their own emoji keep it)
+  const NAV_GROUP = { hotels: 'অ্যাডমিন', tokens: 'অ্যাডমিন', brand: 'অ্যাডমিন', queue: 'টুলস', notices: 'টুলস', menu: 'টুলস', content: 'টুলস', reports: 'টুলস', tv: 'সেটিংস', users: 'সেটিংস' };
+  const NAV_ICON = { dashboard: '🏠', checkin: '🛎️', checkout: '🧾', orders: '🍽️', notices: '💬', menu: '📖', content: '🗂️', tv: '🖥️', reports: '📊', users: '👥' };
 
   function renderNav() {
-    $('#nav').innerHTML = PAGES.filter(pageOk).map((p) => {
-      const c = p.count ? p.count() : 0;
-      return `<a href="#${p.id}" class="${p.id === current ? 'on' : ''}">${esc(p.label)}${c ? `<span class="count">${c}</span>` : ''}</a>`;
+    let grp = '';
+    const ORDER = ['অ্যাডমিন', 'প্রধান', 'টুলস', 'সেটিংস'], gOf = (p) => NAV_GROUP[p.id] || 'প্রধান';
+    $('#nav').innerHTML = PAGES.filter(pageOk).map((p, i) => [p, i]).sort((a, b) => ORDER.indexOf(gOf(a[0])) - ORDER.indexOf(gOf(b[0])) || a[1] - b[1]).map(([p]) => {
+      const c = p.count ? p.count() : 0, g = NAV_GROUP[p.id] || 'প্রধান';
+      const head = g !== grp ? `<div class="nav-grp" data-notr>${esc(window.adminTr ? window.adminTr(g) : g)}</div>` : '';
+      grp = g;
+      // the label in the panel's language, its own leading emoji moved into the icon column
+      const lb = window.adminTr ? window.adminTr(p.label) : p.label;
+      const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u.exec(lb);
+      const ic = NAV_ICON[p.id] || (m ? m[1] : ''), txt = m && !NAV_ICON[p.id] ? m[2] : lb;
+      return `${head}<a href="#${p.id}" class="${p.id === current ? 'on' : ''}"><span class="nav-ic">${ic}</span><span class="nav-l" data-notr>${esc(txt)}</span>${c ? `<span class="count">${c}</span>` : ''}</a>`;
     }).join('');
   }
 
@@ -219,6 +230,8 @@ const TV_THEMES = [
     if (b.color) { document.documentElement.style.setProperty('--accent', b.color); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', b.color); }
     sw(null);
   }
+  // English panel: the sign-in title in English only
+  if (window.ADMIN_LANG === 'en') { const h1 = document.querySelector('.login-card h1'); const en = h1 && h1.querySelector('.muted'); if (en) { h1.textContent = en.textContent; } }
   applyBrand();
 
   async function start() {
@@ -304,7 +317,7 @@ const TV_THEMES = [
         if (current === 'orders') go(current);
       } else if (m.type === 'queue') {
         if (queueView) queueView(m.queue);
-      } else if (m.type === 'rooms.changed' || m.type === 'tick') {
+      } else if (m.type === 'rooms.changed' || m.type === 'tick' || m.type === 'screenshot') {
         if (current === 'dashboard') debounceDash();
       } else if (m.type === 'alert') {
         if (String(m.kind || '').startsWith('booking') || m.kind === 'wakeup' || m.kind === 'service_late') ding();
@@ -747,8 +760,80 @@ const TV_THEMES = [
     });
   }
 
+  const L = (bn, en) => (window.ADMIN_LANG === 'en' ? en : bn);
+  function dashGreeting() {
+    const h = new Date(Date.now() + 6 * 3600000).getUTCHours(); // Bangladesh time
+    return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : L('শুভ সন্ধ্যা', 'Good evening');
+  }
+  function dashScreens(el, d) {
+    const st = (r) => (r.tv === 'none' ? 'none' : r.tv === 'offline' ? 'offline' : r.screen && r.screen.power === 'off' ? 'dark' : 'online');
+    const rooms = d.rooms.map((r) => Object.assign({ st: st(r) }, r));
+    const n = (s) => rooms.filter((r) => r.st === s).length;
+    const total = rooms.length, run = n('online');
+    const day = new Date().toLocaleDateString(L('bn-BD', 'en-GB'), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
+    const STAT = [['online', '🟢', run, L('চলছে', 'Running')], ['offline', '🔴', n('offline'), L('অফলাইন', 'Offline')],
+      ['dark', '🌙', n('dark'), L('পর্দা বন্ধ', 'Screen off')], ['total', '🖥️', total, L('মোট স্ক্রিন', 'Total screens')]];
+    const thumb = (r) => {
+      if (r.shotAt && can('content')) return `/api/signage/shot/${encodeURIComponent(r.number)}?t=${r.shotAt}`;
+      return r.screen && r.screen.thumb ? r.screen.thumb : '';
+    };
+    const TYPE_IC = { video: '🎬', image: '🖼️', tpl: '🎨', text: '🔤', web: '🌐', pdf: '📄', slide: '🛒' };
+    const sub = (r) => r.st === 'online' ? (r.screen && r.screen.now ? `▶ ${esc(r.screen.now)}` : L('চলছে', 'Running'))
+      : r.st === 'dark' ? L('পর্দা বন্ধ (সময়সূচি বা রিমোট)', 'Screen off (schedule or remote)')
+        : r.st === 'offline' ? `${L('অফলাইন', 'Offline')} · <span>${ago(r.lastSeen)}</span>` : L('এখনো যুক্ত হয়নি', 'Not connected yet');
+    const BADGE = { online: L('চলছে', 'Running'), dark: L('পর্দা বন্ধ', 'Screen off'), offline: L('অফলাইন', 'Offline'), none: L('যুক্ত হয়নি', 'Not set up') };
+    // things to look at: offline screens, too many videos, alerts, screens not in the list
+    const todo = [];
+    rooms.filter((r) => r.st === 'offline').forEach((r) => todo.push(['📴', 'var(--bad-soft)', `<b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b> ${L('অফলাইন', 'is offline')}`, `${L('শেষ সংকেত', 'Last seen')} <span>${ago(r.lastSeen)}</span> · ${L('ইন্টারনেট বা বিদ্যুৎ দেখুন', 'check power and internet')}`]));
+    rooms.filter((r) => r.st === 'online' && vidWarn(r.screen)).forEach((r) => todo.push(['🎬', 'var(--warn-soft)', `<b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b>: ${L('একসাথে বেশি ভিডিও', 'too many videos at once')}`, L('কিছু অংশে ছবি দিন, বা ভিডিও জোড়া দিন', 'use pictures in some sections, or merge the videos')]));
+    d.alerts.slice(0, 6).forEach((a) => todo.push(['⚠️', 'var(--warn-soft)', `${a.room ? `<b>${L('স্ক্রিন', 'Screen')} ${esc(a.room)}</b>: ` : ''}<span>${esc(a.message)}</span>`, `<span>${ago(a.at)}</span>`]));
+    d.unassignedDevices.forEach((x) => todo.push(['❓', 'var(--info-soft)', `${L('তালিকায় নেই এমন স্ক্রিন', 'A screen not in the list')}: <b>${esc(x.room || '—')}</b>`, `${esc(x.ip)} · <span>${ago(x.last_seen)}</span>`]));
+    if (warnings.defaultPin && can('tv')) todo.push(['🔑', 'var(--warn-soft)', L('স্ক্রিন-অ্যাডমিন পিন এখনো ১২৩৪', 'Screen admin PIN is still 1234'), `<a href="#tv">${L('বদলান', 'Change it')}</a>`]);
+    const lic = license && (license.plan || license.paidUntil) ? license : null;
+    el.innerHTML = `<div class="dash" data-notr>
+      <div class="dash-top"><div><h2><span>${dashGreeting()}</span>, ${esc(hotel ? hotel.name : '')} 👋</h2>
+        <div class="muted">${esc(day)} · ${L(`${total}টা স্ক্রিনের মধ্যে ${run}টা চলছে`, `${run} of ${total} screens running`)}</div></div>
+        <div class="spacer"></div>
+        ${can('tv') ? `<button class="btn" id="d-reload">🔄 ${L('সব রিলোড', 'Reload all')}</button>` : ''}
+        ${can('content') ? `<button class="btn red" id="d-now">📢 ${L('এখনই দেখান', 'Show now')}</button>` : ''}</div>
+      <div class="dstats">${STAT.map(([k, ic, v, t]) => `<div class="dstat ds-${k}"><div class="ds-ic">${ic}</div><div><b>${v}</b><span>${t}</span></div>${k === 'offline' && v ? `<small>${L('নজর দিন', 'Check')}</small>` : ''}</div>`).join('')}</div>
+      <div class="dash-cols">
+        <div class="card dash-main"><h3>🖥️ ${L('স্ক্রিনগুলো এখন যা দেখাচ্ছে', 'What your screens show now')}${can('tv') ? `<a class="lk" href="#remote">${L('রিমোট', 'Remote')} →</a>` : ''}</h3>
+          ${total ? `<div class="scards">${rooms.map((r) => { const t = r.st === 'online' || r.st === 'dark' ? thumb(r) : ''; const ty = r.screen && r.screen.type; return `<div class="scard s-${r.st}">
+            <div class="sc-th">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : `<div class="sc-ph">${r.st === 'online' ? TYPE_IC[ty] || '▶️' : r.st === 'dark' ? '🌙' : r.st === 'offline' ? '📴' : '➕'}</div>`}
+              <span class="sc-badge">${BADGE[r.st]}</span>${r.floor ? `<span class="sc-grp">${esc(r.floor)}</span>` : ''}</div>
+            <div class="sc-in"><div class="sc-t"><b>${L('স্ক্রিন', 'Screen')} ${esc(r.number)}</b><span>${sub(r)}</span></div>
+              ${r.st === 'online' || r.st === 'dark' ? `<div class="sc-act">${can('tv') ? `<button class="btn sm" title="${L('রিলোড', 'Reload')}" data-d-reload="${esc(r.number)}">🔄</button>` : ''}${can('tv') && can('content') ? `<button class="btn sm" title="${L('স্ক্রিনশট', 'Screenshot')}" data-d-shot="${esc(r.number)}">📷</button>` : ''}</div>` : ''}</div></div>`; }).join('')}</div>`
+            : `<p class="muted">${L('এখনো কোনো স্ক্রিন নেই।', 'No screens yet.')}</p>`}</div>
+        <div class="dash-side">
+          <div class="card"><h3>🔔 ${L('নজর দেওয়ার মতো', 'Needs attention')}${d.alerts.length ? `<button class="btn sm lk" id="seen">✓ ${L('দেখা হয়েছে', 'Mark seen')}</button>` : ''}</h3>
+            ${todo.length ? todo.slice(0, 8).map(([ic, bg, t, s]) => `<div class="dtodo"><div class="dt-ic" style="background:${bg}">${ic}</div><div>${t}<small>${s}</small></div></div>`).join('')
+              : `<div class="dtodo"><div class="dt-ic" style="background:var(--ok-soft)">✅</div><div>${L('সব ঠিক আছে', 'All good')}<small>${L('সব স্ক্রিন চলছে, কোনো সতর্কবার্তা নেই', 'every screen is running, no warnings')}</small></div></div>`}</div>
+          ${lic ? `<div class="card"><h3>📦 ${L('প্যাকেজ', 'Plan')}</h3><div>${esc(lic.plan || L('চালু', 'Active'))}</div>
+            ${lic.paidUntil ? `<div class="muted" style="font-size:14px;margin-top:4px">${L('মেয়াদ', 'Valid until')} ${esc(new Date(lic.paidUntil).toLocaleDateString(L('bn-BD', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' }))}
+              <span class="chip ${lic.status === 'ok' ? 'c-ok' : 'c-bad'}">${lic.status === 'ok' ? L('সক্রিয়', 'Active') : L('শীঘ্রই শেষ', 'Ends soon')}</span></div>` : ''}</div>` : ''}
+          <div class="card dquick"><h3>⚡ ${L('দ্রুত কাজ', 'Quick links')}</h3>
+            ${[['signage', '🎞️', L('প্লেলিস্ট সাজান', 'Edit playlists'), 'content'], ['queue', '🎫', L('টোকেন', 'Tokens'), 'queue'], ['remote', '📱', L('ফোনে রিমোট', 'Phone remote'), 'tv'], ['users', '👥', L('ইউজার ও লগ', 'Users & log'), 'users']]
+              .filter(([id, , , p]) => can(p) && PAGES.some((x) => x.id === id && pageOk(x))).map(([id, ic, t]) => `<a href="#${id}">${ic} ${t}</a>`).join('')}</div>
+        </div></div></div>`;
+    const seen = $('#seen', el);
+    if (seen) seen.onclick = guard(async () => { await api('/alerts/seen', { method: 'POST' }); go('dashboard'); });
+    const send = async (list, command, msg) => { await api('/tv/command', { method: 'POST', body: { rooms: list, command } }); toast(msg); };
+    const all = $('#d-reload', el);
+    if (all) all.onclick = guard(async () => { await send(rooms.filter((r) => r.st === 'online' || r.st === 'dark').map((r) => r.number), 'reload', L('✔ সব স্ক্রিন রিলোড হচ্ছে', '✔ Reloading every screen')); });
+    const now = $('#d-now', el);
+    if (now) now.onclick = () => { // the "Show now" card lives on the signage page
+      location.hash = 'signage';
+      let tries = 0;
+      const t = setInterval(() => { const c = document.querySelector('.now-card'); if (c || ++tries > 30) { clearInterval(t); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); const ta = c.querySelector('textarea'); if (ta) ta.focus(); } } }, 100);
+    };
+    $$('[data-d-reload]', el).forEach((b) => { b.onclick = guard(async () => send([b.dataset.dReload], 'reload', `✔ ${L('স্ক্রিন', 'Screen')} ${b.dataset.dReload}: ${L('রিলোড হচ্ছে', 'reloading')}`)); });
+    $$('[data-d-shot]', el).forEach((b) => { b.onclick = guard(async () => { await send([b.dataset.dShot], 'screenshot', L('📷 স্ক্রিনশট চাওয়া হলো — কয়েক সেকেন্ডে আসবে', '📷 Screenshot asked for — it arrives in a few seconds')); }); });
+  }
+
   async function pageDashboard(el) {
     const d = await api('/dashboard');
+    if (!isHotel()) return dashScreens(el, d);
     const online = d.rooms.filter((r) => r.tv === 'online').length;
     const offline = d.rooms.filter((r) => r.tv === 'offline').length;
     const occupied = d.rooms.filter((r) => r.guestName).length;
@@ -2849,7 +2934,7 @@ const TV_THEMES = [
       <div class="card"><h3>প্রতিটি টিভির মডেল ও দাম</h3>
         <div class="table-wrap"><table class="sr-table"><tr><th>স্ক্রিন</th><th>মডেল</th><th>সাইজ</th><th>দাম (৳)</th><th>অফার দাম (৳)</th><th>কিস্তি</th><th>বিশেষ অফার</th><th>ফিচার (কমা দিয়ে)</th></tr>
         ${rooms.map((r) => { const m = sr.screens[r.number] || {}; return `<tr data-screen="${esc(r.number)}"><td><b>${esc(r.number)}</b></td>
-          <td><input name="model" value="${esc(m.model || '')}" placeholder="Rangs 55&quot; 4K Google TV"></td>
+          <td><input name="model" value="${esc(m.model || '')}" placeholder="55&quot; 4K Android TV"></td>
           <td><input name="size" value="${esc(m.size || '')}" placeholder="55 ইঞ্চি"></td>
           <td><input name="price" type="number" min="0" value="${esc(m.price || '')}"></td>
           <td><input name="offerPrice" type="number" min="0" value="${esc(m.offerPrice || '')}"></td>
@@ -2903,9 +2988,9 @@ const TV_THEMES = [
       </div><div style="margin-top:12px"><button class="btn primary">সেভ</button></div></form>
       ${canUploadApk === false ? `<div class="card"><h3>অ্যাপ আপডেট</h3><p class="muted">সার্ভারের বর্তমান APK: ${apk ? `ভার্সন ${esc(apk.versionName)} (code ${apk.versionCode})` : 'নেই'}। নতুন ভার্সন আপলোড করেন সেবাদাতা; এখান থেকে “নতুন ভার্সন পাঠান” দিয়ে টিভিতে বসাতে পারবেন।</p></div>` : `
       <form class="card" id="apkf"><h3>অ্যাপ আপডেট (APK) — সব হোটেলের জন্য</h3>
-        <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Rangs Hotel TV: ${apkLine(apks.rangs)}<br>Atithi Signage: ${apkLine(apks.signage)}<br>
+        <p class="muted">Atithi TV: ${apkLine(apks.atithi || apk)}<br>Atithi Signage: ${apkLine(apks.signage)}<br>
           প্রতিটা টিভি শুধু নিজের অ্যাপের APK নেয় — “নতুন ভার্সন পাঠান” সব ধরনের টিভিতেই ঠিক APK পাঠায়।</p>
-        <div class="row"><label>APK ফাইল (Atithi, Rangs বা Signage — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
+        <div class="row"><label>APK ফাইল (Atithi TV বা Signage — সার্ভার নিজে চিনে নেবে)<input type="file" name="file" accept=".apk" required></label><button class="btn primary">আপলোড</button></div>
         <p class="muted">আপলোডের পর “নতুন ভার্সন পাঠান” চাপুন। Device Owner টিভিতে নিজে থেকে ইনস্টল হবে, অন্য টিভিতে পর্দায় “Install” চাপতে হবে।</p></form>`}
       <div class="card table-wrap"><h3>টিভির তালিকা</h3><table><tr><th>রুম</th><th>আইপি</th><th>মডেল</th><th>ভার্সন</th><th>শেষ সংকেত</th></tr>
         ${d.rooms.flatMap((r) => r.devices.map((x) => `<tr><td>${esc(r.number)}</td><td>${x.lan ? `<b>${esc(x.lan)}</b> <span class="muted">(দোকানের নেটওয়ার্ক)</span><br>` : ''}<span class="muted">${esc(x.ip)} (ইন্টারনেট)</span></td><td>${esc(x.model || '')}</td><td>${esc(x.version || '')}</td><td>${ago(x.lastSeen)}</td></tr>`)).join('') || '<tr><td colspan="5" class="muted">এখনো কোনো টিভি যুক্ত হয়নি</td></tr>'}</table></div>`;

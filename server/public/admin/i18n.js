@@ -5,7 +5,8 @@
  * Elements with data-notr are never translated. */
 (function () {
   var LANG = 'bn';
-  try { LANG = localStorage.getItem('admin.lang') === 'en' ? 'en' : 'bn'; } catch (e) { /* storage blocked */ }
+  LANG = 'en'; // English unless Bangla was chosen with the language button
+  try { if (localStorage.getItem('admin.lang') === 'bn') LANG = 'bn'; } catch (e) { /* storage blocked */ }
   window.ADMIN_LANG = LANG;
   window.setAdminLang = function (l) { try { localStorage.setItem('admin.lang', l); } catch (e) { /* ignore */ } location.reload(); };
   document.documentElement.lang = LANG;
@@ -554,7 +555,7 @@
     "এখনো কোনো কাস্টম লেআউট নেই। \"+ নতুন\" বা \"টেমপ্লেট থেকে\" দিয়ে শুরু করুন।": "No custom layout yet. Start with \"+ New\" or \"From a template\".",
     "কোনো অংশ বাছা নেই।": "No zone selected.",
     "— সময়সূচি অনুযায়ী (মূল) —": "— by the schedule (main) —",
-    "শুরু": "Start", "🎨 ব্র্যান্ড": "🎨 Brand", "🎨 ব্র্যান্ড (white-label)": "🎨 Brand (white-label)", "নাম (বাংলা)": "Name (Bangla)", "নাম (English)": "Name (English)",
+    "শুরু": "Start", "অ্যাডমিন": "Admin", "প্রধান": "Main", "টুলস": "Tools", "সেটিংস": "Settings", "🎨 ব্র্যান্ড": "🎨 Brand", "🎨 ব্র্যান্ড (white-label)": "🎨 Brand (white-label)", "নাম (বাংলা)": "Name (Bangla)", "নাম (English)": "Name (English)",
     "পণ্যের পুরো নাম আলাদা চাইলে (খালি = নাম + টিভি / সাইনেজ)": "Different full product names (empty = name + TV / Signage)", "টিভির নাম (বাংলা)": "TV name (Bangla)", "সাইনেজের নাম (বাংলা)": "Signage name (Bangla)",
     "ফোনের অ্যাপের নাম": "Phone app name", "ওয়েবসাইট / ডোমেইন": "Website / domain", "প্রধান রং": "Main colour", "লোগো (লগইন পাতা)": "Logo (sign-in page)", "চওড়া PNG, স্বচ্ছ পটভূমি": "wide PNG, transparent background",
     "ছোট চিহ্ন (ওপরের বারে)": "Small mark (top bar)", "বর্গাকার, ছোট": "square, small", "ফোনের অ্যাপের আইকন": "Phone app icon", "বর্গাকার PNG, 512×512": "square PNG, 512×512", "নেই (Atithi-র নিজেরটা)": "none (Atithi's own)",
