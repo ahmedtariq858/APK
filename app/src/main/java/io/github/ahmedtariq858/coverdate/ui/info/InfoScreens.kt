@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -47,7 +48,24 @@ fun HelpScreen(onBack: () -> Unit) = PlainScreen(R.string.help, onBack) {
         Expandable(question) { Text(answers[index], color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     SectionTitle(stringResource(R.string.still_stuck))
-    Text(stringResource(R.string.support_pending))
+    Contact()
+}
+
+@Composable
+private fun Contact() {
+    val links = LocalUriHandler.current
+    // The address is on the screen, so a phone without a browser or email app can still use it.
+    fun open(address: String) {
+        try {
+            links.openUri(address)
+        } catch (_: IllegalArgumentException) {
+        }
+    }
+    val email = stringResource(R.string.support_email)
+    val online = stringResource(R.string.issues_url)
+    Text(stringResource(R.string.contact_text))
+    if (email.isNotEmpty()) LinkRow(stringResource(R.string.contact_email), { open("mailto:$email") }, subtitle = email)
+    LinkRow(stringResource(R.string.contact_online), { open(online) }, subtitle = online.removePrefix("https://"))
 }
 
 @Composable
@@ -67,12 +85,14 @@ private fun Expandable(title: String, content: @Composable () -> Unit) {
 
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) = PlainScreen(R.string.privacy, onBack) {
-    InfoBox(stringResource(R.string.privacy_draft))
+    InfoBox(stringResource(R.string.privacy_date))
     val texts = stringArrayResource(R.array.privacy_texts)
     stringArrayResource(R.array.privacy_titles).forEachIndexed { index, title ->
         SectionTitle(title)
         Text(texts[index])
     }
+    SectionTitle(stringResource(R.string.contact))
+    Contact()
 }
 
 @Composable

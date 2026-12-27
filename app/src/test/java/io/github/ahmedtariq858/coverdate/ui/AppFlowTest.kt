@@ -249,7 +249,7 @@ class AppFlowTest {
         for ((row, content) in listOf(
             "Back up and restore" to "Save a backup file",
             "Help and support" to "Still stuck?",
-            "Privacy policy" to "What we collect",
+            "Privacy policy" to "What we collect and share",
             "About" to "Open source licences",
         )) {
             compose.onNodeWithText(row).performScrollTo().performClick()

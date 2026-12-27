@@ -256,28 +256,45 @@
         <item>It hides the app when you open it, or come back after a minute away. It does not hide reminder notifications or protect backup files. It uses your phone\'s own lock, so if you remove that, app lock stops asking.</item>
     </string-array>
     <string name="still_stuck">Still stuck?</string>
-    <string name="support_pending">A support email address will be added before the public release.</string>
 
     <!-- Privacy -->
-    <string name="privacy_draft">Draft. The final policy will be published before release.</string>
+    <string name="privacy_date">In effect from 27 December 2026</string>
     <string-array name="privacy_titles">
-        <item>What stays on your phone</item>
-        <item>What we collect</item>
+        <item>Who we are</item>
+        <item>What the app handles</item>
+        <item>What we collect and share</item>
+        <item>Files you choose to send</item>
         <item>Permissions</item>
         <item>Camera and gallery</item>
-        <item>Files you share</item>
+        <item>How your data is protected</item>
         <item>Phone transfer</item>
-        <item>Deleting your data</item>
+        <item>How long data is kept, and deleting it</item>
+        <item>Google Play</item>
+        <item>Children</item>
+        <item>Changes</item>
     </string-array>
     <string-array name="privacy_texts">
-        <item>The items, dates, notes and photos you add. CoverDate has no internet permission and does not send them anywhere.</item>
-        <item>Nothing. There are no accounts, ads or usage tracking.</item>
-        <item>Notifications, only for reminders. You can refuse and keep using the app. App lock, if you turn it on, asks Android to check your fingerprint, face or PIN. CoverDate only learns whether it matched.</item>
-        <item>Photos are taken by your phone\'s own camera app or picked by you. CoverDate keeps its own smaller copy and removes hidden details such as location. Your camera app may also keep its own copy.</item>
-        <item>Backup files and claim pack PDFs go only where you choose to save or send them. They are not encrypted.</item>
+        <item>CoverDate is made by the developer ahmedtariq858. This policy covers the CoverDate app for Android.</item>
+        <item>The items you add: names, dates, shops, prices, serial or policy numbers, notes and photos. These can be personal, such as a passport\'s expiry date. CoverDate also keeps your settings. It uses all this only to show your items and remind you.</item>
+        <item>Nothing. Your items stay on your phone. We never receive them, sell them or share them. CoverDate has no internet permission, accounts, ads or usage tracking.</item>
+        <item>Backup files and claim pack PDFs go only where you save or send them. Whoever receives a file can read it, and their own privacy policy applies.</item>
+        <item>Notifications are used only for reminders. You can refuse and keep using the app. App lock, if you turn it on, asks Android to check your fingerprint, face or PIN. CoverDate only learns whether it matched. CoverDate also starts after a reboot, so reminders keep working.</item>
+        <item>Photos are taken by your phone\'s own camera app or picked by you. CoverDate cannot see your other photos. It keeps its own smaller copy and removes hidden details such as location. Your camera app may also keep its own copy.</item>
+        <item>Android keeps other apps out of CoverDate\'s storage. You can add app lock. Backup files and PDFs are not encrypted, so store them somewhere private.</item>
         <item>CoverDate is excluded from automatic Google Drive backup. If you set up a new phone by direct transfer, Android may copy your items to it.</item>
-        <item>Delete an item to remove it and its photos, or uninstall the app to remove everything. Backup files you saved elsewhere are yours to delete.</item>
+        <item>Your items stay until you delete them. Deleting an item also removes its photos. Uninstalling the app removes everything. Temporary copies of photos and PDFs are cleared when the app starts, once they are a day old. Files you saved or sent elsewhere are yours to delete. We hold no data, so there is nothing for us to delete.</item>
+        <item>If you install from Google Play, Google handles your data under its own privacy policy. Depending on your phone\'s settings, Google may show us install numbers and crash reports. CoverDate does not send these, and they are not linked to your items.</item>
+        <item>CoverDate is made for adults. It does not collect data from anyone, including children.</item>
+        <item>If this policy changes, we will update it in the app and online, with a new date.</item>
     </string-array>
+
+    <!-- Contact. Put the public support address in support_email; while it is empty, no email row is shown. -->
+    <string name="contact">Contact</string>
+    <string name="support_email" translatable="false"></string>
+    <string name="issues_url" translatable="false">https://github.com/ahmedtariq858/APK/issues</string>
+    <string name="contact_email">Send an email</string>
+    <string name="contact_online">Ask a question online</string>
+    <string name="contact_text">Ask about the app or this policy here. Online questions are public, so leave out anything private.</string>
 
     <!-- About -->
     <string name="version">Version %s</string>

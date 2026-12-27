@@ -2,11 +2,11 @@
 
 An Android app that keeps warranties, insurance, documents and other expiry dates in one place and reminds you before they end. It is free, works offline, and has no accounts or ads.
 
-**Status:** version 1.0.0, all planned features built, waiting for approval. Not yet on Google Play.
+**Status:** version 1.0.0, Google Play review done, waiting for approval. Not yet on Google Play.
 
 ## Try it
 
-Install [`trial/CoverDate-1.0.0-test.apk`](trial/CoverDate-1.0.0-test.apk) on Android 8.0 or newer. The [trial report](docs/PHASE-5-TRIAL-REPORT.md) has the install steps, and the [production report](docs/PHASE-6-PRODUCTION-REPORT.md) has the latest test results and known limits.
+Install [`trial/CoverDate-1.0.0-test2.apk`](trial/CoverDate-1.0.0-test2.apk) on Android 8.0 or newer. The [trial report](docs/PHASE-5-TRIAL-REPORT.md) has the install steps, and the [production report](docs/PHASE-6-PRODUCTION-REPORT.md) has the latest test results and known limits. The [compliance report](docs/PHASE-7-COMPLIANCE-REPORT.md) covers Google Play's rules.
 
 ## Build it
 
@@ -21,6 +21,7 @@ From a terminal:
 | `./gradlew :app:testDebugUnitTest` | Runs all automated tests (needs Java 21) |
 | `./gradlew :app:lintTrial` | Runs Android's code checks |
 | `./gradlew :app:assembleTrial` | Builds the test APK in `app/build/outputs/apk/trial/` |
+| `python3 tools/make_privacy_page.py` | Rebuilds the privacy web page after its text or the support email changes |
 | `./gradlew :app:assembleRelease` | Builds the public version, unsigned until Phase 8 |
 
 ## Where things are
