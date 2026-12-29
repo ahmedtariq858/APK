@@ -43,13 +43,13 @@ Everything is in the `store` folder.
 
 - [ ] Fill in the fields and upload the pictures
 - [ ] **Category:** Productivity
-- [ ] **Contact email:** your public developer address
+- [ ] **Contact email:** `llcbdglobal@gmail.com`, the same as in the app and privacy policy
 
 ## 5. Upload and test
 
 - [ ] Open **Testing**, **Internal testing**, **Create new release**
 - [ ] Accept **Play App Signing**. Google then keeps the key users' phones check, and yours only proves that uploads come from you. If you lose yours, Google can replace it on request
-- [ ] Upload `CoverDate-1.0.0.aab` and paste `listing/release-notes.txt`
+- [ ] Upload `CoverDate-1.0.1.aab` and paste `listing/release-notes.txt`
 - [ ] Install from the test link on your own phone. Check a reminder, the camera, fingerprint lock, sharing a claim pack, and backup and restore
 - [ ] Read any warnings Play Console shows
 
@@ -74,4 +74,4 @@ Google makes the final decision, and approval cannot be guaranteed.
 3. Run the tests, then `./gradlew :app:bundleRelease` with the same key.
 4. Check the target Android version. Google usually raises the minimum each August.
 
-To add a support email, put it in `support_email` in `app/src/main/res/values/strings.xml`, then follow the same steps.
+To change the support email, edit `support_email` in `app/src/main/res/values/strings.xml`, then follow the same steps.

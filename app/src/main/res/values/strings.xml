@@ -258,7 +258,7 @@
     <string name="still_stuck">Still stuck?</string>
 
     <!-- Privacy -->
-    <string name="privacy_date">In effect from 27 December 2026</string>
+    <string name="privacy_date">In effect from 29 December 2026</string>
     <string-array name="privacy_titles">
         <item>Who we are</item>
         <item>What the app handles</item>
@@ -290,7 +290,7 @@
 
     <!-- Contact. Put the public support address in support_email; while it is empty, no email row is shown. -->
     <string name="contact">Contact</string>
-    <string name="support_email" translatable="false"></string>
+    <string name="support_email" translatable="false">llcbdglobal@gmail.com</string>
     <string name="issues_url" translatable="false">https://github.com/ahmedtariq858/APK/issues</string>
     <string name="contact_email">Send an email</string>
     <string name="contact_online">Ask a question online</string>
