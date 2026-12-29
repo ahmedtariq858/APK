@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home">হোম</string>
+    <string name="installed">ইনস্টল করা</string>
+    <string name="video">ভিডিও</string>
+    <string name="music">গান ও রেডিও</string>
+    <string name="games">গেম</string>
+    <string name="internet">ইন্টারনেট</string>
+    <string name="learning">পড়া ও শেখা</string>
+    <string name="tools">টুলস</string>
+    <string name="search">সব অ্যাপে খুঁজুন</string>
+    <string name="loading">অ্যাপের তালিকা আসছে…</string>
+    <string name="nothing">এখানে কিছু নেই</string>
+    <string name="no_list">অ্যাপের তালিকা আনা যাচ্ছে না। ইন্টারনেট সংযোগ দেখুন।</string>
+    <string name="check_clock">নিরাপদ সংযোগ হচ্ছে না। টিভির তারিখ ও সময় দেখুন।\nটিভিতে এখন: %1$s</string>
+    <string name="retry">আবার চেষ্টা করুন</string>
+    <string name="badge_update">আপডেট</string>
+    <string name="badge_installed">ইনস্টল করা</string>
+    <string name="facts">সংস্করণ %1$s  ·  %2$s</string>
+    <string name="facts_date">সংস্করণ %1$s (%3$s)  ·  %2$s</string>
+    <string name="from_own">উৎস: নিজের অ্যাপ</string>
+    <string name="from_fdroid">উৎস: F-Droid (বিনামূল্যের, ওপেন সোর্স)</string>
+    <string name="old_version">এটি %1$s সালের পুরনো সংস্করণ। এই টিভিতে চলে এমন সংস্করণের মধ্যে এটিই সবচেয়ে নতুন, তবে কিছু অংশ আর কাজ না-ও করতে পারে এবং এতে নিরাপত্তার আপডেট আসে না। পাসওয়ার্ড বা টাকার কাজে ব্যবহার করবেন না।</string>
+    <string name="install">ইনস্টল</string>
+    <string name="update">আপডেট</string>
+    <string name="open">খুলুন</string>
+    <string name="remove">মুছুন</string>
+    <string name="cancel">বাতিল</string>
+    <string name="downloading">নামছে… %1$d%%</string>
+    <string name="ready">নামানো ও যাচাই শেষ। পরের পর্দায় Install চাপুন।</string>
+    <string name="failed_network">ডাউনলোড থেমে গেছে। ইন্টারনেট দেখে আবার চেষ্টা করুন।</string>
+    <string name="failed_check">নামানো ফাইলটি সঠিক নয়, তাই মুছে ফেলা হয়েছে। পরে আবার চেষ্টা করুন।</string>
+    <string name="failed_space">যথেষ্ট খালি জায়গা নেই। %1$s দরকার।</string>
+    <string name="failed_key">ইনস্টল করা কপিটি অন্য উৎসের, তাই আপডেট হবে না। আগে সেটি মুছুন, তারপর ইনস্টল করুন।</string>
+    <string name="unknown_title">একটি সেটিং বদলাতে হবে</string>
+    <string name="unknown_text">টিভির নিরাপত্তা সেটিংসে \"Unknown sources\" চালু করে এখানে ফিরে আসুন।</string>
+    <string name="settings">সেটিংস খুলুন</string>
+</resources>

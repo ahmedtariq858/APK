@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English is the default because many Android 4.4 TVs have no Bangla font. -->
+    <string name="app_name" translatable="false">TV Store</string>
+    <string name="home">Home</string>
+    <string name="installed">Installed</string>
+    <string name="video">Video</string>
+    <string name="music">Music and radio</string>
+    <string name="games">Games</string>
+    <string name="internet">Internet</string>
+    <string name="learning">Reading and learning</string>
+    <string name="tools">Tools</string>
+    <string name="search">Search all apps</string>
+    <string name="loading">Loading the app list…</string>
+    <string name="nothing">Nothing here</string>
+    <string name="no_list">Cannot load the app list. Check the internet connection.</string>
+    <string name="check_clock">The secure connection failed. Check the date and time of the TV.\nThe TV says: %1$s</string>
+    <string name="retry">Try again</string>
+    <string name="badge_update">Update</string>
+    <string name="badge_installed">Installed</string>
+    <string name="facts">Version %1$s  ·  %2$s</string>
+    <string name="facts_date">Version %1$s (%3$s)  ·  %2$s</string>
+    <string name="from_own">From: own apps</string>
+    <string name="from_fdroid">From: F-Droid (free, open source)</string>
+    <string name="old_version">This is an old version, from %1$s. It is the newest one that runs on this TV, but parts of it may no longer work and it gets no security fixes. Do not use it for passwords or payments.</string>
+    <string name="install">Install</string>
+    <string name="update">Update</string>
+    <string name="open">Open</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="ready">Downloaded and checked. Press Install on the next screen.</string>
+    <string name="failed_network">The download stopped. Check the internet connection and try again.</string>
+    <string name="failed_check">The downloaded file is not the right one, so it was deleted. Try again later.</string>
+    <string name="failed_space">Not enough free space. %1$s needed.</string>
+    <string name="failed_key">The installed copy comes from another source and cannot be updated. Remove it first, then install.</string>
+    <string name="unknown_title">One setting to change</string>
+    <string name="unknown_text">Turn on \"Unknown sources\" in the security settings of the TV, then come back here.</string>
+    <string name="settings">Open settings</string>
+</resources>

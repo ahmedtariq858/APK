@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+keystore.properties
+*.jks
+public-repo/apps/*.apk
+public-repo/catalog.json
+public-repo/icons/

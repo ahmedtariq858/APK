@@ -1,0 +1,57 @@
+plugins { id 'com.android.application' }
+
+// The key is kept outside git. Updates install only when they are signed with the same key.
+def keyFile = rootProject.file('keystore.properties')
+def keyProps = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+    namespace 'com.ahmedtariq.tvstore'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.ahmedtariq.tvstore'
+        minSdk 19
+        targetSdk 23    // From 24 on, handing an APK to the installer needs a content provider
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'CATALOG',
+                '"https://raw.githubusercontent.com/ahmedtariq858/tv-store/main/catalog.json"'
+        ndk { abiFilters 'armeabi-v7a', 'x86' }
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) {
+            tv {
+                storeFile rootProject.file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+                enableV1Signing true    // Android 4.4 only understands v1
+                enableV2Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keyFile.exists() ? signingConfigs.tv : signingConfigs.debug
+        }
+    }
+
+    // This app is side-loaded, not sent to Google Play, so it stays on the old target.
+    lint { disable 'ExpiredTargetSdkVersion', 'OldTargetApi' }
+}
+
+dependencies {
+    // Modern TLS. The TLS in Android 4.4 cannot talk to GitHub.
+    implementation 'org.conscrypt:conscrypt-android:2.5.2'
+}

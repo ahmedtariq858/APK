@@ -1,0 +1,14 @@
+{
+  "com.ahmedtariq.tvtube": {
+    "name": "TV Tube",
+    "summary": "YouTube for old TVs",
+    "description": "YouTube's TV page with its own browser engine and full remote control support.",
+    "category": "video"
+  },
+  "com.ahmedtariq.tvstore": {
+    "name": "TV Store",
+    "summary": "This app store",
+    "description": "Finds, installs and updates apps that work on Android 4.4 TVs.",
+    "category": "tools"
+  }
+}

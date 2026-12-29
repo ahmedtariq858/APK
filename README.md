@@ -44,6 +44,8 @@ From a terminal:
 
 `youtube-tv` is a separate app: YouTube for old Android 4.4 TVs. See [its README](youtube-tv/README.md).
 
+`tv-store` is an app store for Android 4.4 TVs. See [its README](tv-store/README.md).
+
 ## Signing
 
 Put `coverdate-upload.jks` and `keystore.properties` in this folder, next to `gradlew`. The build finds them by itself; without them the public version is unsigned. `.gitignore` blocks both. Never share or commit them.
