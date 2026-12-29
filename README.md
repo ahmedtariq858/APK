@@ -42,6 +42,8 @@ From a terminal:
 
 `docs` holds the project documents and `design/prototype` the approved design.
 
+`youtube-tv` is a separate app: YouTube for old Android 4.4 TVs. See [its README](youtube-tv/README.md).
+
 ## Signing
 
 Put `coverdate-upload.jks` and `keystore.properties` in this folder, next to `gradlew`. The build finds them by itself; without them the public version is unsigned. `.gitignore` blocks both. Never share or commit them.

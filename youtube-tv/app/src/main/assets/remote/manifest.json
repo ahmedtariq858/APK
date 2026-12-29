@@ -1,0 +1,12 @@
+{
+  "manifest_version": 2,
+  "name": "TV remote",
+  "version": "1.0",
+  "applications": { "gecko": { "id": "remote@tvtube" } },
+  "web_accessible_resources": ["bengali-400.woff2", "bengali-700.woff2"],
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["remote.js"],
+    "run_at": "document_start"
+  }]
+}

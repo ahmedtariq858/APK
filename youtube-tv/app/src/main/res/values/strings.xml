@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English is the default because many Android 4.4 TVs have no Bangla font. -->
+    <string name="app_name" translatable="false">TV Tube</string>
+    <string name="loading">Starting…</string>
+    <string name="menu_title">Menu</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_mode">Change TV mode (now: %1$s)</string>
+    <string name="menu_exit">Exit</string>
+    <string name="error_title">Cannot open YouTube</string>
+    <string name="error_network">Check the internet connection, then try again.</string>
+    <string name="error_clock">The secure connection failed. Check the date and time of the TV.\n\nThe TV says: %1$s</string>
+    <string name="error_retry">Try again</string>
+</resources>

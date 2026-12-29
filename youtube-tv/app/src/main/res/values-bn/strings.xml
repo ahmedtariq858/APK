@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="loading">চালু হচ্ছে…</string>
+    <string name="menu_title">মেনু</string>
+    <string name="menu_reload">আবার লোড করুন</string>
+    <string name="menu_mode">টিভি মোড বদলান (এখন: %1$s)</string>
+    <string name="menu_exit">বন্ধ করুন</string>
+    <string name="error_title">YouTube খোলা যাচ্ছে না</string>
+    <string name="error_network">ইন্টারনেট সংযোগ দেখুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="error_clock">নিরাপদ সংযোগ হচ্ছে না। টিভির তারিখ ও সময় ঠিক আছে কি না দেখুন।\n\nটিভিতে এখন: %1$s</string>
+    <string name="error_retry">আবার চেষ্টা করুন</string>
+</resources>
