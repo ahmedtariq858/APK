@@ -49,7 +49,7 @@ Everything is in the `store` folder.
 
 - [ ] Open **Testing**, **Internal testing**, **Create new release**
 - [ ] Accept **Play App Signing**. Google then keeps the key users' phones check, and yours only proves that uploads come from you. If you lose yours, Google can replace it on request
-- [ ] Upload `CoverDate-1.0.1.aab` and paste `listing/release-notes.txt`
+- [ ] Upload `CoverDate-1.0.2.aab` and paste `listing/release-notes.txt`
 - [ ] Install from the test link on your own phone. Check a reminder, the camera, fingerprint lock, sharing a claim pack, and backup and restore
 - [ ] Read any warnings Play Console shows
 

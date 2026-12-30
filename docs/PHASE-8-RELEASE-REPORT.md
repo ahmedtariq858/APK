@@ -1,14 +1,14 @@
 # Phase 8: Release and Testing Report
 
-**App:** CoverDate 1.0.1, version code 3 (`io.github.ahmedtariq858.coverdate`)
-**Date:** 29 December 2026
+**App:** CoverDate 1.0.2, version code 4 (`com.advisorsllc.coverdate`)
+**Date:** 30 December 2026
 
 ## Files
 
 | File | Use | SHA-256 |
 |---|---|---|
-| `release/CoverDate-1.0.1.aab` | Upload to Google Play | `cf7cec2e8d7e055b17b3f7cc6102b164a17b12b31697aad60482178c594c73f3` |
-| `release/CoverDate-1.0.1.apk` | Install directly for testing | `7443789e72161b8460e02c740f490a4c852a48b540cd7137f7526f2bd06b0598` |
+| `release/CoverDate-1.0.2.aab` | Upload to Google Play | `52fdd4b8240f050e294edb601494e4b46ac57fb34310eee20a27c5319c500136` |
+| `release/CoverDate-1.0.2.apk` | Install directly for testing | `8a7a751d1e8e132920224b45eba456dbbeaf81bbccb57448036ecedc20167be8` |
 
 Both are signed with the CoverDate upload key. Its SHA-256 certificate fingerprint is:
 `67:4D:62:B3:BE:BD:DF:60:60:02:35:E0:46:DD:8C:CC:CB:38:30:3F:2B:09:8D:A0:85:85:7A:20:88:F8:E8:4B`
@@ -25,6 +25,8 @@ The key and its password are not in this repository.
 | Google's bundletool check of the AAB | Accepted |
 | Debugging | Off |
 | Permissions | Notifications, app lock, keep awake, start after reboot. No internet |
+
+**Version 1.0.2** changes the app ID to `com.advisorsllc.coverdate` and names 04 ADVISORS LLC in the privacy policy. It was installed fresh on the Android 8 emulator, and a backup from the old app restored correctly.
 
 **Version 1.0.1** only adds the support email to Help and the privacy policy. It was installed over 1.0.0 on the Android 8 emulator, kept all items, and showed the email in Help.
 
@@ -47,4 +49,4 @@ Earlier phases also tested app lock, reminders and upgrades, on Android 8 and 14
 
 ## Notes for the test APKs
 
-`CoverDate-1.0.1.apk` installs beside the earlier test app, because the test app has a different ID. To move your items, save a backup in the test app and restore it in the new one. A copy later installed from Google Play has Google's signature, so save a backup and remove this one first.
+`CoverDate-1.0.2.apk` installs beside every earlier CoverDate app, because the app ID changed. To move your items, save a backup in the old app and restore it in the new one. A copy later installed from Google Play has Google's signature, so save a backup and remove this one first.

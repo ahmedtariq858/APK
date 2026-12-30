@@ -14,18 +14,18 @@ val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.le
 }
 
 android {
-    namespace = "io.github.ahmedtariq858.coverdate"
+    namespace = "com.advisorsllc.coverdate"
     // Compose 1.13 needs Android 37.1 to compile. This does not change which phones can run the app.
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "io.github.ahmedtariq858.coverdate"
+        applicationId = "com.advisorsllc.coverdate"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

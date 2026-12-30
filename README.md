@@ -2,15 +2,15 @@
 
 An Android app that keeps warranties, insurance, documents and other expiry dates in one place and reminds you before they end. It is free, works offline, and has no accounts or ads.
 
-**Status:** version 1.0.1 is ready to upload. Not yet on Google Play.
+**Status:** version 1.0.2 is ready to upload. Not yet on Google Play.
 
 ## Try it
 
-Install [`release/CoverDate-1.0.1.apk`](release/CoverDate-1.0.1.apk) on Android 8.0 or newer. The [release report](docs/PHASE-8-RELEASE-REPORT.md) has the test results and known limits.
+Install [`release/CoverDate-1.0.2.apk`](release/CoverDate-1.0.2.apk) on Android 8.0 or newer. The [release report](docs/PHASE-8-RELEASE-REPORT.md) has the test results and known limits.
 
 ## Publish it
 
-Follow the [publishing checklist](docs/PLAY-CONSOLE-CHECKLIST.md). It uses `release/CoverDate-1.0.1.aab` and the pictures and text in `store`. The privacy page is `docs/privacy/index.html`.
+Follow the [publishing checklist](docs/PLAY-CONSOLE-CHECKLIST.md). It uses `release/CoverDate-1.0.2.aab` and the pictures and text in `store`. The privacy page is `docs/privacy/index.html`.
 
 ## Build it
 

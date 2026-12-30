@@ -258,7 +258,7 @@
     <string name="still_stuck">Still stuck?</string>
 
     <!-- Privacy -->
-    <string name="privacy_date">In effect from 29 December 2026</string>
+    <string name="privacy_date">In effect from 30 December 2026</string>
     <string-array name="privacy_titles">
         <item>Who we are</item>
         <item>What the app handles</item>
@@ -274,7 +274,7 @@
         <item>Changes</item>
     </string-array>
     <string-array name="privacy_texts">
-        <item>CoverDate is made by the developer ahmedtariq858. This policy covers the CoverDate app for Android.</item>
+        <item>CoverDate is made by 04 ADVISORS LLC. This policy covers the CoverDate app for Android.</item>
         <item>The items you add: names, dates, shops, prices, serial or policy numbers, notes and photos. These can be personal, such as a passport\'s expiry date. CoverDate also keeps your settings. It uses all this only to show your items and remind you.</item>
         <item>Nothing. Your items stay on your phone. We never receive them, sell them or share them. CoverDate has no internet permission, accounts, ads or usage tracking.</item>
         <item>Backup files and claim pack PDFs go only where you save or send them. Whoever receives a file can read it, and their own privacy policy applies.</item>
