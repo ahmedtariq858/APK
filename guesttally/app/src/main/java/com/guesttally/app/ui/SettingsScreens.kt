@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +70,9 @@ import kotlinx.coroutines.withContext
 class SettingsLinks(
     val onBack: () -> Unit,
     val onEvent: () -> Unit,
+    val onReminders: () -> Unit,
+    val onFiles: () -> Unit,
+    val onPro: () -> Unit,
     val onBackup: () -> Unit,
     val onHelp: () -> Unit,
     val onPrivacy: () -> Unit,
@@ -88,9 +92,15 @@ fun SettingsScreen(settings: Settings, plan: Plan?, onTheme: (ThemeMode) -> Unit
         SectionTitle(stringResource(R.string.your_event))
         if (plan != null) LinkRow(stringResource(R.string.event_and_functions), links.onEvent, subtitle = plan.name)
         LinkRow(stringResource(R.string.currency), { dialog = "currency" }, subtitle = currencyName(currency))
+        LinkRow(
+            stringResource(R.string.reminders), links.onReminders,
+            subtitle = settings.reminderHour?.let { stringResource(R.string.reminders_at, rememberFormatter().time(it * 60)) } ?: stringResource(R.string.off),
+        )
         SectionTitle(stringResource(R.string.data))
         LinkRow(stringResource(R.string.backup_restore), links.onBackup, subtitle = lastBackupText(settings.lastBackup))
+        if (plan != null) LinkRow(stringResource(R.string.files), links.onFiles, subtitle = stringResource(R.string.files_text))
         SectionTitle(stringResource(R.string.more))
+        LinkRow(stringResource(R.string.pro), links.onPro, subtitle = stringResource(if (settings.pro) R.string.pro_yours else R.string.pro_title))
         LinkRow(stringResource(R.string.help), links.onHelp)
         LinkRow(stringResource(R.string.privacy), links.onPrivacy)
         LinkRow(stringResource(R.string.about), links.onAbout)
@@ -222,7 +232,7 @@ fun HelpScreen(onNoApp: () -> Unit, onBack: () -> Unit, snackbar: @Composable ()
     PlainScreen(stringResource(R.string.help), onBack, snackbar = snackbar) {
         for ((question, answer) in listOf(
             R.string.help_q1 to R.string.help_a1, R.string.help_q2 to R.string.help_a2, R.string.help_q3 to R.string.help_a3,
-            R.string.help_q4 to R.string.help_a4, R.string.help_q5 to R.string.help_a5,
+            R.string.help_q4 to R.string.help_a4, R.string.help_q5 to R.string.help_a5, R.string.help_q6 to R.string.help_a6,
         )) {
             SectionTitle(stringResource(question))
             Text(stringResource(answer), style = MaterialTheme.typography.bodyLarge)
@@ -279,7 +289,7 @@ private val LICENCES = listOf(
 @Composable
 fun LicencesScreen(onBack: () -> Unit) {
     val resources = LocalResources.current
-    var open by rememberSaveable { mutableStateOf(-1) }
+    var open by rememberSaveable { mutableIntStateOf(-1) }
     PlainScreen(stringResource(R.string.licences), onBack) {
         Muted(stringResource(R.string.licences_text))
         LICENCES.forEachIndexed { index, (name, file) ->

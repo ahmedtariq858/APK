@@ -263,7 +263,7 @@
     <string name="delete_function_text">Its replies and tables go too. Guests, costs and tasks stay.</string>
     <string name="delete_event">Delete this event</string>
     <string name="delete_event_title">Delete the whole event?</string>
-    <string name="delete_event_text">All its guests, seating, costs and tasks go too. This cannot be undone.</string>
+    <string name="delete_event_text">All its guests, seating, costs, tasks and gifts go too. This cannot be undone.</string>
     <!-- Settings -->
     <string name="appearance">Appearance</string>
     <string name="language">Language</string>
@@ -306,6 +306,111 @@
     <string name="new_file_text">It was made by a newer version of GuestTally. Update the app, then try again. Your current data has not changed.</string>
     <string name="big_file_text">It is too large to be a GuestTally backup. Your current data has not changed.</string>
     <string name="restore_failed_text">The file couldn\'t be opened, or the phone is out of space. Your current data has not changed.</string>
+    <!-- Gifts -->
+    <string name="gifts">Gifts</string>
+    <string name="no_gifts">No gifts yet</string>
+    <string name="no_gifts_text">Record who gave what, then tick them off as you thank them.</string>
+    <string name="add_first_gift">Add the first gift</string>
+    <string name="add_gift">Add gift</string>
+    <string name="edit_gift">Edit gift</string>
+    <string name="gifts_thanked">%1$s of %2$s thanked</string>
+    <string name="to_thank">Still to thank</string>
+    <string name="thanked_title">Thanked</string>
+    <string name="thanked">thanked</string>
+    <string name="not_thanked">not thanked yet</string>
+    <string name="gift_from">Who gave it?</string>
+    <string name="from_guest_list">From your guest list</string>
+    <string name="what_gift">What did they give?</string>
+    <string name="gift_amount">Amount, if money (%1$s)</string>
+    <string name="gift_or_amount">Write what it was, or enter an amount below.</string>
+    <string name="delete_gift_title">Delete this gift?</string>
+    <!-- Reminders -->
+    <string name="reminders">Reminders</string>
+    <string name="off">Off</string>
+    <string name="reminders_at">Every day at %1$s</string>
+    <string name="reminders_text">One message a day, only when a task or payment is due today or tomorrow.</string>
+    <string name="reminders_on">Remind me</string>
+    <string name="reminder_time">Time</string>
+    <string name="reminders_late">Your phone may show it a little later to save battery.</string>
+    <string name="notifications_blocked">Notifications are turned off for GuestTally, so reminders cannot appear.</string>
+    <string name="open_phone_settings">Open phone settings</string>
+    <plurals name="things_due">
+        <item quantity="one">%1$s thing is due</item>
+        <item quantity="other">%1$s things are due</item>
+    </plurals>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="due_task">%1$s: %2$s</string>
+    <string name="due_payment">%1$s: %2$s, %3$s to pay</string>
+    <string name="with_event">%1$s (%2$s)</string>
+    <string name="and_more">and %1$s more</string>
+    <!-- Reports and spreadsheets -->
+    <string name="files">PDF and spreadsheets</string>
+    <string name="files_text">Guest, seating and budget lists to share</string>
+    <string name="files_need_pro">These files are part of Pro</string>
+    <string name="files_pdf">PDF to print or send</string>
+    <string name="guest_list">Guest list</string>
+    <string name="guest_list_text">Replies and numbers for each function</string>
+    <string name="seating_list">Seating list</string>
+    <string name="seating_list_text">Who sits at each table</string>
+    <string name="budget_text">Every cost, what is paid and what is left</string>
+    <string name="files_csv">Spreadsheet (CSV)</string>
+    <string name="export_guests">Export guests</string>
+    <string name="export_guests_text">Opens in Excel or Google Sheets</string>
+    <string name="import_guests">Import guests</string>
+    <string name="import_guests_text">The first row must name the columns, such as Name, Adults, Children and Phone</string>
+    <string name="pdf_warning">It contains names or amounts, so share it only with people who need it. Phone numbers and notes are left out.</string>
+    <string name="csv_warning">It contains guest names, phone numbers and notes, so share it carefully.</string>
+    <string name="share">Share</string>
+    <string name="save_to_phone">Save as a file</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_failed">That didn\'t work. The phone may be out of space.</string>
+    <string name="report_footer">Made with GuestTally on %1$s</string>
+    <string name="reply">Reply</string>
+    <string name="phone">Phone</string>
+    <string name="notes">Notes</string>
+    <string name="costs">Costs</string>
+    <string name="payment_due">Due</string>
+    <string name="no_tables">No tables yet</string>
+    <string name="not_invited_anywhere">Not invited to any function</string>
+    <plurals name="add_families">
+        <item quantity="one">Add %1$s family?</item>
+        <item quantity="other">Add %1$s families?</item>
+    </plurals>
+    <plurals name="families_added">
+        <item quantity="one">%1$s family added</item>
+        <item quantity="other">%1$s families added</item>
+    </plurals>
+    <string name="csv_functions">They are invited to the functions filled in for them. Replies are not copied.</string>
+    <string name="csv_all_functions">The file does not name your functions, so they are invited to all of them. You can change this later.</string>
+    <plurals name="csv_there">
+        <item quantity="one">%1$s is already in your list and stays as it is.</item>
+        <item quantity="other">%1$s are already in your list and stay as they are.</item>
+    </plurals>
+    <string name="csv_bad_rows">Skipped rows with no name or an unclear number: %1$s</string>
+    <string name="csv_nothing">Nobody new to add</string>
+    <string name="csv_bad_title">This file can\'t be read</string>
+    <string name="csv_no_name">The first row needs a column called Name. Export your guests once to see an example.</string>
+    <string name="csv_not_text">It is not a CSV file. In Excel, choose Save as, then CSV UTF-8. In Google Sheets, download it as CSV.</string>
+    <string name="csv_too_large">It has more than 5,000 rows or is over 5 MB.</string>
+    <string name="csv_not_opened">The file couldn\'t be opened. Try another copy.</string>
+    <!-- Pro -->
+    <string name="pro">GuestTally Pro</string>
+    <string name="pro_title">Pay once, keep it</string>
+    <string name="pro_yours">You have Pro</string>
+    <string name="pro_events">Plan as many events as you like</string>
+    <string name="pro_events_free">Free includes one event</string>
+    <string name="pro_pdf">PDF guest, seating and budget reports</string>
+    <string name="pro_csv">Import and export guest spreadsheets</string>
+    <string name="pro_free_stays">Guests, functions, seating, budget, tasks, gifts, reminders and backup stay free, with no limit on guests.</string>
+    <string name="pro_buy">Buy with Google Play</string>
+    <string name="pro_buy_price">Buy with Google Play: %1$s</string>
+    <string name="pro_restore">Restore purchase</string>
+    <string name="pro_thanks">Thank you. Pro is on.</string>
+    <string name="pro_pending">Google Play is waiting for your payment. Pro turns on when it arrives.</string>
+    <string name="pro_failed">The purchase did not finish. If you were charged, tap Restore purchase in a few minutes.</string>
+    <string name="pro_nothing">No earlier purchase was found for this Google account.</string>
+    <string name="pro_unavailable">Google Play can\'t be reached. Check the internet and your Google account.</string>
+    <string name="try_again">Try again</string>
     <!-- Help -->
     <string name="help_q1">What does \"up to\" mean on Home?</string>
     <string name="help_a1">It adds everyone who has not replied to the people who said yes. Use it as the safest number for the caterer.</string>
@@ -318,12 +423,14 @@
     <string name="help_q5">How do I delete everything?</string>
     <string name="help_a5">Delete your events from Event details, or uninstall the app. Backup files must be deleted separately.</string>
     <string name="email_support">Email support</string>
+    <string name="help_q6">A reminder came late or not at all. Why?</string>
+    <string name="help_a6">Some phones stop apps to save battery. In the phone settings, allow GuestTally to run in the background.</string>
     <!-- Privacy -->
-    <string name="privacy_draft">Draft for the trial version. The final text comes before the public release.</string>
+    <string name="privacy_draft">Draft. The final text comes before the public release.</string>
     <string name="privacy_t1">What the app stores</string>
-    <string name="privacy_p1">The events, guests, costs and tasks you type in, and your settings. They stay on this phone.</string>
+    <string name="privacy_p1">The events, guests, costs, tasks and gifts you type in, and your settings. They stay on this phone.</string>
     <string name="privacy_t2">What leaves the phone</string>
-    <string name="privacy_p2">Nothing on its own. The app has no internet permission. Your data leaves only if you save a backup file somewhere else, or move everything to a new phone with Android\'s own transfer.</string>
+    <string name="privacy_p2">The app never sends your guests or anything else you type. They leave the phone only in a file you save or share, or when you move to a new phone with Android\'s own transfer. If you open the Pro page or buy Pro, Google Play handles it over the internet, and Google\'s purchase software may send Google technical details about that.</string>
     <string name="privacy_t3">Other people\'s details</string>
     <string name="privacy_p3">Add only what you need about your guests. Children are saved as a number, never by name.</string>
     <string name="privacy_t4">What the app does not do</string>

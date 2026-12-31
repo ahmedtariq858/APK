@@ -9,6 +9,7 @@ import com.guesttally.app.domain.BackupRepository
 import com.guesttally.app.domain.PlanRepository
 import com.guesttally.app.domain.Settings
 import com.guesttally.app.domain.SettingsRepository
+import com.guesttally.app.reminders.ReminderScheduler
 import java.io.FileNotFoundException
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,7 @@ class SettingsViewModel(
     private val backup: BackupRepository,
     private val files: ContentResolver,
     private val appScope: CoroutineScope,
+    private val scheduler: ReminderScheduler,
 ) : ViewModel() {
     val settings = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -51,6 +53,15 @@ class SettingsViewModel(
         viewModelScope.launch {
             if (planId != null) saveSafely { plans.setCurrency(planId, currency) }
             settingsRepository.update { it.copy(currency = currency) }
+        }
+    }
+
+    /** Null turns reminders off. */
+    fun setReminder(hour: Int?) {
+        viewModelScope.launch {
+            // Turned on again, it starts fresh instead of listing old things.
+            settingsRepository.update { it.copy(reminderHour = hour, lastReminder = if (it.reminderHour == null) null else it.lastReminder) }
+            if (hour == null) scheduler.cancel() else scheduler.reschedule(hour)
         }
     }
 

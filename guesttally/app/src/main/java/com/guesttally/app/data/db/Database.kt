@@ -1,5 +1,6 @@
 package com.guesttally.app.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -7,6 +8,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.ForeignKey.Companion.CASCADE
+import androidx.room.ForeignKey.Companion.SET_NULL
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
@@ -151,6 +153,25 @@ data class TaskEntity(
     val done: Boolean,
 )
 
+/** If the giver's household is deleted, the gift stays with the name that was written down. */
+@Entity(
+    tableName = "gifts",
+    foreignKeys = [
+        ForeignKey(PlanEntity::class, ["id"], ["plan_id"], onDelete = CASCADE),
+        ForeignKey(HouseholdEntity::class, ["id"], ["household_id"], onDelete = SET_NULL),
+    ],
+    indices = [Index("plan_id"), Index("household_id")],
+)
+data class GiftEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long,
+    @ColumnInfo(name = "plan_id") val planId: Long,
+    @ColumnInfo(name = "household_id") val householdId: Long?,
+    val giver: String,
+    val what: String,
+    @ColumnInfo(name = "amount_minor") val amountMinor: Long?,
+    val thanked: Boolean,
+)
+
 data class FunctionRow(
     @Embedded val function: FunctionEntity,
     @Relation(parentColumn = "id", entityColumn = "function_id") val tables: List<TableEntity>,
@@ -173,6 +194,7 @@ data class PlanRow(
     @Relation(entity = HouseholdEntity::class, parentColumn = "id", entityColumn = "plan_id") val households: List<HouseholdRow>,
     @Relation(entity = CostEntity::class, parentColumn = "id", entityColumn = "plan_id") val costs: List<CostRow>,
     @Relation(parentColumn = "id", entityColumn = "plan_id") val tasks: List<TaskEntity>,
+    @Relation(parentColumn = "id", entityColumn = "plan_id") val gifts: List<GiftEntity>,
 )
 
 @Dao
@@ -235,6 +257,11 @@ interface PlanDao {
     @Update suspend fun update(task: TaskEntity)
     @Query("UPDATE tasks SET done = :done WHERE id = :id") suspend fun setDone(id: Long, done: Boolean)
     @Query("DELETE FROM tasks WHERE id = :id") suspend fun deleteTask(id: Long)
+
+    @Insert suspend fun insertGifts(gifts: List<GiftEntity>)
+    @Update suspend fun update(gift: GiftEntity)
+    @Query("UPDATE gifts SET thanked = :thanked WHERE id = :id") suspend fun setThanked(id: Long, thanked: Boolean)
+    @Query("DELETE FROM gifts WHERE id = :id") suspend fun deleteGift(id: Long)
 }
 
 class Converters {
@@ -245,9 +272,11 @@ class Converters {
 @Database(
     entities = [
         PlanEntity::class, FunctionEntity::class, HouseholdEntity::class, InvitationEntity::class, TableEntity::class,
-        SeatingEntity::class, CostEntity::class, PaymentEntity::class, TaskEntity::class,
+        SeatingEntity::class, CostEntity::class, PaymentEntity::class, TaskEntity::class, GiftEntity::class,
     ],
-    version = 1,
+    version = 2,
+    // Version 2 added gifts.
+    autoMigrations = [AutoMigration(1, 2)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

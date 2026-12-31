@@ -14,11 +14,17 @@ import org.robolectric.RobolectricTestRunner
 class AppTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** The privacy text promises this, so a library must never add a permission unnoticed. */
-    @Test fun appAsksForNoPermissions() {
+    /** The privacy text depends on this list, so a library must never add a permission unnoticed. */
+    @Test fun appAsksOnlyForTheKnownPermissions() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         // AndroidX adds one private permission of the app's own, which gives access to nothing.
-        assertEquals(emptyList<String>(), info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) })
+        assertEquals(setOf(
+                // Reminders. The first is the only one Android asks the user about.
+                "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.WAKE_LOCK",
+                // The Pro purchase.
+                "com.android.vending.BILLING", "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+            ),
+            info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }.toSet())
     }
 
     /** If this fails, run: python3 tools/make_strings.py */

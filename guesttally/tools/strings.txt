@@ -240,7 +240,7 @@ delete_function_title|Delete this function?|এই অনুষ্ঠান ম�
 delete_function_text|Its replies and tables go too. Guests, costs and tasks stay.|এর উত্তর ও টেবিলও মুছে যাবে। অতিথি, খরচ ও কাজ থাকবে।
 delete_event|Delete this event|এই আয়োজন মুছুন
 delete_event_title|Delete the whole event?|পুরো আয়োজন মুছবেন?
-delete_event_text|All its guests, seating, costs and tasks go too. This cannot be undone.|এর সব অতিথি, আসন, খরচ ও কাজ মুছে যাবে। এটি আর ফেরানো যাবে না।
+delete_event_text|All its guests, seating, costs, tasks and gifts go too. This cannot be undone.|এর সব অতিথি, আসন, খরচ, কাজ ও উপহারের তালিকা মুছে যাবে। এটি আর ফেরানো যাবে না।
 ## Settings
 appearance|Appearance|চেহারা
 language|Language|ভাষা
@@ -283,6 +283,99 @@ bad_file_text|It is damaged or not a GuestTally backup. Your current data has no
 new_file_text|It was made by a newer version of GuestTally. Update the app, then try again. Your current data has not changed.|এটি GuestTally-র নতুন সংস্করণে তৈরি। অ্যাপ আপডেট করে আবার চেষ্টা করুন। আপনার বর্তমান তথ্য বদলায়নি।
 big_file_text|It is too large to be a GuestTally backup. Your current data has not changed.|ফাইলটি GuestTally-র ব্যাকআপের তুলনায় অনেক বড়। আপনার বর্তমান তথ্য বদলায়নি।
 restore_failed_text|The file couldn't be opened, or the phone is out of space. Your current data has not changed.|ফাইলটি খোলা যায়নি, অথবা ফোনে জায়গা নেই। আপনার বর্তমান তথ্য বদলায়নি।
+## Gifts
+gifts|Gifts|উপহার
+no_gifts|No gifts yet|এখনো কোনো উপহার নেই
+no_gifts_text|Record who gave what, then tick them off as you thank them.|কে কী দিলেন লিখে রাখুন, ধন্যবাদ জানালে টিক দিন।
+add_first_gift|Add the first gift|প্রথম উপহার যোগ করুন
+add_gift|Add gift|উপহার যোগ
+edit_gift|Edit gift|উপহার সম্পাদনা
+gifts_thanked|%1$s of %2$s thanked|%2$sটির মধ্যে %1$sটির জন্য ধন্যবাদ জানানো হয়েছে
+to_thank|Still to thank|ধন্যবাদ জানানো বাকি
+thanked_title|Thanked|ধন্যবাদ জানানো হয়েছে
+thanked|thanked|ধন্যবাদ জানানো হয়েছে
+not_thanked|not thanked yet|ধন্যবাদ জানানো বাকি
+gift_from|Who gave it?|কে দিয়েছেন?
+from_guest_list|From your guest list|আপনার অতিথি তালিকা থেকে
+what_gift|What did they give?|কী দিয়েছেন?
+gift_amount|Amount, if money (%1$s)|টাকা হলে পরিমাণ (%1$s)
+gift_or_amount|Write what it was, or enter an amount below.|কী দিয়েছেন লিখুন, অথবা নিচে টাকার পরিমাণ দিন।
+delete_gift_title|Delete this gift?|এই উপহারটি মুছবেন?
+## Reminders
+reminders|Reminders|রিমাইন্ডার
+off|Off|বন্ধ
+reminders_at|Every day at %1$s|প্রতিদিন %1$s
+reminders_text|One message a day, only when a task or payment is due today or tomorrow.|দিনে একটি বার্তা, শুধু আজ বা আগামীকাল কোনো কাজ বা টাকা দেওয়ার তারিখ থাকলে।
+reminders_on|Remind me|আমাকে মনে করিয়ে দিন
+reminder_time|Time|সময়
+reminders_late|Your phone may show it a little later to save battery.|ব্যাটারি বাঁচাতে ফোন এটি একটু দেরিতে দেখাতে পারে।
+notifications_blocked|Notifications are turned off for GuestTally, so reminders cannot appear.|GuestTally-র নোটিফিকেশন বন্ধ আছে, তাই রিমাইন্ডার দেখানো যাবে না।
+open_phone_settings|Open phone settings|ফোনের সেটিংস খুলুন
+*things_due|%1$s thing is due|%1$s things are due|%1$sটি বিষয়ের তারিখ এসেছে
+tomorrow|Tomorrow|আগামীকাল
+due_task|%1$s: %2$s|%1$s: %2$s
+due_payment|%1$s: %2$s, %3$s to pay|%1$s: %2$s, দিতে হবে %3$s
+with_event|%1$s (%2$s)|%1$s (%2$s)
+and_more|and %1$s more|আরও %1$sটি
+## Reports and spreadsheets
+files|PDF and spreadsheets|PDF ও স্প্রেডশিট
+files_text|Guest, seating and budget lists to share|শেয়ার করার জন্য অতিথি, আসন ও বাজেটের তালিকা
+files_need_pro|These files are part of Pro|এই ফাইলগুলো Pro-এর অংশ
+files_pdf|PDF to print or send|ছাপানো বা পাঠানোর PDF
+guest_list|Guest list|অতিথি তালিকা
+guest_list_text|Replies and numbers for each function|প্রতিটি অনুষ্ঠানের উত্তর ও সংখ্যা
+seating_list|Seating list|আসন তালিকা
+seating_list_text|Who sits at each table|কোন টেবিলে কে বসবেন
+budget_text|Every cost, what is paid and what is left|সব খরচ, কত দেওয়া হয়েছে ও কত বাকি
+files_csv|Spreadsheet (CSV)|স্প্রেডশিট (CSV)
+export_guests|Export guests|অতিথি তালিকা পাঠান
+export_guests_text|Opens in Excel or Google Sheets|Excel বা Google Sheets-এ খোলে
+import_guests|Import guests|অতিথি তালিকা আনুন
+import_guests_text|The first row must name the columns, such as Name, Adults, Children and Phone|প্রথম সারিতে কলামের নাম থাকতে হবে, যেমন নাম, বড়, শিশু ও ফোন
+pdf_warning|It contains names or amounts, so share it only with people who need it. Phone numbers and notes are left out.|এতে নাম বা টাকার অঙ্ক আছে, তাই যাঁর দরকার শুধু তাঁকেই দিন। ফোন নম্বর ও নোট বাদ রাখা হয়।
+csv_warning|It contains guest names, phone numbers and notes, so share it carefully.|এতে অতিথিদের নাম, ফোন নম্বর ও নোট আছে, তাই সাবধানে শেয়ার করুন।
+share|Share|শেয়ার করুন
+save_to_phone|Save as a file|ফাইল হিসেবে রাখুন
+file_saved|File saved|ফাইল সেভ হয়েছে
+file_failed|That didn't work. The phone may be out of space.|কাজটি হয়নি। ফোনে জায়গা শেষ হয়ে থাকতে পারে।
+report_footer|Made with GuestTally on %1$s|GuestTally দিয়ে তৈরি, %1$s
+reply|Reply|উত্তর
+phone|Phone|ফোন
+notes|Notes|নোট
+costs|Costs|খরচ
+payment_due|Due|তারিখ
+no_tables|No tables yet|এখনো কোনো টেবিল নেই
+not_invited_anywhere|Not invited to any function|কোনো অনুষ্ঠানে দাওয়াত নেই
+*add_families|Add %1$s family?|Add %1$s families?|%1$sটি পরিবার যোগ করবেন?
+*families_added|%1$s family added|%1$s families added|%1$sটি পরিবার যোগ হয়েছে
+csv_functions|They are invited to the functions filled in for them. Replies are not copied.|ফাইলে যে অনুষ্ঠানের ঘর পূরণ করা, সেগুলোতেই দাওয়াত থাকবে। উত্তর আনা হবে না।
+csv_all_functions|The file does not name your functions, so they are invited to all of them. You can change this later.|ফাইলে আপনার অনুষ্ঠানের নাম নেই, তাই সবগুলোতেই দাওয়াত থাকবে। পরে বদলাতে পারবেন।
+*csv_there|%1$s is already in your list and stays as it is.|%1$s are already in your list and stay as they are.|%1$sটি আগে থেকেই তালিকায় আছে, সেগুলো বদলাবে না।
+csv_bad_rows|Skipped rows with no name or an unclear number: %1$s|নাম নেই বা সংখ্যা স্পষ্ট নয় বলে বাদ দেওয়া সারি: %1$s
+csv_nothing|Nobody new to add|নতুন কেউ নেই
+csv_bad_title|This file can't be read|ফাইলটি পড়া যাচ্ছে না
+csv_no_name|The first row needs a column called Name. Export your guests once to see an example.|প্রথম সারিতে "নাম" কলাম থাকতে হবে। উদাহরণ দেখতে একবার অতিথি তালিকা পাঠান।
+csv_not_text|It is not a CSV file. In Excel, choose Save as, then CSV UTF-8. In Google Sheets, download it as CSV.|এটি CSV ফাইল নয়। Excel-এ Save as থেকে CSV UTF-8 বেছে নিন। Google Sheets-এ CSV হিসেবে ডাউনলোড করুন।
+csv_too_large|It has more than 5,000 rows or is over 5 MB.|এতে ৫,০০০-এর বেশি সারি আছে বা এটি ৫ MB-এর চেয়ে বড়।
+csv_not_opened|The file couldn't be opened. Try another copy.|ফাইলটি খোলা যায়নি। অন্য একটি কপি দিয়ে চেষ্টা করুন।
+## Pro
+pro|GuestTally Pro|GuestTally Pro
+pro_title|Pay once, keep it|একবার কিনুন, সব সময় ব্যবহার করুন
+pro_yours|You have Pro|আপনার Pro আছে
+pro_events|Plan as many events as you like|যত খুশি আয়োজন করুন
+pro_events_free|Free includes one event|ফ্রিতে একটি আয়োজন
+pro_pdf|PDF guest, seating and budget reports|অতিথি, আসন ও বাজেটের PDF
+pro_csv|Import and export guest spreadsheets|স্প্রেডশিট থেকে অতিথি আনুন ও পাঠান
+pro_free_stays|Guests, functions, seating, budget, tasks, gifts, reminders and backup stay free, with no limit on guests.|অতিথি, অনুষ্ঠান, আসন, বাজেট, কাজ, উপহার, রিমাইন্ডার ও ব্যাকআপ সব সময় ফ্রি। অতিথির সংখ্যায় কোনো সীমা নেই।
+pro_buy|Buy with Google Play|Google Play দিয়ে কিনুন
+pro_buy_price|Buy with Google Play: %1$s|Google Play দিয়ে কিনুন: %1$s
+pro_restore|Restore purchase|আগের কেনা ফিরিয়ে আনুন
+pro_thanks|Thank you. Pro is on.|ধন্যবাদ। Pro চালু হয়েছে।
+pro_pending|Google Play is waiting for your payment. Pro turns on when it arrives.|Google Play আপনার পেমেন্টের অপেক্ষায় আছে। পেমেন্ট পৌঁছালে Pro চালু হবে।
+pro_failed|The purchase did not finish. If you were charged, tap Restore purchase in a few minutes.|কেনা শেষ হয়নি। টাকা কাটা হয়ে থাকলে কয়েক মিনিট পর "আগের কেনা ফিরিয়ে আনুন" চাপুন।
+pro_nothing|No earlier purchase was found for this Google account.|এই Google অ্যাকাউন্টে আগের কোনো কেনা পাওয়া যায়নি।
+pro_unavailable|Google Play can't be reached. Check the internet and your Google account.|Google Play-তে পৌঁছানো যাচ্ছে না। ইন্টারনেট ও Google অ্যাকাউন্ট দেখে নিন।
+try_again|Try again|আবার চেষ্টা করুন
 ## Help
 help_q1|What does "up to" mean on Home?|হোমে "সর্বোচ্চ" মানে কী?
 help_a1|It adds everyone who has not replied to the people who said yes. Use it as the safest number for the caterer.|যাঁরা হ্যাঁ বলেছেন, তাঁদের সঙ্গে যাঁরা এখনো উত্তর দেননি তাঁদেরও যোগ করা হয়। কেটারারের জন্য এটিই সবচেয়ে নিরাপদ সংখ্যা।
@@ -295,12 +388,14 @@ help_a4|Not at the same time. You can send a backup file to another phone and re
 help_q5|How do I delete everything?|সব তথ্য কীভাবে মুছব?
 help_a5|Delete your events from Event details, or uninstall the app. Backup files must be deleted separately.|"আয়োজনের বিবরণ" থেকে আয়োজন মুছুন, অথবা অ্যাপ আনইনস্টল করুন। ব্যাকআপ ফাইল আলাদা করে মুছতে হবে।
 email_support|Email support|ইমেইল করুন
+help_q6|A reminder came late or not at all. Why?|রিমাইন্ডার দেরিতে এসেছে বা আসেনি কেন?
+help_a6|Some phones stop apps to save battery. In the phone settings, allow GuestTally to run in the background.|কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। ফোনের সেটিংসে GuestTally-কে ব্যাকগ্রাউন্ডে চলার অনুমতি দিন।
 ## Privacy
-privacy_draft|Draft for the trial version. The final text comes before the public release.|ট্রায়াল সংস্করণের খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।
+privacy_draft|Draft. The final text comes before the public release.|এটি খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।
 privacy_t1|What the app stores|অ্যাপ কী রাখে
-privacy_p1|The events, guests, costs and tasks you type in, and your settings. They stay on this phone.|আপনার লেখা আয়োজন, অতিথি, খরচ ও কাজের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।
+privacy_p1|The events, guests, costs, tasks and gifts you type in, and your settings. They stay on this phone.|আপনার লেখা আয়োজন, অতিথি, খরচ, কাজ ও উপহারের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।
 privacy_t2|What leaves the phone|ফোন থেকে কী বাইরে যায়
-privacy_p2|Nothing on its own. The app has no internet permission. Your data leaves only if you save a backup file somewhere else, or move everything to a new phone with Android's own transfer.|নিজে থেকে কিছুই যায় না। অ্যাপের ইন্টারনেট অনুমতি নেই। আপনি ব্যাকআপ ফাইল অন্য কোথাও রাখলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তথ্য বাইরে যায়।
+privacy_p2|The app never sends your guests or anything else you type. They leave the phone only in a file you save or share, or when you move to a new phone with Android's own transfer. If you open the Pro page or buy Pro, Google Play handles it over the internet, and Google's purchase software may send Google technical details about that.|অ্যাপ কখনো আপনার অতিথি বা লেখা অন্য কোনো তথ্য পাঠায় না। আপনি কোনো ফাইল সেভ বা শেয়ার করলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তা বাইরে যায়। Pro পাতা খুললে বা Pro কিনলে Google Play ইন্টারনেটে কাজটি করে, আর Google-এর কেনাকাটার সফটওয়্যার সে বিষয়ে কারিগরি তথ্য Google-কে পাঠাতে পারে।
 privacy_t3|Other people's details|অন্যদের তথ্য
 privacy_p3|Add only what you need about your guests. Children are saved as a number, never by name.|অতিথিদের সম্পর্কে শুধু দরকারি তথ্য দিন। শিশুদের শুধু সংখ্যা রাখা হয়, নাম নয়।
 privacy_t4|What the app does not do|অ্যাপ যা করে না

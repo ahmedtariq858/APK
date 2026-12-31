@@ -6,6 +6,7 @@ import com.guesttally.app.domain.BackupRepository
 import com.guesttally.app.domain.Cost
 import com.guesttally.app.domain.CostCategory
 import com.guesttally.app.domain.EventFunction
+import com.guesttally.app.domain.Gift
 import com.guesttally.app.domain.Group
 import com.guesttally.app.domain.Household
 import com.guesttally.app.domain.Invitation
@@ -53,6 +54,7 @@ private data class PlanDto(
     val seatings: List<SeatingDto> = emptyList(),
     val costs: List<CostDto> = emptyList(),
     val tasks: List<TaskDto> = emptyList(),
+    val gifts: List<GiftDto> = emptyList(),
 )
 
 @Serializable
@@ -74,6 +76,11 @@ private data class InvitationDto(
 @Serializable private data class TableDto(val id: Long, val functionId: Long, val number: Int, val seats: Int)
 @Serializable private data class SeatingDto(val tableId: Long, val householdId: Long, val people: Int)
 @Serializable private data class PaymentDto(val amountMinor: Long, val paidOn: String)
+@Serializable
+private data class GiftDto(
+    val householdId: Long? = null, val giver: String, val what: String = "", val amountMinor: Long? = null, val thanked: Boolean = false,
+)
+
 @Serializable private data class TaskDto(val title: String, val dueDate: String? = null, val done: Boolean = false)
 
 @Serializable
@@ -169,6 +176,7 @@ class ZipBackupRepository(
             )
         },
         tasks.map { TaskDto(it.title, it.dueDate?.toString(), it.done) },
+        gifts.map { GiftDto(it.householdId, it.giver, it.what, it.amountMinor, it.thanked) },
     )
 
     private fun PlanDto.toDetails(): PlanDetails {
@@ -218,6 +226,10 @@ class ZipBackupRepository(
                 )
             },
             tasks.map { Task(0, name(it.title), date(it.dueDate), it.done) },
+            gifts.map {
+                require(it.householdId == null || it.householdId in byId)
+                Gift(0, it.householdId, name(it.giver), it.what.trim().take(MAX_NAME), it.amountMinor?.let(::money), it.thanked)
+            },
         )
     }
 
@@ -229,7 +241,8 @@ class ZipBackupRepository(
 
     private companion object {
         const val APP = "guesttally"
-        const val FORMAT_VERSION = 1
+        // 2 added gifts. Files from version 1 can still be read.
+        const val FORMAT_VERSION = 2
         const val MANIFEST = "manifest.json"
         const val DATA = "data.json"
         const val MAX_ENTRIES = 100

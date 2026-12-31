@@ -193,6 +193,7 @@ fun LinkRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    @DrawableRes leading: Int? = null,
     trailing: @Composable () -> Unit = { Icon(painterResource(R.drawable.ic_next), null) },
 ) {
     Column(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)) {
@@ -201,6 +202,7 @@ fun LinkRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leading != null) Icon(painterResource(leading), null)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 if (subtitle != null) Text(subtitle, color = subtitleColor, style = MaterialTheme.typography.bodyMedium)

@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.guesttally.app.data.db.AppDatabase
 import com.guesttally.app.data.db.CostEntity
 import com.guesttally.app.data.db.FunctionEntity
+import com.guesttally.app.data.db.GiftEntity
 import com.guesttally.app.data.db.HouseholdEntity
 import com.guesttally.app.data.db.InvitationEntity
 import com.guesttally.app.data.db.PaymentEntity
@@ -15,6 +16,7 @@ import com.guesttally.app.data.db.TaskEntity
 import com.guesttally.app.domain.Cost
 import com.guesttally.app.domain.CostCategory
 import com.guesttally.app.domain.EventFunction
+import com.guesttally.app.domain.Gift
 import com.guesttally.app.domain.Group
 import com.guesttally.app.domain.Household
 import com.guesttally.app.domain.Invitation
@@ -75,6 +77,7 @@ class RoomPlanRepository(private val db: AppDatabase) : PlanRepository {
             dao.insertPayments(cost.payments.map { PaymentEntity(0, id, it.amountMinor, it.paidOn) })
         }
         dao.insertTasks(details.tasks.map { it.toEntity(planId).copy(id = 0) })
+        dao.insertGifts(details.gifts.map { it.toEntity(planId).copy(id = 0, householdId = it.householdId?.let(households::getValue)) })
     }
 
     override suspend fun createPlan(plan: Plan, functions: List<EventFunction>, tasks: List<Task>): Long = db.withTransaction {
@@ -119,6 +122,13 @@ class RoomPlanRepository(private val db: AppDatabase) : PlanRepository {
             (invitedTo - known).map { Invitation(it, household.adults, household.children).toEntity(id) },
         )
         SavedHousehold(id, dao.invitations(id).any { it.isWaiting() && !it.sizeIs(household.adults, household.children) })
+    }
+
+    override suspend fun addHouseholds(planId: Long, households: List<Household>) = db.withTransaction {
+        households.forEach { household ->
+            val id = dao.insert(household.toEntity(planId).copy(id = 0))
+            dao.insertInvitations(household.invitations.map { it.toEntity(id) })
+        }
     }
 
     override suspend fun updateWaitingInvitations(householdId: Long) = db.withTransaction {
@@ -211,6 +221,13 @@ class RoomPlanRepository(private val db: AppDatabase) : PlanRepository {
 
     override suspend fun setTaskDone(taskId: Long, done: Boolean) = dao.setDone(taskId, done)
     override suspend fun deleteTask(taskId: Long) = dao.deleteTask(taskId)
+
+    override suspend fun saveGift(planId: Long, gift: Gift) {
+        if (gift.id == 0L) dao.insertGifts(listOf(gift.toEntity(planId))) else dao.update(gift.toEntity(planId))
+    }
+
+    override suspend fun setThanked(giftId: Long, thanked: Boolean) = dao.setThanked(giftId, thanked)
+    override suspend fun deleteGift(giftId: Long) = dao.deleteGift(giftId)
 }
 
 private inline fun <reified T : Enum<T>> codeOf(name: String, fallback: T): T = enumValues<T>().find { it.name == name } ?: fallback
@@ -230,6 +247,7 @@ private fun InvitationEntity.toInvitation() =
 private fun InvitationEntity.isWaiting() = toInvitation().isWaiting
 private fun InvitationEntity.sizeIs(a: Int, c: Int) = adults == a && children == c
 private fun Cost.toEntity(planId: Long) = CostEntity(id, planId, name, category.name, estimatedMinor, actualMinor, dueDate)
+private fun Gift.toEntity(planId: Long) = GiftEntity(id, planId, householdId, giver, what, amountMinor, thanked)
 private fun Task.toEntity(planId: Long) = TaskEntity(id, planId, title, dueDate, done)
 
 private fun PlanRow.toDetails() = PlanDetails(
@@ -255,4 +273,5 @@ private fun PlanRow.toDetails() = PlanDetails(
         }
     }.sortedBy { it.id },
     tasks = tasks.sortedBy { it.id }.map { Task(it.id, it.title, it.dueDate, it.done) },
+    gifts = gifts.sortedBy { it.id }.map { Gift(it.id, it.householdId, it.giver, it.what, it.amountMinor, it.thanked) },
 )

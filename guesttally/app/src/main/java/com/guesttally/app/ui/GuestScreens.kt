@@ -258,6 +258,14 @@ fun HouseholdScreen(details: PlanDetails, household: Household, actions: Househo
         val invited = details.functions.mapNotNull { f -> household.invitation(f.id)?.let { f to it } }
         if (invited.isEmpty()) Muted(stringResource(R.string.no_invitations))
         invited.forEach { (function, invitation) -> ReplyCard(details, household, function, invitation, actions) }
+        val gifts = details.gifts.filter { it.householdId == household.id }
+        if (gifts.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.gifts))
+            gifts.forEach { gift ->
+                val state = stringResource(if (gift.thanked) R.string.thanked else R.string.not_thanked)
+                Text(stringResource(R.string.size_both, giftText(gift, details.plan.currency), state), Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
     if (deleting) {
         ConfirmDialog(

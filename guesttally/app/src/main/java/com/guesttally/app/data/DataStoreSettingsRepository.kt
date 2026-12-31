@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -44,6 +45,10 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
                 prefs[ONBOARDED] = new.onboarded
                 new.selectedPlan?.let { prefs[PLAN] = it } ?: prefs.remove(PLAN)
                 new.lastBackup?.let { prefs[LAST_BACKUP] = it.toEpochDay() } ?: prefs.remove(LAST_BACKUP)
+                new.reminderHour?.let { prefs[REMINDER_HOUR] = it } ?: prefs.remove(REMINDER_HOUR)
+                new.lastReminder?.let { prefs[LAST_REMINDER] = it.toEpochDay() } ?: prefs.remove(LAST_REMINDER)
+                prefs[PRO] = new.pro
+                prefs[PRO_UNSETTLED] = new.proUnsettled
             }
         } catch (_: IOException) {
         }
@@ -55,6 +60,10 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         selectedPlan = this[PLAN],
         onboarded = this[ONBOARDED] ?: false,
         lastBackup = this[LAST_BACKUP]?.let(LocalDate::ofEpochDay),
+        reminderHour = this[REMINDER_HOUR],
+        lastReminder = this[LAST_REMINDER]?.let(LocalDate::ofEpochDay),
+        pro = this[PRO] ?: false,
+        proUnsettled = this[PRO_UNSETTLED] ?: false,
     )
 
     private fun phoneCurrency(): String =
@@ -66,5 +75,9 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val PLAN = longPreferencesKey("selected_plan")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val LAST_BACKUP = longPreferencesKey("last_backup")
+        val REMINDER_HOUR = intPreferencesKey("reminder_hour")
+        val LAST_REMINDER = longPreferencesKey("last_reminder")
+        val PRO = booleanPreferencesKey("pro")
+        val PRO_UNSETTLED = booleanPreferencesKey("pro_unsettled")
     }
 }

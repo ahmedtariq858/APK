@@ -1,5 +1,6 @@
 package com.guesttally.app.ui
 
+import android.app.Application
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +31,7 @@ import com.guesttally.app.di.AppContainer
 import com.guesttally.app.domain.GuestFilter
 import com.guesttally.app.domain.PlanDetails
 import com.guesttally.app.domain.Settings
+import com.guesttally.app.pro.ProEvent
 import com.guesttally.app.ui.components.rememberFormatter
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -50,6 +52,10 @@ import kotlinx.serialization.Serializable
 @Serializable data class CostFormRoute(val planId: Long, val id: Long = 0)
 @Serializable data object EventRoute
 @Serializable data class FunctionFormRoute(val planId: Long, val id: Long = 0)
+@Serializable data object GiftsRoute
+@Serializable data object ReminderRoute
+@Serializable data object FilesRoute
+@Serializable data object ProRoute
 @Serializable data object SettingsRoute
 @Serializable data object BackupRoute
 @Serializable data object HelpRoute
@@ -62,7 +68,9 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
     val context = LocalContext.current
     val vm = viewModel { PlanViewModel(container.plans, container.settings, createSavedStateHandle()) }
     val settingsVm = viewModel {
-        SettingsViewModel(container.settings, container.plans, container.backup, context.applicationContext.contentResolver, container.scope)
+        SettingsViewModel(
+            container.settings, container.plans, container.backup, context.applicationContext.contentResolver, container.scope, container.scheduler,
+        )
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
@@ -96,6 +104,20 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
     fun openTab(tab: Tab) = go(tab.route) { popUpTo<HomeRoute> { inclusive = tab == Tab.HOME } }
 
     LaunchedEffect(vm) { vm.failed.collect { say(R.string.change_failed) } }
+    LaunchedEffect(container.pro) {
+        container.pro.events.collect { event ->
+            say(
+                when (event) {
+                    ProEvent.BOUGHT -> R.string.pro_thanks
+                    ProEvent.PENDING -> R.string.pro_pending
+                    ProEvent.FAILED -> R.string.pro_failed
+                    ProEvent.RESTORED -> R.string.pro_yours
+                    ProEvent.NOTHING_TO_RESTORE -> R.string.pro_nothing
+                    ProEvent.NOT_CHECKED -> R.string.pro_unavailable
+                },
+            )
+        }
+    }
 
     if (state == PlanState.Loading && nav.currentBackStackEntry == null) return LoadingScreen()
     // Fixed for this launch: changing the first screen later would reset navigation.
@@ -149,7 +171,8 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
                     HomeActions(
                         onPlan = { vm.selectPlan(it) },
                         onEvent = { go(EventRoute) },
-                        onNewPlan = { go(CreateRoute(false)) },
+                        // Events that already exist always stay open. Only adding another one needs Pro.
+                        onNewPlan = { go(if (settings.pro) CreateRoute(false) else ProRoute) },
                         onSettings = openSettings,
                         onFunction = {
                             vm.changeFilter(GuestFilter(functionId = it))
@@ -157,6 +180,7 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
                         },
                         onTask = { vm.setTaskDone(it.id, !it.done) },
                         onBudget = { openTab(Tab.BUDGET) },
+                        onGifts = { go(GiftsRoute) },
                     ),
                     tabs(Tab.HOME),
                 )
@@ -295,6 +319,9 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
                 links = SettingsLinks(
                     onBack = ::back,
                     onEvent = { go(EventRoute) },
+                    onReminders = { go(ReminderRoute) },
+                    onFiles = { go(FilesRoute) },
+                    onPro = { go(ProRoute) },
                     onBackup = { go(BackupRoute) },
                     onHelp = { go(HelpRoute) },
                     onPrivacy = { go(PrivacyRoute) },
@@ -306,6 +333,25 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
             val backup by settingsVm.backupState.collectAsStateWithLifecycle()
             BackupScreen(backup, settings.lastBackup, state is PlanState.Ready, settingsVm, snackbar, host, ::back) { homeWhenReady { say(R.string.restore_done) } }
         }
+        composable<GiftsRoute> {
+            WithPlan { details ->
+                GiftsScreen(
+                    details, ::back,
+                    onThank = { vm.setThanked(it.id, !it.thanked) },
+                    onSave = { vm.saveGift(details.plan.id, it) { say(R.string.saved) } },
+                    onDelete = { vm.deleteGift(it) },
+                    snackbar = host,
+                )
+            }
+        }
+        composable<ReminderRoute> {
+            ReminderScreen(settings.reminderHour, container.notifier, settingsVm::setReminder, { say(R.string.no_app) }, ::back, host)
+        }
+        composable<FilesRoute> {
+            val files = viewModel { FilesViewModel(context.applicationContext as Application, container.plans, container.scope) }
+            WithPlan { details -> FilesScreen(details, settings.pro, files, { go(ProRoute) }, { say(it) }, ::back, host) }
+        }
+        composable<ProRoute> { ProScreen(settings.pro, container.pro, ::back, host) }
         composable<HelpRoute> { HelpScreen({ say(R.string.no_app) }, ::back, host) }
         composable<PrivacyRoute> { PrivacyScreen(::back) }
         composable<AboutRoute> { AboutScreen({ go(LicencesRoute) }, ::back) }

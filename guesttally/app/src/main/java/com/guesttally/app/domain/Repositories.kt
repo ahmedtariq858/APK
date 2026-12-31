@@ -28,6 +28,9 @@ interface PlanRepository {
     /** Saves the household and the functions it is invited to. Replies already given are kept. */
     suspend fun saveHousehold(planId: Long, household: Household, invitedTo: Set<Long>): SavedHousehold
 
+    /** Adds many new households at once, with their invitations. Either all are added or none. */
+    suspend fun addHouseholds(planId: Long, households: List<Household>)
+
     /** Copies the household's size into invitations that have no reply yet. */
     suspend fun updateWaitingInvitations(householdId: Long)
     suspend fun deleteHousehold(householdId: Long)
@@ -52,6 +55,10 @@ interface PlanRepository {
     suspend fun saveTask(planId: Long, task: Task)
     suspend fun setTaskDone(taskId: Long, done: Boolean)
     suspend fun deleteTask(taskId: Long)
+
+    suspend fun saveGift(planId: Long, gift: Gift)
+    suspend fun setThanked(giftId: Long, thanked: Boolean)
+    suspend fun deleteGift(giftId: Long)
 }
 
 /** [sizeDiffers]: some unanswered invitations still use the old family size. */
@@ -65,6 +72,13 @@ data class Settings(
     val selectedPlan: Long? = null,
     val onboarded: Boolean = false,
     val lastBackup: LocalDate? = null,
+    /** The hour of the daily reminder, or null when reminders are off. */
+    val reminderHour: Int? = null,
+    val lastReminder: LocalDate? = null,
+    /** Google Play confirmed the purchase. Remembered so that Pro also works offline. */
+    val pro: Boolean = false,
+    /** A purchase was started and is not settled, so Google Play must be asked again at the next start. */
+    val proUnsettled: Boolean = false,
 )
 
 interface SettingsRepository {

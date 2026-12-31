@@ -16,6 +16,7 @@ data class PlanDetails(
     val seatings: List<Seating> = emptyList(),
     val costs: List<Cost> = emptyList(),
     val tasks: List<Task> = emptyList(),
+    val gifts: List<Gift> = emptyList(),
 ) {
     private val headcounts: Map<Long, Headcount> = run {
         val invitations = households.flatMap { it.invitations }.groupBy { it.functionId }
@@ -45,6 +46,9 @@ data class PlanDetails(
         val left = expected - seatingsOf(household.id, functionId).sumOf { it.people }
         if (left > 0) Unseated(household, left) else null
     }
+
+    /** The family's current name, or the name written down if it is no longer in the guest list. */
+    fun giverOf(gift: Gift) = households.find { it.id == gift.householdId }?.name ?: gift.giver
 
     /** The next function with a date, today included. */
     fun nextFunction(today: LocalDate): EventFunction? =

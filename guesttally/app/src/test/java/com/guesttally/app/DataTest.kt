@@ -12,13 +12,20 @@ import com.guesttally.app.domain.*
 import com.guesttally.app.domain.BackupException.Reason
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -198,7 +205,72 @@ class DataTest {
             tables.map { it.copy(id = 0, functionId = f.indexOf(it.functionId).toLong()) },
             seatings.map { listOf(t.indexOf(it.tableId), h.indexOf(it.householdId), f.indexOf(it.functionId), it.people) }.toSet(),
             costs.map { c -> c.copy(id = 0, payments = c.payments.map { it.copy(id = 0) }) }, tasks.map { it.copy(id = 0) },
+            gifts.map { it.copy(id = 0, householdId = it.householdId?.let(h::indexOf)?.toLong()) },
         )
+    }
+
+    @Test fun giftsFollowTheFamilyAndOutliveIt() = runBlocking {
+        val id = add("Salam")
+        repo.saveGift(plan, Gift(householdId = id, giver = "Salam", what = "Ring"))
+        val gift = now().gifts.single()
+        repo.saveHousehold(plan, guests(id).copy(name = "Uncle Salam"), functions().toSet())
+        assertEquals("Uncle Salam", now().giverOf(gift))
+        repo.setThanked(gift.id, true)
+        repo.saveGift(plan, now().gifts.single().copy(amountMinor = 700))
+        repo.deleteHousehold(id)
+        assertEquals(Gift(gift.id, null, "Salam", "Ring", 700, true), now().gifts.single())
+        assertEquals("Salam", now().giverOf(now().gifts.single()))
+        repo.deleteGift(gift.id)
+        assertEquals(emptyList<Gift>(), now().gifts)
+        repo.saveGift(plan, Gift(giver = "X", what = "Y"))
+        repo.deletePlan(plan)
+        assertEquals(0, withContext(Dispatchers.IO) { db.query("SELECT * FROM gifts", null).use { it.count } })
+    }
+
+    /** Builds the 0.1.0 trial's database from its saved description, then opens it with today's app. */
+    @Test fun trialDatabaseUpgradesWithEverythingInIt() = runBlocking {
+        context.deleteDatabase("old.db")
+        val old = context.openOrCreateDatabase("old.db", Context.MODE_PRIVATE, null)
+        val schema = Json.parseToJsonElement(File("schemas/com.guesttally.app.data.db.AppDatabase/1.json").readText()).jsonObject["database"]!!.jsonObject
+        for (table in schema["entities"]!!.jsonArray.map { it.jsonObject }) {
+            val name = table["tableName"]!!.jsonPrimitive.content
+            val sql = listOf(table) + table["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
+            sql.forEach { old.execSQL(it["createSql"]!!.jsonPrimitive.content.replace("\${TABLE_NAME}", name)) }
+        }
+        schema["setupQueries"]!!.jsonArray.forEach { old.execSQL(it.jsonPrimitive.content) }
+        old.execSQL("INSERT INTO plans VALUES(1,'Trial','WEDDING','BDT',900,5)")
+        old.execSQL("INSERT INTO functions VALUES(1,1,'Holud',20000,60,'Home',0)")
+        old.execSQL("INSERT INTO households VALUES(7,1,'Karim','FAMILY','GROOM',4,2,'017','note')")
+        old.execSQL("INSERT INTO invitations VALUES(1,7,4,2,'COMING',4,1)")
+        old.execSQL("INSERT INTO seating_tables VALUES(1,1,1,10)")
+        old.execSQL("INSERT INTO seatings VALUES(1,7,1,5)")
+        old.execSQL("INSERT INTO costs VALUES(1,1,'Hall','VENUE',100,NULL,20001)")
+        old.execSQL("INSERT INTO payments VALUES(1,1,40,19999)")
+        old.execSQL("INSERT INTO tasks VALUES(1,1,'Cards',20002,1)")
+        old.version = 1
+        old.close()
+        val new = Room.databaseBuilder(context, AppDatabase::class.java, "old.db").build()
+        try {
+            val after = RoomPlanRepository(new)
+            val details = after.get(1)!!
+            assertEquals(Household(7, "Karim", Group.FAMILY, Side.GROOM, 4, 2, "017", "note", listOf(Invitation(1, 4, 2, Reply.COMING, 4, 1))), details.households.single())
+            assertEquals(5, details.peopleAt(1))
+            assertEquals(60L, details.totalOwed)
+            assertEquals(Task(1, "Cards", LocalDate.ofEpochDay(20002), true), details.tasks.single())
+            after.saveGift(1, Gift(householdId = 7, giver = "Karim", what = "Ring"))
+            assertEquals("Ring", after.get(1)!!.gifts.single().what)
+        } finally {
+            new.close()
+        }
+    }
+
+    @Test fun backupsFromTheTrialStillWork() = runBlocking {
+        for (name in listOf("english", "bangla")) {
+            assertEquals(1, restore(File("../trial/example-event-$name.zip").readBytes()))
+            val details = repo.getAll().single()
+            assertTrue(details.households.size >= 10 && details.costs.isNotEmpty() && details.seatings.isNotEmpty())
+            assertEquals(emptyList<Gift>(), details.gifts)
+        }
     }
 
     @Test fun backupBringsEverythingBack() = runBlocking {
@@ -213,6 +285,8 @@ class DataTest {
         repo.saveCost(plan, Cost(name = "Hall", category = CostCategory.VENUE, estimatedMinor = 100, actualMinor = 0, dueDate = day))
         repo.addPayment(now().costs.single().id, 40, day)
         repo.saveTask(plan, Task(title = "Print cards", dueDate = day, done = true))
+        repo.saveGift(plan, Gift(householdId = b, giver = "Nadia", what = "আংটি", amountMinor = 500, thanked = true))
+        repo.saveGift(plan, Gift(giver = "Office", what = "Dinner set"))
         repo.createPlan(Plan(name = "Second", type = PlanType.OTHER, currency = "USD", createdAt = 9), listOf(EventFunction(name = "Main")), emptyList())
         val before = repo.getAll().map { it.plain() }
         val file = export()
@@ -235,7 +309,7 @@ class DataTest {
             "empty file" to ByteArray(0) to Reason.NOT_A_BACKUP,
             "other zip" to zip("a.txt" to "hi") to Reason.NOT_A_BACKUP,
             "other app" to zip("manifest.json" to """{"app":"coverdate","formatVersion":1}""") to Reason.NOT_A_BACKUP,
-            "newer version" to zip("manifest.json" to """{"app":"guesttally","formatVersion":2}""") to Reason.TOO_NEW,
+            "newer version" to zip("manifest.json" to """{"app":"guesttally","formatVersion":3}""") to Reason.TOO_NEW,
             "no data" to zip(manifest) to Reason.DAMAGED,
             "broken json" to zip(manifest, "data.json" to "{\"plans\":[{") to Reason.DAMAGED,
             "no functions" to zip(manifest, data("[]")) to Reason.DAMAGED,
@@ -247,6 +321,8 @@ class DataTest {
             "unknown function" to zip(manifest, data(rest = guest(2, 7))) to Reason.DAMAGED,
             "too many seated" to zip(manifest, data(rest = guest(2, 1) + ""","tables":[{"id":1,"functionId":1,"number":1,"seats":5}],"seatings":[{"tableId":1,"householdId":1,"people":3}]""")) to Reason.DAMAGED,
             "negative cost" to zip(manifest, data(rest = ""","costs":[{"name":"C","category":"FOOD","estimatedMinor":-1}]""")) to Reason.DAMAGED,
+            "gift from nobody known" to zip(manifest, data(rest = ""","gifts":[{"householdId":4,"giver":"X"}]""")) to Reason.DAMAGED,
+            "gift without a giver" to zip(manifest, data(rest = ""","gifts":[{"giver":" "}]""")) to Reason.DAMAGED,
             "too large" to zip(manifest, "data.json" to "x".repeat(200_000)) to Reason.TOO_LARGE,
         )
         val small = ZipBackupRepository(repo, maxBytes = 100_000)

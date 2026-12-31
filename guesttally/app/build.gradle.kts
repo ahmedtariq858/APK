@@ -26,8 +26,8 @@ android {
         applicationId = "com.guesttally.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -56,15 +56,26 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
-        // The Trial APK: optimised like the public release, but signed with a test key and given
+        // The test APK: optimised like the public release, but signed with a test key and given
         // its own ID so it can sit beside the future Play Store version.
         create("trial") {
             initWith(getByName("release"))
             applicationIdSuffix = ".trial"
-            versionNameSuffix = "-trial"
+            versionNameSuffix = "-test"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
+    }
+
+    // Real purchases are in the public app only. The test APK, which Google Play does not know, has a free
+    // stand-in, so no test code can end up in the public app.
+    sourceSets {
+        listOf("debug", "release").forEach { getByName(it).kotlin.directories += "src/play/java" }
+    }
+
+    // The language is chosen inside the app, so both languages must always be installed.
+    bundle {
+        language { enableSplit = false }
     }
 
     buildFeatures {
@@ -127,6 +138,8 @@ dependencies {
     implementation(libs.datastore)
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
+    implementation(libs.work)
+    implementation(libs.billing)
 
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))
@@ -134,4 +147,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.work.testing)
 }

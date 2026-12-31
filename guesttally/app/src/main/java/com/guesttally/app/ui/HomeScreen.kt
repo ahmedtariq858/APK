@@ -67,6 +67,7 @@ class HomeActions(
     val onFunction: (Long) -> Unit,
     val onTask: (Task) -> Unit,
     val onBudget: () -> Unit,
+    val onGifts: () -> Unit,
 )
 
 @Composable
@@ -105,6 +106,12 @@ fun HomeScreen(details: PlanDetails, plans: List<Plan>, today: LocalDate, action
                         stringResource(R.string.still_to_pay_amount, format.money(details.totalOwed, details.plan.currency)),
                         actions.onBudget,
                         subtitle = stringResource(R.string.paid_so_far, format.money(details.totalPaid, details.plan.currency)),
+                    )
+                    LinkRow(
+                        stringResource(R.string.gifts), actions.onGifts,
+                        subtitle = if (details.gifts.isEmpty()) stringResource(R.string.no_gifts)
+                        else stringResource(R.string.gifts_thanked, format.number(details.gifts.count { it.thanked }), format.number(details.gifts.size)),
+                        leading = R.drawable.ic_gift,
                     )
                 }
             }

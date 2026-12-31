@@ -3,6 +3,7 @@ package com.guesttally.app.domain
 import java.time.LocalDate
 
 const val MAX_NAME = 100
+const val MAX_NOTES = 500
 const val MAX_PEOPLE = 999
 const val MAX_SEATS = 50
 
@@ -90,6 +91,16 @@ data class Cost(
     val owed get() = (expected - paid).coerceAtLeast(0)
     val overpaid get() = paid > expected
 }
+
+/** Something a guest gave. [householdId] is null when the giver is not in the guest list. */
+data class Gift(
+    val id: Long = 0,
+    val householdId: Long? = null,
+    val giver: String,
+    val what: String = "",
+    val amountMinor: Long? = null,
+    val thanked: Boolean = false,
+)
 
 data class Task(
     val id: Long = 0,

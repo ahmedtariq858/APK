@@ -62,7 +62,11 @@ class AppFlowMoreTest : UiTestBase() {
         waitFor("Event details"); gone("Gaye holud")
         assertEquals(listOf("Wedding", "Bou bhat", "Reception"), data().functions.map { it.name })
         tap("Back"); waitFor("Next tasks")
-        tap("Our wedding"); tap("New event"); waitFor("What are you planning?")
+        tap("Our wedding"); tap("New event"); waitFor("Pay once, keep it")
+        assertEquals("the free app keeps one event", 1, io { repo.getAll().size })
+        tap("Back")
+        io { app.container.settings.update { it.copy(pro = true) } }
+        waitFor("Our wedding"); tap("Our wedding"); tap("New event"); waitFor("What are you planning?")
         tap("Birthday"); type("Name", "Mim turns five"); tap("Create event"); waitFor("Birthday party")
         assertEquals(2, io { repo.getAll() }.size)
         tap("Mim turns five"); tap("Our wedding"); waitFor("Reception")

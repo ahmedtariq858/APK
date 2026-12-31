@@ -263,7 +263,7 @@
     <string name="delete_function_text">এর উত্তর ও টেবিলও মুছে যাবে। অতিথি, খরচ ও কাজ থাকবে।</string>
     <string name="delete_event">এই আয়োজন মুছুন</string>
     <string name="delete_event_title">পুরো আয়োজন মুছবেন?</string>
-    <string name="delete_event_text">এর সব অতিথি, আসন, খরচ ও কাজ মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="delete_event_text">এর সব অতিথি, আসন, খরচ, কাজ ও উপহারের তালিকা মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
     <!-- Settings -->
     <string name="appearance">চেহারা</string>
     <string name="language">ভাষা</string>
@@ -306,6 +306,111 @@
     <string name="new_file_text">এটি GuestTally-র নতুন সংস্করণে তৈরি। অ্যাপ আপডেট করে আবার চেষ্টা করুন। আপনার বর্তমান তথ্য বদলায়নি।</string>
     <string name="big_file_text">ফাইলটি GuestTally-র ব্যাকআপের তুলনায় অনেক বড়। আপনার বর্তমান তথ্য বদলায়নি।</string>
     <string name="restore_failed_text">ফাইলটি খোলা যায়নি, অথবা ফোনে জায়গা নেই। আপনার বর্তমান তথ্য বদলায়নি।</string>
+    <!-- Gifts -->
+    <string name="gifts">উপহার</string>
+    <string name="no_gifts">এখনো কোনো উপহার নেই</string>
+    <string name="no_gifts_text">কে কী দিলেন লিখে রাখুন, ধন্যবাদ জানালে টিক দিন।</string>
+    <string name="add_first_gift">প্রথম উপহার যোগ করুন</string>
+    <string name="add_gift">উপহার যোগ</string>
+    <string name="edit_gift">উপহার সম্পাদনা</string>
+    <string name="gifts_thanked">%2$sটির মধ্যে %1$sটির জন্য ধন্যবাদ জানানো হয়েছে</string>
+    <string name="to_thank">ধন্যবাদ জানানো বাকি</string>
+    <string name="thanked_title">ধন্যবাদ জানানো হয়েছে</string>
+    <string name="thanked">ধন্যবাদ জানানো হয়েছে</string>
+    <string name="not_thanked">ধন্যবাদ জানানো বাকি</string>
+    <string name="gift_from">কে দিয়েছেন?</string>
+    <string name="from_guest_list">আপনার অতিথি তালিকা থেকে</string>
+    <string name="what_gift">কী দিয়েছেন?</string>
+    <string name="gift_amount">টাকা হলে পরিমাণ (%1$s)</string>
+    <string name="gift_or_amount">কী দিয়েছেন লিখুন, অথবা নিচে টাকার পরিমাণ দিন।</string>
+    <string name="delete_gift_title">এই উপহারটি মুছবেন?</string>
+    <!-- Reminders -->
+    <string name="reminders">রিমাইন্ডার</string>
+    <string name="off">বন্ধ</string>
+    <string name="reminders_at">প্রতিদিন %1$s</string>
+    <string name="reminders_text">দিনে একটি বার্তা, শুধু আজ বা আগামীকাল কোনো কাজ বা টাকা দেওয়ার তারিখ থাকলে।</string>
+    <string name="reminders_on">আমাকে মনে করিয়ে দিন</string>
+    <string name="reminder_time">সময়</string>
+    <string name="reminders_late">ব্যাটারি বাঁচাতে ফোন এটি একটু দেরিতে দেখাতে পারে।</string>
+    <string name="notifications_blocked">GuestTally-র নোটিফিকেশন বন্ধ আছে, তাই রিমাইন্ডার দেখানো যাবে না।</string>
+    <string name="open_phone_settings">ফোনের সেটিংস খুলুন</string>
+    <plurals name="things_due">
+        <item quantity="one">%1$sটি বিষয়ের তারিখ এসেছে</item>
+        <item quantity="other">%1$sটি বিষয়ের তারিখ এসেছে</item>
+    </plurals>
+    <string name="tomorrow">আগামীকাল</string>
+    <string name="due_task">%1$s: %2$s</string>
+    <string name="due_payment">%1$s: %2$s, দিতে হবে %3$s</string>
+    <string name="with_event">%1$s (%2$s)</string>
+    <string name="and_more">আরও %1$sটি</string>
+    <!-- Reports and spreadsheets -->
+    <string name="files">PDF ও স্প্রেডশিট</string>
+    <string name="files_text">শেয়ার করার জন্য অতিথি, আসন ও বাজেটের তালিকা</string>
+    <string name="files_need_pro">এই ফাইলগুলো Pro-এর অংশ</string>
+    <string name="files_pdf">ছাপানো বা পাঠানোর PDF</string>
+    <string name="guest_list">অতিথি তালিকা</string>
+    <string name="guest_list_text">প্রতিটি অনুষ্ঠানের উত্তর ও সংখ্যা</string>
+    <string name="seating_list">আসন তালিকা</string>
+    <string name="seating_list_text">কোন টেবিলে কে বসবেন</string>
+    <string name="budget_text">সব খরচ, কত দেওয়া হয়েছে ও কত বাকি</string>
+    <string name="files_csv">স্প্রেডশিট (CSV)</string>
+    <string name="export_guests">অতিথি তালিকা পাঠান</string>
+    <string name="export_guests_text">Excel বা Google Sheets-এ খোলে</string>
+    <string name="import_guests">অতিথি তালিকা আনুন</string>
+    <string name="import_guests_text">প্রথম সারিতে কলামের নাম থাকতে হবে, যেমন নাম, বড়, শিশু ও ফোন</string>
+    <string name="pdf_warning">এতে নাম বা টাকার অঙ্ক আছে, তাই যাঁর দরকার শুধু তাঁকেই দিন। ফোন নম্বর ও নোট বাদ রাখা হয়।</string>
+    <string name="csv_warning">এতে অতিথিদের নাম, ফোন নম্বর ও নোট আছে, তাই সাবধানে শেয়ার করুন।</string>
+    <string name="share">শেয়ার করুন</string>
+    <string name="save_to_phone">ফাইল হিসেবে রাখুন</string>
+    <string name="file_saved">ফাইল সেভ হয়েছে</string>
+    <string name="file_failed">কাজটি হয়নি। ফোনে জায়গা শেষ হয়ে থাকতে পারে।</string>
+    <string name="report_footer">GuestTally দিয়ে তৈরি, %1$s</string>
+    <string name="reply">উত্তর</string>
+    <string name="phone">ফোন</string>
+    <string name="notes">নোট</string>
+    <string name="costs">খরচ</string>
+    <string name="payment_due">তারিখ</string>
+    <string name="no_tables">এখনো কোনো টেবিল নেই</string>
+    <string name="not_invited_anywhere">কোনো অনুষ্ঠানে দাওয়াত নেই</string>
+    <plurals name="add_families">
+        <item quantity="one">%1$sটি পরিবার যোগ করবেন?</item>
+        <item quantity="other">%1$sটি পরিবার যোগ করবেন?</item>
+    </plurals>
+    <plurals name="families_added">
+        <item quantity="one">%1$sটি পরিবার যোগ হয়েছে</item>
+        <item quantity="other">%1$sটি পরিবার যোগ হয়েছে</item>
+    </plurals>
+    <string name="csv_functions">ফাইলে যে অনুষ্ঠানের ঘর পূরণ করা, সেগুলোতেই দাওয়াত থাকবে। উত্তর আনা হবে না।</string>
+    <string name="csv_all_functions">ফাইলে আপনার অনুষ্ঠানের নাম নেই, তাই সবগুলোতেই দাওয়াত থাকবে। পরে বদলাতে পারবেন।</string>
+    <plurals name="csv_there">
+        <item quantity="one">%1$sটি আগে থেকেই তালিকায় আছে, সেগুলো বদলাবে না।</item>
+        <item quantity="other">%1$sটি আগে থেকেই তালিকায় আছে, সেগুলো বদলাবে না।</item>
+    </plurals>
+    <string name="csv_bad_rows">নাম নেই বা সংখ্যা স্পষ্ট নয় বলে বাদ দেওয়া সারি: %1$s</string>
+    <string name="csv_nothing">নতুন কেউ নেই</string>
+    <string name="csv_bad_title">ফাইলটি পড়া যাচ্ছে না</string>
+    <string name="csv_no_name">প্রথম সারিতে \"নাম\" কলাম থাকতে হবে। উদাহরণ দেখতে একবার অতিথি তালিকা পাঠান।</string>
+    <string name="csv_not_text">এটি CSV ফাইল নয়। Excel-এ Save as থেকে CSV UTF-8 বেছে নিন। Google Sheets-এ CSV হিসেবে ডাউনলোড করুন।</string>
+    <string name="csv_too_large">এতে ৫,০০০-এর বেশি সারি আছে বা এটি ৫ MB-এর চেয়ে বড়।</string>
+    <string name="csv_not_opened">ফাইলটি খোলা যায়নি। অন্য একটি কপি দিয়ে চেষ্টা করুন।</string>
+    <!-- Pro -->
+    <string name="pro">GuestTally Pro</string>
+    <string name="pro_title">একবার কিনুন, সব সময় ব্যবহার করুন</string>
+    <string name="pro_yours">আপনার Pro আছে</string>
+    <string name="pro_events">যত খুশি আয়োজন করুন</string>
+    <string name="pro_events_free">ফ্রিতে একটি আয়োজন</string>
+    <string name="pro_pdf">অতিথি, আসন ও বাজেটের PDF</string>
+    <string name="pro_csv">স্প্রেডশিট থেকে অতিথি আনুন ও পাঠান</string>
+    <string name="pro_free_stays">অতিথি, অনুষ্ঠান, আসন, বাজেট, কাজ, উপহার, রিমাইন্ডার ও ব্যাকআপ সব সময় ফ্রি। অতিথির সংখ্যায় কোনো সীমা নেই।</string>
+    <string name="pro_buy">Google Play দিয়ে কিনুন</string>
+    <string name="pro_buy_price">Google Play দিয়ে কিনুন: %1$s</string>
+    <string name="pro_restore">আগের কেনা ফিরিয়ে আনুন</string>
+    <string name="pro_thanks">ধন্যবাদ। Pro চালু হয়েছে।</string>
+    <string name="pro_pending">Google Play আপনার পেমেন্টের অপেক্ষায় আছে। পেমেন্ট পৌঁছালে Pro চালু হবে।</string>
+    <string name="pro_failed">কেনা শেষ হয়নি। টাকা কাটা হয়ে থাকলে কয়েক মিনিট পর \"আগের কেনা ফিরিয়ে আনুন\" চাপুন।</string>
+    <string name="pro_nothing">এই Google অ্যাকাউন্টে আগের কোনো কেনা পাওয়া যায়নি।</string>
+    <string name="pro_unavailable">Google Play-তে পৌঁছানো যাচ্ছে না। ইন্টারনেট ও Google অ্যাকাউন্ট দেখে নিন।</string>
+    <string name="try_again">আবার চেষ্টা করুন</string>
     <!-- Help -->
     <string name="help_q1">হোমে \"সর্বোচ্চ\" মানে কী?</string>
     <string name="help_a1">যাঁরা হ্যাঁ বলেছেন, তাঁদের সঙ্গে যাঁরা এখনো উত্তর দেননি তাঁদেরও যোগ করা হয়। কেটারারের জন্য এটিই সবচেয়ে নিরাপদ সংখ্যা।</string>
@@ -318,12 +423,14 @@
     <string name="help_q5">সব তথ্য কীভাবে মুছব?</string>
     <string name="help_a5">\"আয়োজনের বিবরণ\" থেকে আয়োজন মুছুন, অথবা অ্যাপ আনইনস্টল করুন। ব্যাকআপ ফাইল আলাদা করে মুছতে হবে।</string>
     <string name="email_support">ইমেইল করুন</string>
+    <string name="help_q6">রিমাইন্ডার দেরিতে এসেছে বা আসেনি কেন?</string>
+    <string name="help_a6">কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। ফোনের সেটিংসে GuestTally-কে ব্যাকগ্রাউন্ডে চলার অনুমতি দিন।</string>
     <!-- Privacy -->
-    <string name="privacy_draft">ট্রায়াল সংস্করণের খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।</string>
+    <string name="privacy_draft">এটি খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।</string>
     <string name="privacy_t1">অ্যাপ কী রাখে</string>
-    <string name="privacy_p1">আপনার লেখা আয়োজন, অতিথি, খরচ ও কাজের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।</string>
+    <string name="privacy_p1">আপনার লেখা আয়োজন, অতিথি, খরচ, কাজ ও উপহারের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।</string>
     <string name="privacy_t2">ফোন থেকে কী বাইরে যায়</string>
-    <string name="privacy_p2">নিজে থেকে কিছুই যায় না। অ্যাপের ইন্টারনেট অনুমতি নেই। আপনি ব্যাকআপ ফাইল অন্য কোথাও রাখলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তথ্য বাইরে যায়।</string>
+    <string name="privacy_p2">অ্যাপ কখনো আপনার অতিথি বা লেখা অন্য কোনো তথ্য পাঠায় না। আপনি কোনো ফাইল সেভ বা শেয়ার করলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তা বাইরে যায়। Pro পাতা খুললে বা Pro কিনলে Google Play ইন্টারনেটে কাজটি করে, আর Google-এর কেনাকাটার সফটওয়্যার সে বিষয়ে কারিগরি তথ্য Google-কে পাঠাতে পারে।</string>
     <string name="privacy_t3">অন্যদের তথ্য</string>
     <string name="privacy_p3">অতিথিদের সম্পর্কে শুধু দরকারি তথ্য দিন। শিশুদের শুধু সংখ্যা রাখা হয়, নাম নয়।</string>
     <string name="privacy_t4">অ্যাপ যা করে না</string>

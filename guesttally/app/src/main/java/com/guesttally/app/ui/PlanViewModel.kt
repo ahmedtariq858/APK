@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.guesttally.app.domain.Cost
+import com.guesttally.app.domain.Gift
 import com.guesttally.app.domain.GuestFilter
 import com.guesttally.app.domain.Group
 import com.guesttally.app.domain.Plan
@@ -110,6 +111,10 @@ class PlanViewModel(
     fun saveTask(planId: Long, task: Task, then: () -> Unit) = act(then) { repository.saveTask(planId, task) }
     fun setTaskDone(id: Long, done: Boolean) = act { repository.setTaskDone(id, done) }
     fun deleteTask(id: Long, then: () -> Unit) = act(then) { repository.deleteTask(id) }
+
+    fun saveGift(planId: Long, gift: Gift, then: () -> Unit) = act(then) { repository.saveGift(planId, gift) }
+    fun setThanked(id: Long, thanked: Boolean) = act { repository.setThanked(id, thanked) }
+    fun deleteGift(id: Long) = act { repository.deleteGift(id) }
 
     private fun act(then: () -> Unit = {}, block: suspend () -> Unit): Job = viewModelScope.launch {
         if (saveSafely(block)) then() else failures.send(Unit)

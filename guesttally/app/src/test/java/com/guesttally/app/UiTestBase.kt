@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
@@ -69,6 +70,12 @@ abstract class UiTestBase {
         if (shown(m and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)))) scroll(node)
         compose.waitForIdle()
         node.performClick()
+        compose.waitForIdle()
+    }
+    /** For rows near the end of a list, where the tabs at the bottom may cover the row a test scrolls to. */
+    protected fun press(text: String) {
+        scrollList(text)
+        compose.onAllNodes(has(text) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
     private fun scroll(node: SemanticsNodeInteraction) {
@@ -144,6 +151,11 @@ abstract class UiTestBase {
                     Task(3, t("Order holud flowers", "হলুদের ফুল অর্ডার করুন"), today.plusDays(12)),
                     Task(4, t("Give the caterer the final count", "কেটারারকে চূড়ান্ত সংখ্যা দিন"), today.plusDays(33)),
                     Task(5, t("Book the hall", "হল বুক করুন"), today.minusDays(25), true),
+                ),
+                listOf(
+                    Gift(1, 6, t("Uncle Salam", "সালাম চাচা"), t("Gold ring", "সোনার আংটি"), null, true),
+                    Gift(2, 7, t("Office team", "অফিসের সহকর্মীরা"), t("Dinner set", "ডিনার সেট")),
+                    Gift(3, null, t("Neighbour upstairs", "ওপরতলার প্রতিবেশী"), "", 5_000_00),
                 ),
             )
         }
