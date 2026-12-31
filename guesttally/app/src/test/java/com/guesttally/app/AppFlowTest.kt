@@ -2,6 +2,9 @@ package com.guesttally.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -123,5 +126,17 @@ class AppFlowTest : UiTestBase() {
         waitFor("Delete table"); tap("Remove Chowdhury family"); waitFor("This table is empty.")
         tap("Delete table"); waitFor("27 people still need a table")
         assertEquals(4, data().tables.size)
+    }
+
+    @Test fun typingFasterThanTheScreenRedrawsLosesNothing() {
+        start(plan = sample())
+        tap("Guests"); tap("Add guests"); tap("Save"); waitFor("Enter a name.")
+        val field = compose.onNode(hasSetTextAction() and hasText("Family or person"))
+        field.performClick()
+        compose.mainClock.autoAdvance = false
+        for (letter in "Abdul Karim and Nasreen Begum") field.performTextInput(letter.toString())
+        compose.mainClock.autoAdvance = true
+        tap("Save"); waitFor("Abdul Karim and Nasreen Begum")
+        assertEquals("Abdul Karim and Nasreen Begum", data().households.last().name)
     }
 }

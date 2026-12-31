@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -130,7 +131,7 @@ private fun Hero(next: EventFunction?, today: LocalDate, modifier: Modifier) {
     Surface(modifier, RoundedCornerShape(26.dp), extraColors.hero, Color.White) {
         Box(Modifier.heightIn(min = 176.dp), contentAlignment = Alignment.BottomStart) {
             Box(Modifier.matchParentSize().clip(RoundedCornerShape(26.dp)).alponaCorner(Color.White.copy(alpha = .62f)))
-            Column(Modifier.padding(20.dp, 18.dp).widthIn(max = 240.dp).semantics(mergeDescendants = true) { }) {
+            Column(Modifier.padding(20.dp, 18.dp).widthIn(max = 190.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).semantics(mergeDescendants = true) { }) {
                 val days = next?.date?.let { ChronoUnit.DAYS.between(today, it).toInt() }
                 val (big, small) = when (days) {
                     null -> stringResource(R.string.pick_date) to stringResource(R.string.pick_date_text)
