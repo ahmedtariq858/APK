@@ -1,7 +1,7 @@
 # Phase 2: Requirements and Architecture
 
 **Product:** GuestTally, an offline planner for weddings and family events (approved as idea 32, "GuestPlan"; renamed in 1.4)
-**Status:** Waiting for approval. No app code has been written.
+**Status:** Approved on 31 December 2026, with every recommendation in section 11.
 **Date:** 31 December 2026
 
 Words used here:
@@ -107,7 +107,7 @@ Accounts, cloud sync, sharing between phones, online replies from guests, invita
 | F14 | Gift register linked to households, with "thanked" marks | v1.0 |
 | F15 | PDF guest list, seating list and budget; CSV guest export and import | v1.0 |
 | F16 | Optional reminders for tasks and payments due | v1.0 |
-| F17 | One-time Pro purchase, if approved (see section 3) | v1.0 |
+| F17 | One-time Pro purchase (see section 3) | v1.0 |
 
 ### 2.2 Business rules
 
@@ -155,7 +155,7 @@ Accounts, cloud sync, sharing between phones, online replies from guests, invita
 - **Groups:** Family, Friends, Neighbours, Work, Other, plus a side for weddings: Bride, Groom or Both.
 - **Cost categories:** Venue, Food, Clothing and jewellery, Decoration, Photography, Transport, Gifts, Other.
 
-**Recommended price model**
+**Price model**
 
 | Free | Pro, paid once |
 |---|---|
@@ -435,12 +435,12 @@ Google makes the final decision, so approval cannot be guaranteed. Policies will
 
 ---
 
-## 11. Decisions for you
+## 11. Decisions made
 
-| # | Question | My recommendation |
+| # | Question | Decision |
 |---|---|---|
 | 1 | Name | **GuestTally**, because Guestplan is taken |
-| 2 | Price | Free with a one-time **Pro** in v1.0. Choose "all free" if the no-internet promise matters more |
+| 2 | Price | Free with a one-time **Pro** in v1.0 |
 | 3 | Scope | MVP and v1.0 split as in section 2.1 |
 | 4 | Language | **Bangla and English** from the trial, because it is the clearest gap I found |
 
