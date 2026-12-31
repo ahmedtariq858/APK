@@ -286,6 +286,7 @@
     <string name="version">সংস্করণ %1$s</string>
     <string name="licences">ওপেন সোর্স লাইসেন্স</string>
     <string name="licences_text">GuestTally এই ফ্রি অংশগুলো ব্যবহার করে। লাইসেন্স পড়তে চাপুন।</string>
+    <string name="licences_google">Google Play Billing ও Google Play services ব্যবহার হয় অ্যাপের জন্য Google-এর নিজস্ব শর্তে।</string>
     <!-- Backup -->
     <string name="backup">ব্যাকআপ</string>
     <string name="backup_text">সব তথ্য একটি ফাইলে রাখুন। ফাইলটি এই ফোনের বাইরে কোথাও রাখুন।</string>

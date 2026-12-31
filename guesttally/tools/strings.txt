@@ -263,6 +263,7 @@ about|About|অ্যাপ সম্পর্কে
 version|Version %1$s|সংস্করণ %1$s
 licences|Open-source licences|ওপেন সোর্স লাইসেন্স
 licences_text|GuestTally uses these free components. Tap one to read its licence.|GuestTally এই ফ্রি অংশগুলো ব্যবহার করে। লাইসেন্স পড়তে চাপুন।
+licences_google|Google Play Billing and Google Play services are used under Google's own terms for apps.|Google Play Billing ও Google Play services ব্যবহার হয় অ্যাপের জন্য Google-এর নিজস্ব শর্তে।
 ## Backup
 backup|Back up|ব্যাকআপ
 backup_text|Save everything to one file. Keep it somewhere other than this phone.|সব তথ্য একটি ফাইলে রাখুন। ফাইলটি এই ফোনের বাইরে কোথাও রাখুন।

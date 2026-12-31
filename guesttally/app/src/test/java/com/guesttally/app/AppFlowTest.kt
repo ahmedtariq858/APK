@@ -136,7 +136,7 @@ class AppFlowTest : UiTestBase() {
         compose.mainClock.autoAdvance = false
         for (letter in "Abdul Karim and Nasreen Begum") field.performTextInput(letter.toString())
         compose.mainClock.autoAdvance = true
-        tap("Save"); waitFor("Abdul Karim and Nasreen Begum")
+        tap("Save"); until("saved") { data().households.size == 11 }
         assertEquals("Abdul Karim and Nasreen Begum", data().households.last().name)
     }
 }

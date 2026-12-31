@@ -281,8 +281,9 @@ fun AboutScreen(onLicences: () -> Unit, onBack: () -> Unit) {
 }
 
 private val LICENCES = listOf(
-    "Android Jetpack (AndroidX), Jetpack Compose, Room, DataStore" to R.raw.licence_apache,
+    "Android Jetpack (AndroidX), Jetpack Compose, Room, DataStore, WorkManager" to R.raw.licence_apache,
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to R.raw.licence_apache,
+    "Okio, JSpecify, Google data transport and Firebase encoders" to R.raw.licence_apache,
     "Anek Bangla (font)" to R.raw.licence_ofl,
 )
 
@@ -301,5 +302,6 @@ fun LicencesScreen(onBack: () -> Unit) {
                 Text(text, Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
+        Muted(stringResource(R.string.licences_google), Modifier.padding(top = 14.dp))
     }
 }
