@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">GuestTally</string>
+    <string name="english" translatable="false">English</string>
+    <string name="bangla" translatable="false">বাংলা</string>
+    <!-- The public support address. While it is empty, the app shows no email button. -->
+    <string name="support_email" translatable="false" />
+</resources>

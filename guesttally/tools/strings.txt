@@ -1,0 +1,309 @@
+# key | English | Bangla. Plurals use: *key | one | other | Bangla. A line starting with ## is a comment in the output.
+language_code|en|bn
+back|Back|পেছনে
+close|Close|বন্ধ করুন
+cancel|Cancel|বাতিল
+ok|OK|ঠিক আছে
+done|Done|ঠিক আছে
+save|Save|সংরক্ষণ করুন
+saved|Saved|সংরক্ষণ হয়েছে
+edit|Edit|সম্পাদনা
+delete|Delete|মুছুন
+add|Add|যোগ করুন
+next|Next|পরবর্তী
+skip|Skip|বাদ দিন
+other|Other|অন্যান্য
+loading|Loading your event|আপনার আয়োজন খোলা হচ্ছে
+fewer|Fewer: %1$s|কমান: %1$s
+more_of|More: %1$s|বাড়ান: %1$s
+clear_field|Clear: %1$s|মুছুন: %1$s
+choose_field|Choose: %1$s|বেছে নিন: %1$s
+discard_title|Discard changes?|পরিবর্তন বাদ দেবেন?
+discard_text|What you typed will be lost.|যা লিখেছেন তা হারিয়ে যাবে।
+discard|Discard|বাদ দিন
+keep_editing|Keep editing|লেখা চালিয়ে যান
+save_failed_title|Couldn't save|সংরক্ষণ করা যায়নি
+save_failed_text|The phone may be out of space. What you typed is still here, so free some space and try again.|ফোনে হয়তো জায়গা নেই। আপনার লেখা মুছে যায়নি। জায়গা খালি করে আবার চেষ্টা করুন।
+change_failed|That change couldn't be saved. The phone may be out of space.|পরিবর্তনটি সংরক্ষণ করা যায়নি। ফোনে হয়তো জায়গা নেই।
+no_app|No app on this phone can open this.|এটি খোলার মতো কোনো অ্যাপ এই ফোনে নেই।
+name|Name|নাম
+enter_name|Enter a name.|নাম লিখুন।
+enter_amount|Enter an amount.|পরিমাণ লিখুন।
+bad_amount|Enter a number such as 1500 or 1500.50.|১৫০০ বা ১৫০০.৫০-এর মতো একটি সংখ্যা লিখুন।
+amount_zero|Enter more than 0.|শূন্যের বেশি লিখুন।
+*people|%1$s person|%1$s people|%1$s জন
+*adults|%1$s adult|%1$s adults|%1$s জন বড়
+*children_count|%1$s child|%1$s children|%1$s জন শিশু
+*households|%1$s household|%1$s households|%1$s পরিবার
+size_both|%1$s, %2$s|%1$s, %2$s
+## Tabs
+home|Home|হোম
+guests|Guests|অতিথি
+seating|Seating|আসন
+budget|Budget|বাজেট
+tasks|Tasks|কাজ
+settings|Settings|সেটিংস
+## Welcome
+welcome1_title|Every function, one guest list|সব অনুষ্ঠান, এক তালিকা
+welcome1_text|Invite by family and record a separate reply for holud, wedding and bou bhat. Everything stays on this phone.|পরিবার ধরে দাওয়াত দিন। হলুদ, বিয়ে ও বৌভাতের উত্তর আলাদা রাখুন। সব তথ্য এই ফোনেই থাকে।
+welcome2_title|Know the numbers|সংখ্যাটা জানুন
+welcome2_text|See who is coming, who still needs a seat, and what is left to pay.|কারা আসছেন, কার আসন বাকি, কত টাকা বাকি, সব দেখুন।
+start_planning|Start planning|শুরু করুন
+## New event
+new_event|New event|নতুন আয়োজন
+what_planning|What are you planning?|কীসের আয়োজন?
+type_wedding|Wedding|বিয়ে
+type_birthday|Birthday|জন্মদিন
+name_example|Rahim and Sara's wedding|রহিম ও সারার বিয়ে
+functions|Functions|অনুষ্ঠান
+fn_holud|Gaye holud|গায়ে হলুদ
+fn_wedding|Wedding|বিয়ে
+fn_boubhat|Bou bhat|বৌভাত
+fn_birthday|Birthday party|জন্মদিনের অনুষ্ঠান
+fn_main|Main event|মূল অনুষ্ঠান
+choose_function|Choose at least one function.|অন্তত একটি অনুষ্ঠান বেছে নিন।
+date_of|%1$s: date (optional)|%1$s: তারিখ (ঐচ্ছিক)
+functions_later|You can add more functions later.|পরে আরও অনুষ্ঠান যোগ করতে পারবেন।
+create_event|Create event|আয়োজন তৈরি করুন
+have_backup|Restore from a backup file|ব্যাকআপ ফাইল থেকে ফিরিয়ে আনুন
+## Home
+your_events|Your events|আপনার আয়োজন
+event_details|Event details|আয়োজনের বিবরণ
+pick_date|Pick a date|তারিখ ঠিক করুন
+pick_date_text|Add dates to see the countdown.|দিন গোনা দেখতে তারিখ দিন।
+today|Today|আজ
+*days_to|day to %1$s|days to %1$s|দিন পর %1$s
+no_date|No date yet|তারিখ ঠিক হয়নি
+*confirmed_possible|%1$s confirmed, up to %2$s could come|%1$s confirmed, up to %2$s could come|%1$s জন নিশ্চিত, সর্বোচ্চ %2$s জন আসতে পারেন
+no_guests_invited|No guests invited yet|এখনো কাউকে দাওয়াত দেওয়া হয়নি
+next_tasks|Next tasks|পরের কাজ
+nothing_left|Nothing left to do.|কোনো কাজ বাকি নেই।
+money|Money|টাকা
+still_to_pay|Still to pay|বাকি আছে
+still_to_pay_amount|Still to pay: %1$s|বাকি আছে: %1$s
+paid_so_far|Paid so far: %1$s|এ পর্যন্ত দেওয়া হয়েছে: %1$s
+## Guests
+no_guests|No guests yet|এখনো কোনো অতিথি নেই
+no_guests_text|Add a family or one person, then choose their functions.|একটি পরিবার বা একজনকে যোগ করুন, তারপর অনুষ্ঠান বেছে দিন।
+add_first_guests|Add your first guests|প্রথম অতিথি যোগ করুন
+add_guests|Add guests|অতিথি যোগ করুন
+edit_guests|Edit guests|অতিথি সম্পাদনা
+search_guests|Search by name or phone|নাম বা ফোন দিয়ে খুঁজুন
+all|All|সব
+any_reply|Any reply|যেকোনো উত্তর
+any_group|Any group|যেকোনো দল
+show_replies|Show replies|উত্তর বেছে নিন
+show_group|Show group|দল বেছে নিন
+no_matches|No matches|কিছু মেলেনি
+no_matches_text|Try another name or clear the filters.|অন্য নাম লিখুন বা ফিল্টার মুছুন।
+clear_filters|Clear filters|ফিল্টার মুছুন
+tag_reply|%1$s: %2$s|%1$s: %2$s
+coming_count|coming %1$s|আসবেন %1$s
+reply_not_sent|Not invited yet|এখনো দাওয়াত দেওয়া হয়নি
+reply_waiting|No reply yet|উত্তর আসেনি
+reply_coming|Coming|আসবেন
+reply_declined|Not coming|আসবেন না
+invited|Invited|দাওয়াত দিয়েছি
+group|Group|দল
+group_family|Family|পরিবার
+group_friends|Friends|বন্ধু
+group_neighbours|Neighbours|প্রতিবেশী
+group_work|Work|অফিস
+side|Side|পক্ষ
+side_bride|Bride's side|কনেপক্ষ
+side_groom|Groom's side|বরপক্ষ
+side_both|Both sides|উভয় পক্ষ
+family_or_person|Family or person|পরিবার বা ব্যক্তির নাম
+adults|Adults|বড়
+children|Children|শিশু
+need_person|Add at least one person.|অন্তত একজন যোগ করুন।
+invite_to|Invite to|যেসব অনুষ্ঠানে দাওয়াত
+phone_optional|Phone (optional)|ফোন (ঐচ্ছিক)
+notes_optional|Notes (optional)|নোট (ঐচ্ছিক)
+save_another|Save and add another|সংরক্ষণ করে আরেকটি যোগ করুন
+saved_next|Saved. Add the next one.|সংরক্ষণ হয়েছে। পরেরটি যোগ করুন।
+replies|Replies|উত্তর
+adults_coming|Adults coming|বড় আসবেন
+children_coming|Children coming|শিশু আসবে
+use_not_coming|If nobody is coming, choose Not coming.|কেউ না এলে "আসবেন না" চাপুন।
+at_table|Table %1$s|টেবিল %1$s
+no_table|No table yet|এখনো টেবিল দেওয়া হয়নি
+no_invitations|Not invited to any function. Tap Edit to choose.|কোনো অনুষ্ঠানে দাওয়াত নেই। বেছে নিতে সম্পাদনা চাপুন।
+call_number|Call %1$s|%1$s নম্বরে কল করুন
+delete_guests_title|Delete these guests?|এই অতিথিদের মুছবেন?
+delete_guests_text|Their replies and seats go too.|তাঁদের উত্তর ও আসনও মুছে যাবে।
+guests_deleted|Guests deleted|অতিথি মুছে ফেলা হয়েছে
+size_title|Update waiting invitations?|অপেক্ষায় থাকা দাওয়াতও বদলাবেন?
+size_text|The family size changed. Use the new number where they have not replied? Replies already given stay the same.|পরিবারের সদস্যসংখ্যা বদলেছে। যেখানে উত্তর আসেনি, সেখানে নতুন সংখ্যা দেবেন? আগের উত্তর একই থাকবে।
+update|Update|বদলান
+keep_old|Keep old number|আগেরটাই থাক
+## Seating
+nobody_to_seat|Nobody to seat yet|বসানোর মতো কেউ নেই
+nobody_to_seat_text|Invite guests to this function first.|আগে এই অনুষ্ঠানে অতিথি দাওয়াত দিন।
+go_to_guests|Go to guests|অতিথিতে যান
+*need_table|%1$s person still needs a table|%1$s people still need a table|%1$s জন এখনো টেবিল পাননি
+everyone_seated|Everyone has a table|সবার টেবিল ঠিক হয়েছে
+table_n|Table %1$s|টেবিল %1$s
+seats_taken|%1$s of %2$s seats|%2$s আসনে %1$s জন
+over_limit|%1$s over the limit|%1$s জন বেশি
+add_table|Add table|টেবিল যোগ করুন
+add_tables|Add tables|টেবিল যোগ করুন
+how_many_tables|How many tables|কয়টি টেবিল
+seats_each|Seats at each|প্রতিটিতে আসন
+seats|Seats|আসন
+not_seated|Not seated|আসন বাকি
+place|Place|বসান
+place_who|Place %1$s|বসান: %1$s
+people_to_place|People to place|কতজন বসবেন
+choose_table|Choose a table|টেবিল বেছে নিন
+seats_free|%1$s free|%1$sটি খালি
+full|Full|পূর্ণ
+add_table_first|Add a table first.|আগে একটি টেবিল যোগ করুন।
+placed|Placed|বসানো হয়েছে
+placed_over|Placed. This table is %1$s over its limit.|বসানো হয়েছে। এই টেবিলে %1$s জন বেশি।
+table_empty|This table is empty.|এই টেবিল খালি।
+remove|Remove|সরান
+remove_who|Remove %1$s|সরান: %1$s
+delete_table|Delete table|টেবিল মুছুন
+table_deleted|Table deleted.|টেবিল মুছে ফেলা হয়েছে।
+## Budget
+paid|Paid|দেওয়া হয়েছে
+expected_cost|Expected cost|মোট খরচ
+not_set|Not set|ঠিক হয়নি
+over_budget|%1$s over budget|%1$s বাজেটের বেশি
+change_budget|Change budget|বাজেট বদলান
+total_budget|Total budget|মোট বাজেট
+budget_hint|Leave it empty for no budget.|বাজেট না থাকলে খালি রাখুন।
+no_costs|No costs yet|এখনো কোনো খরচ নেই
+no_costs_text|Add the hall, food or anything else you will pay for.|হল, খাবার বা যেকোনো খরচ যোগ করুন।
+add_first_cost|Add your first cost|প্রথম খরচ যোগ করুন
+add_cost|Add cost|খরচ যোগ করুন
+edit_cost|Edit cost|খরচ সম্পাদনা
+left_to_pay|%1$s left|%1$s বাকি
+left_due|%1$s left, due %2$s|%1$s বাকি, শেষ তারিখ %2$s
+left_overdue|%1$s left, was due %2$s|%1$s বাকি, শেষ তারিখ ছিল %2$s
+paid_in_full|Paid in full|পুরো টাকা দেওয়া হয়েছে
+cost_for|What is it for?|কীসের খরচ?
+category|Category|ধরন
+cost_venue|Venue|ভেন্যু
+cost_food|Food|খাবার
+cost_clothing|Clothing and jewellery|পোশাক ও গয়না
+cost_decoration|Decoration|সাজসজ্জা
+cost_photography|Photography|ছবি তোলা
+cost_transport|Transport|যাতায়াত
+cost_gifts|Gifts|উপহার
+estimated_field|Estimated cost (%1$s)|আনুমানিক খরচ (%1$s)
+actual_field|Actual cost, if known (%1$s)|আসল খরচ, জানা থাকলে (%1$s)
+amount_field|Amount (%1$s)|পরিমাণ (%1$s)
+due_field|Payment due (optional)|পরিশোধের শেষ তারিখ (ঐচ্ছিক)
+estimated|Estimated cost|আনুমানিক খরচ
+actual|Actual cost|আসল খরচ
+not_known|Not known yet|এখনো জানা নেই
+due_on|Due %1$s|শেষ তারিখ %1$s
+overpaid|You have paid more than the cost.|খরচের চেয়ে বেশি টাকা দেওয়া হয়েছে।
+payments|Payments|পরিশোধ
+no_payments|No payments yet.|এখনো টাকা দেওয়া হয়নি।
+add_payment|Add payment|পরিশোধ যোগ করুন
+payment_added|Payment added|পরিশোধ যোগ হয়েছে
+date_paid|Date paid|পরিশোধের তারিখ
+delete_payment|Delete payment of %1$s|%1$s পরিশোধ মুছুন
+delete_payment_title|Delete this payment?|এই পরিশোধ মুছবেন?
+delete_payment_text|The amount left to pay goes back up.|বাকি টাকার পরিমাণ আবার বাড়বে।
+delete_cost_title|Delete this cost?|এই খরচ মুছবেন?
+delete_cost_text|Its payment records go too.|এর পরিশোধের হিসাবও মুছে যাবে।
+## Tasks
+no_tasks|No tasks yet|এখনো কোনো কাজ নেই
+no_tasks_text|Write down what needs doing and by when.|কী করতে হবে আর কবের মধ্যে, লিখে রাখুন।
+add_first_task|Add your first task|প্রথম কাজ যোগ করুন
+add_task|Add task|কাজ যোগ করুন
+edit_task|Edit task|কাজ সম্পাদনা
+edit_task_named|Edit: %1$s|সম্পাদনা: %1$s
+tasks_done|%1$s of %2$s done|%2$sটির মধ্যে %1$sটি শেষ
+overdue|Overdue|সময় পার হয়েছে
+overdue_date|Overdue: %1$s|সময় পার হয়েছে: %1$s
+this_week|This week|এই সপ্তাহে
+later|Later|পরে
+finished|Done|শেষ হয়েছে
+what_needs_doing|What needs doing?|কী করতে হবে?
+due_date_optional|Due date (optional)|শেষ তারিখ (ঐচ্ছিক)
+delete_task_title|Delete this task?|এই কাজ মুছবেন?
+delete_task_text|This cannot be undone.|এটি আর ফেরানো যাবে না।
+## Event and functions
+event_name|Event name|আয়োজনের নাম
+add_function|Add function|অনুষ্ঠান যোগ করুন
+edit_function|Edit function|অনুষ্ঠান সম্পাদনা
+no_venue|No venue yet|ভেন্যু ঠিক হয়নি
+date_optional|Date (optional)|তারিখ (ঐচ্ছিক)
+time_optional|Time (optional)|সময় (ঐচ্ছিক)
+venue_optional|Venue (optional)|ভেন্যু (ঐচ্ছিক)
+delete_function_title|Delete this function?|এই অনুষ্ঠান মুছবেন?
+delete_function_text|Its replies and tables go too. Guests, costs and tasks stay.|এর উত্তর ও টেবিলও মুছে যাবে। অতিথি, খরচ ও কাজ থাকবে।
+delete_event|Delete this event|এই আয়োজন মুছুন
+delete_event_title|Delete the whole event?|পুরো আয়োজন মুছবেন?
+delete_event_text|All its guests, seating, costs and tasks go too. This cannot be undone.|এর সব অতিথি, আসন, খরচ ও কাজ মুছে যাবে। এটি আর ফেরানো যাবে না।
+## Settings
+appearance|Appearance|চেহারা
+language|Language|ভাষা
+language_phone|Same as phone|ফোনের ভাষা
+theme|Theme|থিম
+theme_system|Same as phone|ফোনের মতো
+theme_light|Light|হালকা
+theme_dark|Dark|গাঢ়
+your_event|Your event|আপনার আয়োজন
+event_and_functions|Event and functions|আয়োজন ও অনুষ্ঠান
+currency|Currency|মুদ্রা
+data|Data|তথ্য
+backup_restore|Back up and restore|ব্যাকআপ ও পুনরুদ্ধার
+last_backup|Last backup: %1$s|শেষ ব্যাকআপ: %1$s
+last_backup_never|Last backup: never|শেষ ব্যাকআপ: কখনো হয়নি
+more|More|আরও
+help|Help and support|সাহায্য
+privacy|Privacy policy|গোপনীয়তা নীতি
+about|About|অ্যাপ সম্পর্কে
+version|Version %1$s|সংস্করণ %1$s
+licences|Open-source licences|ওপেন সোর্স লাইসেন্স
+licences_text|GuestTally uses these free components. Tap one to read its licence.|GuestTally এই ফ্রি অংশগুলো ব্যবহার করে। লাইসেন্স পড়তে চাপুন।
+## Backup
+backup|Back up|ব্যাকআপ
+backup_text|Save everything to one file. Keep it somewhere other than this phone.|সব তথ্য একটি ফাইলে রাখুন। ফাইলটি এই ফোনের বাইরে কোথাও রাখুন।
+backup_warning|The file is not locked. It contains guest names and phone numbers, so share it carefully.|ফাইলটি লক করা নয়। এতে অতিথিদের নাম ও ফোন নম্বর থাকে, তাই সাবধানে শেয়ার করুন।
+backup_save|Save backup file|ব্যাকআপ ফাইল রাখুন
+backup_done|Backup saved|ব্যাকআপ রাখা হয়েছে
+backup_failed|The backup couldn't be saved. Try another folder.|ব্যাকআপ রাখা যায়নি। অন্য ফোল্ডারে চেষ্টা করুন।
+restore|Restore|পুনরুদ্ধার
+restore_text|This replaces everything now in the app.|এতে অ্যাপের বর্তমান সব তথ্য বদলে যাবে।
+restore_choose|Choose a backup file|ব্যাকআপ ফাইল বেছে নিন
+restore_title|Replace everything?|সব তথ্য বদলে দেবেন?
+restore_confirm|The app will show only what is in the backup file.|অ্যাপে শুধু ব্যাকআপ ফাইলের তথ্য থাকবে।
+replace|Replace|বদলে দিন
+restore_done|Backup restored|ব্যাকআপ পুনরুদ্ধার হয়েছে
+working|Working|কাজ চলছে
+bad_file_title|This file can't be used|এই ফাইল ব্যবহার করা যাচ্ছে না
+bad_file_text|It is damaged or not a GuestTally backup. Your current data has not changed.|ফাইলটি নষ্ট, অথবা GuestTally-র ব্যাকআপ নয়। আপনার বর্তমান তথ্য বদলায়নি।
+new_file_text|It was made by a newer version of GuestTally. Update the app, then try again. Your current data has not changed.|এটি GuestTally-র নতুন সংস্করণে তৈরি। অ্যাপ আপডেট করে আবার চেষ্টা করুন। আপনার বর্তমান তথ্য বদলায়নি।
+big_file_text|It is too large to be a GuestTally backup. Your current data has not changed.|ফাইলটি GuestTally-র ব্যাকআপের তুলনায় অনেক বড়। আপনার বর্তমান তথ্য বদলায়নি।
+restore_failed_text|The file couldn't be opened, or the phone is out of space. Your current data has not changed.|ফাইলটি খোলা যায়নি, অথবা ফোনে জায়গা নেই। আপনার বর্তমান তথ্য বদলায়নি।
+## Help
+help_q1|What does "up to" mean on Home?|হোমে "সর্বোচ্চ" মানে কী?
+help_a1|It adds everyone who has not replied to the people who said yes. Use it as the safest number for the caterer.|যাঁরা হ্যাঁ বলেছেন, তাঁদের সঙ্গে যাঁরা এখনো উত্তর দেননি তাঁদেরও যোগ করা হয়। কেটারারের জন্য এটিই সবচেয়ে নিরাপদ সংখ্যা।
+help_q2|Can a family sit at two tables?|এক পরিবার কি দুই টেবিলে বসতে পারে?
+help_a2|Yes. Tap Place, choose how many people go to the first table, then place the rest.|হ্যাঁ। "বসান" চেপে প্রথম টেবিলে কতজন বসবেন ঠিক করুন, তারপর বাকিদের বসান।
+help_q3|I tapped a reply by mistake. What now?|ভুল করে উত্তর চেপেছি। এখন কী করব?
+help_a3|Tap the right one. To go back to "Not invited yet", tap Invited a second time.|সঠিক উত্তরটি চাপুন। "এখনো দাওয়াত দেওয়া হয়নি" অবস্থায় ফিরতে "দাওয়াত দিয়েছি" আবার চাপুন।
+help_q4|Can two people use the same event?|দুজন কি একই আয়োজন ব্যবহার করতে পারেন?
+help_a4|Not at the same time. You can send a backup file to another phone and restore it there.|একসঙ্গে নয়। ব্যাকআপ ফাইল অন্য ফোনে পাঠিয়ে সেখানে পুনরুদ্ধার করতে পারেন।
+help_q5|How do I delete everything?|সব তথ্য কীভাবে মুছব?
+help_a5|Delete your events from Event details, or uninstall the app. Backup files must be deleted separately.|"আয়োজনের বিবরণ" থেকে আয়োজন মুছুন, অথবা অ্যাপ আনইনস্টল করুন। ব্যাকআপ ফাইল আলাদা করে মুছতে হবে।
+email_support|Email support|ইমেইল করুন
+## Privacy
+privacy_draft|Draft for the trial version. The final text comes before the public release.|ট্রায়াল সংস্করণের খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।
+privacy_t1|What the app stores|অ্যাপ কী রাখে
+privacy_p1|The events, guests, costs and tasks you type in, and your settings. They stay on this phone.|আপনার লেখা আয়োজন, অতিথি, খরচ ও কাজের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।
+privacy_t2|What leaves the phone|ফোন থেকে কী বাইরে যায়
+privacy_p2|Nothing on its own. The app has no internet permission. Your data leaves only if you save a backup file somewhere else, or move everything to a new phone with Android's own transfer.|নিজে থেকে কিছুই যায় না। অ্যাপের ইন্টারনেট অনুমতি নেই। আপনি ব্যাকআপ ফাইল অন্য কোথাও রাখলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তথ্য বাইরে যায়।
+privacy_t3|Other people's details|অন্যদের তথ্য
+privacy_p3|Add only what you need about your guests. Children are saved as a number, never by name.|অতিথিদের সম্পর্কে শুধু দরকারি তথ্য দিন। শিশুদের শুধু সংখ্যা রাখা হয়, নাম নয়।
+privacy_t4|What the app does not do|অ্যাপ যা করে না
+privacy_p4|No account, no ads, no tracking and no reading of your contacts.|অ্যাকাউন্ট লাগে না, বিজ্ঞাপন নেই, নজরদারি নেই, আপনার কন্ট্যাক্ট পড়ে না।
+privacy_t5|Deleting your data|তথ্য মোছা
+privacy_p5|Delete an event in the app, or uninstall the app to remove everything. Backup files you saved must be deleted separately.|অ্যাপ থেকে আয়োজন মুছুন, অথবা সব মুছতে অ্যাপ আনইনস্টল করুন। আপনার রাখা ব্যাকআপ ফাইল আলাদা করে মুছতে হবে।
