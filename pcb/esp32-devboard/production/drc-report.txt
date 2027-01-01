@@ -1,0 +1,33 @@
+** Drc report for /home/user/APK/pcb/esp32-devboard/esp32-devboard.kicad_pcb **
+** Created on 2027-01-01 16:32:19 **
+
+** Found 6 DRC violations **
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; Severity: warning
+    @(130.9200 mm, 113.1000 mm): PCB Text '3V3' on F.Silkscreen
+    @(130.0300 mm, 76.2700 mm): Line on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; Severity: warning
+    @(101.0800 mm, 113.1000 mm): PCB Text 'GND' on F.Silkscreen
+    @(101.9700 mm, 76.2700 mm): Line on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; Severity: warning
+    @(101.0800 mm, 75.0000 mm): PCB Text '3V3' on F.Silkscreen
+    @(101.9700 mm, 75.0000 mm): Line on F.Silkscreen
+[lib_footprint_mismatch]: Footprint 'ESP32-WROOM-32D' does not match copy in library 'RF_Module'.
+    Local override; Severity: warning
+    @(116.0000 mm, 76.0000 mm): Footprint U1
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(130.0000 mm, 122.0000 mm): Line on Edge.Cuts
+    @(111.3000 mm, 120.9000 mm): Line on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; Severity: warning
+    @(130.0000 mm, 122.0000 mm): Line on Edge.Cuts
+    @(120.7000 mm, 120.9000 mm): Line on F.Silkscreen
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **
