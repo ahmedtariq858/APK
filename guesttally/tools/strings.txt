@@ -259,11 +259,11 @@ last_backup_never|Last backup: never|শেষ ব্যাকআপ: কখন�
 more|More|আরও
 help|Help and support|সাহায্য
 privacy|Privacy policy|গোপনীয়তা নীতি
+company|By HALF MOON SOCIETY LLC|HALF MOON SOCIETY LLC-এর তৈরি
 about|About|অ্যাপ সম্পর্কে
 version|Version %1$s|সংস্করণ %1$s
 licences|Open-source licences|ওপেন সোর্স লাইসেন্স
 licences_text|GuestTally uses these free components. Tap one to read its licence.|GuestTally এই ফ্রি অংশগুলো ব্যবহার করে। লাইসেন্স পড়তে চাপুন।
-licences_google|Google Play Billing and Google Play services are used under Google's own terms for apps.|Google Play Billing ও Google Play services ব্যবহার হয় অ্যাপের জন্য Google-এর নিজস্ব শর্তে।
 ## Backup
 backup|Back up|ব্যাকআপ
 backup_text|Save everything to one file. Keep it somewhere other than this phone.|সব তথ্য একটি ফাইলে রাখুন। ফাইলটি এই ফোনের বাইরে কোথাও রাখুন।
@@ -321,7 +321,6 @@ and_more|and %1$s more|আরও %1$sটি
 ## Reports and spreadsheets
 files|PDF and spreadsheets|PDF ও স্প্রেডশিট
 files_text|Guest, seating and budget lists to share|শেয়ার করার জন্য অতিথি, আসন ও বাজেটের তালিকা
-files_need_pro|These files are part of Pro|এই ফাইলগুলো Pro-এর অংশ
 files_pdf|PDF to print or send|ছাপানো বা পাঠানোর PDF
 guest_list|Guest list|অতিথি তালিকা
 guest_list_text|Replies and numbers for each function|প্রতিটি অনুষ্ঠানের উত্তর ও সংখ্যা
@@ -359,24 +358,6 @@ csv_no_name|The first row needs a column called Name. Export your guests once to
 csv_not_text|It is not a CSV file. In Excel, choose Save as, then CSV UTF-8. In Google Sheets, download it as CSV.|এটি CSV ফাইল নয়। Excel-এ Save as থেকে CSV UTF-8 বেছে নিন। Google Sheets-এ CSV হিসেবে ডাউনলোড করুন।
 csv_too_large|It has more than 5,000 rows or is over 5 MB.|এতে ৫,০০০-এর বেশি সারি আছে বা এটি ৫ MB-এর চেয়ে বড়।
 csv_not_opened|The file couldn't be opened. Try another copy.|ফাইলটি খোলা যায়নি। অন্য একটি কপি দিয়ে চেষ্টা করুন।
-## Pro
-pro|GuestTally Pro|GuestTally Pro
-pro_title|Pay once, keep it|একবার কিনুন, সব সময় ব্যবহার করুন
-pro_yours|You have Pro|আপনার Pro আছে
-pro_events|Plan as many events as you like|যত খুশি আয়োজন করুন
-pro_events_free|Free includes one event|ফ্রিতে একটি আয়োজন
-pro_pdf|PDF guest, seating and budget reports|অতিথি, আসন ও বাজেটের PDF
-pro_csv|Import and export guest spreadsheets|স্প্রেডশিট থেকে অতিথি আনুন ও পাঠান
-pro_free_stays|Guests, functions, seating, budget, tasks, gifts, reminders and backup stay free, with no limit on guests.|অতিথি, অনুষ্ঠান, আসন, বাজেট, কাজ, উপহার, রিমাইন্ডার ও ব্যাকআপ সব সময় ফ্রি। অতিথির সংখ্যায় কোনো সীমা নেই।
-pro_buy|Buy with Google Play|Google Play দিয়ে কিনুন
-pro_buy_price|Buy with Google Play: %1$s|Google Play দিয়ে কিনুন: %1$s
-pro_restore|Restore purchase|আগের কেনা ফিরিয়ে আনুন
-pro_thanks|Thank you. Pro is on.|ধন্যবাদ। Pro চালু হয়েছে।
-pro_pending|Google Play is waiting for your payment. Pro turns on when it arrives.|Google Play আপনার পেমেন্টের অপেক্ষায় আছে। পেমেন্ট পৌঁছালে Pro চালু হবে।
-pro_failed|The purchase did not finish. If you were charged, tap Restore purchase in a few minutes.|কেনা শেষ হয়নি। টাকা কাটা হয়ে থাকলে কয়েক মিনিট পর "আগের কেনা ফিরিয়ে আনুন" চাপুন।
-pro_nothing|No earlier purchase was found for this Google account.|এই Google অ্যাকাউন্টে আগের কোনো কেনা পাওয়া যায়নি।
-pro_unavailable|Google Play can't be reached. Check the internet and your Google account.|Google Play-তে পৌঁছানো যাচ্ছে না। ইন্টারনেট ও Google অ্যাকাউন্ট দেখে নিন।
-try_again|Try again|আবার চেষ্টা করুন
 ## Help
 help_q1|What does "up to" mean on Home?|হোমে "সর্বোচ্চ" মানে কী?
 help_a1|It adds everyone who has not replied to the people who said yes. Use it as the safest number for the caterer.|যাঁরা হ্যাঁ বলেছেন, তাঁদের সঙ্গে যাঁরা এখনো উত্তর দেননি তাঁদেরও যোগ করা হয়। কেটারারের জন্য এটিই সবচেয়ে নিরাপদ সংখ্যা।
@@ -392,14 +373,23 @@ email_support|Email support|ইমেইল করুন
 help_q6|A reminder came late or not at all. Why?|রিমাইন্ডার দেরিতে এসেছে বা আসেনি কেন?
 help_a6|Some phones stop apps to save battery. In the phone settings, allow GuestTally to run in the background.|কিছু ফোন ব্যাটারি বাঁচাতে অ্যাপ বন্ধ করে দেয়। ফোনের সেটিংসে GuestTally-কে ব্যাকগ্রাউন্ডে চলার অনুমতি দিন।
 ## Privacy
-privacy_draft|Draft. The final text comes before the public release.|এটি খসড়া। সবার জন্য প্রকাশের আগে চূড়ান্ত লেখা দেওয়া হবে।
-privacy_t1|What the app stores|অ্যাপ কী রাখে
-privacy_p1|The events, guests, costs, tasks and gifts you type in, and your settings. They stay on this phone.|আপনার লেখা আয়োজন, অতিথি, খরচ, কাজ ও উপহারের তথ্য এবং আপনার সেটিংস। এগুলো এই ফোনেই থাকে।
-privacy_t2|What leaves the phone|ফোন থেকে কী বাইরে যায়
-privacy_p2|The app never sends your guests or anything else you type. They leave the phone only in a file you save or share, or when you move to a new phone with Android's own transfer. If you open the Pro page or buy Pro, Google Play handles it over the internet, and Google's purchase software may send Google technical details about that.|অ্যাপ কখনো আপনার অতিথি বা লেখা অন্য কোনো তথ্য পাঠায় না। আপনি কোনো ফাইল সেভ বা শেয়ার করলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে সব নিলে তবেই তা বাইরে যায়। Pro পাতা খুললে বা Pro কিনলে Google Play ইন্টারনেটে কাজটি করে, আর Google-এর কেনাকাটার সফটওয়্যার সে বিষয়ে কারিগরি তথ্য Google-কে পাঠাতে পারে।
-privacy_t3|Other people's details|অন্যদের তথ্য
-privacy_p3|Add only what you need about your guests. Children are saved as a number, never by name.|অতিথিদের সম্পর্কে শুধু দরকারি তথ্য দিন। শিশুদের শুধু সংখ্যা রাখা হয়, নাম নয়।
-privacy_t4|What the app does not do|অ্যাপ যা করে না
-privacy_p4|No account, no ads, no tracking and no reading of your contacts.|অ্যাকাউন্ট লাগে না, বিজ্ঞাপন নেই, নজরদারি নেই, আপনার কন্ট্যাক্ট পড়ে না।
-privacy_t5|Deleting your data|তথ্য মোছা
-privacy_p5|Delete an event in the app, or uninstall the app to remove everything. Backup files you saved must be deleted separately.|অ্যাপ থেকে আয়োজন মুছুন, অথবা সব মুছতে অ্যাপ আনইনস্টল করুন। আপনার রাখা ব্যাকআপ ফাইল আলাদা করে মুছতে হবে।
+privacy_date|Effective date: January 2, 2027|কার্যকর: ২ জানুয়ারি ২০২৭
+privacy_intro|GuestTally is an Android app by HALF MOON SOCIETY LLC ("we"). We do not collect, receive, sell or share the information you enter in the app.|GuestTally একটি Android অ্যাপ, তৈরি করেছে HALF MOON SOCIETY LLC ("আমরা")। অ্যাপে লেখা আপনার কোনো তথ্য আমরা সংগ্রহ, গ্রহণ, বিক্রি বা শেয়ার করি না।
+privacy_t1|What the app stores on your phone|অ্যাপ আপনার ফোনে কী রাখে
+privacy_p1|The details you type in: events, guest names, phone numbers, replies, seating, costs, tasks, gifts and notes. It also keeps your settings. All of this stays in the app's private storage on your phone.|আপনার লেখা তথ্য: আয়োজন, অতিথির নাম, ফোন নম্বর, উত্তর, আসন, খরচ, কাজ, উপহার ও নোট। আপনার সেটিংসও রাখে। সবকিছু ফোনে অ্যাপের নিজস্ব জায়গায় থাকে।
+privacy_t2|When information leaves your phone|তথ্য কখন ফোনের বাইরে যায়
+privacy_p2|The app has no internet permission. Information leaves it only when you save or share a backup, PDF or spreadsheet, or move to a new phone with Android's own transfer. You choose where files go, and the app or service you choose has its own privacy policy. These files are not encrypted, so share them with care.|অ্যাপের ইন্টারনেট ব্যবহারের অনুমতি নেই। আপনি ব্যাকআপ, PDF বা স্প্রেডশিট সেভ বা শেয়ার করলে, অথবা Android-এর নিজস্ব ব্যবস্থায় নতুন ফোনে তথ্য নিলে তবেই তা বাইরে যায়। ফাইল কোথায় যাবে তা আপনি ঠিক করেন, আর আপনার বেছে নেওয়া অ্যাপ বা সেবার নিজস্ব গোপনীয়তা নীতি আছে। এসব ফাইল এনক্রিপ্ট করা নয়, তাই সাবধানে শেয়ার করুন।
+privacy_t3|What the app does not do|অ্যাপ যা করে না
+privacy_p3|There are no accounts, ads, payments, analytics or tracking. The app does not read your contacts, photos, messages or location.|অ্যাকাউন্ট, বিজ্ঞাপন, পেমেন্ট, ব্যবহারের হিসাব বা নজরদারি নেই। অ্যাপ আপনার কন্ট্যাক্ট, ছবি, বার্তা বা অবস্থান পড়ে না।
+privacy_t4|Permissions|অনুমতি
+privacy_p4|Notifications are used only if you turn on reminders. Three permissions that Android gives automatically let reminders work: starting after a restart, keeping the phone awake briefly, and seeing whether a network is available. The app cannot send anything over that network.|রিমাইন্ডার চালু করলে তবেই নোটিফিকেশন ব্যবহার হয়। রিমাইন্ডার চালাতে Android তিনটি অনুমতি নিজে থেকেই দেয়: ফোন চালু হলে শুরু হওয়া, ফোনকে অল্প সময় জাগিয়ে রাখা এবং নেটওয়ার্ক আছে কি না দেখা। সেই নেটওয়ার্কে অ্যাপ কিছু পাঠাতে পারে না।
+privacy_t5|Information from Google Play and email|Google Play ও ইমেইল থেকে পাওয়া তথ্য
+privacy_p5|Google Play handles downloads under Google's own privacy policy. It may show us install numbers, reviews and crash reports from people who agreed to share them with developers. If you email us, we use your address and message only to answer you, and delete them when you ask.|Google Play নিজস্ব গোপনীয়তা নীতি মেনে ডাউনলোড সামলায়। এটি আমাদের ইনস্টলের সংখ্যা, রিভিউ এবং যাঁরা ডেভেলপারদের সঙ্গে শেয়ারে রাজি তাঁদের ক্র্যাশ রিপোর্ট দেখাতে পারে। আপনি ইমেইল করলে শুধু উত্তর দিতে আপনার ঠিকানা ও বার্তা ব্যবহার করি, আর আপনি চাইলে মুছে ফেলি।
+privacy_t6|Keeping and deleting information|তথ্য রাখা ও মোছা
+privacy_p6|Information stays on your phone until you delete it in the app, clear the app's storage or uninstall the app. Files you saved or shared must be deleted separately. We have no copy, so we cannot delete or recover it for you.|অ্যাপে মুছে ফেলা, অ্যাপের স্টোরেজ পরিষ্কার করা বা অ্যাপ আনইনস্টল করা পর্যন্ত তথ্য আপনার ফোনে থাকে। সেভ বা শেয়ার করা ফাইল আলাদা করে মুছতে হবে। আমাদের কাছে কোনো কপি নেই, তাই আমরা তা মুছতে বা ফিরিয়ে দিতে পারি না।
+privacy_t7|Security and other people's details|নিরাপত্তা ও অন্যদের তথ্য
+privacy_p7|Android keeps other apps out of GuestTally's storage. Use a screen lock to protect your phone. Add only what you need about your guests, and share their details only with people who need them.|Android অন্য অ্যাপকে GuestTally-র তথ্য দেখতে দেয় না। ফোন সুরক্ষিত রাখতে স্ক্রিন লক ব্যবহার করুন। অতিথিদের সম্পর্কে শুধু দরকারি তথ্য লিখুন, আর যাঁদের দরকার শুধু তাঁদের সঙ্গেই শেয়ার করুন।
+privacy_t8|Children|শিশু
+privacy_p8|GuestTally is for adults who plan events and is not directed to children. The app asks for the number of children in a family, not their names.|GuestTally আয়োজন করেন এমন প্রাপ্তবয়স্কদের জন্য, শিশুদের জন্য নয়। অ্যাপ পরিবারে শিশুর সংখ্যা জানতে চায়, নাম নয়।
+privacy_t9|Changes and contact|পরিবর্তন ও যোগাযোগ
+privacy_p9|If this policy changes, we will update it here and change the date above. Questions: HALF MOON SOCIETY LLC, bdcodellc@gmail.com|এই নীতি বদলালে আমরা এখানে নতুন লেখা দেব ও উপরের তারিখ বদলাব। প্রশ্ন থাকলে: HALF MOON SOCIETY LLC, bdcodellc@gmail.com

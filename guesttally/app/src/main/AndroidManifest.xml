@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    The app itself works offline. The internet permissions come from Google's Play Billing library,
-    which needs them for the Pro purchase. AppTest lists every permission the finished app has.
--->
+<!-- The app works offline and has no internet permission. AppTest lists every permission the finished app has. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 

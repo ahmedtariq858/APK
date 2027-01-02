@@ -31,7 +31,6 @@ import com.guesttally.app.di.AppContainer
 import com.guesttally.app.domain.GuestFilter
 import com.guesttally.app.domain.PlanDetails
 import com.guesttally.app.domain.Settings
-import com.guesttally.app.pro.ProEvent
 import com.guesttally.app.ui.components.rememberFormatter
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -55,7 +54,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object GiftsRoute
 @Serializable data object ReminderRoute
 @Serializable data object FilesRoute
-@Serializable data object ProRoute
 @Serializable data object SettingsRoute
 @Serializable data object BackupRoute
 @Serializable data object HelpRoute
@@ -104,20 +102,6 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
     fun openTab(tab: Tab) = go(tab.route) { popUpTo<HomeRoute> { inclusive = tab == Tab.HOME } }
 
     LaunchedEffect(vm) { vm.failed.collect { say(R.string.change_failed) } }
-    LaunchedEffect(container.pro) {
-        container.pro.events.collect { event ->
-            say(
-                when (event) {
-                    ProEvent.BOUGHT -> R.string.pro_thanks
-                    ProEvent.PENDING -> R.string.pro_pending
-                    ProEvent.FAILED -> R.string.pro_failed
-                    ProEvent.RESTORED -> R.string.pro_yours
-                    ProEvent.NOTHING_TO_RESTORE -> R.string.pro_nothing
-                    ProEvent.NOT_CHECKED -> R.string.pro_unavailable
-                },
-            )
-        }
-    }
 
     if (state == PlanState.Loading && nav.currentBackStackEntry == null) return LoadingScreen()
     // Fixed for this launch: changing the first screen later would reset navigation.
@@ -171,8 +155,7 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
                     HomeActions(
                         onPlan = { vm.selectPlan(it) },
                         onEvent = { go(EventRoute) },
-                        // Events that already exist always stay open. Only adding another one needs Pro.
-                        onNewPlan = { go(if (settings.pro) CreateRoute(false) else ProRoute) },
+                        onNewPlan = { go(CreateRoute(false)) },
                         onSettings = openSettings,
                         onFunction = {
                             vm.changeFilter(GuestFilter(functionId = it))
@@ -321,7 +304,6 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
                     onEvent = { go(EventRoute) },
                     onReminders = { go(ReminderRoute) },
                     onFiles = { go(FilesRoute) },
-                    onPro = { go(ProRoute) },
                     onBackup = { go(BackupRoute) },
                     onHelp = { go(HelpRoute) },
                     onPrivacy = { go(PrivacyRoute) },
@@ -349,9 +331,8 @@ fun AppNavigation(container: AppContainer, settings: Settings) {
         }
         composable<FilesRoute> {
             val files = viewModel { FilesViewModel(context.applicationContext as Application, container.plans, container.scope) }
-            WithPlan { details -> FilesScreen(details, settings.pro, files, { go(ProRoute) }, { say(it) }, ::back, host) }
+            WithPlan { details -> FilesScreen(details, files, { say(it) }, ::back, host) }
         }
-        composable<ProRoute> { ProScreen(settings.pro, container.pro, ::back, host) }
         composable<HelpRoute> { HelpScreen({ say(R.string.no_app) }, ::back, host) }
         composable<PrivacyRoute> { PrivacyScreen(::back) }
         composable<AboutRoute> { AboutScreen({ go(LicencesRoute) }, ::back) }

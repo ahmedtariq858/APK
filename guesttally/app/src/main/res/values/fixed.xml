@@ -4,5 +4,5 @@
     <string name="english" translatable="false">English</string>
     <string name="bangla" translatable="false">বাংলা</string>
     <!-- The public support address. While it is empty, the app shows no email button. -->
-    <string name="support_email" translatable="false" />
+    <string name="support_email" translatable="false">bdcodellc@gmail.com</string>
 </resources>

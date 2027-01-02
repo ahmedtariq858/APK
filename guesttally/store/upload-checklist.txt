@@ -1,0 +1,105 @@
+GUESTTALLY - GOOGLE PLAY UPLOAD CHECKLIST
+Checked against Google's help pages on January 2, 2027.
+Google changes its screens often, so some names may look a little different.
+
+App name:       GuestTally
+Package name:   com.halfmoonsociety.guesttally  (can never change after upload)
+Developer:      HALF MOON SOCIETY LLC
+Support email:  bdcodellc@gmail.com  (everyone can see it on Google Play)
+Price:          Free. No in-app purchases. No ads.
+Version:        1.0.0 (version code 3)
+
+
+STEP 1 - DEVELOPER ACCOUNT
+[ ] Use an ORGANIZATION account in the name HALF MOON SOCIETY LLC.
+[ ] Get the company's D-U-N-S number first. It is free from Dun & Bradstreet,
+    but can take up to 30 days. Google needs it for an organization account.
+[ ] Make the legal name and address exactly the same in Dun & Bradstreet, in
+    your Google payments profile and on your company documents.
+[ ] Have ready: company document, government ID of the account owner, phone
+    number, and a company website if Google asks for one.
+[ ] Pay the one-time US$25 fee. It is not refunded if your details are wrong.
+[ ] Verify the email addresses and phone numbers with the codes Google sends.
+[ ] Use true details only. If Google has ever closed an account connected to
+    you, a new account can be closed too. Solve that with Google first.
+
+
+STEP 2 - PUT THE PRIVACY POLICY ONLINE
+[ ] Put the policy on a public web page. Google does not accept a PDF, a page
+    that needs sign-in, or a page that others can edit.
+    Option A: your company website. Paste in privacy-policy.txt.
+    Option B: GitHub Pages. The page is ready in docs/guesttally-privacy.
+[ ] Open the link in a private browser window to check that it works.
+[ ] Write your link here: ______________________________________________
+
+
+STEP 3 - CREATE THE APP IN PLAY CONSOLE
+[ ] Click "Create app".
+[ ] App name: GuestTally
+[ ] Package name, if asked: com.halfmoonsociety.guesttally
+[ ] Default language: English (United States)
+[ ] App or game: App
+[ ] Free or paid: Free. After publishing, it cannot become a paid download.
+[ ] Read and accept the declarations.
+
+
+STEP 4 - APP CONTENT (Policy and programs > App content)
+[ ] Privacy policy:    paste your link from Step 2
+[ ] Ads:               No, my app does not contain ads
+[ ] App access:        Everything is available without special access
+[ ] Content rating:    Answer the questions for a utility or productivity app.
+                       Violence, sexual content, bad language, drugs,
+                       gambling, chat between users, location sharing and
+                       digital purchases: No to all
+[ ] Target audience:   18 and over only
+[ ] Data safety:       "Does your app collect or share any of the required
+                       user data types?"  No
+[ ] Account deletion:  The app has no accounts
+[ ] Advertising ID:    No
+[ ] Government, financial features, health, news:  No to each
+
+
+STEP 5 - STORE LISTING
+I prepare these files for you in Phase 8.
+[ ] Short description (up to 80 characters)
+[ ] Full description (up to 4000 characters)
+[ ] App icon, 512 x 512
+[ ] Feature graphic, 1024 x 500
+[ ] Phone screenshots, at least 2
+[ ] Category: Events
+[ ] Contact email: bdcodellc@gmail.com
+
+
+STEP 6 - UPLOAD AND TEST
+[ ] Use only the signed .aab file from Phase 8. Do NOT upload the test APK.
+[ ] Keep the signing key and its password in two private, safe places. Never
+    send them to anyone or put them on GitHub.
+[ ] Go to Testing > Internal testing > Create new release.
+[ ] Accept Play App Signing.
+[ ] Upload the .aab file and add the release notes.
+[ ] Install from the test link on your own phone. Check guests, backup and
+    restore, a reminder, a PDF and the Bangla text.
+[ ] Read every warning that Play Console shows.
+
+Only if Play Console asks for a closed test before production (Google's rule
+for personal accounts created after November 13, 2023):
+[ ] Invite at least 12 real testers. They must stay in the test for 14 days
+    in a row and really use the app.
+[ ] Then choose "Apply for production" on the Dashboard.
+
+
+STEP 7 - PUBLISH
+[ ] Go to Production > Create new release and add the same .aab file.
+[ ] Choose the countries.
+[ ] Check everything once more, then send it for review.
+[ ] Wait for Google's email. Google decides, and nobody can promise approval.
+
+
+AFTER PUBLISHING
+[ ] Look at Android vitals every week for crashes.
+[ ] Reply to reviews and support emails.
+[ ] Each update needs a higher version code and the same signing key.
+[ ] Update the privacy policy and Data safety before adding ads, payments,
+    accounts or anything that uses the internet.
+[ ] Google usually raises the required Android version every August.
+    GuestTally targets Android 16 (API 36), which is accepted now.

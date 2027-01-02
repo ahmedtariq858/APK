@@ -72,12 +72,11 @@ class ScreensTest : UiTestBase() {
         tap(t(R.string.event_and_functions)); shot(folder, "10-event"); tap(t(R.string.back))
         tap(t(R.string.reminders)); shot(folder, "12-reminders"); tap(t(R.string.back))
         tap(t(R.string.files)); shot(folder, "13-files"); tap(t(R.string.back))
-        tap(t(R.string.pro)); waitFor(t(R.string.pro_restore)); shot(folder, "14-pro"); tap(t(R.string.back)); tap(t(R.string.back))
+        tap(t(R.string.privacy)); shot(folder, "14-privacy"); tap(t(R.string.back)); tap(t(R.string.back))
         tap(t(R.string.home)); waitFor(data().plan.name)
         press(t(R.string.gifts)); waitFor(t(R.string.add_gift)); shot(folder, "15-gifts")
         tap(t(R.string.add_gift)); type(t(R.string.gift_from), karim.take(3)); shot(folder, "16-gift-form")
         tapTop(t(R.string.cancel)); tap(t(R.string.back))
-        io { app.container.settings.update { it.copy(pro = true) } }
         waitFor(data().plan.name); tap(data().plan.name); tap(t(R.string.new_event)); waitFor(t(R.string.what_planning)); shot(folder, "11-new-event")
         assertEquals(emptySet<String>(), problems)
     }

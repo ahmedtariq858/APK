@@ -62,11 +62,7 @@ class AppFlowMoreTest : UiTestBase() {
         waitFor("Event details"); gone("Gaye holud")
         assertEquals(listOf("Wedding", "Bou bhat", "Reception"), data().functions.map { it.name })
         tap("Back"); waitFor("Next tasks")
-        tap("Our wedding"); tap("New event"); waitFor("Pay once, keep it")
-        assertEquals("the free app keeps one event", 1, io { repo.getAll().size })
-        tap("Back")
-        io { app.container.settings.update { it.copy(pro = true) } }
-        waitFor("Our wedding"); tap("Our wedding"); tap("New event"); waitFor("What are you planning?")
+        tap("Our wedding"); tap("New event"); waitFor("What are you planning?")
         tap("Birthday"); type("Name", "Mim turns five"); tap("Create event"); waitFor("Next tasks"); waitFor("Mim turns five")
         assertEquals(2, io { repo.getAll() }.size)
         tap("Mim turns five"); tap("Our wedding"); waitFor("Reception")
@@ -86,7 +82,7 @@ class AppFlowMoreTest : UiTestBase() {
         tap("Currency"); tapTop("Indian Rupee (₹)"); until("currency") { data().plan.currency == "INR" }
         for ((row, content) in listOf(
             "Event and functions" to "Add function", "Back up and restore" to "Save backup file", "Help and support" to "Can a family sit at two tables?",
-            "Privacy policy" to "What leaves the phone", "About" to "Open-source licences",
+            "Privacy policy" to "When information leaves your phone", "About" to "Open-source licences",
         )) {
             tap(row); waitFor(content); tap("Back"); waitFor("Appearance")
         }

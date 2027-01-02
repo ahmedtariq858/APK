@@ -17,6 +17,5 @@ class GuestTallyApp : Application() {
             container.settings.settings.first().reminderHour?.let(container.scheduler::ensureScheduled)
         }
         container.scope.launch(Dispatchers.IO) { FilesViewModel.clearShared(this@GuestTallyApp) }
-        container.pro.checkAtStart()
     }
 }

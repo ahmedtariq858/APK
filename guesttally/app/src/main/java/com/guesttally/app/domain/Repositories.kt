@@ -75,10 +75,6 @@ data class Settings(
     /** The hour of the daily reminder, or null when reminders are off. */
     val reminderHour: Int? = null,
     val lastReminder: LocalDate? = null,
-    /** Google Play confirmed the purchase. Remembered so that Pro also works offline. */
-    val pro: Boolean = false,
-    /** A purchase was started and is not settled, so Google Play must be asked again at the next start. */
-    val proUnsettled: Boolean = false,
 )
 
 interface SettingsRepository {

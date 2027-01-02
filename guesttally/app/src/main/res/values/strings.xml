@@ -282,11 +282,11 @@
     <string name="more">More</string>
     <string name="help">Help and support</string>
     <string name="privacy">Privacy policy</string>
+    <string name="company">By HALF MOON SOCIETY LLC</string>
     <string name="about">About</string>
     <string name="version">Version %1$s</string>
     <string name="licences">Open-source licences</string>
     <string name="licences_text">GuestTally uses these free components. Tap one to read its licence.</string>
-    <string name="licences_google">Google Play Billing and Google Play services are used under Google\'s own terms for apps.</string>
     <!-- Backup -->
     <string name="backup">Back up</string>
     <string name="backup_text">Save everything to one file. Keep it somewhere other than this phone.</string>
@@ -347,7 +347,6 @@
     <!-- Reports and spreadsheets -->
     <string name="files">PDF and spreadsheets</string>
     <string name="files_text">Guest, seating and budget lists to share</string>
-    <string name="files_need_pro">These files are part of Pro</string>
     <string name="files_pdf">PDF to print or send</string>
     <string name="guest_list">Guest list</string>
     <string name="guest_list_text">Replies and numbers for each function</string>
@@ -394,24 +393,6 @@
     <string name="csv_not_text">It is not a CSV file. In Excel, choose Save as, then CSV UTF-8. In Google Sheets, download it as CSV.</string>
     <string name="csv_too_large">It has more than 5,000 rows or is over 5 MB.</string>
     <string name="csv_not_opened">The file couldn\'t be opened. Try another copy.</string>
-    <!-- Pro -->
-    <string name="pro">GuestTally Pro</string>
-    <string name="pro_title">Pay once, keep it</string>
-    <string name="pro_yours">You have Pro</string>
-    <string name="pro_events">Plan as many events as you like</string>
-    <string name="pro_events_free">Free includes one event</string>
-    <string name="pro_pdf">PDF guest, seating and budget reports</string>
-    <string name="pro_csv">Import and export guest spreadsheets</string>
-    <string name="pro_free_stays">Guests, functions, seating, budget, tasks, gifts, reminders and backup stay free, with no limit on guests.</string>
-    <string name="pro_buy">Buy with Google Play</string>
-    <string name="pro_buy_price">Buy with Google Play: %1$s</string>
-    <string name="pro_restore">Restore purchase</string>
-    <string name="pro_thanks">Thank you. Pro is on.</string>
-    <string name="pro_pending">Google Play is waiting for your payment. Pro turns on when it arrives.</string>
-    <string name="pro_failed">The purchase did not finish. If you were charged, tap Restore purchase in a few minutes.</string>
-    <string name="pro_nothing">No earlier purchase was found for this Google account.</string>
-    <string name="pro_unavailable">Google Play can\'t be reached. Check the internet and your Google account.</string>
-    <string name="try_again">Try again</string>
     <!-- Help -->
     <string name="help_q1">What does \"up to\" mean on Home?</string>
     <string name="help_a1">It adds everyone who has not replied to the people who said yes. Use it as the safest number for the caterer.</string>
@@ -427,15 +408,24 @@
     <string name="help_q6">A reminder came late or not at all. Why?</string>
     <string name="help_a6">Some phones stop apps to save battery. In the phone settings, allow GuestTally to run in the background.</string>
     <!-- Privacy -->
-    <string name="privacy_draft">Draft. The final text comes before the public release.</string>
-    <string name="privacy_t1">What the app stores</string>
-    <string name="privacy_p1">The events, guests, costs, tasks and gifts you type in, and your settings. They stay on this phone.</string>
-    <string name="privacy_t2">What leaves the phone</string>
-    <string name="privacy_p2">The app never sends your guests or anything else you type. They leave the phone only in a file you save or share, or when you move to a new phone with Android\'s own transfer. If you open the Pro page or buy Pro, Google Play handles it over the internet, and Google\'s purchase software may send Google technical details about that.</string>
-    <string name="privacy_t3">Other people\'s details</string>
-    <string name="privacy_p3">Add only what you need about your guests. Children are saved as a number, never by name.</string>
-    <string name="privacy_t4">What the app does not do</string>
-    <string name="privacy_p4">No account, no ads, no tracking and no reading of your contacts.</string>
-    <string name="privacy_t5">Deleting your data</string>
-    <string name="privacy_p5">Delete an event in the app, or uninstall the app to remove everything. Backup files you saved must be deleted separately.</string>
+    <string name="privacy_date">Effective date: January 2, 2027</string>
+    <string name="privacy_intro">GuestTally is an Android app by HALF MOON SOCIETY LLC (\"we\"). We do not collect, receive, sell or share the information you enter in the app.</string>
+    <string name="privacy_t1">What the app stores on your phone</string>
+    <string name="privacy_p1">The details you type in: events, guest names, phone numbers, replies, seating, costs, tasks, gifts and notes. It also keeps your settings. All of this stays in the app\'s private storage on your phone.</string>
+    <string name="privacy_t2">When information leaves your phone</string>
+    <string name="privacy_p2">The app has no internet permission. Information leaves it only when you save or share a backup, PDF or spreadsheet, or move to a new phone with Android\'s own transfer. You choose where files go, and the app or service you choose has its own privacy policy. These files are not encrypted, so share them with care.</string>
+    <string name="privacy_t3">What the app does not do</string>
+    <string name="privacy_p3">There are no accounts, ads, payments, analytics or tracking. The app does not read your contacts, photos, messages or location.</string>
+    <string name="privacy_t4">Permissions</string>
+    <string name="privacy_p4">Notifications are used only if you turn on reminders. Three permissions that Android gives automatically let reminders work: starting after a restart, keeping the phone awake briefly, and seeing whether a network is available. The app cannot send anything over that network.</string>
+    <string name="privacy_t5">Information from Google Play and email</string>
+    <string name="privacy_p5">Google Play handles downloads under Google\'s own privacy policy. It may show us install numbers, reviews and crash reports from people who agreed to share them with developers. If you email us, we use your address and message only to answer you, and delete them when you ask.</string>
+    <string name="privacy_t6">Keeping and deleting information</string>
+    <string name="privacy_p6">Information stays on your phone until you delete it in the app, clear the app\'s storage or uninstall the app. Files you saved or shared must be deleted separately. We have no copy, so we cannot delete or recover it for you.</string>
+    <string name="privacy_t7">Security and other people\'s details</string>
+    <string name="privacy_p7">Android keeps other apps out of GuestTally\'s storage. Use a screen lock to protect your phone. Add only what you need about your guests, and share their details only with people who need them.</string>
+    <string name="privacy_t8">Children</string>
+    <string name="privacy_p8">GuestTally is for adults who plan events and is not directed to children. The app asks for the number of children in a family, not their names.</string>
+    <string name="privacy_t9">Changes and contact</string>
+    <string name="privacy_p9">If this policy changes, we will update it here and change the date above. Questions: HALF MOON SOCIETY LLC, bdcodellc@gmail.com</string>
 </resources>

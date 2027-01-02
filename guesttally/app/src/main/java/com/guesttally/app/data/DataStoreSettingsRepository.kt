@@ -47,8 +47,6 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
                 new.lastBackup?.let { prefs[LAST_BACKUP] = it.toEpochDay() } ?: prefs.remove(LAST_BACKUP)
                 new.reminderHour?.let { prefs[REMINDER_HOUR] = it } ?: prefs.remove(REMINDER_HOUR)
                 new.lastReminder?.let { prefs[LAST_REMINDER] = it.toEpochDay() } ?: prefs.remove(LAST_REMINDER)
-                prefs[PRO] = new.pro
-                prefs[PRO_UNSETTLED] = new.proUnsettled
             }
         } catch (_: IOException) {
         }
@@ -62,8 +60,6 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         lastBackup = this[LAST_BACKUP]?.let(LocalDate::ofEpochDay),
         reminderHour = this[REMINDER_HOUR],
         lastReminder = this[LAST_REMINDER]?.let(LocalDate::ofEpochDay),
-        pro = this[PRO] ?: false,
-        proUnsettled = this[PRO_UNSETTLED] ?: false,
     )
 
     private fun phoneCurrency(): String =
@@ -77,7 +73,5 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val LAST_BACKUP = longPreferencesKey("last_backup")
         val REMINDER_HOUR = intPreferencesKey("reminder_hour")
         val LAST_REMINDER = longPreferencesKey("last_reminder")
-        val PRO = booleanPreferencesKey("pro")
-        val PRO_UNSETTLED = booleanPreferencesKey("pro_unsettled")
     }
 }

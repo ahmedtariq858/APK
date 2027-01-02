@@ -21,12 +21,12 @@ android {
     }
 
     defaultConfig {
-        // TEMPORARY. Replace with the publishing company's ID before the first upload to Google Play.
-        // After that upload it can never change. Nothing else in the code depends on it.
-        applicationId = "com.guesttally.app"
+        // HALF MOON SOCIETY LLC. Can never change after the first upload to Google Play.
+        // Nothing else in the code depends on it.
+        applicationId = "com.halfmoonsociety.guesttally"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -65,12 +65,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
-    }
-
-    // Real purchases are in the public app only. The test APK, which Google Play does not know, has a free
-    // stand-in, so no test code can end up in the public app.
-    sourceSets {
-        listOf("debug", "release").forEach { getByName(it).kotlin.directories += "src/play/java" }
     }
 
     // The language is chosen inside the app, so both languages must always be installed.
@@ -139,7 +133,6 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
     implementation(libs.work)
-    implementation(libs.billing)
 
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))

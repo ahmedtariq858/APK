@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Gifts, reminders, files and Pro, used the way a person would. */
+/** Gifts, reminders and files, used the way a person would. */
 @RunWith(RobolectricTestRunner::class)
 class ExtrasFlowTest : UiTestBase() {
     @Before fun work() = WorkManagerTestInitHelper.initializeTestWorkManager(app, Configuration.Builder().build())
@@ -82,14 +82,7 @@ class ExtrasFlowTest : UiTestBase() {
         tap("Back"); waitFor("Off")
     }
 
-    @Test fun filesNeedPro() {
-        start(plan = sample())
-        waitFor("Next tasks"); tap("Settings"); tap("PDF and spreadsheets")
-        for (row in listOf("Seating list", "Export guests", "Import guests")) { tap(row); waitFor("Pay once, keep it"); tap("Back"); waitFor("PDF to print or send") }
-    }
-
     @Test fun spreadsheetIsSavedAndReadBack() {
-        io { app.container.settings.update { it.copy(pro = true) } }
         start(plan = sample())
         waitFor("Next tasks"); tap("Settings"); tap("PDF and spreadsheets"); tap("Export guests")
         val out = ByteArrayOutputStream(); val target = Uri.parse("content://test/out.csv")
@@ -114,7 +107,6 @@ class ExtrasFlowTest : UiTestBase() {
 
     /** With a spreadsheet, because the test phone cannot write PDF files. Those are checked on the emulators. */
     @Test fun sharingGivesOneFileToTheChosenApp() {
-        io { app.container.settings.update { it.copy(pro = true) } }
         start(plan = sample())
         waitFor("Next tasks"); tap("Settings"); tap("PDF and spreadsheets"); tap("Export guests")
         tapTop("Share")

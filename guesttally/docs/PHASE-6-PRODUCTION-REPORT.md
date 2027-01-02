@@ -7,6 +7,8 @@
 
 The test file uses the same code and optimisation as the public version, except for the shop. Google Play does not know the test file, so **its "Buy" button is free** and turns Pro on at once. The public version uses Google Play and contains none of that test code. The test file installs as an update over the 0.1.0 trial and keeps your data. It cannot be published.
 
+> **Changed on 2 January 2027, after this report:** the app is now completely free. Pro, Google's payment library and the internet permission were removed, and all features are open to everyone. The package name is now `com.halfmoonsociety.guesttally`. The parts below about Pro and internet access describe the earlier build.
+
 ## New features
 
 | Feature | How it works | Free or Pro |

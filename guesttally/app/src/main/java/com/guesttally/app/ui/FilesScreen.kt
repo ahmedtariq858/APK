@@ -45,10 +45,9 @@ import com.guesttally.app.ui.components.Sheet
 import com.guesttally.app.ui.components.rememberFormatter
 import com.guesttally.app.ui.theme.extraColors
 
-/** Without Pro the list can be seen, and choosing anything opens the Pro page. */
 @Composable
 fun FilesScreen(
-    details: PlanDetails, pro: Boolean, vm: FilesViewModel, onPro: () -> Unit, say: (String) -> Unit, onBack: () -> Unit, snackbar: @Composable () -> Unit,
+    details: PlanDetails, vm: FilesViewModel, say: (String) -> Unit, onBack: () -> Unit, snackbar: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -86,18 +85,16 @@ fun FilesScreen(
         }
         vm.resultShown()
     }
-    val pick = { kind: FileKind -> if (pro) chosen = kind else onPro() }
     PlainScreen(stringResource(R.string.files), onBack, snackbar = snackbar) {
-        if (!pro) LinkRow(stringResource(R.string.pro), onPro, subtitle = stringResource(R.string.files_need_pro))
         SectionTitle(stringResource(R.string.files_pdf))
-        LinkRow(stringResource(R.string.guest_list), { pick(FileKind.GUESTS) }, subtitle = stringResource(R.string.guest_list_text))
-        LinkRow(stringResource(R.string.seating_list), { pick(FileKind.SEATING) }, subtitle = stringResource(R.string.seating_list_text))
-        LinkRow(stringResource(R.string.budget), { pick(FileKind.BUDGET) }, subtitle = stringResource(R.string.budget_text))
+        LinkRow(stringResource(R.string.guest_list), { chosen = FileKind.GUESTS }, subtitle = stringResource(R.string.guest_list_text))
+        LinkRow(stringResource(R.string.seating_list), { chosen = FileKind.SEATING }, subtitle = stringResource(R.string.seating_list_text))
+        LinkRow(stringResource(R.string.budget), { chosen = FileKind.BUDGET }, subtitle = stringResource(R.string.budget_text))
         SectionTitle(stringResource(R.string.files_csv))
-        LinkRow(stringResource(R.string.export_guests), { pick(FileKind.SPREADSHEET) }, subtitle = stringResource(R.string.export_guests_text))
+        LinkRow(stringResource(R.string.export_guests), { chosen = FileKind.SPREADSHEET }, subtitle = stringResource(R.string.export_guests_text))
         LinkRow(
             // Phones describe CSV files in many ways, so allow any and check the contents.
-            stringResource(R.string.import_guests), { if (pro) launch { open.launch(arrayOf("*/*")) } else onPro() },
+            stringResource(R.string.import_guests), { launch { open.launch(arrayOf("*/*")) } },
             subtitle = stringResource(R.string.import_guests_text),
         )
         if (state.busy) {

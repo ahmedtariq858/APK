@@ -72,7 +72,6 @@ class SettingsLinks(
     val onEvent: () -> Unit,
     val onReminders: () -> Unit,
     val onFiles: () -> Unit,
-    val onPro: () -> Unit,
     val onBackup: () -> Unit,
     val onHelp: () -> Unit,
     val onPrivacy: () -> Unit,
@@ -100,7 +99,6 @@ fun SettingsScreen(settings: Settings, plan: Plan?, onTheme: (ThemeMode) -> Unit
         LinkRow(stringResource(R.string.backup_restore), links.onBackup, subtitle = lastBackupText(settings.lastBackup))
         if (plan != null) LinkRow(stringResource(R.string.files), links.onFiles, subtitle = stringResource(R.string.files_text))
         SectionTitle(stringResource(R.string.more))
-        LinkRow(stringResource(R.string.pro), links.onPro, subtitle = stringResource(if (settings.pro) R.string.pro_yours else R.string.pro_title))
         LinkRow(stringResource(R.string.help), links.onHelp)
         LinkRow(stringResource(R.string.privacy), links.onPrivacy)
         LinkRow(stringResource(R.string.about), links.onAbout)
@@ -255,10 +253,12 @@ fun HelpScreen(onNoApp: () -> Unit, onBack: () -> Unit, snackbar: @Composable ()
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
     PlainScreen(stringResource(R.string.privacy), onBack) {
-        Muted(stringResource(R.string.privacy_draft))
+        Muted(stringResource(R.string.privacy_date))
+        Text(stringResource(R.string.privacy_intro), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge)
         for ((title, text) in listOf(
             R.string.privacy_t1 to R.string.privacy_p1, R.string.privacy_t2 to R.string.privacy_p2, R.string.privacy_t3 to R.string.privacy_p3,
-            R.string.privacy_t4 to R.string.privacy_p4, R.string.privacy_t5 to R.string.privacy_p5,
+            R.string.privacy_t4 to R.string.privacy_p4, R.string.privacy_t5 to R.string.privacy_p5, R.string.privacy_t6 to R.string.privacy_p6,
+            R.string.privacy_t7 to R.string.privacy_p7, R.string.privacy_t8 to R.string.privacy_p8, R.string.privacy_t9 to R.string.privacy_p9,
         )) {
             SectionTitle(stringResource(title))
             Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
@@ -275,6 +275,7 @@ fun AboutScreen(onLicences: () -> Unit, onBack: () -> Unit) {
             }
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             Muted(stringResource(R.string.version, BuildConfig.VERSION_NAME))
+            Muted(stringResource(R.string.company))
         }
         LinkRow(stringResource(R.string.licences), onLicences)
     }
@@ -283,7 +284,7 @@ fun AboutScreen(onLicences: () -> Unit, onBack: () -> Unit) {
 private val LICENCES = listOf(
     "Android Jetpack (AndroidX), Jetpack Compose, Room, DataStore, WorkManager" to R.raw.licence_apache,
     "Kotlin, kotlinx.coroutines, kotlinx.serialization" to R.raw.licence_apache,
-    "Okio, JSpecify, Google data transport and Firebase encoders" to R.raw.licence_apache,
+    "Okio, JSpecify" to R.raw.licence_apache,
     "Anek Bangla (font)" to R.raw.licence_ofl,
 )
 
@@ -302,6 +303,5 @@ fun LicencesScreen(onBack: () -> Unit) {
                 Text(text, Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodySmall)
             }
         }
-        Muted(stringResource(R.string.licences_google), Modifier.padding(top = 14.dp))
     }
 }

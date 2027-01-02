@@ -21,8 +21,8 @@ class AppTest {
         assertEquals(setOf(
                 // Reminders. The first is the only one Android asks the user about.
                 "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.WAKE_LOCK",
-                // The Pro purchase.
-                "com.android.vending.BILLING", "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+                // WorkManager, which runs the reminders. There must be no internet permission.
+                "android.permission.ACCESS_NETWORK_STATE",
             ),
             info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }.toSet())
     }

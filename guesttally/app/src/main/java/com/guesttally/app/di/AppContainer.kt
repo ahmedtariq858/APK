@@ -9,8 +9,6 @@ import com.guesttally.app.data.db.AppDatabase
 import com.guesttally.app.domain.BackupRepository
 import com.guesttally.app.domain.PlanRepository
 import com.guesttally.app.domain.SettingsRepository
-import com.guesttally.app.pro.ProStore
-import com.guesttally.app.pro.createProStore
 import com.guesttally.app.reminders.Notifier
 import com.guesttally.app.reminders.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +25,5 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository = DataStoreSettingsRepository(context)
     val scheduler = ReminderScheduler(context)
     val notifier = Notifier(context)
-    val pro: ProStore = createProStore(context, settings, scope)
     val backup: BackupRepository = ZipBackupRepository(plans)
 }
