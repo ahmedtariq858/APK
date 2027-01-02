@@ -35,7 +35,7 @@ STEP 2 - PUT THE PRIVACY POLICY ONLINE
 
 STEP 3 - CREATE THE APP IN PLAY CONSOLE
 [ ] Click "Create app".
-[ ] App name: GuestTally
+[ ] App name: GuestTally: Event Planner
 [ ] Package name, if asked: com.halfmoonsociety.guesttally
 [ ] Default language: English (United States)
 [ ] App or game: App
@@ -59,24 +59,27 @@ STEP 4 - APP CONTENT (Policy and programs > App content)
 [ ] Government, financial features, health, news:  No to each
 
 
-STEP 5 - STORE LISTING
-I prepare these files for you in Phase 8.
-[ ] Short description (up to 80 characters)
-[ ] Full description (up to 4000 characters)
-[ ] App icon, 512 x 512
-[ ] Feature graphic, 1024 x 500
-[ ] Phone screenshots, at least 2
+STEP 5 - STORE LISTING (everything is in the "store" folder)
+[ ] App name:            listing/title.txt
+[ ] Short description:   listing/short-description.txt
+[ ] Full description:    listing/full-description.txt
+[ ] App icon:            icon-512x512.png
+[ ] Feature graphic:     feature-1024x500.png
+[ ] Phone screenshots:   screenshots folder, in number order
+[ ] Picture descriptions for blind users: listing/alt-text.txt
 [ ] Category: Events
 [ ] Contact email: bdcodellc@gmail.com
+[ ] Before publishing, check that no other company owns the name GuestTally.
 
 
 STEP 6 - UPLOAD AND TEST
-[ ] Use only the signed .aab file from Phase 8. Do NOT upload the test APK.
-[ ] Keep the signing key and its password in two private, safe places. Never
-    send them to anyone or put them on GitHub.
+[ ] Save guesttally-upload.jks and keystore.properties in two private places,
+    such as a password manager and a USB stick. Never send them to anyone or
+    put them on GitHub.
+[ ] The file to upload is GuestTally-1.0.0.aab. Do NOT upload any .apk file.
 [ ] Go to Testing > Internal testing > Create new release.
 [ ] Accept Play App Signing.
-[ ] Upload the .aab file and add the release notes.
+[ ] Upload the .aab file and paste listing/release-notes.txt.
 [ ] Install from the test link on your own phone. Check guests, backup and
     restore, a reminder, a PDF and the Bangla text.
 [ ] Read every warning that Play Console shows.

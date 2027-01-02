@@ -1,0 +1,7 @@
+First release of GuestTally.
+- One guest list with a separate reply for each function
+- Seating, budget, tasks and gifts
+- Reminders for tasks and payments
+- PDF lists and guest spreadsheets
+- Backup and restore
+- English and Bangla

@@ -1,0 +1,7 @@
+1-home: Home screen showing 38 days to the first function and the confirmed guests for each one.
+2-guests: Guest list with search, filters and each family's replies.
+3-replies: One family's replies, with buttons for invited, coming and not coming.
+4-seating: Tables for the wedding, with the people at each and a note that 22 still need a table.
+5-budget: Budget showing what is still to pay, what is paid and the expected cost.
+6-pdf: Choices for PDF lists and guest spreadsheets.
+7-bangla: Home screen in Bangla.

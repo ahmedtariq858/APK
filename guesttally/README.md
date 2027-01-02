@@ -29,7 +29,8 @@ A Play Store build needs a private signing key in `keystore.properties`. That fi
 | `app/src/main/java/com/guesttally/app/reminders` | The daily reminder |
 | `app/src/test` | Unit, data and screen tests |
 | `tools/strings.txt` | Every text in both languages. Run `python3 tools/make_strings.py` after editing it |
-| `store` | Privacy policy and upload checklist. Run `python3 tools/make_privacy_policy.py` after changing the privacy text |
+| `release` | The signed files for Google Play and for direct install |
+| `store` | Store pictures, texts, privacy policy and upload checklist. Run `python3 tools/make_privacy_policy.py` after changing the privacy text |
 | `docs` | Requirements and reports for each phase |
 | `trial` | The test APKs, example data and screenshots |
 
